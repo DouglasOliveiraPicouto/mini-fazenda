@@ -14,6 +14,17 @@ export function renderUI(state, selected, handlers) {
     button.disabled=state.coins<landCost;
     button.onclick=()=>handlers.buyLand(button.dataset.landSide);
   });
+  const fenceCount=document.querySelector("#fenceCount");
+  if(fenceCount)fenceCount.textContent=state.fenceInventory||0;
+  const buyFenceOne=document.querySelector("#buyFenceOne");
+  if(buyFenceOne){buyFenceOne.disabled=state.coins<5;buyFenceOne.onclick=()=>handlers.buyFences(1);}
+  const buyFenceFive=document.querySelector("#buyFenceFive");
+  if(buyFenceFive){buyFenceFive.disabled=state.coins<25;buyFenceFive.onclick=()=>handlers.buyFences(5);}
+  const fenceMode=document.querySelector("#fenceMode");
+  if(fenceMode){fenceMode.disabled=(state.fenceInventory||0)<=0;fenceMode.classList.toggle("active",!!state.fenceMode);fenceMode.textContent=state.fenceMode?"✓ Posicionando cerca":"＋ Posicionar cerca";}
+  const rotateFence=document.querySelector("#rotateFence");
+  if(rotateFence){rotateFence.disabled=!state.fenceMode;rotateFence.onclick=handlers.rotateFence;}
+
   const seedList=document.querySelector("#seedList");seedList.innerHTML="";
   Object.entries(CONFIG.crops).forEach(([key,crop])=>{
     const count=state.seeds[key]||0,button=document.createElement("button");
