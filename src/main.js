@@ -57,10 +57,27 @@ expandFarmBtn.addEventListener("click",()=>{
   setFarmExpanded(!worldPanel.classList.contains("farm-expanded"));
 });
 const renderer=new FarmRenderer(document.querySelector("#farmCanvas"),onPlotClick);
+
+const mobileNavItems=document.querySelectorAll(".mobile-nav-item");
+function setMobileView(view){
+  document.body.classList.remove("mobile-view-farm","mobile-view-planting","mobile-view-warehouse","mobile-view-help");
+  document.body.classList.add(`mobile-view-${view}`);
+  mobileNavItems.forEach(button=>{
+    const active=button.dataset.view===view;
+    button.classList.toggle("active",active);
+    if(active) button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  });
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
+
 function tick(){renderer.setState(state);}
 function persistAndDraw(){saveGame(state);tick();}
 renderUI(state,selected,{select});renderer.setState(state);setInterval(persistAndDraw,1000);
-document.querySelector("#resetBtn").addEventListener("click",()=>{
+document.querySelector("#resetBtn").addEventListener("click",resetFarm);
+document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
+function resetFarm(){
   if(!confirm("Tem certeza de que deseja recomeçar? Todo o progresso salvo será perdido."))return;
-  localStorage.removeItem("mini-fazenda-save-v1");state=structuredClone(initial);selected="wheat";persist();notify("Sua fazenda começou de novo!");
-});
+  localStorage.removeItem("mini-fazenda-save-v1");state=structuredClone(initial);selected="wheat";persist();notify("Sua fazenda começou de novo!");setMobileView("farm");
+}
