@@ -99,10 +99,8 @@ function placeFence(col,row,side){
 function finishFenceMove(){saveGame(state);renderer.setState(state);notify("Cerca reposicionada!");}
 let selectedFenceIndex=null;
 const fenceActions=document.querySelector("#fenceActions");
-let pendingFenceTarget=null;
 function showFenceActions(index){
   selectedFenceIndex=index;
-  pendingFenceTarget=null;
   fenceActions.dataset.mode="selected";
   fenceActions.hidden=false;
 }
@@ -118,27 +116,8 @@ function moveSelectedFence(){
   fenceActions.hidden=true;
   pendingFenceTarget=null;
   renderer.armFenceMove(index);
-  notify("Toque no quadrado onde deseja colocar a cerca.");
+  notify("Arraste a cerca pelo terreno; ela ajusta a direção conforme o canto escolhido.");
 }
-function showFenceDirectionOptions(col,row){
-  if(selectedFenceIndex===null)return;
-  pendingFenceTarget={col,row};
-  fenceActions.dataset.mode="direction";
-  fenceActions.hidden=false;
-}
-function chooseFenceSide(side){
-  if(selectedFenceIndex===null||!pendingFenceTarget)return;
-  const fence=state.fences[selectedFenceIndex];
-  if(!fence)return hideFenceActions();
-  const {col,row}=pendingFenceTarget;
-  const occupied=state.fences.some((item,index)=>index!==selectedFenceIndex&&item.col===col&&item.row===row&&item.side===side);
-  if(occupied){notify("Já existe uma cerca nesse lado do quadrado.");return;}
-  fence.col=col;fence.row=row;fence.side=side;
-  hideFenceActions();
-  saveGame(state);renderer.setState(state);
-  notify("Cerca reposicionada!");
-}
-
 function onPlotClick(col,row){
   const plot=state.plots.find(p=>p.col===col&&p.row===row);
   if(!plot){notify("Esse espaço ainda não é um canteiro.");return;}
@@ -179,12 +158,10 @@ const renderer=new FarmRenderer(
   name=>notify(name==="house"?"Movendo a casa… solte no novo local.":"Movendo o celeiro… solte no novo local."),
   placeFence,
   finishFenceMove,
-  showFenceActions,
-  showFenceDirectionOptions
+  showFenceActions
 );
 
 document.querySelector("#fenceMoveBtn").addEventListener("click",moveSelectedFence);
-document.querySelectorAll("[data-fence-side]").forEach(button=>button.addEventListener("click",()=>chooseFenceSide(Number(button.dataset.fenceSide))));
 document.querySelector("#fenceCancelBtn").addEventListener("click",hideFenceActions);
 const mobileNavItems=document.querySelectorAll(".mobile-nav-item");
 function setMobileView(view){
