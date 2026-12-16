@@ -138,15 +138,7 @@ function chooseFenceSide(side){
   saveGame(state);renderer.setState(state);
   notify("Cerca reposicionada!");
 }
-function rotateSelectedFence(){
-  if(selectedFenceIndex===null)return;
-  const fence=state.fences[selectedFenceIndex];
-  if(!fence)return hideFenceActions();
-  fence.side=((Number(fence.side)||0)+1)%4;
-  saveGame(state);renderer.setState(state);
-  hideFenceActions();
-  notify("Cerca girada!");
-}
+
 function onPlotClick(col,row){
   const plot=state.plots.find(p=>p.col===col&&p.row===row);
   if(!plot){notify("Esse espaço ainda não é um canteiro.");return;}
@@ -193,7 +185,6 @@ const renderer=new FarmRenderer(
 
 document.querySelector("#fenceMoveBtn").addEventListener("click",moveSelectedFence);
 document.querySelectorAll("[data-fence-side]").forEach(button=>button.addEventListener("click",()=>chooseFenceSide(Number(button.dataset.fenceSide))));
-document.querySelector("#fenceRotateBtn").addEventListener("click",rotateSelectedFence);
 document.querySelector("#fenceCancelBtn").addEventListener("click",hideFenceActions);
 const mobileNavItems=document.querySelectorAll(".mobile-nav-item");
 function setMobileView(view){
