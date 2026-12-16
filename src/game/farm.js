@@ -697,21 +697,32 @@ export class FarmRenderer {
   }
 
   drawCow(c,x,y,selected=false,preview=false) {
-    const s=this.scale;c.save();if(preview)c.globalAlpha=0.78;
-    c.fillStyle="#456b3b55";c.beginPath();c.ellipse(x,y+this.tileH*0.48,27*s,9*s,0,0,Math.PI*2);c.fill();
-    if(selected){c.strokeStyle="#fff0a0";c.lineWidth=3*s;c.beginPath();c.ellipse(x,y+this.tileH*0.30,36*s,20*s,0,0,Math.PI*2);c.stroke();}
-    c.fillStyle="#f4f0e5";for(const lx of [-16,-5,9,19]){c.fillRect(x+lx*s,y+8*s,5*s,17*s);c.fillStyle="#51463b";c.fillRect(x+lx*s,y+22*s,5*s,4*s);c.fillStyle="#f4f0e5";}
-    c.fillStyle="#f7f5eb";c.beginPath();c.ellipse(x,y,29*s,19*s,-0.06,0,Math.PI*2);c.fill();
-    c.fillStyle="#343b36";c.beginPath();c.ellipse(x-13*s,y-5*s,9*s,8*s,-0.5,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(x+11*s,y+5*s,8*s,9*s,0.4,0,Math.PI*2);c.fill();
-    c.fillStyle="#f7f5eb";c.beginPath();c.ellipse(x+23*s,y-11*s,11*s,14*s,-0.35,0,Math.PI*2);c.fill();
-    c.fillStyle="#343b36";c.beginPath();c.ellipse(x+26*s,y-19*s,7*s,6*s,0,0,Math.PI*2);c.fill();
-    c.fillStyle="#f3d5cc";c.beginPath();c.ellipse(x+33*s,y-6*s,9*s,7*s,0.15,0,Math.PI*2);c.fill();
-    c.fillStyle="#343b36";c.beginPath();c.arc(x+35*s,y-7*s,1.5*s,0,Math.PI*2);c.fill();
-    c.fillStyle="#f1e8d9";c.beginPath();c.ellipse(x+14*s,y-20*s,8*s,4*s,-0.5,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(x+31*s,y-23*s,7*s,3.5*s,0.5,0,Math.PI*2);c.fill();
-    c.fillStyle="#d8c7a0";c.beginPath();c.moveTo(x+18*s,y-22*s);c.lineTo(x+17*s,y-30*s);c.lineTo(x+23*s,y-23*s);c.fill();
-    c.fillStyle="#343b36";c.beginPath();c.arc(x+27*s,y-14*s,1.7*s,0,Math.PI*2);c.fill();
-    c.strokeStyle="#51463b";c.lineWidth=2*s;c.beginPath();c.moveTo(x-27*s,y-5*s);c.quadraticCurveTo(x-37*s,y+1*s,x-32*s,y+10*s);c.stroke();
-    c.fillStyle="#343b36";c.beginPath();c.arc(x-32*s,y+11*s,2.5*s,0,Math.PI*2);c.fill();c.restore();
+    const s=this.scale;
+    c.save();
+    if(preview) c.globalAlpha=0.78;
+
+    // Mantém o visual original em emoji, apenas um pouco maior e mais nítido.
+    c.fillStyle="#456b3b55";
+    c.beginPath();
+    c.ellipse(x,y+this.tileH*0.48,19*s,7*s,0,0,Math.PI*2);
+    c.fill();
+
+    if(selected) {
+      c.strokeStyle="#fff0a0";
+      c.lineWidth=2.5*s;
+      c.beginPath();
+      c.ellipse(x,y+this.tileH*0.25,27*s,17*s,0,0,Math.PI*2);
+      c.stroke();
+    }
+
+    c.font=`${Math.round(35*s)}px serif`;
+    c.textAlign="center";
+    c.textBaseline="middle";
+    c.shadowColor="rgba(40,35,25,0.18)";
+    c.shadowBlur=2*s;
+    c.shadowOffsetY=1*s;
+    c.fillText("🐄",x,y+this.tileH*0.18);
+    c.restore();
   }
 
   animalAt(screenX,screenY) {
