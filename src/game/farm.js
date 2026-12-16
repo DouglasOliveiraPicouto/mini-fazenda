@@ -50,7 +50,7 @@ export class FarmRenderer {
 
   setState(state) {
     this.state = state;
-    this.draw();
+    this.resize();
   }
 
   gridSize() {
