@@ -22,16 +22,19 @@ export class FarmRenderer {
     this.height = rect.height;
 
     const { tileW, tileH, cols, rows } = CONFIG.grid;
+    // Reserva espaço lateral para as construções, sem colocá-las sobre os canteiros.
+    const worldWidth = (cols + rows) * tileW / 2 + 150;
+    const worldHeight = (cols + rows) * tileH / 2 + 112;
     this.scale = Math.min(
-      (this.width - 70) / (cols * tileW * 0.72 + rows * tileW * 0.5),
-      (this.height - 125) / ((cols + rows) * tileH / 2),
-      1.05
+      (this.width - 36) / worldWidth,
+      (this.height - 36) / worldHeight,
+      1
     );
     this.tileW = tileW * this.scale;
     this.tileH = tileH * this.scale;
     this.origin = {
       x: this.width / 2,
-      y: Math.max(76, (this.height - (cols + rows) * this.tileH / 2) / 2 + 25)
+      y: Math.max(54, (this.height - (cols + rows) * this.tileH / 2) / 2 + 18)
     };
     this.draw();
   }
@@ -77,9 +80,9 @@ export class FarmRenderer {
       }
     }
 
-    // As construções usam âncoras do mesmo mapa isométrico, apoiadas no chão.
-    this.drawHouse(c, 0, 2);
-    this.drawBarn(c, 6, 3);
+    // Construções ficam fora da área de cultivo, mas seguem o mesmo plano isométrico.
+    this.drawHouse(c, -1.15, 2.1);
+    this.drawBarn(c, 7.15, 3.1);
     this.drawDecoration(c);
   }
 
@@ -112,14 +115,22 @@ export class FarmRenderer {
   drawHouse(c, col, row) {
     const { x, y } = this.tileGround(col, row);
     const s = this.scale;
-    // Sombra e pequeno piso deixam a construção visualmente apoiada no terreno.
+    // Base em losango acompanha o mesmo plano do terreno isométrico.
     c.fillStyle = "#456b3b55";
     c.beginPath();
-    c.ellipse(x, y - 2 * s, 39 * s, 15 * s, 0, 0, Math.PI * 2);
+    c.moveTo(x, y - 13 * s);
+    c.lineTo(x + 39 * s, y);
+    c.lineTo(x, y + 13 * s);
+    c.lineTo(x - 39 * s, y);
+    c.closePath();
     c.fill();
     c.fillStyle = "#c9ad78";
     c.beginPath();
-    c.ellipse(x, y - 2 * s, 34 * s, 12 * s, 0, 0, Math.PI * 2);
+    c.moveTo(x, y - 10 * s);
+    c.lineTo(x + 34 * s, y);
+    c.lineTo(x, y + 10 * s);
+    c.lineTo(x - 34 * s, y);
+    c.closePath();
     c.fill();
 
     const wallTop = y - 53 * s;
@@ -147,11 +158,19 @@ export class FarmRenderer {
     const s = this.scale;
     c.fillStyle = "#456b3b55";
     c.beginPath();
-    c.ellipse(x, y - 2 * s, 39 * s, 15 * s, 0, 0, Math.PI * 2);
+    c.moveTo(x, y - 13 * s);
+    c.lineTo(x + 39 * s, y);
+    c.lineTo(x, y + 13 * s);
+    c.lineTo(x - 39 * s, y);
+    c.closePath();
     c.fill();
     c.fillStyle = "#c9ad78";
     c.beginPath();
-    c.ellipse(x, y - 2 * s, 34 * s, 12 * s, 0, 0, Math.PI * 2);
+    c.moveTo(x, y - 10 * s);
+    c.lineTo(x + 34 * s, y);
+    c.lineTo(x, y + 10 * s);
+    c.lineTo(x - 34 * s, y);
+    c.closePath();
     c.fill();
 
     const wallTop = y - 49 * s;
