@@ -14,7 +14,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="styles/game.css">
 </head>
-<body>
+<body class="mobile-view-farm">
   <main class="app">
     <header class="topbar">
       <div class="brand"><span class="brand-icon">🌻</span><div><strong>Mini Fazenda</strong><small>Um cantinho para crescer</small></div></div>
@@ -31,13 +31,19 @@
         <div class="world-footer"><span>🌱 Cuide da sua fazenda todos os dias.</span><button id="resetBtn" class="text-button">Recomeçar</button></div>
       </section>
       <aside class="side-panel">
-        <section class="panel-card"><div class="panel-title"><span>🌾</span><div><h2>Plantio</h2><p>Escolha uma semente</p></div></div><div class="seed-list" id="seedList"></div></section>
-        <section class="panel-card inventory"><div class="panel-title"><span>🧺</span><div><h2>Armazém</h2><p>O que você já colheu</p></div></div><div id="inventoryList" class="inventory-list"></div></section>
-        <section class="panel-card"><div class="panel-title"><span>📋</span><div><h2>Como jogar</h2><p>Passo a passo</p></div></div><ol class="instructions"><li>Escolha uma semente.</li><li>Toque em um canteiro vazio.</li><li>Aguarde o crescimento.</li><li>Colha para ganhar moedas e XP.</li></ol></section>
+        <section class="panel-card" id="plantingPanel"><div class="panel-title"><span>🌾</span><div><h2>Plantio</h2><p>Escolha uma semente</p></div></div><div class="seed-list" id="seedList"></div></section>
+        <section class="panel-card inventory" id="warehousePanel"><div class="panel-title"><span>🧺</span><div><h2>Armazém</h2><p>O que você já colheu</p></div></div><div id="inventoryList" class="inventory-list"></div></section>
+        <section class="panel-card" id="helpPanel"><div class="panel-title"><span>📋</span><div><h2>Como jogar</h2><p>Passo a passo</p></div></div><ol class="instructions"><li>Escolha uma semente.</li><li>Toque em um canteiro vazio.</li><li>Aguarde o crescimento.</li><li>Colha para ganhar moedas e XP.</li></ol><button id="resetBtnMobile" class="text-button mobile-reset" type="button">Recomeçar fazenda</button></section>
       </aside>
     </section>
-    <footer class="footer">Mini Fazenda · Protótipo inicial · Seu progresso fica salvo neste dispositivo.</footer>
+    <footer class="footer">Mini Fazenda · Seu progresso fica salvo neste dispositivo.</footer>
   </main>
+  <nav class="mobile-nav" aria-label="Navegação do jogo">
+    <button class="mobile-nav-item active" type="button" data-view="farm" aria-current="page"><span>🏡</span><small>Fazenda</small></button>
+    <button class="mobile-nav-item" type="button" data-view="planting"><span>🌱</span><small>Plantio</small></button>
+    <button class="mobile-nav-item" type="button" data-view="warehouse"><span>🧺</span><small>Armazém</small></button>
+    <button class="mobile-nav-item" type="button" data-view="help"><span>☰</span><small>Mais</small></button>
+  </nav>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="src/main.js"></script>
 </body>
