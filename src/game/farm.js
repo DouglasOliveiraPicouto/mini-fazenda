@@ -486,8 +486,9 @@ export class FarmRenderer {
     c.textAlign = "center";
     c.fillText("🌳", leftEdge.x - this.tileW * 0.55, leftEdge.y + this.tileH * 0.55);
     c.fillText("🌳", rightEdge.x + this.tileW * 0.55, rightEdge.y + this.tileH * 0.55);
-    c.fillText("🌼", front.x - this.tileW * 0.45, front.y + this.tileH * 0.85);
-    c.fillText("🌷", front.x + this.tileW * 0.45, front.y + this.tileH * 0.85);
+    // Flores posicionadas além da ponta frontal do terreno, fora da cerca.
+    c.fillText("🌼", front.x - this.tileW * 0.45, front.y + this.tileH * 1.25);
+    c.fillText("🌷", front.x + this.tileW * 0.45, front.y + this.tileH * 1.25);
   }
 
   pick(x, y) {
