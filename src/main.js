@@ -25,6 +25,13 @@ if(!state.landExpansionsBySide || typeof state.landExpansionsBySide!=="object"){
 }
 for(const side of ["left","right","top","bottom"]) state.landExpansionsBySide[side]=Math.max(0,Number(state.landExpansionsBySide[side])||0);
 state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
+if(!state.buildings || !state.buildings.house || !state.buildings.barn){
+  const left=state.landExpansionsBySide.left*2,top=state.landExpansionsBySide.top*2;
+  state.buildings={
+    house:{col:left-1.618,row:top+1.145},
+    barn:{col:left+1.145,row:top-1.618}
+  };
+}
 const hint=document.querySelector("#hint"),toast=document.querySelector("#toast");
 let toastTimer;
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
@@ -76,7 +83,13 @@ function setFarmExpanded(expanded){
 expandFarmBtn.addEventListener("click",()=>{
   setFarmExpanded(!worldPanel.classList.contains("farm-expanded"));
 });
-const renderer=new FarmRenderer(document.querySelector("#farmCanvas"),onPlotClick);
+const renderer=new FarmRenderer(
+  document.querySelector("#farmCanvas"),
+  onPlotClick,
+  name=>notify(name==="house"?"Casa selecionada. Segure por um instante e arraste para mudar de lugar.":"Celeiro selecionado. Segure por um instante e arraste para mudar de lugar."),
+  (name,position)=>{saveGame(state);notify(name==="house"?"Casa reposicionada!":"Celeiro reposicionado!");},
+  name=>notify(name==="house"?"Movendo a casa… solte no novo local.":"Movendo o celeiro… solte no novo local.")
+);
 
 const mobileNavItems=document.querySelectorAll(".mobile-nav-item");
 function setMobileView(view){
