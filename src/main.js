@@ -35,6 +35,20 @@ function onPlotClick(col,row){
   }
   persist();
 }
+const worldPanel=document.querySelector(".world-panel");
+const expandFarmBtn=document.querySelector("#expandFarmBtn");
+expandFarmBtn.addEventListener("click",async()=>{
+  try{
+    if(!document.fullscreenElement) await worldPanel.requestFullscreen();
+    else await document.exitFullscreen();
+  }catch(error){notify("A tela cheia não está disponível neste navegador.");}
+});
+document.addEventListener("fullscreenchange",()=>{
+  const expanded=document.fullscreenElement===worldPanel;
+  expandFarmBtn.textContent=expanded?"✕ Sair":"⛶ Expandir";
+  expandFarmBtn.setAttribute("aria-label",expanded?"Sair da tela cheia":"Expandir fazenda");
+  requestAnimationFrame(()=>renderer.resize());
+});
 const renderer=new FarmRenderer(document.querySelector("#farmCanvas"),onPlotClick);
 function tick(){renderer.setState(state);}
 function persistAndDraw(){saveGame(state);tick();}
