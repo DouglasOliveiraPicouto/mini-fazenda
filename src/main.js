@@ -13,7 +13,7 @@ if ("serviceWorker" in navigator) {
 }
 
 const initial={
-  coins:CONFIG.startingCoins,level:1,xp:0,
+  coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0},
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
@@ -22,8 +22,16 @@ let state=loadGame(initial),selected="wheat";
 const hint=document.querySelector("#hint"),toast=document.querySelector("#toast");
 let toastTimer;
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
-function persist(){saveGame(state);renderer.setState(state);renderUI(state,selected,{select});}
-function select(key){selected=key;hint.textContent=`${CONFIG.crops[key].name} selecionado: toque em um canteiro vazio.`;renderUI(state,selected,{select});}
+function persist(){saveGame(state);renderer.setState(state);renderUI(state,selected,{select,buyLand});}
+function select(key){selected=key;hint.textContent=`${CONFIG.crops[key].name} selecionado: toque em um canteiro vazio.`;renderUI(state,selected,{select,buyLand});}
+function buyLand(){
+  const cost=80+Math.max(0,Number(state.landExpansions)||0)*80;
+  if(state.coins<cost){notify("Moedas insuficientes para comprar terreno.");return;}
+  state.coins-=cost;
+  state.landExpansions=(Number(state.landExpansions)||0)+1;
+  notify("Novo terreno comprado! Sua fazenda cresceu. 🌱");
+  persist();
+}
 function onPlotClick(col,row){
   const plot=state.plots.find(p=>p.col===col&&p.row===row);
   if(!plot){notify("Esse espaço ainda não é um canteiro.");return;}
@@ -74,7 +82,7 @@ mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView
 
 function tick(){renderer.setState(state);}
 function persistAndDraw(){saveGame(state);tick();}
-renderUI(state,selected,{select});renderer.setState(state);setInterval(persistAndDraw,1000);
+renderUI(state,selected,{select,buyLand});renderer.setState(state);setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
