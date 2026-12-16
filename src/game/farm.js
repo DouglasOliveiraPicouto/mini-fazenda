@@ -22,26 +22,27 @@ export class FarmRenderer {
     this.height = rect.height;
 
     const { tileW, tileH, cols, rows } = CONFIG.grid;
-    // Calcula o tamanho pelo terreno real e pela altura/largura das construções.
-    // A fórmula anterior reservava espaço excessivo e encolhia o terreno no celular.
-    // Usa os limites visuais reais da grade e das construções; a reserva antiga
-    // era grande demais e deixava o terreno pequeno no formato vertical do celular.
+    // Mantém a grade inteira dentro da faixa verde do cenário.
+    // A escala e a posição são calculadas pela altura real da faixa verde,
+    // funcionando tanto no painel inicial quanto no modo expandido.
     const mapWidth = (cols + rows - 2) * tileW / 2 + tileW + 20;
-    const mapHeight = (cols + rows - 2) * tileH / 2 + tileH + 24;
+    const groundHeight = ((cols + rows - 2) / 2 + 1) * tileH;
+    const greenTop = this.height * 0.46;
+    const greenHeight = this.height - greenTop;
     this.scale = Math.min(
       (this.width - 24) / mapWidth,
-      (this.height - 24) / mapHeight,
+      (greenHeight - 20) / (groundHeight + 20),
       1
     );
     this.tileW = tileW * this.scale;
     this.tileH = tileH * this.scale;
 
-    // Desloca a fazenda para a parte gramada do cenário e compensa
-    // a assimetria horizontal da grade isométrica.
+    // Centraliza o terreno dentro da área verde disponível, sem depender
+    // de um deslocamento percentual fixo que varia entre as visualizações.
+    const scaledGroundHeight = ((cols + rows - 2) / 2 + 1) * this.tileH;
     this.origin = {
       x: this.width / 2 - (tileW / 4) * this.scale,
-      y: (this.height - (cols + rows - 1) * this.tileH / 2) / 2 +
-        this.height * 0.16
+      y: greenTop + (greenHeight - scaledGroundHeight) / 2
     };
     this.draw();
   }
