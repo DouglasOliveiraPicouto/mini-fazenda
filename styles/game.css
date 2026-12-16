@@ -166,3 +166,5 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 
 /* Compra e expansão gradual de terrenos */
 .land-info{margin:-4px 0 10px;color:#82917a;font-size:11px}.land-info b{color:#496d3d}.land-buy{width:100%;font:inherit}.land-buy:disabled{opacity:.48;cursor:not-allowed}
+
+.land-direction-label{font-size:11px;color:#82917a;margin:0 0 9px}.land-directions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.land-direction{min-height:42px;border:1px solid #dfe9d8;border-radius:11px;background:#f7faf4;color:#496d3d;font-size:11px;font-weight:900;cursor:pointer}.land-direction:active{background:#eaf4e2}.land-direction:disabled{opacity:.45;cursor:not-allowed}.land-cost{margin-top:10px;font-size:11px;color:#82917a;display:flex;justify-content:space-between}.land-cost b{color:#688b4e}
