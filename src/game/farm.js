@@ -2,10 +2,13 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
+    this.onBuildingTap = onBuildingTap;
+    this.onBuildingMove = onBuildingMove;
+    this.onBuildingMoveStart = onBuildingMoveStart;
     this.state = null;
     this.renderedExpansions = null;
     this.camera = { x: 0, y: 0, zoom: 1 };
@@ -148,8 +151,25 @@ export class FarmRenderer {
     const point = { x: e.clientX - rect.left, y: e.clientY - rect.top, startX: e.clientX, startY: e.clientY, moved: false };
     this.pointers.set(e.pointerId, point);
     if (this.pointers.size === 1) {
-      this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+      const building = this.buildingAt(point.x, point.y);
+      if (building) {
+        this.gesture = { type: "building-pending", building, pointerId: e.pointerId, startX: point.x, startY: point.y };
+        this.gesture.holdTimer = setTimeout(() => {
+          if (this.pointers.has(e.pointerId) && this.gesture?.type === "building-pending") {
+            this.gesture.type = "building";
+            this.gesture.offsetX = this.buildingScreenPosition(building).x - this.gesture.startX;
+            this.gesture.offsetY = this.buildingScreenPosition(building).y - this.gesture.startY;
+            this.pointers.get(e.pointerId).moved = true;
+            this.onBuildingMoveStart?.(building);
+            this.draw();
+          }
+        }, 420);
+      } else {
+        this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+      }
     } else if (this.pointers.size === 2) {
+      if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
+      this.gesture = null;
       const pts = [...this.pointers.values()];
       this.gesture = {
         type: "pinch",
@@ -170,8 +190,23 @@ export class FarmRenderer {
     const p = this.pointers.get(e.pointerId);
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    if (Math.hypot(e.clientX - p.startX, e.clientY - p.startY) > 5) p.moved = true;
+    const distanceFromStart = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
+    if (distanceFromStart > 5) p.moved = true;
     this.pointers.set(e.pointerId, { ...p, x, y });
+    if (this.gesture?.type === "building-pending" && distanceFromStart > 8) {
+      clearTimeout(this.gesture.holdTimer);
+      this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
+    }
+    if (this.pointers.size === 1 && this.gesture?.type === "building") {
+      const worldX = (x - this.camera.x) / this.camera.zoom + this.gesture.offsetX;
+      const worldY = (y - this.camera.y) / this.camera.zoom + this.gesture.offsetY;
+      const a = (worldX - this.origin.x) * 2 / this.tileW;
+      const b = (worldY - this.origin.y) * 2 / this.tileH;
+      const cols = this.gridSize().cols, rows = this.gridSize().rows;
+      const col = Math.max(-2, Math.min(cols + 1, Math.round(((a + b) / 2) * 4) / 4));
+      const row = Math.max(-2, Math.min(rows + 1, Math.round(((b - a) / 2) * 4) / 4));
+      this.state.buildings[this.gesture.building] = { col, row };
+    }
     if (this.pointers.size >= 2 && this.gesture?.type === "pinch") {
       const pts = [...this.pointers.values()];
       const distance = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
@@ -200,6 +235,8 @@ export class FarmRenderer {
   pointerUp(e) {
     const p = this.pointers.get(e.pointerId);
     if (!p) return;
+    if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
+    const finishedGesture = this.gesture;
     this.pointers.delete(e.pointerId);
     if (this.pointers.size === 1) {
       const remaining = [...this.pointers.entries()][0];
@@ -208,10 +245,31 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if (!p.moved) this.pick(p.x, p.y);
+      if (finishedGesture?.type === "building") {
+        this.onBuildingMove?.(finishedGesture.building, this.state.buildings[finishedGesture.building]);
+      } else if (finishedGesture?.type === "building-pending" && !p.moved) {
+        this.onBuildingTap?.(finishedGesture.building);
+      } else if (!p.moved) this.pick(p.x, p.y);
     }
     this.clampCamera();
     this.draw();
+  }
+
+  buildingScreenPosition(name) {
+    const position = this.state.buildings[name];
+    return isoToScreen(position.col, position.row, this.origin.x, this.origin.y, this.tileW, this.tileH);
+  }
+
+  buildingAt(screenX, screenY) {
+    const x = (screenX - this.camera.x) / this.camera.zoom;
+    const y = (screenY - this.camera.y) / this.camera.zoom;
+    for (const name of ["house", "barn"]) {
+      const p = this.buildingScreenPosition(name);
+      const halfWidth = (name === "house" ? 42 : 44) * this.scale;
+      const topHeight = (name === "house" ? 98 : 94) * this.scale;
+      if (Math.abs(x - p.x) <= halfWidth && y >= p.y - topHeight && y <= p.y + 15 * this.scale) return name;
+    }
+    return null;
   }
 
   tileGround(col, row) {
@@ -262,11 +320,19 @@ export class FarmRenderer {
       }
     }
 
-    // Casa e celeiro ficam fora da cerca, com espaço visível entre as construções.
-    const entrance = isoToScreen(left, top, this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const buildingY = entrance.y - 9 * this.scale;
-    this.drawHouse(c, entrance.x - 105 * this.scale, buildingY);
-    this.drawBarn(c, entrance.x + 105 * this.scale, buildingY);
+    // As construções têm posições próprias e não acompanham expansões do terreno.
+    const house = this.buildingScreenPosition("house");
+    const barn = this.buildingScreenPosition("barn");
+    this.drawHouse(c, house.x, house.y);
+    this.drawBarn(c, barn.x, barn.y);
+    if (this.gesture?.type === "building") {
+      const selected = this.buildingScreenPosition(this.gesture.building);
+      c.strokeStyle = "#fff7c2";
+      c.lineWidth = 2 * this.scale;
+      c.beginPath();
+      c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
     // A cerca delimita somente a área de cultivo, sem atravessar as construções.
     this.drawFence(c);
     this.drawDecoration(c);
