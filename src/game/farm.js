@@ -102,15 +102,21 @@ export class FarmRenderer {
       minY: Math.min(a.y - 100 * s, a.y - 23 * s),
       maxY: d.y + this.tileH + 3 * s
     };
-    const margin = 18;
-    const axis = (offset, min, max, size) => {
-      const low = margin - min * this.camera.zoom;
-      const high = size - margin - max * this.camera.zoom;
-      if (low > high) return (size - (min + max) * this.camera.zoom) / 2;
+    const sideMargin = 18;
+    // O céu ocupa a faixa superior do canvas; a câmera só pode mostrar
+    // o mundo dentro da área verde, nunca deslocá-lo para o céu.
+    const greenTop = this.height * 0.46;
+    const greenBottom = this.height - 8;
+    const axis = (offset, min, max, viewStart, viewEnd) => {
+      const low = viewStart - min * this.camera.zoom;
+      const high = viewEnd - max * this.camera.zoom;
+      if (low > high) {
+        return (viewStart + viewEnd - (min + max) * this.camera.zoom) / 2;
+      }
       return Math.max(low, Math.min(high, offset));
     };
-    this.camera.x = axis(this.camera.x, bounds.minX, bounds.maxX, this.width);
-    this.camera.y = axis(this.camera.y, bounds.minY, bounds.maxY, this.height);
+    this.camera.x = axis(this.camera.x, bounds.minX, bounds.maxX, sideMargin, this.width - sideMargin);
+    this.camera.y = axis(this.camera.y, bounds.minY, bounds.maxY, greenTop + 8, greenBottom);
   }
 
   zoomAt(x, y, factor) {
