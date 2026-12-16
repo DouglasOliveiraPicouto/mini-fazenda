@@ -77,10 +77,12 @@ export class FarmRenderer {
 
   setState(state) {
     this.state = state;
-    if (state.fenceMode && !this.fencePreview) {
-      const { cols, rows, left, top } = this.gridSize();
-      this.fencePreview = { col: Math.floor(cols / 2) - left, row: Math.floor(rows / 2) - top, side: state.fenceDirection || 0 };
-    } else if (!state.fenceMode) this.fencePreview = null;
+    if (state.fenceMode) {
+      if (!this.fencePreview) {
+        const { cols, rows, left, top } = this.gridSize();
+        this.fencePreview = { col: Math.floor(cols / 2) - left, row: Math.floor(rows / 2) - top, side: state.fenceDirection || 0 };
+      } else this.fencePreview.side = state.fenceDirection || 0;
+    } else this.fencePreview = null;
     const expansions = Math.max(0, Number(state.landExpansions) || 0);
     if (this.renderedExpansions !== expansions) {
       this.renderedExpansions = expansions;
