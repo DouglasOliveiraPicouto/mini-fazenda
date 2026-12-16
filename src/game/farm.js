@@ -48,8 +48,8 @@ export class FarmRenderer {
     // de um deslocamento percentual fixo que varia entre as visualizações.
     const scaledGroundHeight = ((cols + rows - 2) / 2 + 1) * this.tileH;
     this.origin = {
-      x: this.width / 2 - (tileW / 4) * this.scale + this.camera.x,
-      y: greenTop + (greenHeight - scaledGroundHeight) / 2 + this.camera.y
+      x: this.width / 2 - (tileW / 4) * this.scale,
+      y: greenTop + (greenHeight - scaledGroundHeight) / 2
     };
     this.draw();
   }
