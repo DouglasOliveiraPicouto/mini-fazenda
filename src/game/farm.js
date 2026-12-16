@@ -8,9 +8,14 @@ export class FarmRenderer {
     this.onPlotClick = onPlotClick;
     this.state = null;
     this.renderedExpansions = null;
+    this.camera = { x: 0, y: 0 };
+    this.pointer = null;
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
-    canvas.addEventListener("click", e => this.handlePointer(e));
+    canvas.addEventListener("pointerdown", e => this.pointerDown(e));
+    canvas.addEventListener("pointermove", e => this.pointerMove(e));
+    canvas.addEventListener("pointerup", e => this.pointerUp(e));
+    canvas.addEventListener("pointercancel", () => { this.pointer = null; });
   }
 
   resize() {
@@ -23,8 +28,8 @@ export class FarmRenderer {
     this.height = rect.height;
 
     const { tileW, tileH } = CONFIG.grid;
-    const { cols, rows } = this.gridSize();
-    // Mantém a grade inteira dentro da faixa verde do cenário.
+    const { cols, rows } = CONFIG.grid;
+    // Mantém a escala baseada no terreno inicial. As expansões são exploradas movendo o mapa.
     // A escala e a posição são calculadas pela altura real da faixa verde,
     // funcionando tanto no painel inicial quanto no modo expandido.
     const mapWidth = (cols + rows - 2) * tileW / 2 + tileW + 20;
@@ -43,8 +48,8 @@ export class FarmRenderer {
     // de um deslocamento percentual fixo que varia entre as visualizações.
     const scaledGroundHeight = ((cols + rows - 2) / 2 + 1) * this.tileH;
     this.origin = {
-      x: this.width / 2 - (tileW / 4) * this.scale,
-      y: greenTop + (greenHeight - scaledGroundHeight) / 2
+      x: this.width / 2 - (tileW / 4) * this.scale + this.camera.x,
+      y: greenTop + (greenHeight - scaledGroundHeight) / 2 + this.camera.y
     };
     this.draw();
   }
@@ -76,6 +81,8 @@ export class FarmRenderer {
     this.drawCloud(c, this.width * 0.82, this.height * 0.12, 0.55);
 
     const { cols, rows } = this.gridSize();
+    c.save();
+    c.translate(this.camera.x, this.camera.y);
     // Desenha o terreno em ordem de profundidade isométrica.
     for (let sum = 0; sum < cols + rows - 1; sum++) {
       for (let col = 0; col < cols; col++) {
@@ -107,6 +114,7 @@ export class FarmRenderer {
     // A cerca delimita somente a área de cultivo, sem atravessar as construções.
     this.drawFence(c);
     this.drawDecoration(c);
+    c.restore();
   }
 
   drawPlot(c, p, plot) {
@@ -322,12 +330,38 @@ export class FarmRenderer {
     c.fillText("🌷", this.width * 0.72, this.height * 0.79);
   }
 
-  handlePointer(e) {
-    const r = this.canvas.getBoundingClientRect();
-    this.pick(e.clientX - r.left, e.clientY - r.top);
+  pointerDown(e) {
+    this.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false };
+    this.canvas.setPointerCapture(e.pointerId);
+  }
+
+  pointerMove(e) {
+    if (!this.pointer || this.pointer.id !== e.pointerId) return;
+    const dx = e.clientX - this.pointer.lastX;
+    const dy = e.clientY - this.pointer.lastY;
+    if (Math.hypot(e.clientX - this.pointer.x, e.clientY - this.pointer.y) > 5) this.pointer.moved = true;
+    if (this.pointer.moved) {
+      this.camera.x += dx;
+      this.camera.y += dy;
+      this.pointer.lastX = e.clientX;
+      this.pointer.lastY = e.clientY;
+      this.resize();
+    }
+  }
+
+  pointerUp(e) {
+    if (!this.pointer || this.pointer.id !== e.pointerId) return;
+    const pointer = this.pointer;
+    this.pointer = null;
+    if (!pointer.moved) {
+      const r = this.canvas.getBoundingClientRect();
+      this.pick(e.clientX - r.left, e.clientY - r.top);
+    }
   }
 
   pick(x, y) {
+    x -= this.camera.x;
+    y -= this.camera.y;
     const { cols, rows } = this.gridSize();
     let best = null;
     let bestD = Infinity;
