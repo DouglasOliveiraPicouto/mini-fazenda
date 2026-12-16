@@ -67,7 +67,7 @@ function buyFences(quantity){
 function toggleFenceMode(){
   if(state.fenceInventory<=0){notify("Compre cercas primeiro.");return;}
   state.fenceMode=!state.fenceMode;
-  hint.textContent=state.fenceMode?"Modo de construção: toque no terreno para instalar a cerca.":"Toque em um canteiro vazio para plantar.";
+  hint.textContent=state.fenceMode?"Cerca fantasma: toque em um local para escolher; toque novamente para instalar.":"Toque em um canteiro vazio para plantar.";
   hint.classList.toggle("fence-active",state.fenceMode);
   renderUI(state,selected,{select,buyLand,buyFences,toggleFenceMode,rotateFence});
   renderer.setState(state);
@@ -85,7 +85,7 @@ function rotateFence(){
 function placeFence(col,row,side){
   if(!state.fenceMode||state.fenceInventory<=0)return;
   const exists=state.fences.some(f=>f.col===col&&f.row===row&&f.side===side);
-  if(exists){notify("Já existe uma cerca nesse lado.");return;}
+  if(exists){notify("Já existe uma cerca nesse lado. Escolha outro espaço.");return;}
   state.fences.push({col,row,side});
   state.fenceInventory--;state.fenceMode=false;
   hint.textContent="Cerca posicionada. Segure uma peça para movê-la.";
