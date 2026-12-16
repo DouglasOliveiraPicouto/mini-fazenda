@@ -51,6 +51,7 @@ export class FarmRenderer {
       x: this.width / 2 - (tileW / 4) * this.scale,
       y: greenTop + (greenHeight - scaledGroundHeight) / 2
     };
+    this.clampCamera();
     this.draw();
   }
 
@@ -68,6 +69,32 @@ export class FarmRenderer {
     const left=Math.max(0,Number(sides.left)||0),right=Math.max(0,Number(sides.right)||0);
     const top=Math.max(0,Number(sides.top)||0),bottom=Math.max(0,Number(sides.bottom)||0);
     return {cols:CONFIG.grid.cols+(left+right)*2,rows:CONFIG.grid.rows+(top+bottom)*2,left:left*2,top:top*2};
+  }
+
+  clampCamera() {
+    const { cols, rows, left, top } = this.gridSize();
+    const first = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const right = isoToScreen(cols - 1, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const bottom = isoToScreen(cols - 1, rows - 1, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const last = isoToScreen(0, rows - 1, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const entrance = isoToScreen(left, top, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const s = this.scale;
+    const margin = 18;
+    const bounds = {
+      minX: Math.min(last.x - this.tileW / 2, entrance.x - 139 * s),
+      maxX: Math.max(right.x + this.tileW / 2, entrance.x + 139 * s),
+      minY: Math.min(first.y - 100 * s, first.y - 23 * s),
+      maxY: bottom.y + this.tileH + 3 * s
+    };
+
+    const clampAxis = (value, min, max, size) => {
+      const lower = margin - min;
+      const upper = size - margin - max;
+      if (lower > upper) return (size - min - max) / 2;
+      return Math.max(lower, Math.min(upper, value));
+    };
+    this.camera.x = clampAxis(this.camera.x, bounds.minX, bounds.maxX, this.width);
+    this.camera.y = clampAxis(this.camera.y, bounds.minY, bounds.maxY, this.height);
   }
 
   tileGround(col, row) {
