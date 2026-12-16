@@ -86,6 +86,9 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   .mobile-nav-item span{font-size:19px;line-height:1.15}
   .mobile-nav-item small{font-size:9px;font-weight:800}
   .mobile-nav-item.active{color:#426d36;background:#eff7e9}
+  body.mobile-view-farm #landPanel,
+  body.mobile-view-planting #landPanel,
+  body.mobile-view-warehouse #landPanel,
   body.mobile-view-farm #plantingPanel,
   body.mobile-view-farm #warehousePanel,
   body.mobile-view-farm #helpPanel{display:none}
@@ -104,6 +107,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   body.mobile-view-planting #plantingPanel,
   body.mobile-view-warehouse #warehousePanel,
   body.mobile-view-help #helpPanel{display:block}
+  body.mobile-view-help #landPanel{display:block}
   body.mobile-view-help .mobile-reset{display:inline-block;margin-top:14px;padding:10px 0}
   body.farm-expanded-active .mobile-nav{display:none}
   body.farm-expanded-active{padding-bottom:0}
