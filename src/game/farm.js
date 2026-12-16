@@ -7,7 +7,6 @@ export class FarmRenderer {
     this.state = null; this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
     canvas.addEventListener("click", e => this.handlePointer(e));
-    canvas.addEventListener("pointerup", e => { if (e.pointerType === "touch") this.handlePointer(e); });
   }
   resize() {
     const rect = this.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
