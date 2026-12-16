@@ -176,3 +176,14 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .zoom-controls button:active{background:#edf6e7}
 .zoom-controls [data-zoom="reset"]{font-size:18px}
 @media(max-width:520px){.zoom-controls{top:9px;right:9px}.zoom-controls button{width:35px;height:35px}}
+
+.fence-shop{margin-top:14px;padding-top:13px;border-top:1px solid #edf1e9}
+.fence-shop-heading{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#496b3d}
+.fence-shop-heading span{font-size:10px;color:#87947e}
+.fence-shop-heading strong{color:#496b3d;font-size:12px}
+.fence-shop p{margin:5px 0 9px;color:#87947e;font-size:10px}
+.fence-shop-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+.fence-shop-actions button{min-height:38px;border:1px solid #dfe9d8;border-radius:10px;background:#f7faf4;color:#496b3d;font-size:10px;font-weight:900;cursor:pointer}
+.fence-shop-actions button.active{background:#e8f4df;border-color:#8fc46a}
+.fence-shop-actions button:disabled{opacity:.45;cursor:not-allowed}
+.fence-shop>small{display:block;margin-top:8px;color:#87947e;font-size:10px;line-height:1.5}
