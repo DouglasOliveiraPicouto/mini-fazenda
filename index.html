@@ -28,9 +28,15 @@
       <section class="world-panel">
         <div class="world-heading"><div><span class="eyebrow">SEU PEDACINHO DE TERRA</span><h1>Minha fazenda</h1></div><div class="world-actions"><span class="weather">☀️ Dia bonito</span><button id="expandFarmBtn" class="expand-button" type="button" aria-label="Expandir fazenda">⛶ Expandir</button></div></div>
         <div class="canvas-wrap"><canvas id="farmCanvas" aria-label="Fazenda isométrica interativa"></canvas><div class="zoom-controls" aria-label="Controles de visualização"><button type="button" data-zoom="in" aria-label="Aumentar zoom">+</button><button type="button" data-zoom="out" aria-label="Diminuir zoom">−</button><button type="button" data-zoom="reset" aria-label="Centralizar fazenda">⌂</button></div><div class="hint" id="hint">Toque em um canteiro vazio para plantar.</div>
-          <div class="fence-actions" id="fenceActions" hidden role="group" aria-label="Ações da cerca">
-            <strong>🪵 Cerca selecionada</strong>
-            <button id="fenceMoveBtn" type="button">↔ Mudar de lugar</button>
+          <div class="fence-actions" id="fenceActions" data-mode="selected" hidden role="group" aria-label="Ações da cerca">
+            <strong class="fence-selected-label">🪵 Cerca selecionada</strong>
+            <button id="fenceMoveBtn" type="button">↔ Escolher quadrado</button>
+            <div class="fence-direction-options" aria-label="Escolha o lado do quadrado">
+              <button type="button" data-fence-side="3">↑ Atrás</button>
+              <button type="button" data-fence-side="0">→ Direita</button>
+              <button type="button" data-fence-side="2">← Esquerda</button>
+              <button type="button" data-fence-side="1">↓ Frente</button>
+            </div>
             <button id="fenceRotateBtn" type="button">↻ Girar</button>
             <button id="fenceCancelBtn" type="button" aria-label="Fechar opções">✕</button>
           </div></div>
