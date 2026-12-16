@@ -22,19 +22,24 @@ export class FarmRenderer {
     this.height = rect.height;
 
     const { tileW, tileH, cols, rows } = CONFIG.grid;
-    // Reserva espaço lateral para as construções, sem colocá-las sobre os canteiros.
-    const worldWidth = (cols + rows) * tileW / 2 + 150;
-    const worldHeight = (cols + rows) * tileH / 2 + 112;
+    // Calcula o tamanho pelo terreno real e pela altura/largura das construções.
+    // A fórmula anterior reservava espaço excessivo e encolhia o terreno no celular.
+    const mapWidth = (cols + rows - 2) * tileW / 2 + 68 + 24;
+    const mapHeight = (cols + rows - 2) * tileH / 2 + 110 + 24;
     this.scale = Math.min(
-      (this.width - 36) / worldWidth,
-      (this.height - 36) / worldHeight,
+      (this.width - 24) / mapWidth,
+      (this.height - 24) / mapHeight,
       1
     );
     this.tileW = tileW * this.scale;
     this.tileH = tileH * this.scale;
+
+    // Centraliza o conjunto inteiro (terreno + telhados), não apenas a origem da grade.
+    const topOffset = rows * tileH / 2 - 91;
+    const bottomOffset = (cols + rows - 1) * tileH / 2;
     this.origin = {
       x: this.width / 2,
-      y: Math.max(54, (this.height - (cols + rows) * this.tileH / 2) / 2 + 18)
+      y: (this.height - (topOffset + bottomOffset) * this.scale) / 2
     };
     this.draw();
   }
