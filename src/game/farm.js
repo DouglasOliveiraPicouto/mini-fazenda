@@ -7,6 +7,7 @@ export class FarmRenderer {
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
     this.state = null;
+    this.renderedExpansions = null;
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
     canvas.addEventListener("click", e => this.handlePointer(e));
@@ -49,10 +50,12 @@ export class FarmRenderer {
   }
 
   setState(state) {
-    const previousExpansions = this.state?.landExpansions;
     this.state = state;
-    if (previousExpansions !== state.landExpansions) this.resize();
-    else this.draw();
+    const expansions = Math.max(0, Number(state.landExpansions) || 0);
+    if (this.renderedExpansions !== expansions) {
+      this.renderedExpansions = expansions;
+      this.resize();
+    } else this.draw();
   }
 
   gridSize() {
