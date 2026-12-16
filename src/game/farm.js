@@ -8,14 +8,12 @@ export class FarmRenderer {
     this.onPlotClick = onPlotClick;
     this.state = null;
     this.renderedExpansions = null;
-    this.camera = { x: 0, y: 0 };
-    this.pointer = null;
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
-    canvas.addEventListener("pointerdown", e => this.pointerDown(e));
-    canvas.addEventListener("pointermove", e => this.pointerMove(e));
-    canvas.addEventListener("pointerup", e => this.pointerUp(e));
-    canvas.addEventListener("pointercancel", () => { this.pointer = null; });
+    canvas.addEventListener("click", e => {
+      const rect = canvas.getBoundingClientRect();
+      this.pick(e.clientX - rect.left, e.clientY - rect.top);
+    });
   }
 
   resize() {
@@ -29,7 +27,7 @@ export class FarmRenderer {
 
     const { tileW, tileH } = CONFIG.grid;
     const { cols, rows } = CONFIG.grid;
-    // Mantém escala fixa; o jogador explora a propriedade arrastando o mapa.
+    // Mantém escala e posição fixas para a fazenda permanecer estável na tela.
     // A escala e a posição são calculadas pela altura real da faixa verde,
     // funcionando tanto no painel inicial quanto no modo expandido.
     const mapWidth = (cols + rows - 2) * tileW / 2 + tileW + 20;
@@ -51,7 +49,6 @@ export class FarmRenderer {
       x: this.width / 2 - (tileW / 4) * this.scale,
       y: greenTop + (greenHeight - scaledGroundHeight) / 2
     };
-    this.clampCamera();
     this.draw();
   }
 
@@ -71,32 +68,6 @@ export class FarmRenderer {
     return {cols:CONFIG.grid.cols+(left+right)*2,rows:CONFIG.grid.rows+(top+bottom)*2,left:left*2,top:top*2};
   }
 
-  clampCamera() {
-    const { cols, rows, left, top } = this.gridSize();
-    const first = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const right = isoToScreen(cols - 1, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const bottom = isoToScreen(cols - 1, rows - 1, this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const last = isoToScreen(0, rows - 1, this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const entrance = isoToScreen(left, top, this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const s = this.scale;
-    const margin = 18;
-    const bounds = {
-      minX: Math.min(last.x - this.tileW / 2, entrance.x - 139 * s),
-      maxX: Math.max(right.x + this.tileW / 2, entrance.x + 139 * s),
-      minY: Math.min(first.y - 100 * s, first.y - 23 * s),
-      maxY: bottom.y + this.tileH + 3 * s
-    };
-
-    const clampAxis = (value, min, max, size) => {
-      const lower = margin - min;
-      const upper = size - margin - max;
-      if (lower > upper) return (size - min - max) / 2;
-      return Math.max(lower, Math.min(upper, value));
-    };
-    this.camera.x = clampAxis(this.camera.x, bounds.minX, bounds.maxX, this.width);
-    this.camera.y = clampAxis(this.camera.y, bounds.minY, bounds.maxY, this.height);
-  }
-
   tileGround(col, row) {
     const p = isoToScreen(col, row, this.origin.x, this.origin.y, this.tileW, this.tileH);
     return { x: p.x, y: p.y + this.tileH / 2 };
@@ -111,7 +82,6 @@ export class FarmRenderer {
 
     const { cols, rows, left, top } = this.gridSize();
     c.save();
-    c.translate(this.camera.x, this.camera.y);
     // Desenha o terreno em ordem de profundidade isométrica.
     for (let sum = 0; sum < cols + rows - 1; sum++) {
       for (let col = 0; col < cols; col++) {
@@ -359,38 +329,7 @@ export class FarmRenderer {
     c.fillText("🌷", this.width * 0.72, this.height * 0.79);
   }
 
-  pointerDown(e) {
-    this.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false };
-    this.canvas.setPointerCapture(e.pointerId);
-  }
-
-  pointerMove(e) {
-    if (!this.pointer || this.pointer.id !== e.pointerId) return;
-    const dx = e.clientX - this.pointer.lastX;
-    const dy = e.clientY - this.pointer.lastY;
-    if (Math.hypot(e.clientX - this.pointer.x, e.clientY - this.pointer.y) > 5) this.pointer.moved = true;
-    if (this.pointer.moved) {
-      this.camera.x += dx;
-      this.camera.y += dy;
-      this.pointer.lastX = e.clientX;
-      this.pointer.lastY = e.clientY;
-      this.resize();
-    }
-  }
-
-  pointerUp(e) {
-    if (!this.pointer || this.pointer.id !== e.pointerId) return;
-    const pointer = this.pointer;
-    this.pointer = null;
-    if (!pointer.moved) {
-      const r = this.canvas.getBoundingClientRect();
-      this.pick(e.clientX - r.left, e.clientY - r.top);
-    }
-  }
-
   pick(x, y) {
-    x -= this.camera.x;
-    y -= this.camera.y;
     const { cols, rows, left, top } = this.gridSize();
     let best = null;
     let bestD = Infinity;
