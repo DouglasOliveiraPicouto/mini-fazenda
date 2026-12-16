@@ -17,7 +17,7 @@ const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0},
-  fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],
+  fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
 };
 let state=loadGame(initial),selected="wheat";
@@ -28,6 +28,7 @@ for(const side of ["left","right","top","bottom"]) state.landExpansionsBySide[si
 state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
 state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
+state.animals=Array.isArray(state.animals)?state.animals:[];
 state.fenceMode=false;
 state.fenceDirection=Math.max(0,Math.min(3,Number(state.fenceDirection)||0));
 if(!state.buildings || !state.buildings.house || !state.buildings.barn){
@@ -40,7 +41,7 @@ if(!state.buildings || !state.buildings.house || !state.buildings.barn){
 const hint=document.querySelector("#hint"),toast=document.querySelector("#toast");
 let toastTimer;
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
-function persist(){saveGame(state);renderer.setState(state);renderUI(state,selected,{select,buyLand,buyFences,toggleFenceMode,rotateFence});}
+function persist(){saveGame(state);renderer.setState(state);renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence});}
 function select(key){selected=key;hint.textContent=`${CONFIG.crops[key].name} selecionado: toque em um canteiro vazio.`;renderUI(state,selected,{select,buyLand,buyFences,toggleFenceMode,rotateFence});}
 function buyLand(side){
   if(!["left","right","top","bottom"].includes(side)) return;
@@ -54,6 +55,15 @@ function buyLand(side){
   if(side==="top") state.plots.forEach(plot=>plot.row+=2);
   const labels={left:"esquerda",right:"direita",top:"parte de cima",bottom:"parte de baixo"};
   notify(`Terreno comprado à ${labels[side]}! 🌱`);
+  persist();
+}
+function buyCow(){
+  const cost=80;
+  if(state.coins<cost){notify("Moedas insuficientes para comprar uma vaca.");return;}
+  const index=state.animals.filter(animal=>animal.type==="cow").length;
+  state.coins-=cost;
+  state.animals.push({type:"cow",col:5+(index%2)*0.8,row:4+Math.floor(index/2)*0.7});
+  notify("Vaca comprada! 🐄 Ela já está na sua fazenda.");
   persist();
 }
 function buyFences(quantity){
