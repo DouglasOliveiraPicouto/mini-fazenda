@@ -202,3 +202,17 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .fence-actions button{min-height:36px;padding:7px 10px;border:1px solid #dfe9d8;border-radius:10px;background:#f4f8ef;color:#496b3d;font-size:11px;font-weight:900;cursor:pointer}
 .fence-actions button:last-child{padding:7px 10px;background:#fff5f1;color:#98634d}
 @media(max-width:520px){.fence-actions{top:8px;gap:5px;padding:7px}.fence-actions strong{font-size:10px}.fence-actions button{font-size:10px;padding:7px 8px}}
+
+/* Escolha do lado da cerca no quadrado de destino */
+.fence-actions[data-mode="direction"]{flex-wrap:wrap;justify-content:center;white-space:normal}
+.fence-direction-options{display:none;grid-template-columns:repeat(2,minmax(86px,1fr));gap:6px}
+.fence-actions[data-mode="direction"] .fence-direction-options{display:grid}
+.fence-actions[data-mode="direction"] #fenceMoveBtn,
+.fence-actions[data-mode="direction"] #fenceRotateBtn,
+.fence-actions[data-mode="direction"] .fence-selected-label{display:none}
+.fence-direction-options button{min-height:38px;padding:7px 9px;border:1px solid #dfe9d8;border-radius:10px;background:#f4f8ef;color:#496b3d;font-size:11px;font-weight:900}
+@media(max-width:520px){
+  .fence-actions[data-mode="direction"]{left:8px;right:8px;max-width:none;transform:none;gap:6px}
+  .fence-direction-options{flex:1 1 100%;grid-template-columns:repeat(2,minmax(0,1fr));order:2}
+  .fence-actions[data-mode="direction"] #fenceCancelBtn{order:3}
+}
