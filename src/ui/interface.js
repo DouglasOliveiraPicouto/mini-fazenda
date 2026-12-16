@@ -5,6 +5,10 @@ export function renderUI(state, selected, handlers) {
   const needed=state.level*50;
   document.querySelector("#xpText").textContent=`${state.xp} / ${needed}`;
   document.querySelector("#xpBar").style.width=`${Math.min(100,state.xp/needed*100)}%`;
+  const landCost=80+Math.max(0,Number(state.landExpansions)||0)*80;
+  const landCount=document.querySelector("#landCount");if(landCount)landCount.textContent=`${7+(Number(state.landExpansions)||0)*2} × 6`;
+  const landPrice=document.querySelector("#landPrice");if(landPrice)landPrice.textContent=landCost;
+  const buyLandBtn=document.querySelector("#buyLandBtn");if(buyLandBtn){buyLandBtn.disabled=state.coins<landCost;buyLandBtn.onclick=handlers.buyLand;}
   const seedList=document.querySelector("#seedList");seedList.innerHTML="";
   Object.entries(CONFIG.crops).forEach(([key,crop])=>{
     const count=state.seeds[key]||0,button=document.createElement("button");
