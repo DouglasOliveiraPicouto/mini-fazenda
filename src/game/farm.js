@@ -2,7 +2,7 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
@@ -11,6 +11,8 @@ export class FarmRenderer {
     this.onBuildingMoveStart = onBuildingMoveStart;
     this.onFencePlace = onFencePlace;
     this.onFenceMove = onFenceMove;
+    this.onFenceTap = onFenceTap;
+    this.armedFenceIndex = null;
     this.state = null;
     this.renderedExpansions = null;
     this.camera = { x: 0, y: 0, zoom: 1 };
@@ -153,6 +155,11 @@ export class FarmRenderer {
     this.draw();
   }
 
+  armFenceMove(index) {
+    this.armedFenceIndex = index;
+    this.draw();
+  }
+
   pointerDown(e) {
     e.preventDefault();
     this.canvas.setPointerCapture(e.pointerId);
@@ -183,7 +190,14 @@ export class FarmRenderer {
       } else {
         const fenceIndex = this.fenceAt(point.x, point.y);
         if (fenceIndex !== -1) {
-          this.gesture = { type: "fence-pending", fenceIndex, pointerId: e.pointerId, startX: point.x, startY: point.y };
+          if (this.armedFenceIndex === fenceIndex) {
+            const fence = this.state.fences[fenceIndex];
+            const center = this.fenceScreenSegment(fence).center;
+            const pointerWorldX = (point.x - this.camera.x) / this.camera.zoom;
+            const pointerWorldY = (point.y - this.camera.y) / this.camera.zoom;
+            this.gesture = { type: "fence", fenceIndex, pointerId: e.pointerId, offsetX: center.x - pointerWorldX, offsetY: center.y - pointerWorldY };
+            this.armedFenceIndex = null;
+          } else this.gesture = { type: "fence-pending", fenceIndex, pointerId: e.pointerId, startX: point.x, startY: point.y };
           this.gesture.holdTimer = setTimeout(() => {
             if (this.pointers.has(e.pointerId) && this.gesture?.type === "fence-pending") {
               this.gesture.type = "fence";
@@ -298,7 +312,9 @@ export class FarmRenderer {
         if (this.fencePreview) this.onFencePlace?.(this.fencePreview.col, this.fencePreview.row, this.fencePreview.side);
       } else if (finishedGesture?.type === "fence") {
         const fence = this.state.fences[finishedGesture.fenceIndex];
-        if (fence) this.onFenceMove?.(fence);
+        if (fence && p.moved) this.onFenceMove?.(fence);
+      } else if (finishedGesture?.type === "fence-pending" && !p.moved) {
+        this.onFenceTap?.(finishedGesture.fenceIndex);
       } else if (finishedGesture?.type === "building") {
         this.onBuildingMove?.(finishedGesture.building, this.state.buildings[finishedGesture.building]);
       } else if (finishedGesture?.type === "building-pending" && !p.moved) {
