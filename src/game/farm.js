@@ -157,8 +157,11 @@ export class FarmRenderer {
         this.gesture.holdTimer = setTimeout(() => {
           if (this.pointers.has(e.pointerId) && this.gesture?.type === "building-pending") {
             this.gesture.type = "building";
-            this.gesture.offsetX = this.buildingScreenPosition(building).x - this.gesture.startX;
-            this.gesture.offsetY = this.buildingScreenPosition(building).y - this.gesture.startY;
+            const buildingPoint = this.buildingScreenPosition(building);
+            const pointerWorldX = (this.gesture.startX - this.camera.x) / this.camera.zoom;
+            const pointerWorldY = (this.gesture.startY - this.camera.y) / this.camera.zoom;
+            this.gesture.offsetX = buildingPoint.x - pointerWorldX;
+            this.gesture.offsetY = buildingPoint.y - pointerWorldY;
             this.pointers.get(e.pointerId).moved = true;
             this.onBuildingMoveStart?.(building);
             this.draw();
