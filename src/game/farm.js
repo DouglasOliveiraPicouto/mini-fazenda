@@ -29,7 +29,7 @@ export class FarmRenderer {
 
     const { tileW, tileH } = CONFIG.grid;
     const { cols, rows } = CONFIG.grid;
-    // Mantém a escala baseada no terreno inicial. As expansões são exploradas movendo o mapa.
+    // Mantém escala fixa; o jogador explora a propriedade arrastando o mapa.
     // A escala e a posição são calculadas pela altura real da faixa verde,
     // funcionando tanto no painel inicial quanto no modo expandido.
     const mapWidth = (cols + rows - 2) * tileW / 2 + tileW + 20;
@@ -64,8 +64,10 @@ export class FarmRenderer {
   }
 
   gridSize() {
-    const expansions = Math.max(0, Number(this.state?.landExpansions) || 0);
-    return { cols: CONFIG.grid.cols + expansions * 2, rows: CONFIG.grid.rows };
+    const sides=this.state?.landExpansionsBySide||{left:0,right:Number(this.state?.landExpansions)||0,top:0,bottom:0};
+    const left=Math.max(0,Number(sides.left)||0),right=Math.max(0,Number(sides.right)||0);
+    const top=Math.max(0,Number(sides.top)||0),bottom=Math.max(0,Number(sides.bottom)||0);
+    return {cols:CONFIG.grid.cols+(left+right)*2,rows:CONFIG.grid.rows+(top+bottom)*2,left:left*2,top:top*2};
   }
 
   tileGround(col, row) {
@@ -80,7 +82,7 @@ export class FarmRenderer {
     this.drawCloud(c, this.width * 0.18, this.height * 0.16, 0.8);
     this.drawCloud(c, this.width * 0.82, this.height * 0.12, 0.55);
 
-    const { cols, rows } = this.gridSize();
+    const { cols, rows, left, top } = this.gridSize();
     c.save();
     c.translate(this.camera.x, this.camera.y);
     // Desenha o terreno em ordem de profundidade isométrica.
@@ -101,13 +103,13 @@ export class FarmRenderer {
         c.lineWidth = 1;
         c.stroke();
 
-        const plot = this.state.plots.find(v => v.col === col && v.row === row);
+        const plot = this.state.plots.find(v => v.col + left === col && v.row + top === row);
         if (plot) this.drawPlot(c, p, plot);
       }
     }
 
     // Casa e celeiro ficam fora da cerca, com espaço visível entre as construções.
-    const entrance = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const entrance = isoToScreen(left, top, this.origin.x, this.origin.y, this.tileW, this.tileH);
     const buildingY = entrance.y - 9 * this.scale;
     this.drawHouse(c, entrance.x - 105 * this.scale, buildingY);
     this.drawBarn(c, entrance.x + 105 * this.scale, buildingY);
@@ -362,7 +364,7 @@ export class FarmRenderer {
   pick(x, y) {
     x -= this.camera.x;
     y -= this.camera.y;
-    const { cols, rows } = this.gridSize();
+    const { cols, rows, left, top } = this.gridSize();
     let best = null;
     let bestD = Infinity;
     for (let row = 0; row < rows; row++) {
@@ -376,6 +378,6 @@ export class FarmRenderer {
         }
       }
     }
-    if (best && bestD < 1.15) this.onPlotClick(best.col, best.row);
+    if (best && bestD < 1.15) this.onPlotClick(best.col-left, best.row-top);
   }
 }
