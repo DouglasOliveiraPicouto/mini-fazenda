@@ -112,3 +112,49 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 @media(min-width:651px){
   .mobile-reset{display:none!important}
 }
+
+
+/* Ajuste fino da navegação inferior em celulares */
+@media(max-width:650px){
+  .mobile-nav{
+    box-sizing:border-box;
+    width:100%;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    align-items:stretch;
+    gap:4px;
+    padding-left:max(8px,env(safe-area-inset-left));
+    padding-right:max(8px,env(safe-area-inset-right));
+  }
+  .mobile-nav-item{
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    min-height:52px;
+    margin:0;
+    padding:6px 1px;
+    display:flex;
+    flex:1 1 0;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    gap:3px;
+    overflow:hidden;
+    white-space:nowrap;
+    line-height:1;
+  }
+  .mobile-nav-item span{
+    display:block;
+    flex:0 0 auto;
+    font-size:20px;
+    line-height:1.1;
+  }
+  .mobile-nav-item small{
+    display:block;
+    max-width:100%;
+    overflow:hidden;
+    text-overflow:clip;
+    font-size:10px;
+    line-height:1.2;
+    text-align:center;
+  }
+}
