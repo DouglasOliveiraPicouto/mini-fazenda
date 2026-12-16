@@ -21,7 +21,8 @@ export class FarmRenderer {
     this.width = rect.width;
     this.height = rect.height;
 
-    const { tileW, tileH, cols, rows } = CONFIG.grid;
+    const { tileW, tileH } = CONFIG.grid;
+    const { cols, rows } = this.gridSize();
     // Mantém a grade inteira dentro da faixa verde do cenário.
     // A escala e a posição são calculadas pela altura real da faixa verde,
     // funcionando tanto no painel inicial quanto no modo expandido.
@@ -52,6 +53,11 @@ export class FarmRenderer {
     this.draw();
   }
 
+  gridSize() {
+    const expansions = Math.max(0, Number(this.state?.landExpansions) || 0);
+    return { cols: CONFIG.grid.cols + expansions * 2, rows: CONFIG.grid.rows };
+  }
+
   tileGround(col, row) {
     const p = isoToScreen(col, row, this.origin.x, this.origin.y, this.tileW, this.tileH);
     return { x: p.x, y: p.y + this.tileH / 2 };
@@ -64,7 +70,7 @@ export class FarmRenderer {
     this.drawCloud(c, this.width * 0.18, this.height * 0.16, 0.8);
     this.drawCloud(c, this.width * 0.82, this.height * 0.12, 0.55);
 
-    const { cols, rows } = CONFIG.grid;
+    const { cols, rows } = this.gridSize();
     // Desenha o terreno em ordem de profundidade isométrica.
     for (let sum = 0; sum < cols + rows - 1; sum++) {
       for (let col = 0; col < cols; col++) {
@@ -229,7 +235,7 @@ export class FarmRenderer {
   }
 
   drawFence(c) {
-    const { cols, rows } = CONFIG.grid;
+    const { cols, rows } = this.gridSize();
     const s = this.scale;
     const top = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
     const rightBase = isoToScreen(cols - 1, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
@@ -317,7 +323,7 @@ export class FarmRenderer {
   }
 
   pick(x, y) {
-    const { cols, rows } = CONFIG.grid;
+    const { cols, rows } = this.gridSize();
     let best = null;
     let bestD = Infinity;
     for (let row = 0; row < rows; row++) {
