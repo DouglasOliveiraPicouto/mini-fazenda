@@ -2,13 +2,15 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
     this.onBuildingTap = onBuildingTap;
     this.onBuildingMove = onBuildingMove;
     this.onBuildingMoveStart = onBuildingMoveStart;
+    this.onFencePlace = onFencePlace;
+    this.onFenceMove = onFenceMove;
     this.state = null;
     this.renderedExpansions = null;
     this.camera = { x: 0, y: 0, zoom: 1 };
@@ -168,7 +170,25 @@ export class FarmRenderer {
           }
         }, 420);
       } else {
-        this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+        const fenceIndex = this.fenceAt(point.x, point.y);
+        if (fenceIndex !== -1) {
+          this.gesture = { type: "fence-pending", fenceIndex, pointerId: e.pointerId, startX: point.x, startY: point.y };
+          this.gesture.holdTimer = setTimeout(() => {
+            if (this.pointers.has(e.pointerId) && this.gesture?.type === "fence-pending") {
+              this.gesture.type = "fence";
+              const fence = this.state.fences[this.gesture.fenceIndex];
+              const center = this.fenceScreenSegment(fence).center;
+              const pointerWorldX = (this.gesture.startX - this.camera.x) / this.camera.zoom;
+              const pointerWorldY = (this.gesture.startY - this.camera.y) / this.camera.zoom;
+              this.gesture.offsetX = center.x - pointerWorldX;
+              this.gesture.offsetY = center.y - pointerWorldY;
+              this.pointers.get(e.pointerId).moved = true;
+              this.draw();
+            }
+          }, 420);
+        } else {
+          this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+        }
       }
     } else if (this.pointers.size === 2) {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
@@ -196,9 +216,20 @@ export class FarmRenderer {
     const distanceFromStart = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
     if (distanceFromStart > 5) p.moved = true;
     this.pointers.set(e.pointerId, { ...p, x, y });
-    if (this.gesture?.type === "building-pending" && distanceFromStart > 8) {
+    if ((this.gesture?.type === "building-pending" || this.gesture?.type === "fence-pending") && distanceFromStart > 8) {
       clearTimeout(this.gesture.holdTimer);
       this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
+    }
+    if (this.pointers.size === 1 && this.gesture?.type === "fence") {
+      const worldX = (x - this.camera.x) / this.camera.zoom + this.gesture.offsetX;
+      const worldY = (y - this.camera.y) / this.camera.zoom + this.gesture.offsetY;
+      const grid = this.screenToGrid(worldX, worldY);
+      const { cols, rows } = this.gridSize();
+      const fence = this.state.fences[this.gesture.fenceIndex];
+      if (fence) {
+        fence.col = Math.max(-2, Math.min(cols + 1, Math.round(grid.col))) - this.gridSize().left;
+        fence.row = Math.max(-2, Math.min(rows + 1, Math.round(grid.row))) - this.gridSize().top;
+      }
     }
     if (this.pointers.size === 1 && this.gesture?.type === "building") {
       const worldX = (x - this.camera.x) / this.camera.zoom + this.gesture.offsetX;
@@ -248,7 +279,10 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if (finishedGesture?.type === "building") {
+      if (finishedGesture?.type === "fence") {
+        const fence = this.state.fences[finishedGesture.fenceIndex];
+        if (fence) this.onFenceMove?.(fence);
+      } else if (finishedGesture?.type === "building") {
         this.onBuildingMove?.(finishedGesture.building, this.state.buildings[finishedGesture.building]);
       } else if (finishedGesture?.type === "building-pending" && !p.moved) {
         this.onBuildingTap?.(finishedGesture.building);
@@ -256,6 +290,39 @@ export class FarmRenderer {
     }
     this.clampCamera();
     this.draw();
+  }
+
+  screenToGrid(worldX, worldY) {
+    const a = (worldX - this.origin.x) * 2 / this.tileW;
+    const b = (worldY - this.origin.y) * 2 / this.tileH;
+    return { col: (a + b) / 2, row: (b - a) / 2 };
+  }
+
+  fenceScreenSegment(fence) {
+    const { left, top } = this.gridSize();
+    const p = isoToScreen(fence.col + left, fence.row + top, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const points = [
+      [{x:p.x,y:p.y},{x:p.x+this.tileW/2,y:p.y+this.tileH/2}],
+      [{x:p.x+this.tileW/2,y:p.y+this.tileH/2},{x:p.x,y:p.y+this.tileH}],
+      [{x:p.x,y:p.y+this.tileH},{x:p.x-this.tileW/2,y:p.y+this.tileH/2}],
+      [{x:p.x-this.tileW/2,y:p.y+this.tileH/2},{x:p.x,y:p.y}]
+    ];
+    const [a,b] = points[((fence.side||0)%4+4)%4];
+    return {a,b,center:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+  }
+
+  fenceAt(screenX, screenY) {
+    const x=(screenX-this.camera.x)/this.camera.zoom;
+    const y=(screenY-this.camera.y)/this.camera.zoom;
+    let best=-1,bestDistance=Infinity;
+    (this.state?.fences||[]).forEach((fence,index)=>{
+      const {a,b}=this.fenceScreenSegment(fence);
+      const dx=b.x-a.x,dy=b.y-a.y;
+      const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));
+      const distance=Math.hypot(x-(a.x+t*dx),y-(a.y+t*dy));
+      if(distance<bestDistance){bestDistance=distance;best=index;}
+    });
+    return bestDistance<13*this.scale?best:-1;
   }
 
   buildingScreenPosition(name) {
@@ -336,8 +403,15 @@ export class FarmRenderer {
       c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    // A cerca delimita somente a área de cultivo, sem atravessar as construções.
     this.drawFence(c);
+    if (this.gesture?.type === "fence") {
+      const fence=this.state.fences[this.gesture.fenceIndex];
+      if(fence){
+        const {a,b}=this.fenceScreenSegment(fence);
+        c.strokeStyle="#fff7c2";c.lineWidth=4*this.scale;
+        c.beginPath();c.moveTo(a.x,a.y-25*this.scale);c.lineTo(b.x,b.y-25*this.scale);c.stroke();
+      }
+    }
     this.drawDecoration(c);
     c.restore();
   }
@@ -473,67 +547,25 @@ export class FarmRenderer {
   }
 
   drawFence(c) {
-    const { cols, rows } = this.gridSize();
-    const s = this.scale;
-    const top = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const rightBase = isoToScreen(cols - 1, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const bottomBase = isoToScreen(cols - 1, rows - 1, this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const leftBase = isoToScreen(0, rows - 1, this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const corners = [
-      { x: top.x, y: top.y },
-      { x: rightBase.x + this.tileW / 2, y: rightBase.y + this.tileH / 2 },
-      { x: bottomBase.x, y: bottomBase.y + this.tileH },
-      { x: leftBase.x - this.tileW / 2, y: leftBase.y + this.tileH / 2 }
-    ];
-
-    c.save();
-    c.lineCap = "round";
-    c.lineJoin = "round";
-    for (let side = 0; side < corners.length; side++) {
-      const a = corners[side];
-      const b = corners[(side + 1) % corners.length];
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const length = Math.hypot(dx, dy);
-      const posts = Math.max(2, Math.ceil(length / (this.tileW * 0.48)));
-      // Sombra curta para destacar a madeira do gramado.
-      c.strokeStyle = "#4d392855";
-      c.lineWidth = 5 * s;
-      c.beginPath();
-      c.moveTo(a.x, a.y + 2 * s);
-      c.lineTo(b.x, b.y + 2 * s);
-      c.stroke();
-
-      // Duas travessas de madeira em cada lado da cerca.
-      for (const lift of [8, 18]) {
-        c.strokeStyle = lift === 8 ? "#9a683d" : "#b7834e";
-        c.lineWidth = 4 * s;
-        c.beginPath();
-        c.moveTo(a.x, a.y - lift * s);
-        c.lineTo(b.x, b.y - lift * s);
-        c.stroke();
-        c.strokeStyle = "#d5a36b";
-        c.lineWidth = 1 * s;
-        c.beginPath();
-        c.moveTo(a.x, a.y - (lift + 1) * s);
-        c.lineTo(b.x, b.y - (lift + 1) * s);
-        c.stroke();
+    (this.state.fences||[]).forEach(fence=>{
+      const {a,b}=this.fenceScreenSegment(fence),s=this.scale;
+      const dx=b.x-a.x,dy=b.y-a.y;
+      c.lineCap="round";
+      c.strokeStyle="#4d392855";c.lineWidth=5*s;
+      c.beginPath();c.moveTo(a.x,a.y+2*s);c.lineTo(b.x,b.y+2*s);c.stroke();
+      for(const lift of [8,18]){
+        c.strokeStyle=lift===8?"#9a683d":"#b7834e";c.lineWidth=4*s;
+        c.beginPath();c.moveTo(a.x,a.y-lift*s);c.lineTo(b.x,b.y-lift*s);c.stroke();
+        c.strokeStyle="#d5a36b";c.lineWidth=1*s;
+        c.beginPath();c.moveTo(a.x,a.y-(lift+1)*s);c.lineTo(b.x,b.y-(lift+1)*s);c.stroke();
       }
-
-      // Mourões distribuídos regularmente, inclusive nos cantos.
-      for (let i = 0; i <= posts; i++) {
-        const t = i / posts;
-        const x = a.x + dx * t;
-        const y = a.y + dy * t;
-        c.fillStyle = "#68452e";
-        c.fillRect(x - 2.8 * s, y - 22 * s, 5.6 * s, 24 * s);
-        c.fillStyle = "#bd8954";
-        c.fillRect(x - 2.2 * s, y - 22 * s, 2.2 * s, 22 * s);
-        c.fillStyle = "#d7aa70";
-        c.fillRect(x - 3 * s, y - 23 * s, 6 * s, 3 * s);
+      for(const t of [0,0.5,1]){
+        const x=a.x+dx*t,y=a.y+dy*t;
+        c.fillStyle="#68452e";c.fillRect(x-2.8*s,y-22*s,5.6*s,24*s);
+        c.fillStyle="#bd8954";c.fillRect(x-2.2*s,y-22*s,2.2*s,22*s);
+        c.fillStyle="#d7aa70";c.fillRect(x-3*s,y-23*s,6*s,3*s);
       }
-    }
-    c.restore();
+    });
   }
 
   drawCloud(c, x, y, s) {
@@ -577,6 +609,10 @@ export class FarmRenderer {
         }
       }
     }
-    if (best && bestD < 1.15) this.onPlotClick(best.col-left, best.row-top);
+    if (best && bestD < 1.15) {
+      if (this.state.fenceMode && this.state.fenceInventory > 0) {
+        this.onFencePlace?.(best.col-left, best.row-top, this.state.fenceDirection||0);
+      } else this.onPlotClick(best.col-left, best.row-top);
+    }
   }
 }
