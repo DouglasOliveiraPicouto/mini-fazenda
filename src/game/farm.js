@@ -88,11 +88,11 @@ export class FarmRenderer {
       }
     }
 
-    // Casa e celeiro ficam do lado de fora da cerca, agrupados junto à entrada.
+    // Casa e celeiro ficam fora da cerca, com espaço visível entre as construções.
     const entrance = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
     const buildingY = entrance.y - 9 * this.scale;
-    this.drawHouse(c, entrance.x - 49 * this.scale, buildingY);
-    this.drawBarn(c, entrance.x + 49 * this.scale, buildingY);
+    this.drawHouse(c, entrance.x - 105 * this.scale, buildingY);
+    this.drawBarn(c, entrance.x + 105 * this.scale, buildingY);
     // A cerca delimita somente a área de cultivo, sem atravessar as construções.
     this.drawFence(c);
     this.drawDecoration(c);
