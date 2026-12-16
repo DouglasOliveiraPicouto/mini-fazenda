@@ -90,6 +90,8 @@ export class FarmRenderer {
 
     // As duas construções ficam em tiles reais do terreno, longe do bloco de plantio
     // (colunas 2 a 5, linhas 1 e 2), evitando posições suspensas fora do mapa.
+    // Cerca de madeira acompanha o contorno isométrico do terreno.
+    this.drawFence(c);
     this.drawHouse(c, 0, 5);
     this.drawBarn(c, 6, 0);
     this.drawDecoration(c);
@@ -98,12 +100,34 @@ export class FarmRenderer {
   drawPlot(c, p, plot) {
     const w = this.tileW * 0.38;
     const h = this.tileH * 0.30;
-    c.fillStyle = "#8a603c";
+    // Canteiro de terra arada, com borda suave e sulcos discretos.
+    const soilY = p.y + this.tileH * 0.49;
+    c.fillStyle = "#765033";
     c.beginPath();
-    c.ellipse(p.x, p.y + this.tileH * 0.49, w, h, 0, 0, Math.PI * 2);
+    c.ellipse(p.x, soilY + 2 * this.scale, w + 2 * this.scale, h + 1 * this.scale, 0, 0, Math.PI * 2);
     c.fill();
-    c.strokeStyle = "#b98555";
-    c.lineWidth = 2;
+    c.fillStyle = "#986a43";
+    c.beginPath();
+    c.ellipse(p.x, soilY, w, h, 0, 0, Math.PI * 2);
+    c.fill();
+    c.save();
+    c.beginPath();
+    c.ellipse(p.x, soilY, w - 1, h - 1, 0, 0, Math.PI * 2);
+    c.clip();
+    c.strokeStyle = "#bd8a5c";
+    c.lineWidth = Math.max(0.7, 1.1 * this.scale);
+    for (let furrow = -2; furrow <= 2; furrow++) {
+      const offset = furrow * h * 0.34;
+      c.beginPath();
+      c.moveTo(p.x - w * 0.78, soilY + offset - h * 0.12);
+      c.quadraticCurveTo(p.x, soilY + offset + h * 0.12, p.x + w * 0.78, soilY + offset - h * 0.12);
+      c.stroke();
+    }
+    c.restore();
+    c.strokeStyle = "#c18b5b";
+    c.lineWidth = Math.max(1, 1.5 * this.scale);
+    c.beginPath();
+    c.ellipse(p.x, soilY, w, h, 0, 0, Math.PI * 2);
     c.stroke();
     if (!plot.crop) return;
 
@@ -203,6 +227,70 @@ export class FarmRenderer {
     c.moveTo(x - 13 * s, y - 15 * s);
     c.lineTo(x + 13 * s, y - 15 * s);
     c.stroke();
+  }
+
+  drawFence(c) {
+    const { cols, rows } = CONFIG.grid;
+    const s = this.scale;
+    const top = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const rightBase = isoToScreen(cols - 1, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const bottomBase = isoToScreen(cols - 1, rows - 1, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const leftBase = isoToScreen(0, rows - 1, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const corners = [
+      { x: top.x, y: top.y },
+      { x: rightBase.x + this.tileW / 2, y: rightBase.y + this.tileH / 2 },
+      { x: bottomBase.x, y: bottomBase.y + this.tileH },
+      { x: leftBase.x - this.tileW / 2, y: leftBase.y + this.tileH / 2 }
+    ];
+
+    c.save();
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    for (let side = 0; side < corners.length; side++) {
+      const a = corners[side];
+      const b = corners[(side + 1) % corners.length];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const length = Math.hypot(dx, dy);
+      const posts = Math.max(2, Math.ceil(length / (this.tileW * 0.48)));
+      // Sombra curta para destacar a madeira do gramado.
+      c.strokeStyle = "#4d392855";
+      c.lineWidth = 5 * s;
+      c.beginPath();
+      c.moveTo(a.x, a.y + 2 * s);
+      c.lineTo(b.x, b.y + 2 * s);
+      c.stroke();
+
+      // Duas travessas de madeira em cada lado da cerca.
+      for (const lift of [8, 18]) {
+        c.strokeStyle = lift === 8 ? "#9a683d" : "#b7834e";
+        c.lineWidth = 4 * s;
+        c.beginPath();
+        c.moveTo(a.x, a.y - lift * s);
+        c.lineTo(b.x, b.y - lift * s);
+        c.stroke();
+        c.strokeStyle = "#d5a36b";
+        c.lineWidth = 1 * s;
+        c.beginPath();
+        c.moveTo(a.x, a.y - (lift + 1) * s);
+        c.lineTo(b.x, b.y - (lift + 1) * s);
+        c.stroke();
+      }
+
+      // Mourões distribuídos regularmente, inclusive nos cantos.
+      for (let i = 0; i <= posts; i++) {
+        const t = i / posts;
+        const x = a.x + dx * t;
+        const y = a.y + dy * t;
+        c.fillStyle = "#68452e";
+        c.fillRect(x - 2.8 * s, y - 22 * s, 5.6 * s, 24 * s);
+        c.fillStyle = "#bd8954";
+        c.fillRect(x - 2.2 * s, y - 22 * s, 2.2 * s, 22 * s);
+        c.fillStyle = "#d7aa70";
+        c.fillRect(x - 3 * s, y - 23 * s, 6 * s, 3 * s);
+      }
+    }
+    c.restore();
   }
 
   drawCloud(c, x, y, s) {
