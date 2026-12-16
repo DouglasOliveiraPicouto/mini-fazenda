@@ -2,7 +2,7 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
@@ -13,7 +13,9 @@ export class FarmRenderer {
     this.onFenceMove = onFenceMove;
     this.onFenceTap = onFenceTap;
     this.onFenceTarget = onFenceTarget;
+    this.onFenceDragStart = onFenceDragStart;
     this.armedFenceIndex = null;
+    this.selectedFenceIndex = null;
     this.state = null;
     this.renderedExpansions = null;
     this.camera = { x: 0, y: 0, zoom: 1 };
@@ -158,7 +160,14 @@ export class FarmRenderer {
 
   armFenceMove(index) {
     this.armedFenceIndex = index;
+    this.selectedFenceIndex = index;
     this.fenceMovePreview = null;
+    this.draw();
+  }
+
+  selectFence(index) {
+    this.selectedFenceIndex = index;
+    this.armedFenceIndex = null;
     this.draw();
   }
 
@@ -177,43 +186,32 @@ export class FarmRenderer {
         this.gesture = { type: "fence-placement", pointerId: e.pointerId };
         this.updateFencePreview(point.x, point.y);
       } else {
-      const building = this.buildingAt(point.x, point.y);
-      if (building) {
-        this.gesture = { type: "building-pending", building, pointerId: e.pointerId, startX: point.x, startY: point.y };
-        this.gesture.holdTimer = setTimeout(() => {
-          if (this.pointers.has(e.pointerId) && this.gesture?.type === "building-pending") {
-            this.gesture.type = "building";
-            const buildingPoint = this.buildingScreenPosition(building);
-            const pointerWorldX = (this.gesture.startX - this.camera.x) / this.camera.zoom;
-            const pointerWorldY = (this.gesture.startY - this.camera.y) / this.camera.zoom;
-            this.gesture.offsetX = buildingPoint.x - pointerWorldX;
-            this.gesture.offsetY = buildingPoint.y - pointerWorldY;
-            this.pointers.get(e.pointerId).moved = true;
-            this.onBuildingMoveStart?.(building);
-            this.draw();
-          }
-        }, 420);
+      const fenceIndex = this.fenceAt(point.x, point.y);
+      if (fenceIndex !== -1) {
+        if (this.selectedFenceIndex === fenceIndex) {
+          this.gesture = { type: "fence-armed-drag", fenceIndex, pointerId: e.pointerId };
+          this.updateFenceMovePreview(point.x, point.y);
+          this.onFenceDragStart?.();
+        } else {
+          this.selectedFenceIndex = fenceIndex;
+          this.gesture = { type: "fence-select-pending", fenceIndex, pointerId: e.pointerId };
+          this.draw();
+        }
       } else {
-        const fenceIndex = this.fenceAt(point.x, point.y);
-        if (fenceIndex !== -1) {
-          if (this.armedFenceIndex === fenceIndex) {
-            const fence = this.state.fences[fenceIndex];
-            const center = this.fenceScreenSegment(fence).center;
-            const pointerWorldX = (point.x - this.camera.x) / this.camera.zoom;
-            const pointerWorldY = (point.y - this.camera.y) / this.camera.zoom;
-            this.gesture = { type: "fence", fenceIndex, pointerId: e.pointerId, offsetX: center.x - pointerWorldX, offsetY: center.y - pointerWorldY };
-            this.armedFenceIndex = null;
-          } else this.gesture = { type: "fence-pending", fenceIndex, pointerId: e.pointerId, startX: point.x, startY: point.y };
+        this.selectedFenceIndex = null;
+        const building = this.buildingAt(point.x, point.y);
+        if (building) {
+          this.gesture = { type: "building-pending", building, pointerId: e.pointerId, startX: point.x, startY: point.y };
           this.gesture.holdTimer = setTimeout(() => {
-            if (this.pointers.has(e.pointerId) && this.gesture?.type === "fence-pending") {
-              this.gesture.type = "fence";
-              const fence = this.state.fences[this.gesture.fenceIndex];
-              const center = this.fenceScreenSegment(fence).center;
+            if (this.pointers.has(e.pointerId) && this.gesture?.type === "building-pending") {
+              this.gesture.type = "building";
+              const buildingPoint = this.buildingScreenPosition(building);
               const pointerWorldX = (this.gesture.startX - this.camera.x) / this.camera.zoom;
               const pointerWorldY = (this.gesture.startY - this.camera.y) / this.camera.zoom;
-              this.gesture.offsetX = center.x - pointerWorldX;
-              this.gesture.offsetY = center.y - pointerWorldY;
+              this.gesture.offsetX = buildingPoint.x - pointerWorldX;
+              this.gesture.offsetY = buildingPoint.y - pointerWorldY;
               this.pointers.get(e.pointerId).moved = true;
+              this.onBuildingMoveStart?.(building);
               this.draw();
             }
           }, 420);
@@ -254,7 +252,7 @@ export class FarmRenderer {
     if (this.gesture?.type === "fence-armed-drag") {
       this.updateFenceMovePreview(x, y);
     }
-    if ((this.gesture?.type === "building-pending" || this.gesture?.type === "fence-pending") && distanceFromStart > 12) {
+    if (this.gesture?.type === "building-pending" && distanceFromStart > 12) {
       clearTimeout(this.gesture.holdTimer);
       this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
     }
@@ -319,7 +317,7 @@ export class FarmRenderer {
       this.gesture = null;
       if (finishedGesture?.type === "fence-armed-drag") {
         const fence = this.state.fences[finishedGesture.fenceIndex];
-        if (fence && this.fenceMovePreview) {
+        if (fence && p.moved && this.fenceMovePreview) {
           fence.col = this.fenceMovePreview.col;
           fence.row = this.fenceMovePreview.row;
           fence.side = this.fenceMovePreview.side;
@@ -331,7 +329,7 @@ export class FarmRenderer {
       } else if (finishedGesture?.type === "fence") {
         const fence = this.state.fences[finishedGesture.fenceIndex];
         if (fence && p.moved) this.onFenceMove?.(fence);
-      } else if (finishedGesture?.type === "fence-pending" && !p.moved) {
+      } else if (finishedGesture?.type === "fence-select-pending" && !p.moved) {
         this.onFenceTap?.(finishedGesture.fenceIndex);
       } else if (finishedGesture?.type === "building") {
         this.onBuildingMove?.(finishedGesture.building, this.state.buildings[finishedGesture.building]);
@@ -417,12 +415,17 @@ export class FarmRenderer {
     let best=-1,bestDistance=Infinity;
     (this.state?.fences||[]).forEach((fence,index)=>{
       const {a,b}=this.fenceScreenSegment(fence);
-      const dx=b.x-a.x,dy=b.y-a.y;
-      const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));
-      const distance=Math.hypot(x-(a.x+t*dx),y-(a.y+t*dy));
-      if(distance<bestDistance){bestDistance=distance;best=index;}
+      // A cerca é desenhada acima da aresta do losango; a seleção acompanha a parte visível.
+      const railA={x:a.x,y:a.y-14*this.scale};
+      const railB={x:b.x,y:b.y-14*this.scale};
+      const dx=railB.x-railA.x,dy=railB.y-railA.y;
+      const t=Math.max(0,Math.min(1,((x-railA.x)*dx+(y-railA.y)*dy)/(dx*dx+dy*dy||1)));
+      const distance=Math.hypot(x-(railA.x+t*dx),y-(railA.y+t*dy));
+      const postDistance=Math.min(...[0,0.5,1].map(v=>Math.hypot(x-(railA.x+dx*v),y-(railA.y+dy*v))));
+      const score=Math.min(distance,postDistance);
+      if(score<bestDistance){bestDistance=score;best=index;}
     });
-    return bestDistance<13*this.scale?best:-1;
+    return bestDistance<Math.max(22*this.scale,18/this.camera.zoom)?best:-1;
   }
 
   buildingScreenPosition(name) {
@@ -653,6 +656,10 @@ export class FarmRenderer {
       // Esconde a peça na posição antiga enquanto a prévia acompanha o dedo.
       if (this.gesture?.type === "fence-armed-drag" && index === this.gesture.fenceIndex) return;
       const {a,b}=this.fenceScreenSegment(fence),s=this.scale;
+      if (index === this.selectedFenceIndex && this.gesture?.type !== "fence-armed-drag") {
+        c.save(); c.strokeStyle="#fff3a6"; c.lineWidth=12*s; c.lineCap="round";
+        c.beginPath(); c.moveTo(a.x,a.y-14*s); c.lineTo(b.x,b.y-14*s); c.stroke(); c.restore();
+      }
       const dx=b.x-a.x,dy=b.y-a.y;
       c.lineCap="round";
       c.strokeStyle="#4d392855";c.lineWidth=5*s;
