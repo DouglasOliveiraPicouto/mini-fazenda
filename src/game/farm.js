@@ -23,8 +23,8 @@ export class FarmRenderer {
       this.zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.001));
     }, { passive: false });
     const controls = canvas.parentElement?.querySelector(".zoom-controls");
-    controls?.querySelector('[data-zoom="in"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height * 0.73, 1.2));
-    controls?.querySelector('[data-zoom="out"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height * 0.73, 1 / 1.2));
+    controls?.querySelector('[data-zoom="in"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height / 2, 1.2));
+    controls?.querySelector('[data-zoom="out"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height / 2, 1 / 1.2));
     controls?.querySelector('[data-zoom="reset"]')?.addEventListener("click", () => this.resetCamera());
   }
 
@@ -39,9 +39,8 @@ export class FarmRenderer {
 
     const { tileW, tileH } = CONFIG.grid;
     const { cols, rows } = CONFIG.grid;
-    // Mantém escala e posição fixas para a fazenda permanecer estável na tela.
-    // A escala e a posição são calculadas pela altura real da faixa verde,
-    // funcionando tanto no painel inicial quanto no modo expandido.
+    // A fazenda começa posicionada abaixo do horizonte, mas a câmera
+    // transforma o cenário inteiro, sem prender o mundo à faixa verde.
     const mapWidth = (cols + rows - 2) * tileW / 2 + tileW + 20;
     const groundHeight = ((cols + rows - 2) / 2 + 1) * tileH;
     const buildingRoofHeight = 100;
@@ -56,13 +55,15 @@ export class FarmRenderer {
     this.tileW = tileW * this.scale;
     this.tileH = tileH * this.scale;
 
-    // Centraliza o conjunto completo: telhados, terreno e borda inferior.
-    const scaledGroundHeight = ((cols + rows - 2) / 2 + 1) * this.tileH;
+    // Mantém a linha do horizonte como parte do mundo e posiciona
+    // construções e terreno logo abaixo dela na visão inicial.
     const scaledRoofHeight = buildingRoofHeight * this.scale;
+    const scaledGroundHeight = ((cols + rows - 2) / 2 + 1) * this.tileH;
     const contentHeight = scaledGroundHeight + scaledRoofHeight;
     this.origin = {
       x: this.width / 2 - (tileW / 4) * this.scale,
-      y: greenTop + (greenHeight - contentHeight) / 2 + scaledRoofHeight
+      y: this.height * 0.46 + scaledRoofHeight +
+        Math.max(0, (greenHeight - contentHeight) / 2)
     };
     this.clampCamera();
     this.draw();
@@ -122,11 +123,7 @@ export class FarmRenderer {
     const oldZoom = this.camera.zoom;
     const newZoom = Math.max(0.65, Math.min(2.6, oldZoom * factor));
     if (Math.abs(newZoom - oldZoom) < 0.001) return;
-    // Mantém o ponto de foco estável; o cenário completo acompanha o zoom.
-    if (!this.canPan()) {
-      x = this.width / 2;
-      y = this.height * 0.73;
-    }
+    // Mantém o ponto escolhido estável durante o zoom, mesmo na área inicial.
     const worldX = (x - this.camera.x) / oldZoom;
     const worldY = (y - this.camera.y) / oldZoom;
     this.camera.zoom = newZoom;
@@ -228,8 +225,8 @@ export class FarmRenderer {
     c.clearRect(0, 0, this.width, this.height);
     const { cols, rows, left, top } = this.gridSize();
     c.save();
-    // Um único espaço de câmera para o cenário inteiro: céu, nuvens,
-    // horizonte, gramado e fazenda recebem exatamente o mesmo zoom e pan.
+    // Uma única câmera transforma toda a paisagem: o céu, as nuvens,
+    // a linha do horizonte, o gramado e os objetos se movem juntos.
     c.translate(this.camera.x, this.camera.y);
     c.scale(this.camera.zoom, this.camera.zoom);
     const skyGround = c.createLinearGradient(0, 0, 0, this.height);
@@ -239,6 +236,7 @@ export class FarmRenderer {
     skyGround.addColorStop(1, "#a8d18a");
     c.fillStyle = skyGround;
     c.fillRect(-this.width * 10, -this.height * 10, this.width * 20, this.height * 20);
+    // Nuvens em coordenadas do mundo, não presas à tela.
     this.drawCloud(c, this.width * 0.18, this.height * 0.16, 0.8);
     this.drawCloud(c, this.width * 0.82, this.height * 0.12, 0.55);
     // Desenha o terreno em ordem de profundidade isométrica.
@@ -480,12 +478,16 @@ export class FarmRenderer {
 
   drawDecoration(c) {
     const s = this.scale;
+    const { cols, rows } = this.gridSize();
+    const leftEdge = isoToScreen(0, Math.max(0, rows - 1), this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const rightEdge = isoToScreen(Math.max(0, cols - 1), 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const front = isoToScreen(Math.max(0, cols - 1), Math.max(0, rows - 1), this.origin.x, this.origin.y, this.tileW, this.tileH);
     c.font = `${18 * s}px serif`;
     c.textAlign = "center";
-    c.fillText("🌳", this.width * 0.12, this.height * 0.64);
-    c.fillText("🌳", this.width * 0.88, this.height * 0.68);
-    c.fillText("🌼", this.width * 0.34, this.height * 0.83);
-    c.fillText("🌷", this.width * 0.72, this.height * 0.79);
+    c.fillText("🌳", leftEdge.x - this.tileW * 0.55, leftEdge.y + this.tileH * 0.55);
+    c.fillText("🌳", rightEdge.x + this.tileW * 0.55, rightEdge.y + this.tileH * 0.55);
+    c.fillText("🌼", front.x - this.tileW * 0.45, front.y + this.tileH * 0.85);
+    c.fillText("🌷", front.x + this.tileW * 0.45, front.y + this.tileH * 0.85);
   }
 
   pick(x, y) {
