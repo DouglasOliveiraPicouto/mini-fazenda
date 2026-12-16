@@ -37,17 +37,16 @@ function onPlotClick(col,row){
 }
 const worldPanel=document.querySelector(".world-panel");
 const expandFarmBtn=document.querySelector("#expandFarmBtn");
-expandFarmBtn.addEventListener("click",async()=>{
-  try{
-    if(!document.fullscreenElement) await worldPanel.requestFullscreen();
-    else await document.exitFullscreen();
-  }catch(error){notify("A tela cheia não está disponível neste navegador.");}
-});
-document.addEventListener("fullscreenchange",()=>{
-  const expanded=document.fullscreenElement===worldPanel;
-  expandFarmBtn.textContent=expanded?"✕ Sair":"⛶ Expandir";
-  expandFarmBtn.setAttribute("aria-label",expanded?"Sair da tela cheia":"Expandir fazenda");
+function setFarmExpanded(expanded){
+  worldPanel.classList.toggle("farm-expanded",expanded);
+  document.body.classList.toggle("farm-expanded-active",expanded);
+  expandFarmBtn.textContent=expanded?"✕ Voltar":"⛶ Expandir";
+  expandFarmBtn.setAttribute("aria-label",expanded?"Voltar à página":"Expandir fazenda");
+  expandFarmBtn.setAttribute("aria-expanded",String(expanded));
   requestAnimationFrame(()=>renderer.resize());
+}
+expandFarmBtn.addEventListener("click",()=>{
+  setFarmExpanded(!worldPanel.classList.contains("farm-expanded"));
 });
 const renderer=new FarmRenderer(document.querySelector("#farmCanvas"),onPlotClick);
 function tick(){renderer.setState(state);}
