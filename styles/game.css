@@ -193,3 +193,12 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 
 /* Prévia translúcida da cerca durante a construção */
 .hint.fence-active{background:#eaf6df;border-color:#9acb78;color:#355d2e;box-shadow:0 0 0 3px #8fc46a35,0 4px 14px #304d2625}
+
+
+/* Menu contextual ao tocar em uma cerca instalada */
+.fence-actions{position:absolute;z-index:6;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;max-width:calc(100% - 24px);padding:8px 10px;border:1px solid #dce8d5;border-radius:14px;background:#ffffffef;box-shadow:0 5px 18px #304d2630;white-space:nowrap}
+.fence-actions[hidden]{display:none}
+.fence-actions strong{font-size:11px;color:#496b3d}
+.fence-actions button{min-height:36px;padding:7px 10px;border:1px solid #dfe9d8;border-radius:10px;background:#f4f8ef;color:#496b3d;font-size:11px;font-weight:900;cursor:pointer}
+.fence-actions button:last-child{padding:7px 10px;background:#fff5f1;color:#98634d}
+@media(max-width:520px){.fence-actions{top:8px;gap:5px;padding:7px}.fence-actions strong{font-size:10px}.fence-actions button{font-size:10px;padding:7px 8px}}
