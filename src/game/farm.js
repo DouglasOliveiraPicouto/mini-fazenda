@@ -2,7 +2,7 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
@@ -14,6 +14,9 @@ export class FarmRenderer {
     this.onFenceTap = onFenceTap;
     this.onFenceTarget = onFenceTarget;
     this.onFenceDragStart = onFenceDragStart;
+    this.onAnimalMove = onAnimalMove;
+    this.selectedAnimalIndex = null;
+    this.animalMovePreview = null;
     this.armedFenceIndex = null;
     this.selectedFenceIndex = null;
     this.state = null;
@@ -186,6 +189,19 @@ export class FarmRenderer {
         this.gesture = { type: "fence-placement", pointerId: e.pointerId };
         this.updateFencePreview(point.x, point.y);
       } else {
+      const animalIndex = this.animalAt(point.x, point.y);
+      if (animalIndex !== -1) {
+        if (this.selectedAnimalIndex === animalIndex) {
+          this.gesture = { type: "animal-drag", animalIndex, pointerId: e.pointerId };
+          this.updateAnimalMovePreview(point.x, point.y);
+          this.onAnimalMove?.("start");
+        } else {
+          this.selectedAnimalIndex = animalIndex;
+          this.gesture = { type: "animal-select-pending", animalIndex, pointerId: e.pointerId };
+          this.draw();
+        }
+      } else {
+      this.selectedAnimalIndex = null;
       const fenceIndex = this.fenceAt(point.x, point.y);
       if (fenceIndex !== -1) {
         if (this.selectedFenceIndex === fenceIndex) {
@@ -220,6 +236,7 @@ export class FarmRenderer {
         }
       }
       }
+      }
     } else if (this.pointers.size === 2) {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
       this.gesture = null;
@@ -252,6 +269,7 @@ export class FarmRenderer {
     if (this.gesture?.type === "fence-armed-drag") {
       this.updateFenceMovePreview(x, y);
     }
+    if (this.gesture?.type === "animal-drag") this.updateAnimalMovePreview(x, y);
     if (this.gesture?.type === "building-pending" && distanceFromStart > 12) {
       clearTimeout(this.gesture.holdTimer);
       this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
@@ -315,7 +333,17 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if (finishedGesture?.type === "fence-armed-drag") {
+      if (finishedGesture?.type === "animal-drag") {
+        const animal = this.state.animals?.[finishedGesture.animalIndex];
+        if (animal && p.moved && this.animalMovePreview) {
+          animal.col = this.animalMovePreview.col;
+          animal.row = this.animalMovePreview.row;
+          this.onAnimalMove?.("finish", animal);
+        }
+        this.animalMovePreview = null;
+      } else if (finishedGesture?.type === "animal-select-pending" && !p.moved) {
+        this.selectedAnimalIndex = finishedGesture.animalIndex;
+      } else if (finishedGesture?.type === "fence-armed-drag") {
         const fence = this.state.fences[finishedGesture.fenceIndex];
         if (fence && p.moved && this.fenceMovePreview) {
           fence.col = this.fenceMovePreview.col;
@@ -653,6 +681,51 @@ export class FarmRenderer {
   }
 
   drawAnimals(c) {
+    const animals=this.state.animals||[];
+    animals.forEach((animal,index)=>{
+      if(animal.type!=="cow") return;
+      if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
+      const {left,top}=this.gridSize();
+      const p=isoToScreen(animal.col+left,animal.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
+      this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex);
+    });
+    if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
+      const {left,top}=this.gridSize();
+      const p=isoToScreen(this.animalMovePreview.col+left,this.animalMovePreview.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
+      this.drawCow(c,p.x,p.y,true,true);
+    }
+  }
+
+  drawCow(c,x,y,selected=false,preview=false) {
+    const s=this.scale;c.save();if(preview)c.globalAlpha=0.78;
+    c.fillStyle="#456b3b55";c.beginPath();c.ellipse(x,y+this.tileH*0.48,27*s,9*s,0,0,Math.PI*2);c.fill();
+    if(selected){c.strokeStyle="#fff0a0";c.lineWidth=3*s;c.beginPath();c.ellipse(x,y+this.tileH*0.30,36*s,20*s,0,0,Math.PI*2);c.stroke();}
+    c.fillStyle="#f4f0e5";for(const lx of [-16,-5,9,19]){c.fillRect(x+lx*s,y+8*s,5*s,17*s);c.fillStyle="#51463b";c.fillRect(x+lx*s,y+22*s,5*s,4*s);c.fillStyle="#f4f0e5";}
+    c.fillStyle="#f7f5eb";c.beginPath();c.ellipse(x,y,29*s,19*s,-0.06,0,Math.PI*2);c.fill();
+    c.fillStyle="#343b36";c.beginPath();c.ellipse(x-13*s,y-5*s,9*s,8*s,-0.5,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(x+11*s,y+5*s,8*s,9*s,0.4,0,Math.PI*2);c.fill();
+    c.fillStyle="#f7f5eb";c.beginPath();c.ellipse(x+23*s,y-11*s,11*s,14*s,-0.35,0,Math.PI*2);c.fill();
+    c.fillStyle="#343b36";c.beginPath();c.ellipse(x+26*s,y-19*s,7*s,6*s,0,0,Math.PI*2);c.fill();
+    c.fillStyle="#f3d5cc";c.beginPath();c.ellipse(x+33*s,y-6*s,9*s,7*s,0.15,0,Math.PI*2);c.fill();
+    c.fillStyle="#343b36";c.beginPath();c.arc(x+35*s,y-7*s,1.5*s,0,Math.PI*2);c.fill();
+    c.fillStyle="#f1e8d9";c.beginPath();c.ellipse(x+14*s,y-20*s,8*s,4*s,-0.5,0,Math.PI*2);c.fill();c.beginPath();c.ellipse(x+31*s,y-23*s,7*s,3.5*s,0.5,0,Math.PI*2);c.fill();
+    c.fillStyle="#d8c7a0";c.beginPath();c.moveTo(x+18*s,y-22*s);c.lineTo(x+17*s,y-30*s);c.lineTo(x+23*s,y-23*s);c.fill();
+    c.fillStyle="#343b36";c.beginPath();c.arc(x+27*s,y-14*s,1.7*s,0,Math.PI*2);c.fill();
+    c.strokeStyle="#51463b";c.lineWidth=2*s;c.beginPath();c.moveTo(x-27*s,y-5*s);c.quadraticCurveTo(x-37*s,y+1*s,x-32*s,y+10*s);c.stroke();
+    c.fillStyle="#343b36";c.beginPath();c.arc(x-32*s,y+11*s,2.5*s,0,Math.PI*2);c.fill();c.restore();
+  }
+
+  animalAt(screenX,screenY) {
+    const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
+    const {left,top}=this.gridSize();let best=-1,bestDistance=Infinity;
+    (this.state?.animals||[]).forEach((animal,index)=>{if(animal.type!=="cow")return;const p=isoToScreen(animal.col+left,animal.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);const d=Math.hypot((x-p.x)/40,(y-(p.y-3*this.scale))/31);if(d<bestDistance){bestDistance=d;best=index;}});
+    return bestDistance<1.25?best:-1;
+  }
+
+  updateAnimalMovePreview(screenX,screenY) {
+    const tile=this.findTile(screenX,screenY);this.animalMovePreview=tile?{col:tile.col,row:tile.row}:null;this.draw();
+  }
+
+
     const animals=this.state.animals||[];
     animals.forEach(animal=>{
       if(animal.type!=="cow") return;
