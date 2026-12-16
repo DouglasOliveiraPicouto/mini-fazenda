@@ -4,6 +4,14 @@ import { buySeed, addXp } from "./systems/economy.js";
 import { FarmRenderer } from "./game/farm.js";
 import { renderUI } from "./ui/interface.js";
 
+// Registra o Service Worker para instalação e cache dos arquivos do jogo.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(error => console.warn("Não foi possível preparar o modo offline:", error));
+  });
+}
+
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,
   seeds:{wheat:5,corn:2,carrot:1},
