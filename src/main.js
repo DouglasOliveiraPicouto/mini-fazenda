@@ -67,13 +67,16 @@ function buyFences(quantity){
 function toggleFenceMode(){
   if(state.fenceInventory<=0){notify("Compre cercas primeiro.");return;}
   state.fenceMode=!state.fenceMode;
-  hint.textContent=state.fenceMode?"Cerca fantasma: toque em um local para escolher; toque novamente para instalar.":"Toque em um canteiro vazio para plantar.";
+  hint.textContent=state.fenceMode?"Arraste a cerca até o local desejado e solte para instalar. Toque para instalar onde ela aparece.":"Toque em um canteiro vazio para plantar.";
   hint.classList.toggle("fence-active",state.fenceMode);
   renderUI(state,selected,{select,buyLand,buyFences,toggleFenceMode,rotateFence});
-  renderer.setState(state);
-  // No celular, a loja fica na aba Mais e o mapa fica na aba Fazenda.
-  // Ao ativar o posicionamento, leva o jogador diretamente ao terreno.
+  // No celular, leva primeiro à fazenda e só então redesenha o canvas já visível.
   if(state.fenceMode && window.matchMedia("(max-width: 650px)").matches) setMobileView("farm");
+  requestAnimationFrame(()=>{
+    renderer.resize();
+    renderer.setState(state);
+    if(state.fenceMode) notify("Modo de cerca ativado: arraste a peça no terreno e solte para instalar.");
+  });
 }
 function rotateFence(){
   state.fenceDirection=(state.fenceDirection+1)%4;
