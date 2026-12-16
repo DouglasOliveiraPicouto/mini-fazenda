@@ -21,7 +21,7 @@ export function renderUI(state, selected, handlers) {
   const buyFenceFive=document.querySelector("#buyFenceFive");
   if(buyFenceFive){buyFenceFive.disabled=state.coins<25;buyFenceFive.onclick=()=>handlers.buyFences(5);}
   const fenceMode=document.querySelector("#fenceMode");
-  if(fenceMode){fenceMode.disabled=(state.fenceInventory||0)<=0;fenceMode.classList.toggle("active",!!state.fenceMode);fenceMode.textContent=state.fenceMode?"✓ Posicionando cerca":"＋ Posicionar cerca";}
+  if(fenceMode){fenceMode.disabled=(state.fenceInventory||0)<=0;fenceMode.classList.toggle("active",!!state.fenceMode);fenceMode.textContent=state.fenceMode?"✓ Posicionando cerca":"＋ Posicionar cerca";fenceMode.onclick=handlers.toggleFenceMode;}
   const rotateFence=document.querySelector("#rotateFence");
   if(rotateFence){rotateFence.disabled=!state.fenceMode;rotateFence.onclick=handlers.rotateFence;}
 
