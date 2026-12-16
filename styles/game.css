@@ -187,3 +187,6 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .fence-shop-actions button.active{background:#e8f4df;border-color:#8fc46a}
 .fence-shop-actions button:disabled{opacity:.45;cursor:not-allowed}
 .fence-shop>small{display:block;margin-top:8px;color:#87947e;font-size:10px;line-height:1.5}
+
+/* Indicação visível do modo de posicionamento de cercas */
+.hint.fence-active{background:#eaf6df;border-color:#9acb78;color:#355d2e;box-shadow:0 0 0 3px #8fc46a35,0 4px 14px #304d2625}
