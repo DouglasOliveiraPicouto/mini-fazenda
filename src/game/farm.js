@@ -2,7 +2,7 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
@@ -12,6 +12,7 @@ export class FarmRenderer {
     this.onFencePlace = onFencePlace;
     this.onFenceMove = onFenceMove;
     this.onFenceTap = onFenceTap;
+    this.onFenceTarget = onFenceTarget;
     this.armedFenceIndex = null;
     this.state = null;
     this.renderedExpansions = null;
@@ -167,7 +168,11 @@ export class FarmRenderer {
     const point = { x: e.clientX - rect.left, y: e.clientY - rect.top, startX: e.clientX, startY: e.clientY, moved: false };
     this.pointers.set(e.pointerId, point);
     if (this.pointers.size === 1) {
-      if (this.state?.fenceMode && this.state.fenceInventory > 0) {
+      if (this.armedFenceIndex !== null && this.armedFenceIndex !== undefined) {
+        const tile = this.findTile(point.x, point.y);
+        if (tile) this.gesture = { type: "fence-target", pointerId: e.pointerId, tile };
+        else this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+      } else if (this.state?.fenceMode && this.state.fenceInventory > 0) {
         this.gesture = { type: "fence-placement", pointerId: e.pointerId };
         this.updateFencePreview(point.x, point.y);
       } else {
@@ -308,7 +313,10 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if (finishedGesture?.type === "fence-placement") {
+      if (finishedGesture?.type === "fence-target") {
+        this.armedFenceIndex = null;
+        this.onFenceTarget?.(finishedGesture.tile.col, finishedGesture.tile.row);
+      } else if (finishedGesture?.type === "fence-placement") {
         if (this.fencePreview) this.onFencePlace?.(this.fencePreview.col, this.fencePreview.row, this.fencePreview.side);
       } else if (finishedGesture?.type === "fence") {
         const fence = this.state.fences[finishedGesture.fenceIndex];
