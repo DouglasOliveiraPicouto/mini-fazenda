@@ -41,7 +41,7 @@ const hint=document.querySelector("#hint"),toast=document.querySelector("#toast"
 let toastTimer;
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
 function persist(){saveGame(state);renderer.setState(state);renderUI(state,selected,{select,buyLand,buyFences,toggleFenceMode,rotateFence});}
-function select(key){selected=key;hint.textContent=`${CONFIG.crops[key].name} selecionado: toque em um canteiro vazio.`;renderUI(state,selected,{select,buyLand});}
+function select(key){selected=key;hint.textContent=`${CONFIG.crops[key].name} selecionado: toque em um canteiro vazio.`;renderUI(state,selected,{select,buyLand,buyFences,toggleFenceMode,rotateFence});}
 function buyLand(side){
   if(!["left","right","top","bottom"].includes(side)) return;
   const total=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
@@ -50,8 +50,8 @@ function buyLand(side){
   state.coins-=cost;
   state.landExpansionsBySide[side]++;
   state.landExpansions=total+1;
-  if(side==="left"){state.plots.forEach(plot=>plot.col+=2);state.fences.forEach(fence=>fence.col+=2);}
-  if(side==="top"){state.plots.forEach(plot=>plot.row+=2);state.fences.forEach(fence=>fence.row+=2);}
+  if(side==="left") state.plots.forEach(plot=>plot.col+=2);
+  if(side==="top") state.plots.forEach(plot=>plot.row+=2);
   const labels={left:"esquerda",right:"direita",top:"parte de cima",bottom:"parte de baixo"};
   notify(`Terreno comprado à ${labels[side]}! 🌱`);
   persist();
