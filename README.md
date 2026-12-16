@@ -1,11 +1,11 @@
 # Mini Fazenda
 
-Protótipo inicial de um jogo de fazenda isométrico para navegador, adaptável a computador e celular.
+Jogo de fazenda isométrico para navegador, adaptável a computador e celular e preparado como Progressive Web App (PWA).
 
 ## Executar localmente
 Use um servidor estático na raiz do projeto:
 `python -m http.server 8000`
-Depois acesse http://localhost:8000. Não abra o HTML diretamente como arquivo local porque o projeto usa módulos JavaScript.
+Depois acesse http://localhost:8000. O modo de instalação e o Service Worker exigem localhost ou HTTPS.
 
 ## Funcionalidades atuais
 - Fazenda isométrica desenhada em Canvas.
@@ -14,13 +14,16 @@ Depois acesse http://localhost:8000. Não abra o HTML diretamente como arquivo l
 - Moedas, experiência, níveis e inventário.
 - Salvamento automático no navegador (localStorage).
 - Interface responsiva para desktop e celular.
+- Manifesto PWA e ícone próprio.
+- Service Worker com cache dos arquivos essenciais para abrir o jogo offline após o primeiro carregamento.
+
+## Instalar
+- **iPhone/iPad:** abra o endereço pelo Safari, toque em Compartilhar e escolha Adicionar à Tela de Início.
+- **Android:** abra pelo navegador compatível e use a opção Instalar aplicativo ou Adicionar à tela inicial.
+- **Computador:** use a opção de instalação exibida pelo navegador, quando disponível.
 
 ## Limitações desta versão
-O progresso fica salvo somente no navegador/dispositivo atual. Ainda não há cadastro, sincronização em nuvem ou multiplayer.
+O progresso fica salvo somente no navegador/dispositivo atual. O modo offline armazena os arquivos do jogo, mas não sincroniza o progresso entre dispositivos. Ainda não há cadastro, nuvem ou multiplayer.
 
-## Próximas etapas
-- Arte e animações com sprites próprios.
-- Terreno expansível, animais e construções interativas.
-- Loja, missões e progressão.
-- Backend para contas e salvamento online.
-- Publicação contínua com GitHub Pages.
+## Publicação
+O projeto pode continuar hospedado gratuitamente no Cloudflare Pages, com publicação automática a partir do GitHub.
