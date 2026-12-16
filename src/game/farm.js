@@ -726,24 +726,6 @@ export class FarmRenderer {
   }
 
 
-    const animals=this.state.animals||[];
-    animals.forEach(animal=>{
-      if(animal.type!=="cow") return;
-      const {left,top}=this.gridSize();
-      const p=isoToScreen(animal.col+left,animal.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
-      const s=this.scale;
-      c.save();
-      c.fillStyle="#456b3b55";
-      c.beginPath();
-      c.ellipse(p.x,p.y+this.tileH*0.48,17*s,6*s,0,0,Math.PI*2);
-      c.fill();
-      c.font=`${Math.round(30*s)}px serif`;
-      c.textAlign="center";
-      c.textBaseline="middle";
-      c.fillText("🐄",p.x,p.y+this.tileH*0.18);
-      c.restore();
-    });
-  }
 
   drawFence(c) {
     (this.state.fences||[]).forEach((fence,index)=>{
