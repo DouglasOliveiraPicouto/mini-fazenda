@@ -41,7 +41,7 @@ export class FarmRenderer {
     this.origin = {
       x: this.width / 2 - (tileW / 4) * this.scale,
       y: (this.height - (cols + rows - 1) * this.tileH / 2) / 2 +
-        this.height * 0.10
+        this.height * 0.14
     };
     this.draw();
   }
