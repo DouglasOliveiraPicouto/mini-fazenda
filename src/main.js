@@ -91,12 +91,12 @@ function placeFence(col,row,side){
   if(exists){notify("Já existe uma cerca nesse lado. Escolha outro espaço.");return;}
   state.fences.push({col,row,side});
   state.fenceInventory--;state.fenceMode=false;
-  hint.textContent="Cerca posicionada. Segure uma peça para movê-la.";
+  hint.textContent="Cerca posicionada. Toque nela e escolha Mudar de lugar.";
   hint.classList.remove("fence-active");
   notify("Cerca instalada!");
   persist();
 }
-function finishFenceMove(){saveGame(state);renderer.setState(state);notify("Cerca reposicionada!");}
+function finishFenceMove(){hint.textContent="Cerca reposicionada. Toque nela para mudar de lugar novamente.";saveGame(state);renderer.setState(state);notify("Cerca reposicionada!");}
 let selectedFenceIndex=null;
 const fenceActions=document.querySelector("#fenceActions");
 function showFenceActions(index){
@@ -116,7 +116,9 @@ function moveSelectedFence(){
   fenceActions.hidden=true;
   pendingFenceTarget=null;
   renderer.armFenceMove(index);
-  notify("Arraste a cerca pelo terreno; ela ajusta a direção conforme o canto escolhido.");
+  hint.textContent="MUDANDO CERCA: arraste pelo terreno. A prévia acompanha seu dedo e muda de lado automaticamente. Solte para confirmar.";
+  hint.classList.add("fence-active");
+  notify("Arraste a cerca pelo terreno e solte no novo local.");
 }
 function onPlotClick(col,row){
   const plot=state.plots.find(p=>p.col===col&&p.row===row);
