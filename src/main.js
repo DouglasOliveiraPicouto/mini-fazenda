@@ -174,7 +174,8 @@ const renderer=new FarmRenderer(
   finishFenceMove,
   showFenceActions,
   null,
-  ()=>{fenceActions.hidden=true;hint.textContent="Arrastando cerca… solte no novo local para confirmar.";hint.classList.add("fence-active");}
+  ()=>{fenceActions.hidden=true;hint.textContent="Arrastando cerca… solte no novo local para confirmar.";hint.classList.add("fence-active");},
+  (phase)=>{if(phase==="start"){hint.textContent="VACA SELECIONADA: arraste para mudar de lugar.";hint.classList.add("fence-active");}else{saveGame(state);hint.textContent="Vaca reposicionada!";hint.classList.remove("fence-active");notify("Vaca reposicionada!");}}
 );
 
 document.querySelector("#fenceMoveBtn").addEventListener("click",moveSelectedFence);
