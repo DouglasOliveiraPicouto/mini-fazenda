@@ -214,9 +214,9 @@ export class FarmRenderer {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     const distanceFromStart = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
-    if (distanceFromStart > 5) p.moved = true;
+    if (distanceFromStart > 10) p.moved = true;
     this.pointers.set(e.pointerId, { ...p, x, y });
-    if ((this.gesture?.type === "building-pending" || this.gesture?.type === "fence-pending") && distanceFromStart > 8) {
+    if ((this.gesture?.type === "building-pending" || this.gesture?.type === "fence-pending") && distanceFromStart > 12) {
       clearTimeout(this.gesture.holdTimer);
       this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
     }
