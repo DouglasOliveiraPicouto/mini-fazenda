@@ -91,7 +91,7 @@ function placeFence(col,row,side){
   if(exists){notify("Já existe uma cerca nesse lado. Escolha outro espaço.");return;}
   state.fences.push({col,row,side});
   state.fenceInventory--;state.fenceMode=false;
-  hint.textContent="Cerca posicionada. Toque nela e escolha Mudar de lugar.";
+  hint.textContent="Cerca posicionada. Toque para selecioná-la; arraste-a para mover.";
   hint.classList.remove("fence-active");
   notify("Cerca instalada!");
   persist();
@@ -101,6 +101,7 @@ let selectedFenceIndex=null;
 const fenceActions=document.querySelector("#fenceActions");
 function showFenceActions(index){
   selectedFenceIndex=index;
+  renderer.selectFence(index);
   fenceActions.dataset.mode="selected";
   fenceActions.hidden=false;
 }
@@ -108,6 +109,7 @@ function hideFenceActions(){
   fenceActions.hidden=true;
   selectedFenceIndex=null;
   pendingFenceTarget=null;
+  renderer.selectFence(null);
   renderer.armFenceMove(null);
 }
 function moveSelectedFence(){
@@ -160,7 +162,9 @@ const renderer=new FarmRenderer(
   name=>notify(name==="house"?"Movendo a casa… solte no novo local.":"Movendo o celeiro… solte no novo local."),
   placeFence,
   finishFenceMove,
-  showFenceActions
+  showFenceActions,
+  null,
+  ()=>{fenceActions.hidden=true;hint.textContent="Arrastando cerca… solte no novo local para confirmar.";hint.classList.add("fence-active");}
 );
 
 document.querySelector("#fenceMoveBtn").addEventListener("click",moveSelectedFence);
