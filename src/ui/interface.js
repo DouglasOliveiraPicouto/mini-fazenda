@@ -25,6 +25,10 @@ export function renderUI(state, selected, handlers) {
   const rotateFence=document.querySelector("#rotateFence");
   if(rotateFence){rotateFence.disabled=!state.fenceMode;rotateFence.onclick=handlers.rotateFence;}
 
+  const cowCount=document.querySelector("#cowCount");
+  if(cowCount) cowCount.textContent=(state.animals||[]).filter(animal=>animal.type==="cow").length;
+  const buyCow=document.querySelector("#buyCow");
+  if(buyCow){buyCow.disabled=state.coins<80;buyCow.onclick=handlers.buyCow;}
   const seedList=document.querySelector("#seedList");seedList.innerHTML="";
   Object.entries(CONFIG.crops).forEach(([key,crop])=>{
     const count=state.seeds[key]||0,button=document.createElement("button");
