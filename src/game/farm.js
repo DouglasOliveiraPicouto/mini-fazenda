@@ -44,22 +44,25 @@ export class FarmRenderer {
     // funcionando tanto no painel inicial quanto no modo expandido.
     const mapWidth = (cols + rows - 2) * tileW / 2 + tileW + 20;
     const groundHeight = ((cols + rows - 2) / 2 + 1) * tileH;
+    const buildingRoofHeight = 100;
     const greenTop = this.height * 0.46;
     const greenHeight = this.height - greenTop;
+    // Reserva espaço para o terreno e também para o telhado das construções.
     this.scale = Math.min(
       (this.width - 24) / mapWidth,
-      (greenHeight - 20) / (groundHeight + 20),
+      (greenHeight - 20) / (groundHeight + buildingRoofHeight + 20),
       1
     );
     this.tileW = tileW * this.scale;
     this.tileH = tileH * this.scale;
 
-    // Centraliza o terreno dentro da área verde disponível, sem depender
-    // de um deslocamento percentual fixo que varia entre as visualizações.
+    // Centraliza o conjunto completo: telhados, terreno e borda inferior.
     const scaledGroundHeight = ((cols + rows - 2) / 2 + 1) * this.tileH;
+    const scaledRoofHeight = buildingRoofHeight * this.scale;
+    const contentHeight = scaledGroundHeight + scaledRoofHeight;
     this.origin = {
       x: this.width / 2 - (tileW / 4) * this.scale,
-      y: greenTop + (greenHeight - scaledGroundHeight) / 2
+      y: greenTop + (greenHeight - contentHeight) / 2 + scaledRoofHeight
     };
     this.clampCamera();
     this.draw();
