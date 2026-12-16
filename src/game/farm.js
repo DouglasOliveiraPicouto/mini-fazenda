@@ -81,8 +81,8 @@ export class FarmRenderer {
     }
 
     // Construções ficam fora da área de cultivo, mas seguem o mesmo plano isométrico.
-    this.drawHouse(c, -1.15, 2.1);
-    this.drawBarn(c, 7.15, 3.1);
+    this.drawHouse(c, -1, -1);
+    this.drawBarn(c, 7, 6);
     this.drawDecoration(c);
   }
 
