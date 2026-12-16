@@ -8,12 +8,24 @@ export class FarmRenderer {
     this.onPlotClick = onPlotClick;
     this.state = null;
     this.renderedExpansions = null;
+    this.camera = { x: 0, y: 0, zoom: 1 };
+    this.pointers = new Map();
+    this.gesture = null;
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
-    canvas.addEventListener("click", e => {
+    canvas.addEventListener("pointerdown", e => this.pointerDown(e));
+    canvas.addEventListener("pointermove", e => this.pointerMove(e));
+    canvas.addEventListener("pointerup", e => this.pointerUp(e));
+    canvas.addEventListener("pointercancel", e => this.pointerUp(e));
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
       const rect = canvas.getBoundingClientRect();
-      this.pick(e.clientX - rect.left, e.clientY - rect.top);
-    });
+      this.zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.001));
+    }, { passive: false });
+    const controls = canvas.parentElement?.querySelector(".zoom-controls");
+    controls?.querySelector('[data-zoom="in"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height / 2, 1.2));
+    controls?.querySelector('[data-zoom="out"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height / 2, 1 / 1.2));
+    controls?.querySelector('[data-zoom="reset"]')?.addEventListener("click", () => this.resetCamera());
   }
 
   resize() {
@@ -49,6 +61,7 @@ export class FarmRenderer {
       x: this.width / 2 - (tileW / 4) * this.scale,
       y: greenTop + (greenHeight - scaledGroundHeight) / 2
     };
+    this.clampCamera();
     this.draw();
   }
 
@@ -68,6 +81,121 @@ export class FarmRenderer {
     return {cols:CONFIG.grid.cols+(left+right)*2,rows:CONFIG.grid.rows+(top+bottom)*2,left:left*2,top:top*2};
   }
 
+  clampCamera() {
+    const { cols, rows, left, top } = this.gridSize();
+    const a = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const b = isoToScreen(cols - 1, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const d = isoToScreen(cols - 1, rows - 1, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const e = isoToScreen(0, rows - 1, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const entrance = isoToScreen(left, top, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const s = this.scale;
+    const bounds = {
+      minX: Math.min(e.x - this.tileW / 2, entrance.x - 139 * s),
+      maxX: Math.max(b.x + this.tileW / 2, entrance.x + 139 * s),
+      minY: Math.min(a.y - 100 * s, a.y - 23 * s),
+      maxY: d.y + this.tileH + 3 * s
+    };
+    const margin = 18;
+    const axis = (offset, min, max, size) => {
+      const low = margin - min * this.camera.zoom;
+      const high = size - margin - max * this.camera.zoom;
+      if (low > high) return (size - (min + max) * this.camera.zoom) / 2;
+      return Math.max(low, Math.min(high, offset));
+    };
+    this.camera.x = axis(this.camera.x, bounds.minX, bounds.maxX, this.width);
+    this.camera.y = axis(this.camera.y, bounds.minY, bounds.maxY, this.height);
+  }
+
+  zoomAt(x, y, factor) {
+    const oldZoom = this.camera.zoom;
+    const newZoom = Math.max(0.65, Math.min(2.6, oldZoom * factor));
+    if (Math.abs(newZoom - oldZoom) < 0.001) return;
+    const worldX = (x - this.camera.x) / oldZoom;
+    const worldY = (y - this.camera.y) / oldZoom;
+    this.camera.zoom = newZoom;
+    this.camera.x = x - worldX * newZoom;
+    this.camera.y = y - worldY * newZoom;
+    this.clampCamera();
+    this.draw();
+  }
+
+  resetCamera() {
+    this.camera.zoom = 1;
+    this.camera.x = 0;
+    this.camera.y = 0;
+    this.clampCamera();
+    this.draw();
+  }
+
+  pointerDown(e) {
+    e.preventDefault();
+    this.canvas.setPointerCapture(e.pointerId);
+    const rect = this.canvas.getBoundingClientRect();
+    const point = { x: e.clientX - rect.left, y: e.clientY - rect.top, startX: e.clientX, startY: e.clientY, moved: false };
+    this.pointers.set(e.pointerId, point);
+    if (this.pointers.size === 1) {
+      this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+    } else if (this.pointers.size === 2) {
+      const pts = [...this.pointers.values()];
+      this.gesture = {
+        type: "pinch",
+        distance: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+        zoom: this.camera.zoom,
+        midX: (pts[0].x + pts[1].x) / 2,
+        midY: (pts[0].y + pts[1].y) / 2
+      };
+      for (const p of this.pointers.values()) p.moved = true;
+    }
+  }
+
+  pointerMove(e) {
+    if (!this.pointers.has(e.pointerId)) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const p = this.pointers.get(e.pointerId);
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    if (Math.hypot(e.clientX - p.startX, e.clientY - p.startY) > 5) p.moved = true;
+    this.pointers.set(e.pointerId, { ...p, x, y });
+    if (this.pointers.size >= 2 && this.gesture?.type === "pinch") {
+      const pts = [...this.pointers.values()];
+      const distance = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+      const midX = (pts[0].x + pts[1].x) / 2;
+      const midY = (pts[0].y + pts[1].y) / 2;
+      const targetZoom = Math.max(0.65, Math.min(2.6, this.gesture.zoom * distance / Math.max(1, this.gesture.distance)));
+      const worldX = (this.gesture.midX - this.camera.x) / this.camera.zoom;
+      const worldY = (this.gesture.midY - this.camera.y) / this.camera.zoom;
+      this.camera.zoom = targetZoom;
+      this.camera.x = midX - worldX * targetZoom;
+      this.camera.y = midY - worldY * targetZoom;
+    } else if (this.pointers.size === 1 && this.gesture?.type === "pan") {
+      const dx = x - this.gesture.lastX;
+      const dy = y - this.gesture.lastY;
+      this.camera.x += dx;
+      this.camera.y += dy;
+      this.gesture.lastX = x;
+      this.gesture.lastY = y;
+    }
+    this.clampCamera();
+    this.draw();
+  }
+
+  pointerUp(e) {
+    const p = this.pointers.get(e.pointerId);
+    if (!p) return;
+    this.pointers.delete(e.pointerId);
+    if (this.pointers.size === 1) {
+      const remaining = [...this.pointers.entries()][0];
+      this.gesture = { type: "pan", lastX: remaining[1].x, lastY: remaining[1].y, pointerId: remaining[0] };
+      remaining[1].moved = true;
+      this.pointers.set(remaining[0], remaining[1]);
+    } else if (this.pointers.size === 0) {
+      this.gesture = null;
+      if (!p.moved) this.pick(p.x, p.y);
+    }
+    this.clampCamera();
+    this.draw();
+  }
+
   tileGround(col, row) {
     const p = isoToScreen(col, row, this.origin.x, this.origin.y, this.tileW, this.tileH);
     return { x: p.x, y: p.y + this.tileH / 2 };
@@ -82,6 +210,8 @@ export class FarmRenderer {
 
     const { cols, rows, left, top } = this.gridSize();
     c.save();
+    c.translate(this.camera.x, this.camera.y);
+    c.scale(this.camera.zoom, this.camera.zoom);
     // Desenha o terreno em ordem de profundidade isométrica.
     for (let sum = 0; sum < cols + rows - 1; sum++) {
       for (let col = 0; col < cols; col++) {
@@ -330,6 +460,8 @@ export class FarmRenderer {
   }
 
   pick(x, y) {
+    x = (x - this.camera.x) / this.camera.zoom;
+    y = (y - this.camera.y) / this.camera.zoom;
     const { cols, rows, left, top } = this.gridSize();
     let best = null;
     let bestD = Infinity;
