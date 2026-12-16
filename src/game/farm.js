@@ -161,7 +161,7 @@ export class FarmRenderer {
     this.pointers.set(e.pointerId, point);
     if (this.pointers.size === 1) {
       if (this.state?.fenceMode && this.state.fenceInventory > 0) {
-        this.gesture = { type: "fence-placement", pointerId: e.pointerId, previousPreviewKey: this.fencePreviewKey() };
+        this.gesture = { type: "fence-placement", pointerId: e.pointerId };
         this.updateFencePreview(point.x, point.y);
       } else {
       const building = this.buildingAt(point.x, point.y);
@@ -295,9 +295,7 @@ export class FarmRenderer {
     } else if (this.pointers.size === 0) {
       this.gesture = null;
       if (finishedGesture?.type === "fence-placement") {
-        if (!p.moved && this.fencePreview && this.fencePreviewKey() === finishedGesture.previousPreviewKey) {
-          this.onFencePlace?.(this.fencePreview.col, this.fencePreview.row, this.fencePreview.side);
-        }
+        if (this.fencePreview) this.onFencePlace?.(this.fencePreview.col, this.fencePreview.row, this.fencePreview.side);
       } else if (finishedGesture?.type === "fence") {
         const fence = this.state.fences[finishedGesture.fenceIndex];
         if (fence) this.onFenceMove?.(fence);
@@ -616,10 +614,21 @@ export class FarmRenderer {
   }
 
   drawFencePreview(c, fence) {
-    const { a, b } = this.fenceScreenSegment(fence), s = this.scale;
+    const { a, b, center } = this.fenceScreenSegment(fence), s = this.scale;
     const dx = b.x - a.x, dy = b.y - a.y;
     c.save();
-    c.globalAlpha = 0.58;
+    c.globalAlpha = 0.78;
+    c.fillStyle = "#fff6a8";
+    c.strokeStyle = "#426d2e";
+    c.lineWidth = 2 * s;
+    c.beginPath();
+    c.moveTo(center.x, center.y - this.tileH * 0.34);
+    c.lineTo(center.x + this.tileW * 0.34, center.y);
+    c.lineTo(center.x, center.y + this.tileH * 0.34);
+    c.lineTo(center.x - this.tileW * 0.34, center.y);
+    c.closePath();
+    c.fill();
+    c.stroke();
     c.lineCap = "round";
     c.strokeStyle = "#315f2b"; c.lineWidth = 7 * s;
     c.beginPath(); c.moveTo(a.x, a.y - 12 * s); c.lineTo(b.x, b.y - 12 * s); c.stroke();
