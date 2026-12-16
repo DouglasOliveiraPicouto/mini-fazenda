@@ -23,8 +23,8 @@ export class FarmRenderer {
       this.zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.001));
     }, { passive: false });
     const controls = canvas.parentElement?.querySelector(".zoom-controls");
-    controls?.querySelector('[data-zoom="in"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height / 2, 1.2));
-    controls?.querySelector('[data-zoom="out"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height / 2, 1 / 1.2));
+    controls?.querySelector('[data-zoom="in"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height * 0.73, 1.2));
+    controls?.querySelector('[data-zoom="out"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height * 0.73, 1 / 1.2));
     controls?.querySelector('[data-zoom="reset"]')?.addEventListener("click", () => this.resetCamera());
   }
 
@@ -111,8 +111,11 @@ export class FarmRenderer {
       const low = viewStart - min * this.camera.zoom;
       const high = viewEnd - max * this.camera.zoom;
       if (low > high) {
-        return (viewStart + viewEnd - (min + max) * this.camera.zoom) / 2;
+        // O mundo é maior que a janela: permite percorrê-lo, mas mantém
+        // a janela sempre coberta pelo terreno (sem revelar áreas vazias).
+        return Math.max(high, Math.min(low, offset));
       }
+      // O mundo é menor que a janela: mantém o mapa centralizado.
       return Math.max(low, Math.min(high, offset));
     };
     this.camera.x = axis(this.camera.x, bounds.minX, bounds.maxX, sideMargin, this.width - sideMargin);
@@ -126,7 +129,7 @@ export class FarmRenderer {
     // Na fazenda inicial, o zoom acontece pelo centro sem deslocar o cenário.
     if (!this.canPan()) {
       x = this.width / 2;
-      y = this.height / 2;
+      y = this.height * 0.73;
     }
     const worldX = (x - this.camera.x) / oldZoom;
     const worldY = (y - this.camera.y) / oldZoom;
@@ -183,7 +186,7 @@ export class FarmRenderer {
       const midY = (pts[0].y + pts[1].y) / 2;
       const targetZoom = Math.max(0.65, Math.min(2.6, this.gesture.zoom * distance / Math.max(1, this.gesture.distance)));
       // Calcula cada movimento a partir do início do gesto para evitar deriva
-      // do terreno quando os dedos se movem no Safari/iPhone.
+      // do terreno quando os dedos se movem durante o gesto.
       const worldX = (this.gesture.midX - this.gesture.cameraX) / this.gesture.zoom;
       const worldY = (this.gesture.midY - this.gesture.cameraY) / this.gesture.zoom;
       this.camera.zoom = targetZoom;
@@ -232,6 +235,12 @@ export class FarmRenderer {
 
     const { cols, rows, left, top } = this.gridSize();
     c.save();
+    // A área jogável começa exatamente onde termina o céu. O recorte impede
+    // que terreno, construções ou cercas sejam desenhados sobre a faixa azul.
+    const greenTop = this.height * 0.46;
+    c.beginPath();
+    c.rect(0, greenTop, this.width, this.height - greenTop);
+    c.clip();
     c.translate(this.camera.x, this.camera.y);
     c.scale(this.camera.zoom, this.camera.zoom);
     // Desenha o terreno em ordem de profundidade isométrica.
