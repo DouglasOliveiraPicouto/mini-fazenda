@@ -158,6 +158,7 @@ export class FarmRenderer {
 
   armFenceMove(index) {
     this.armedFenceIndex = index;
+    this.fenceMovePreview = null;
     this.draw();
   }
 
@@ -371,7 +372,11 @@ export class FarmRenderer {
 
   updateFenceMovePreview(screenX, screenY) {
     const tile = this.findTile(screenX, screenY);
-    if (!tile) return;
+    if (!tile) {
+      this.fenceMovePreview = null;
+      this.draw();
+      return;
+    }
     const x = (screenX - this.camera.x) / this.camera.zoom;
     const y = (screenY - this.camera.y) / this.camera.zoom;
     const { left, top } = this.gridSize();
@@ -644,7 +649,9 @@ export class FarmRenderer {
   }
 
   drawFence(c) {
-    (this.state.fences||[]).forEach(fence=>{
+    (this.state.fences||[]).forEach((fence,index)=>{
+      // Esconde a peça na posição antiga enquanto a prévia acompanha o dedo.
+      if (this.gesture?.type === "fence-armed-drag" && index === this.gesture.fenceIndex) return;
       const {a,b}=this.fenceScreenSegment(fence),s=this.scale;
       const dx=b.x-a.x,dy=b.y-a.y;
       c.lineCap="round";
