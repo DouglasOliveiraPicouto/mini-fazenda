@@ -88,12 +88,13 @@ export class FarmRenderer {
       }
     }
 
-    // As duas construções ficam em tiles reais do terreno, longe do bloco de plantio
-    // (colunas 2 a 5, linhas 1 e 2), evitando posições suspensas fora do mapa.
-    // Cerca de madeira acompanha o contorno isométrico do terreno.
+    // Casa e celeiro ficam do lado de fora da cerca, agrupados junto à entrada.
+    const entrance = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const buildingY = entrance.y - 9 * this.scale;
+    this.drawHouse(c, entrance.x - 49 * this.scale, buildingY);
+    this.drawBarn(c, entrance.x + 49 * this.scale, buildingY);
+    // A cerca delimita somente a área de cultivo, sem atravessar as construções.
     this.drawFence(c);
-    this.drawHouse(c, 0, 5);
-    this.drawBarn(c, 6, 0);
     this.drawDecoration(c);
   }
 
@@ -145,8 +146,7 @@ export class FarmRenderer {
     }
   }
 
-  drawHouse(c, col, row) {
-    const { x, y } = this.tileGround(col, row);
+  drawHouse(c, x, y) {
     const s = this.scale;
     // Base em losango acompanha o mesmo plano do terreno isométrico.
     c.fillStyle = "#456b3b55";
@@ -186,8 +186,7 @@ export class FarmRenderer {
     c.fillRect(x - 19 * s, y - 43 * s, 10 * s, 11 * s);
   }
 
-  drawBarn(c, col, row) {
-    const { x, y } = this.tileGround(col, row);
+  drawBarn(c, x, y) {
     const s = this.scale;
     c.fillStyle = "#456b3b55";
     c.beginPath();
