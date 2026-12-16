@@ -97,6 +97,31 @@ function placeFence(col,row,side){
   persist();
 }
 function finishFenceMove(){saveGame(state);renderer.setState(state);notify("Cerca reposicionada!");}
+let selectedFenceIndex=null;
+const fenceActions=document.querySelector("#fenceActions");
+function showFenceActions(index){
+  selectedFenceIndex=index;
+  fenceActions.hidden=false;
+}
+function hideFenceActions(){
+  fenceActions.hidden=true;
+  selectedFenceIndex=null;
+}
+function moveSelectedFence(){
+  if(selectedFenceIndex===null)return;
+  renderer.armFenceMove(selectedFenceIndex);
+  fenceActions.hidden=true;
+  notify("Arraste a cerca para o novo local e solte.");
+}
+function rotateSelectedFence(){
+  if(selectedFenceIndex===null)return;
+  const fence=state.fences[selectedFenceIndex];
+  if(!fence)return hideFenceActions();
+  fence.side=((Number(fence.side)||0)+1)%4;
+  saveGame(state);renderer.setState(state);
+  hideFenceActions();
+  notify("Cerca girada!");
+}
 function onPlotClick(col,row){
   const plot=state.plots.find(p=>p.col===col&&p.row===row);
   if(!plot){notify("Esse espaço ainda não é um canteiro.");return;}
@@ -136,9 +161,13 @@ const renderer=new FarmRenderer(
   (name,position)=>{saveGame(state);notify(name==="house"?"Casa reposicionada!":"Celeiro reposicionado!");},
   name=>notify(name==="house"?"Movendo a casa… solte no novo local.":"Movendo o celeiro… solte no novo local."),
   placeFence,
-  finishFenceMove
+  finishFenceMove,
+  showFenceActions
 );
 
+document.querySelector("#fenceMoveBtn").addEventListener("click",moveSelectedFence);
+document.querySelector("#fenceRotateBtn").addEventListener("click",rotateSelectedFence);
+document.querySelector("#fenceCancelBtn").addEventListener("click",hideFenceActions);
 const mobileNavItems=document.querySelectorAll(".mobile-nav-item");
 function setMobileView(view){
   document.body.classList.remove("mobile-view-farm","mobile-view-planting","mobile-view-warehouse","mobile-view-help");
