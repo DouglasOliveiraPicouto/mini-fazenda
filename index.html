@@ -39,7 +39,20 @@
             <button class="land-direction" data-land-side="bottom" type="button">↓ Fundo</button>
             <button class="land-direction" data-land-side="right" type="button">Direita →</button>
           </div>
-          <div class="land-cost">Próxima expansão: <b>🪙 <span id="landPrice">80</span></b></div></section>
+          <div class="land-cost">Próxima expansão: <b>🪙 <span id="landPrice">80</span></b></div>
+          <div class="fence-shop">
+            <div class="fence-shop-heading"><b>🪵 Loja de cercas</b><span>Estoque: <strong id="fenceCount">0</strong></span></div>
+            <p>Compre peças individuais por 5 moedas cada.</p>
+            <div class="fence-shop-actions">
+              <button id="buyFenceOne" type="button">Comprar 1 · 🪙 5</button>
+              <button id="buyFenceFive" type="button">Comprar 5 · 🪙 25</button>
+            </div>
+            <div class="fence-shop-actions">
+              <button id="fenceMode" type="button" disabled>＋ Posicionar cerca</button>
+              <button id="rotateFence" type="button" disabled>↻ Girar direção</button>
+            </div>
+            <small>Escolha um quadradinho verde para instalar. Segure uma peça para movê-la.</small>
+          </div></section>
         <section class="panel-card inventory" id="warehousePanel"><div class="panel-title"><span>🧺</span><div><h2>Armazém</h2><p>O que você já colheu</p></div></div><div id="inventoryList" class="inventory-list"></div></section>
         <section class="panel-card" id="helpPanel"><div class="panel-title"><span>📋</span><div><h2>Como jogar</h2><p>Passo a passo</p></div></div><ol class="instructions"><li>Escolha uma semente.</li><li>Toque em um canteiro vazio.</li><li>Aguarde o crescimento.</li><li>Colha para ganhar moedas e XP.</li></ol><button id="resetBtnMobile" class="text-button mobile-reset" type="button">Recomeçar fazenda</button></section>
       </aside>
