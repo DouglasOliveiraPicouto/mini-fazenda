@@ -1,0 +1,45 @@
+import { CONFIG } from "./config.js";
+import { loadGame, saveGame } from "./systems/save.js";
+import { buySeed, addXp } from "./systems/economy.js";
+import { FarmRenderer } from "./game/farm.js";
+import { renderUI } from "./ui/interface.js";
+
+const initial={
+  coins:CONFIG.startingCoins,level:1,xp:0,
+  seeds:{wheat:5,corn:2,carrot:1},
+  inventory:{wheat:0,corn:0,carrot:0},
+  plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
+};
+let state=loadGame(initial),selected="wheat";
+const hint=document.querySelector("#hint"),toast=document.querySelector("#toast");
+let toastTimer;
+function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
+function persist(){saveGame(state);renderer.setState(state);renderUI(state,selected,{select});}
+function select(key){selected=key;hint.textContent=`${CONFIG.crops[key].name} selecionado: toque em um canteiro vazio.`;renderUI(state,selected,{select});}
+function onPlotClick(col,row){
+  const plot=state.plots.find(p=>p.col===col&&p.row===row);
+  if(!plot){notify("Esse espaço ainda não é um canteiro.");return;}
+  if(!plot.crop){
+    if((state.seeds[selected]||0)<=0){
+      const crop={...CONFIG.crops[selected],key:selected};
+      if(!buySeed(state,crop)){notify("Moedas insuficientes para comprar sementes.");return;}
+    }
+    state.seeds[selected]--;plot.crop=selected;plot.plantedAt=Date.now();
+    notify(`${CONFIG.crops[selected].name} plantado! 🌱`);
+  }else{
+    const crop=CONFIG.crops[plot.crop],ready=(Date.now()-plot.plantedAt)/1000>=crop.seconds;
+    if(!ready){const left=Math.ceil(crop.seconds-(Date.now()-plot.plantedAt)/1000);notify(`Ainda está crescendo: ${left}s.`);return;}
+    state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+1;
+    state.coins+=crop.sell;addXp(state,crop.xp);notify(`Colheita realizada! +${crop.sell} moedas e +${crop.xp} XP.`);
+    plot.crop=null;plot.plantedAt=null;
+  }
+  persist();
+}
+const renderer=new FarmRenderer(document.querySelector("#farmCanvas"),onPlotClick);
+function tick(){renderer.setState(state);}
+function persistAndDraw(){saveGame(state);tick();}
+renderUI(state,selected,{select});renderer.setState(state);setInterval(persistAndDraw,1000);
+document.querySelector("#resetBtn").addEventListener("click",()=>{
+  if(!confirm("Tem certeza de que deseja recomeçar? Todo o progresso salvo será perdido."))return;
+  localStorage.removeItem("mini-fazenda-save-v1");state=structuredClone(initial);selected="wheat";persist();notify("Sua fazenda começou de novo!");
+});
