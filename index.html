@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#79b85a">
+  <title>Mini Fazenda</title>
+  <link rel="stylesheet" href="styles/game.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-icon">🌻</span><div><strong>Mini Fazenda</strong><small>Um cantinho para crescer</small></div></div>
+      <div class="stats">
+        <div class="stat"><span>🪙</span><b id="coins">100</b></div>
+        <div class="stat"><span>⭐</span><b id="level">1</b><small>Nível</small></div>
+        <div class="stat xp-wrap"><div class="xp-label"><span>Experiência</span><b id="xpText">0 / 50</b></div><div class="xp-track"><i id="xpBar"></i></div></div>
+      </div>
+    </header>
+    <section class="game-layout">
+      <section class="world-panel">
+        <div class="world-heading"><div><span class="eyebrow">SEU PEDACINHO DE TERRA</span><h1>Minha fazenda</h1></div><span class="weather">☀️ Dia bonito</span></div>
+        <div class="canvas-wrap"><canvas id="farmCanvas" aria-label="Fazenda isométrica interativa"></canvas><div class="hint" id="hint">Toque em um canteiro vazio para plantar.</div></div>
+        <div class="world-footer"><span>🌱 Cuide da sua fazenda todos os dias.</span><button id="resetBtn" class="text-button">Recomeçar</button></div>
+      </section>
+      <aside class="side-panel">
+        <section class="panel-card"><div class="panel-title"><span>🌾</span><div><h2>Plantio</h2><p>Escolha uma semente</p></div></div><div class="seed-list" id="seedList"></div></section>
+        <section class="panel-card inventory"><div class="panel-title"><span>🧺</span><div><h2>Armazém</h2><p>O que você já colheu</p></div></div><div id="inventoryList" class="inventory-list"></div></section>
+        <section class="panel-card"><div class="panel-title"><span>📋</span><div><h2>Como jogar</h2><p>Passo a passo</p></div></div><ol class="instructions"><li>Escolha uma semente.</li><li>Toque em um canteiro vazio.</li><li>Aguarde o crescimento.</li><li>Colha para ganhar moedas e XP.</li></ol></section>
+      </aside>
+    </section>
+    <footer class="footer">Mini Fazenda · Protótipo inicial · Seu progresso fica salvo neste dispositivo.</footer>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
