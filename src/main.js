@@ -13,23 +13,34 @@ if ("serviceWorker" in navigator) {
 }
 
 const initial={
-  coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,
+  coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0},
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
 };
 let state=loadGame(initial),selected="wheat";
+if(!state.landExpansionsBySide || typeof state.landExpansionsBySide!=="object"){
+  state.landExpansionsBySide={left:0,right:Math.max(0,Number(state.landExpansions)||0),top:0,bottom:0};
+}
+for(const side of ["left","right","top","bottom"]) state.landExpansionsBySide[side]=Math.max(0,Number(state.landExpansionsBySide[side])||0);
+state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
 const hint=document.querySelector("#hint"),toast=document.querySelector("#toast");
 let toastTimer;
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
 function persist(){saveGame(state);renderer.setState(state);renderUI(state,selected,{select,buyLand});}
 function select(key){selected=key;hint.textContent=`${CONFIG.crops[key].name} selecionado: toque em um canteiro vazio.`;renderUI(state,selected,{select,buyLand});}
-function buyLand(){
-  const cost=80+Math.max(0,Number(state.landExpansions)||0)*80;
+function buyLand(side){
+  if(!["left","right","top","bottom"].includes(side)) return;
+  const total=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
+  const cost=80+total*80;
   if(state.coins<cost){notify("Moedas insuficientes para comprar terreno.");return;}
   state.coins-=cost;
-  state.landExpansions=(Number(state.landExpansions)||0)+1;
-  notify("Novo terreno comprado! Sua fazenda cresceu. 🌱");
+  state.landExpansionsBySide[side]++;
+  state.landExpansions=total+1;
+  if(side==="left") state.plots.forEach(plot=>plot.col+=2);
+  if(side==="top") state.plots.forEach(plot=>plot.row+=2);
+  const labels={left:"esquerda",right:"direita",top:"parte de cima",bottom:"parte de baixo"};
+  notify(`Terreno comprado à ${labels[side]}! 🌱`);
   persist();
 }
 function onPlotClick(col,row){
