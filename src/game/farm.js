@@ -49,8 +49,10 @@ export class FarmRenderer {
   }
 
   setState(state) {
+    const previousExpansions = this.state?.landExpansions;
     this.state = state;
-    this.resize();
+    if (previousExpansions !== state.landExpansions) this.resize();
+    else this.draw();
   }
 
   gridSize() {
