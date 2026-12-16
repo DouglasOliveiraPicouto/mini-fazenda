@@ -32,7 +32,14 @@
       </section>
       <aside class="side-panel">
         <section class="panel-card" id="plantingPanel"><div class="panel-title"><span>🌾</span><div><h2>Plantio</h2><p>Escolha uma semente</p></div></div><div class="seed-list" id="seedList"></div></section>
-        <section class="panel-card land-card" id="landPanel"><div class="panel-title"><span>🗺️</span><div><h2>Terrenos</h2><p>Expanda sua propriedade</p></div></div><div class="land-info">Área atual: <b id="landCount">7 × 6</b></div><button id="buyLandBtn" class="seed-option land-buy" type="button"><span class="seed-emoji">🌿</span><span class="seed-info"><b>Comprar terreno</b><small>Amplie a fazenda para o lado</small></span><span class="seed-price">🪙 <span id="landPrice">80</span></span></button></section>
+        <section class="panel-card land-card" id="landPanel"><div class="panel-title"><span>🗺️</span><div><h2>Terrenos</h2><p>Expanda sua propriedade</p></div></div><div class="land-info">Área atual: <b id="landCount">7 × 6</b></div><div class="land-direction-label">Escolha para qual lado deseja expandir:</div>
+          <div class="land-directions">
+            <button class="land-direction" data-land-side="left" type="button">← Esquerda</button>
+            <button class="land-direction" data-land-side="top" type="button">↑ Frente</button>
+            <button class="land-direction" data-land-side="bottom" type="button">↓ Fundo</button>
+            <button class="land-direction" data-land-side="right" type="button">Direita →</button>
+          </div>
+          <div class="land-cost">Próxima expansão: <b>🪙 <span id="landPrice">80</span></b></div></section>
         <section class="panel-card inventory" id="warehousePanel"><div class="panel-title"><span>🧺</span><div><h2>Armazém</h2><p>O que você já colheu</p></div></div><div id="inventoryList" class="inventory-list"></div></section>
         <section class="panel-card" id="helpPanel"><div class="panel-title"><span>📋</span><div><h2>Como jogar</h2><p>Passo a passo</p></div></div><ol class="instructions"><li>Escolha uma semente.</li><li>Toque em um canteiro vazio.</li><li>Aguarde o crescimento.</li><li>Colha para ganhar moedas e XP.</li></ol><button id="resetBtnMobile" class="text-button mobile-reset" type="button">Recomeçar fazenda</button></section>
       </aside>
