@@ -80,9 +80,10 @@ export class FarmRenderer {
       }
     }
 
-    // Construções ficam fora da área de cultivo, mas seguem o mesmo plano isométrico.
-    this.drawHouse(c, -1, -1);
-    this.drawBarn(c, 7, 6);
+    // As duas construções ficam em tiles reais do terreno, longe do bloco de plantio
+    // (colunas 2 a 5, linhas 1 e 2), evitando posições suspensas fora do mapa.
+    this.drawHouse(c, 0, 5);
+    this.drawBarn(c, 6, 0);
     this.drawDecoration(c);
   }
 
