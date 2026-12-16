@@ -3,70 +3,219 @@ import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
   constructor(canvas, onPlotClick) {
-    this.canvas = canvas; this.ctx = canvas.getContext("2d"); this.onPlotClick = onPlotClick;
-    this.state = null; this.resize();
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.onPlotClick = onPlotClick;
+    this.state = null;
+    this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
     canvas.addEventListener("click", e => this.handlePointer(e));
   }
+
   resize() {
-    const rect = this.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(rect.width*dpr); this.canvas.height = Math.round(rect.height*dpr);
-    this.ctx.setTransform(dpr,0,0,dpr,0,0); this.width=rect.width; this.height=rect.height;
-    const {tileW,tileH,cols,rows}=CONFIG.grid;
-    this.scale=Math.min((this.width-34)/(cols*tileW*.72+rows*tileW*.5),(this.height-80)/(rows+cols)*2.15,1.12);
-    this.tileW=tileW*this.scale; this.tileH=tileH*this.scale;
-    this.origin={x:this.width/2,y:Math.max(72,(this.height-(cols+rows)*this.tileH/2)/2+25)};
+    const rect = this.canvas.getBoundingClientRect();
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(rect.width * dpr);
+    this.canvas.height = Math.round(rect.height * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.width = rect.width;
+    this.height = rect.height;
+
+    const { tileW, tileH, cols, rows } = CONFIG.grid;
+    this.scale = Math.min(
+      (this.width - 70) / (cols * tileW * 0.72 + rows * tileW * 0.5),
+      (this.height - 125) / ((cols + rows) * tileH / 2),
+      1.05
+    );
+    this.tileW = tileW * this.scale;
+    this.tileH = tileH * this.scale;
+    this.origin = {
+      x: this.width / 2,
+      y: Math.max(76, (this.height - (cols + rows) * this.tileH / 2) / 2 + 25)
+    };
     this.draw();
   }
-  setState(state) { this.state=state; this.draw(); }
+
+  setState(state) {
+    this.state = state;
+    this.draw();
+  }
+
+  tileGround(col, row) {
+    const p = isoToScreen(col, row, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    return { x: p.x, y: p.y + this.tileH / 2 };
+  }
+
   draw() {
     if (!this.ctx || !this.state) return;
-    const c=this.ctx; c.clearRect(0,0,this.width,this.height);
-    this.drawCloud(c,this.width*.18,this.height*.16,.8); this.drawCloud(c,this.width*.82,this.height*.12,.55);
-    const {cols,rows}=CONFIG.grid;
-    for(let sum=0;sum<cols+rows-1;sum++) for(let col=0;col<cols;col++){
-      const row=sum-col;if(row<0||row>=rows)continue;
-      const p=isoToScreen(col,row,this.origin.x,this.origin.y,this.tileW,this.tileH);
-      c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+this.tileW/2,p.y+this.tileH/2);c.lineTo(p.x,p.y+this.tileH);c.lineTo(p.x-this.tileW/2,p.y+this.tileH/2);c.closePath();
-      c.fillStyle=(col+row)%2?"#83bd68":"#8bc875";c.fill();c.strokeStyle="#a7d58b";c.lineWidth=1;c.stroke();
-      const plot=this.state.plots.find(v=>v.col===col&&v.row===row);
-      if(plot)this.drawPlot(c,p,plot);
+    const c = this.ctx;
+    c.clearRect(0, 0, this.width, this.height);
+    this.drawCloud(c, this.width * 0.18, this.height * 0.16, 0.8);
+    this.drawCloud(c, this.width * 0.82, this.height * 0.12, 0.55);
+
+    const { cols, rows } = CONFIG.grid;
+    // Desenha o terreno em ordem de profundidade isométrica.
+    for (let sum = 0; sum < cols + rows - 1; sum++) {
+      for (let col = 0; col < cols; col++) {
+        const row = sum - col;
+        if (row < 0 || row >= rows) continue;
+        const p = isoToScreen(col, row, this.origin.x, this.origin.y, this.tileW, this.tileH);
+        c.beginPath();
+        c.moveTo(p.x, p.y);
+        c.lineTo(p.x + this.tileW / 2, p.y + this.tileH / 2);
+        c.lineTo(p.x, p.y + this.tileH);
+        c.lineTo(p.x - this.tileW / 2, p.y + this.tileH / 2);
+        c.closePath();
+        c.fillStyle = (col + row) % 2 ? "#83bd68" : "#8bc875";
+        c.fill();
+        c.strokeStyle = "#a7d58b";
+        c.lineWidth = 1;
+        c.stroke();
+
+        const plot = this.state.plots.find(v => v.col === col && v.row === row);
+        if (plot) this.drawPlot(c, p, plot);
+      }
     }
-    this.drawHouse(c);this.drawBarn(c);this.drawDecoration(c);
+
+    // As construções usam âncoras do mesmo mapa isométrico, apoiadas no chão.
+    this.drawHouse(c, 0, 2);
+    this.drawBarn(c, 6, 3);
+    this.drawDecoration(c);
   }
-  drawPlot(c,p,plot) {
-    const w=this.tileW*.38,h=this.tileH*.30;
-    c.fillStyle="#8a603c";c.beginPath();c.ellipse(p.x,p.y+this.tileH*.49,w,h,0,0,Math.PI*2);c.fill();
-    c.strokeStyle="#b98555";c.lineWidth=2; c.stroke();
-    if(!plot.crop)return;
-    const crop=CONFIG.crops[plot.crop],progress=Math.min(1,(Date.now()-plot.plantedAt)/(crop.seconds*1000));
-    const stage=progress>=1?3:progress>=.55?2:progress>=.2?1:0;
-    c.font=`${Math.round(13+stage*3)*this.scale}px serif`;c.textAlign="center";c.textBaseline="middle";
-    c.fillText(stage===0?"🌱":stage===1?"🌿":crop.emoji,p.x,p.y+this.tileH*.34);
-    if(progress>=1){c.font=`${Math.max(8,Math.round(9*this.scale))}px Nunito`;c.fillStyle="#fff";c.fillText("PRONTO",p.x,p.y+this.tileH*.75);}
-  }
-  drawHouse(c) {
-    const x=this.width*.18,y=this.height*.34,s=this.scale;
-    c.fillStyle="#b66e4b";c.beginPath();c.moveTo(x-26*s,y);c.lineTo(x,y-31*s);c.lineTo(x+27*s,y);c.lineTo(x+27*s,y+37*s);c.lineTo(x-26*s,y+37*s);c.closePath();c.fill();
-    c.fillStyle="#8b4938";c.beginPath();c.moveTo(x-32*s,y);c.lineTo(x,y-42*s);c.lineTo(x+33*s,y);c.lineTo(x+24*s,y+4*s);c.lineTo(x,y-28*s);c.lineTo(x-24*s,y+4*s);c.closePath();c.fill();
-    c.fillStyle="#f2d5a4";c.fillRect(x-6*s,y+12*s,13*s,25*s);c.fillStyle="#a7d5e6";c.fillRect(x-20*s,y+8*s,10*s,10*s);
-  }
-  drawBarn(c) {
-    const x=this.width*.81,y=this.height*.43,s=this.scale;
-    c.fillStyle="#c86c54";c.fillRect(x-26*s,y-5*s,52*s,36*s);
-    c.fillStyle="#9d4f43";c.beginPath();c.moveTo(x-32*s,y-5*s);c.lineTo(x,y-34*s);c.lineTo(x+32*s,y-5*s);c.closePath();c.fill();
-    c.fillStyle="#f5dfb9";c.fillRect(x-12*s,y+8*s,24*s,23*s);c.strokeStyle="#b66a54";c.lineWidth=2;c.beginPath();c.moveTo(x,y+8*s);c.lineTo(x,y+31*s);c.moveTo(x-12*s,y+19*s);c.lineTo(x+12*s,y+19*s);c.stroke();
-  }
-  drawCloud(c,x,y,s){c.fillStyle="#ffffff99";c.beginPath();c.arc(x,y,13*s,0,Math.PI*2);c.arc(x+13*s,y-5*s,17*s,0,Math.PI*2);c.arc(x+29*s,y,12*s,0,Math.PI*2);c.fill();}
-  drawDecoration(c){const s=this.scale;c.font=`${18*s}px serif`;c.fillText("🌳",this.width*.12,this.height*.64);c.fillText("🌳",this.width*.88,this.height*.68);c.fillText("🌼",this.width*.34,this.height*.83);c.fillText("🌷",this.width*.72,this.height*.79);}
-  handlePointer(e){const r=this.canvas.getBoundingClientRect();this.pick(e.clientX-r.left,e.clientY-r.top);}
-  pick(x,y){
-    const {cols,rows}=CONFIG.grid;let best=null,bestD=Infinity;
-    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-      const p=isoToScreen(col,row,this.origin.x,this.origin.y,this.tileW,this.tileH);
-      const d=((x-p.x)/(this.tileW*.62))**2+((y-(p.y+this.tileH*.5))/(this.tileH*.9))**2;
-      if(d<bestD){bestD=d;best={col,row};}
+
+  drawPlot(c, p, plot) {
+    const w = this.tileW * 0.38;
+    const h = this.tileH * 0.30;
+    c.fillStyle = "#8a603c";
+    c.beginPath();
+    c.ellipse(p.x, p.y + this.tileH * 0.49, w, h, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "#b98555";
+    c.lineWidth = 2;
+    c.stroke();
+    if (!plot.crop) return;
+
+    const crop = CONFIG.crops[plot.crop];
+    const progress = Math.min(1, (Date.now() - plot.plantedAt) / (crop.seconds * 1000));
+    const stage = progress >= 1 ? 3 : progress >= 0.55 ? 2 : progress >= 0.2 ? 1 : 0;
+    c.font = `${Math.round(13 + stage * 3) * this.scale}px serif`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(stage === 0 ? "🌱" : stage === 1 ? "🌿" : crop.emoji, p.x, p.y + this.tileH * 0.34);
+    if (progress >= 1) {
+      c.font = `${Math.max(8, Math.round(9 * this.scale))}px Nunito`;
+      c.fillStyle = "#fff";
+      c.fillText("PRONTO", p.x, p.y + this.tileH * 0.75);
     }
-    if(best&&bestD<1.15)this.onPlotClick(best.col,best.row);
+  }
+
+  drawHouse(c, col, row) {
+    const { x, y } = this.tileGround(col, row);
+    const s = this.scale;
+    // Sombra e pequeno piso deixam a construção visualmente apoiada no terreno.
+    c.fillStyle = "#456b3b55";
+    c.beginPath();
+    c.ellipse(x, y - 2 * s, 39 * s, 15 * s, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#c9ad78";
+    c.beginPath();
+    c.ellipse(x, y - 2 * s, 34 * s, 12 * s, 0, 0, Math.PI * 2);
+    c.fill();
+
+    const wallTop = y - 53 * s;
+    c.fillStyle = "#b66e4b";
+    c.fillRect(x - 25 * s, wallTop, 50 * s, 53 * s);
+    c.fillStyle = "#8b4938";
+    c.beginPath();
+    c.moveTo(x - 32 * s, wallTop + 2 * s);
+    c.lineTo(x, y - 91 * s);
+    c.lineTo(x + 32 * s, wallTop + 2 * s);
+    c.lineTo(x + 24 * s, wallTop + 9 * s);
+    c.lineTo(x, y - 76 * s);
+    c.lineTo(x - 24 * s, wallTop + 9 * s);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = "#f2d5a4";
+    c.fillRect(x - 6 * s, y - 27 * s, 13 * s, 27 * s);
+    c.fillStyle = "#a7d5e6";
+    c.fillRect(x - 19 * s, y - 43 * s, 10 * s, 11 * s);
+  }
+
+  drawBarn(c, col, row) {
+    const { x, y } = this.tileGround(col, row);
+    const s = this.scale;
+    c.fillStyle = "#456b3b55";
+    c.beginPath();
+    c.ellipse(x, y - 2 * s, 39 * s, 15 * s, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#c9ad78";
+    c.beginPath();
+    c.ellipse(x, y - 2 * s, 34 * s, 12 * s, 0, 0, Math.PI * 2);
+    c.fill();
+
+    const wallTop = y - 49 * s;
+    c.fillStyle = "#c86c54";
+    c.fillRect(x - 27 * s, wallTop, 54 * s, 49 * s);
+    c.fillStyle = "#9d4f43";
+    c.beginPath();
+    c.moveTo(x - 34 * s, wallTop + 2 * s);
+    c.lineTo(x, y - 88 * s);
+    c.lineTo(x + 34 * s, wallTop + 2 * s);
+    c.closePath();
+    c.fill();
+
+    c.fillStyle = "#f5dfb9";
+    c.fillRect(x - 13 * s, y - 30 * s, 26 * s, 30 * s);
+    c.strokeStyle = "#b66a54";
+    c.lineWidth = 2 * s;
+    c.beginPath();
+    c.moveTo(x, y - 30 * s);
+    c.lineTo(x, y);
+    c.moveTo(x - 13 * s, y - 15 * s);
+    c.lineTo(x + 13 * s, y - 15 * s);
+    c.stroke();
+  }
+
+  drawCloud(c, x, y, s) {
+    c.fillStyle = "#ffffff99";
+    c.beginPath();
+    c.arc(x, y, 13 * s, 0, Math.PI * 2);
+    c.arc(x + 13 * s, y - 5 * s, 17 * s, 0, Math.PI * 2);
+    c.arc(x + 29 * s, y, 12 * s, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  drawDecoration(c) {
+    const s = this.scale;
+    c.font = `${18 * s}px serif`;
+    c.textAlign = "center";
+    c.fillText("🌳", this.width * 0.12, this.height * 0.64);
+    c.fillText("🌳", this.width * 0.88, this.height * 0.68);
+    c.fillText("🌼", this.width * 0.34, this.height * 0.83);
+    c.fillText("🌷", this.width * 0.72, this.height * 0.79);
+  }
+
+  handlePointer(e) {
+    const r = this.canvas.getBoundingClientRect();
+    this.pick(e.clientX - r.left, e.clientY - r.top);
+  }
+
+  pick(x, y) {
+    const { cols, rows } = CONFIG.grid;
+    let best = null;
+    let bestD = Infinity;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const p = isoToScreen(col, row, this.origin.x, this.origin.y, this.tileW, this.tileH);
+        const d = ((x - p.x) / (this.tileW * 0.62)) ** 2 +
+          ((y - (p.y + this.tileH * 0.5)) / (this.tileH * 0.9)) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = { col, row };
+        }
+      }
+    }
+    if (best && bestD < 1.15) this.onPlotClick(best.col, best.row);
   }
 }
