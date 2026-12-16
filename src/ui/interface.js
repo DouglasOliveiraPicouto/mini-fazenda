@@ -5,10 +5,15 @@ export function renderUI(state, selected, handlers) {
   const needed=state.level*50;
   document.querySelector("#xpText").textContent=`${state.xp} / ${needed}`;
   document.querySelector("#xpBar").style.width=`${Math.min(100,state.xp/needed*100)}%`;
-  const landCost=80+Math.max(0,Number(state.landExpansions)||0)*80;
-  const landCount=document.querySelector("#landCount");if(landCount)landCount.textContent=`${7+(Number(state.landExpansions)||0)*2} × 6`;
+  const sides=state.landExpansionsBySide||{left:0,right:Number(state.landExpansions)||0,top:0,bottom:0};
+  const total=Object.values(sides).reduce((sum,value)=>sum+(Number(value)||0),0);
+  const landCost=80+total*80;
+  const landCount=document.querySelector("#landCount");if(landCount)landCount.textContent=`${7+(sides.left+sides.right)*2} × ${6+(sides.top+sides.bottom)*2}`;
   const landPrice=document.querySelector("#landPrice");if(landPrice)landPrice.textContent=landCost;
-  const buyLandBtn=document.querySelector("#buyLandBtn");if(buyLandBtn){buyLandBtn.disabled=state.coins<landCost;buyLandBtn.onclick=handlers.buyLand;}
+  document.querySelectorAll("[data-land-side]").forEach(button=>{
+    button.disabled=state.coins<landCost;
+    button.onclick=()=>handlers.buyLand(button.dataset.landSide);
+  });
   const seedList=document.querySelector("#seedList");seedList.innerHTML="";
   Object.entries(CONFIG.crops).forEach(([key,crop])=>{
     const count=state.seeds[key]||0,button=document.createElement("button");
