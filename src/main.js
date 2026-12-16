@@ -42,7 +42,7 @@ const hint=document.querySelector("#hint"),toast=document.querySelector("#toast"
 let toastTimer;
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
 function persist(){saveGame(state);renderer.setState(state);renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence});}
-function select(key){selected=key;hint.textContent=`${CONFIG.crops[key].name} selecionado: toque em um canteiro vazio.`;renderUI(state,selected,{select,buyLand,buyFences,toggleFenceMode,rotateFence});}
+function select(key){selected=key;hint.textContent=`${CONFIG.crops[key].name} selecionado: toque em um canteiro vazio.`;renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence});}
 function buyLand(side){
   if(!["left","right","top","bottom"].includes(side)) return;
   const total=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
@@ -79,7 +79,7 @@ function toggleFenceMode(){
   state.fenceMode=!state.fenceMode;
   hint.textContent=state.fenceMode?"Arraste a cerca até o local desejado e solte para instalar. Toque para instalar onde ela aparece.":"Toque em um canteiro vazio para plantar.";
   hint.classList.toggle("fence-active",state.fenceMode);
-  renderUI(state,selected,{select,buyLand,buyFences,toggleFenceMode,rotateFence});
+  renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence});
   // No celular, leva primeiro à fazenda e só então redesenha o canvas já visível.
   if(state.fenceMode && window.matchMedia("(max-width: 650px)").matches) setMobileView("farm");
   requestAnimationFrame(()=>{
@@ -92,7 +92,7 @@ function rotateFence(){
   state.fenceDirection=(state.fenceDirection+1)%4;
   const directions=["diagonal ↘","diagonal ↙","diagonal ↗","diagonal ↖"];
   notify(`Direção da cerca: ${directions[state.fenceDirection]}.`);
-  renderUI(state,selected,{select,buyLand,buyFences,toggleFenceMode,rotateFence});
+  renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence});
   renderer.setState(state);
 }
 function placeFence(col,row,side){
@@ -195,7 +195,7 @@ mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView
 
 function tick(){renderer.setState(state);}
 function persistAndDraw(){saveGame(state);tick();}
-renderUI(state,selected,{select,buyLand,buyFences,toggleFenceMode,rotateFence});renderer.setState(state);setInterval(persistAndDraw,1000);
+renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence});renderer.setState(state);setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
