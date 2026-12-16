@@ -16,6 +16,7 @@ export class FarmRenderer {
     this.camera = { x: 0, y: 0, zoom: 1 };
     this.pointers = new Map();
     this.gesture = null;
+    this.fencePreview = null;
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
     canvas.addEventListener("pointerdown", e => this.pointerDown(e));
@@ -76,6 +77,10 @@ export class FarmRenderer {
 
   setState(state) {
     this.state = state;
+    if (state.fenceMode && !this.fencePreview) {
+      const { cols, rows, left, top } = this.gridSize();
+      this.fencePreview = { col: Math.floor(cols / 2) - left, row: Math.floor(rows / 2) - top, side: state.fenceDirection || 0 };
+    } else if (!state.fenceMode) this.fencePreview = null;
     const expansions = Math.max(0, Number(state.landExpansions) || 0);
     if (this.renderedExpansions !== expansions) {
       this.renderedExpansions = expansions;
@@ -153,6 +158,10 @@ export class FarmRenderer {
     const point = { x: e.clientX - rect.left, y: e.clientY - rect.top, startX: e.clientX, startY: e.clientY, moved: false };
     this.pointers.set(e.pointerId, point);
     if (this.pointers.size === 1) {
+      if (this.state?.fenceMode && this.state.fenceInventory > 0) {
+        this.gesture = { type: "fence-placement", pointerId: e.pointerId, previousPreviewKey: this.fencePreviewKey() };
+        this.updateFencePreview(point.x, point.y);
+      } else {
       const building = this.buildingAt(point.x, point.y);
       if (building) {
         this.gesture = { type: "building-pending", building, pointerId: e.pointerId, startX: point.x, startY: point.y };
@@ -190,6 +199,7 @@ export class FarmRenderer {
           this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
         }
       }
+      }
     } else if (this.pointers.size === 2) {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
       this.gesture = null;
@@ -216,6 +226,9 @@ export class FarmRenderer {
     const distanceFromStart = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
     if (distanceFromStart > 10) p.moved = true;
     this.pointers.set(e.pointerId, { ...p, x, y });
+    if (this.gesture?.type === "fence-placement") {
+      this.updateFencePreview(x, y);
+    }
     if ((this.gesture?.type === "building-pending" || this.gesture?.type === "fence-pending") && distanceFromStart > 12) {
       clearTimeout(this.gesture.holdTimer);
       this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
@@ -279,7 +292,11 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if (finishedGesture?.type === "fence") {
+      if (finishedGesture?.type === "fence-placement") {
+        if (!p.moved && this.fencePreview && this.fencePreviewKey() === finishedGesture.previousPreviewKey) {
+          this.onFencePlace?.(this.fencePreview.col, this.fencePreview.row, this.fencePreview.side);
+        }
+      } else if (finishedGesture?.type === "fence") {
         const fence = this.state.fences[finishedGesture.fenceIndex];
         if (fence) this.onFenceMove?.(fence);
       } else if (finishedGesture?.type === "building") {
@@ -289,6 +306,33 @@ export class FarmRenderer {
       } else if (!p.moved) this.pick(p.x, p.y);
     }
     this.clampCamera();
+    this.draw();
+  }
+
+  fencePreviewKey() {
+    const p = this.fencePreview;
+    return p ? `${p.col}:${p.row}:${p.side}` : "";
+  }
+
+  findTile(screenX, screenY) {
+    const x = (screenX - this.camera.x) / this.camera.zoom;
+    const y = (screenY - this.camera.y) / this.camera.zoom;
+    const { cols, rows, left, top } = this.gridSize();
+    let best = null, bestD = Infinity;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const p = isoToScreen(col, row, this.origin.x, this.origin.y, this.tileW, this.tileH);
+        const d = ((x - p.x) / (this.tileW * 0.62)) ** 2 + ((y - (p.y + this.tileH * 0.5)) / (this.tileH * 0.9)) ** 2;
+        if (d < bestD) { bestD = d; best = { col: col - left, row: row - top }; }
+      }
+    }
+    return best && bestD < 1.15 ? best : null;
+  }
+
+  updateFencePreview(screenX, screenY) {
+    if (!this.state?.fenceMode || this.state.fenceInventory <= 0) return;
+    const tile = this.findTile(screenX, screenY);
+    if (tile) this.fencePreview = { ...tile, side: this.state.fenceDirection || 0 };
     this.draw();
   }
 
@@ -404,6 +448,7 @@ export class FarmRenderer {
       c.stroke();
     }
     this.drawFence(c);
+    if (this.state.fenceMode && this.fencePreview) this.drawFencePreview(c, this.fencePreview);
     if (this.gesture?.type === "fence") {
       const fence=this.state.fences[this.gesture.fenceIndex];
       if(fence){
@@ -568,6 +613,24 @@ export class FarmRenderer {
     });
   }
 
+  drawFencePreview(c, fence) {
+    const { a, b } = this.fenceScreenSegment(fence), s = this.scale;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    c.save();
+    c.globalAlpha = 0.58;
+    c.lineCap = "round";
+    c.strokeStyle = "#315f2b"; c.lineWidth = 7 * s;
+    c.beginPath(); c.moveTo(a.x, a.y - 12 * s); c.lineTo(b.x, b.y - 12 * s); c.stroke();
+    c.strokeStyle = "#b8e68d"; c.lineWidth = 4 * s;
+    c.beginPath(); c.moveTo(a.x, a.y - 20 * s); c.lineTo(b.x, b.y - 20 * s); c.stroke();
+    for (const t of [0, 0.5, 1]) {
+      const x = a.x + dx * t, y = a.y + dy * t;
+      c.fillStyle = "#315f2b"; c.fillRect(x - 3 * s, y - 25 * s, 6 * s, 25 * s);
+      c.fillStyle = "#d8f2b8"; c.fillRect(x - 2 * s, y - 24 * s, 2 * s, 22 * s);
+    }
+    c.restore();
+  }
+
   drawCloud(c, x, y, s) {
     c.fillStyle = "#ffffff99";
     c.beginPath();
@@ -593,26 +656,11 @@ export class FarmRenderer {
   }
 
   pick(x, y) {
-    x = (x - this.camera.x) / this.camera.zoom;
-    y = (y - this.camera.y) / this.camera.zoom;
-    const { cols, rows, left, top } = this.gridSize();
-    let best = null;
-    let bestD = Infinity;
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const p = isoToScreen(col, row, this.origin.x, this.origin.y, this.tileW, this.tileH);
-        const d = ((x - p.x) / (this.tileW * 0.62)) ** 2 +
-          ((y - (p.y + this.tileH * 0.5)) / (this.tileH * 0.9)) ** 2;
-        if (d < bestD) {
-          bestD = d;
-          best = { col, row };
-        }
-      }
-    }
-    if (best && bestD < 1.15) {
-      if (this.state.fenceMode && this.state.fenceInventory > 0) {
-        this.onFencePlace?.(best.col-left, best.row-top, this.state.fenceDirection||0);
-      } else this.onPlotClick(best.col-left, best.row-top);
-    }
+    const tile = this.findTile(x, y);
+    if (!tile) return;
+    if (this.state.fenceMode && this.state.fenceInventory > 0) {
+      this.fencePreview = { ...tile, side: this.state.fenceDirection || 0 };
+      this.draw();
+    } else this.onPlotClick(tile.col, tile.row);
   }
 }
