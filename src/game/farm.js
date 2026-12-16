@@ -102,7 +102,7 @@ export class FarmRenderer {
     const bounds = {
       minX: Math.min(e.x - this.tileW / 2, entrance.x - 139 * s),
       maxX: Math.max(b.x + this.tileW / 2, entrance.x + 139 * s),
-      minY: Math.min(a.y - 100 * s, a.y - 23 * s),
+      minY: Math.min(entrance.y - 100 * s, a.y - 23 * s),
       maxY: d.y + this.tileH + 3 * s
     };
     const sideMargin = 18;
@@ -122,7 +122,17 @@ export class FarmRenderer {
       return Math.max(low, Math.min(high, offset));
     };
     this.camera.x = axis(this.camera.x, bounds.minX, bounds.maxX, sideMargin, this.width - sideMargin);
-    this.camera.y = axis(this.camera.y, bounds.minY, bounds.maxY, greenTop + 8, greenBottom);
+    const greenStart = greenTop + 8;
+    const yLow = greenStart - bounds.minY * this.camera.zoom;
+    const yHigh = greenBottom - bounds.maxY * this.camera.zoom;
+    if (yLow > yHigh) {
+      // Quando a fazenda é maior que a faixa visível, nunca deixa o telhado
+      // atravessar o limite do céu. Ainda permite deslocamento para baixo.
+      const verticalPanRoom = (greenBottom - greenStart) * 0.35;
+      this.camera.y = Math.max(yLow, Math.min(yLow + verticalPanRoom, this.camera.y));
+    } else {
+      this.camera.y = Math.max(yLow, Math.min(yHigh, this.camera.y));
+    }
   }
 
   zoomAt(x, y, factor) {
