@@ -81,7 +81,17 @@ export class FarmRenderer {
     return {cols:CONFIG.grid.cols+(left+right)*2,rows:CONFIG.grid.rows+(top+bottom)*2,left:left*2,top:top*2};
   }
 
+  canPan() {
+    const { cols, rows } = this.gridSize();
+    return cols > CONFIG.grid.cols || rows > CONFIG.grid.rows;
+  }
+
   clampCamera() {
+    if (!this.canPan()) {
+      this.camera.x = 0;
+      this.camera.y = 0;
+      return;
+    }
     const { cols, rows, left, top } = this.gridSize();
     const a = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
     const b = isoToScreen(cols - 1, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
@@ -110,6 +120,11 @@ export class FarmRenderer {
     const oldZoom = this.camera.zoom;
     const newZoom = Math.max(0.65, Math.min(2.6, oldZoom * factor));
     if (Math.abs(newZoom - oldZoom) < 0.001) return;
+    // Na fazenda inicial, o zoom acontece pelo centro sem deslocar o cenário.
+    if (!this.canPan()) {
+      x = this.width / 2;
+      y = this.height / 2;
+    }
     const worldX = (x - this.camera.x) / oldZoom;
     const worldY = (y - this.camera.y) / oldZoom;
     this.camera.zoom = newZoom;
@@ -162,12 +177,16 @@ export class FarmRenderer {
       const midX = (pts[0].x + pts[1].x) / 2;
       const midY = (pts[0].y + pts[1].y) / 2;
       const targetZoom = Math.max(0.65, Math.min(2.6, this.gesture.zoom * distance / Math.max(1, this.gesture.distance)));
-      const worldX = (this.gesture.midX - this.camera.x) / this.camera.zoom;
-      const worldY = (this.gesture.midY - this.camera.y) / this.camera.zoom;
+      const focusX = this.canPan() ? this.gesture.midX : this.width / 2;
+      const focusY = this.canPan() ? this.gesture.midY : this.height / 2;
+      const targetX = this.canPan() ? midX : this.width / 2;
+      const targetY = this.canPan() ? midY : this.height / 2;
+      const worldX = (focusX - this.camera.x) / this.camera.zoom;
+      const worldY = (focusY - this.camera.y) / this.camera.zoom;
       this.camera.zoom = targetZoom;
-      this.camera.x = midX - worldX * targetZoom;
-      this.camera.y = midY - worldY * targetZoom;
-    } else if (this.pointers.size === 1 && this.gesture?.type === "pan") {
+      this.camera.x = targetX - worldX * targetZoom;
+      this.camera.y = targetY - worldY * targetZoom;
+    } else if (this.pointers.size === 1 && this.gesture?.type === "pan" && this.canPan()) {
       const dx = x - this.gesture.lastX;
       const dy = y - this.gesture.lastY;
       this.camera.x += dx;
