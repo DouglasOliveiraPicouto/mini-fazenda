@@ -30,13 +30,7 @@
         <div class="canvas-wrap"><canvas id="farmCanvas" aria-label="Fazenda isométrica interativa"></canvas><div class="zoom-controls" aria-label="Controles de visualização"><button type="button" data-zoom="in" aria-label="Aumentar zoom">+</button><button type="button" data-zoom="out" aria-label="Diminuir zoom">−</button><button type="button" data-zoom="reset" aria-label="Centralizar fazenda">⌂</button></div><div class="hint" id="hint">Toque em um canteiro vazio para plantar.</div>
           <div class="fence-actions" id="fenceActions" data-mode="selected" hidden role="group" aria-label="Ações da cerca">
             <strong class="fence-selected-label">🪵 Cerca selecionada</strong>
-            <button id="fenceMoveBtn" type="button">↔ Escolher quadrado</button>
-            <div class="fence-direction-options" aria-label="Escolha o lado do quadrado">
-              <button type="button" data-fence-side="3">↑ Atrás</button>
-              <button type="button" data-fence-side="0">→ Direita</button>
-              <button type="button" data-fence-side="2">← Esquerda</button>
-              <button type="button" data-fence-side="1">↓ Frente</button>
-            </div>
+            <button id="fenceMoveBtn" type="button">↔ Mudar de lugar</button>
             <button id="fenceCancelBtn" type="button" aria-label="Fechar opções">✕</button>
           </div></div>
         <div class="world-footer"><span>🌱 Cuide da sua fazenda todos os dias.</span><button id="resetBtn" class="text-button">Recomeçar</button></div>
@@ -62,7 +56,7 @@
               <button id="fenceMode" type="button" disabled>＋ Posicionar cerca</button>
               <button id="rotateFence" type="button" disabled>↻ Girar direção</button>
             </div>
-            <small>Ao posicionar, uma prévia da cerca aparece no terreno. Toque uma vez para escolher o local e novamente para instalar. Toque em uma cerca instalada para escolher o quadrado e o lado onde ela ficará.</small>
+            <small>Ao posicionar, uma prévia da cerca aparece no terreno. Toque uma vez para escolher o local e novamente para instalar. Toque na cerca, escolha Mudar de lugar e arraste. A direção muda automaticamente conforme o canto do quadrado.</small>
           </div></section>
         <section class="panel-card inventory" id="warehousePanel"><div class="panel-title"><span>🧺</span><div><h2>Armazém</h2><p>O que você já colheu</p></div></div><div id="inventoryList" class="inventory-list"></div></section>
         <section class="panel-card" id="helpPanel"><div class="panel-title"><span>📋</span><div><h2>Como jogar</h2><p>Passo a passo</p></div></div><ol class="instructions"><li>Escolha uma semente.</li><li>Toque em um canteiro vazio.</li><li>Aguarde o crescimento.</li><li>Colha para ganhar moedas e XP.</li></ol><button id="resetBtnMobile" class="text-button mobile-reset" type="button">Recomeçar fazenda</button></section>
