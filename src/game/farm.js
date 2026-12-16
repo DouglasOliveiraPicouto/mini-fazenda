@@ -106,40 +106,23 @@ export class FarmRenderer {
       maxY: d.y + this.tileH + 3 * s
     };
     const sideMargin = 18;
-    // O céu ocupa a faixa superior do canvas; a câmera só pode mostrar
-    // o mundo dentro da área verde, nunca deslocá-lo para o céu.
-    const greenTop = this.height * 0.46;
-    const greenBottom = this.height - 8;
+    // A câmera considera a tela inteira. Céu, horizonte e fazenda são
+    // desenhados no mesmo espaço e podem ser explorados em conjunto.
     const axis = (offset, min, max, viewStart, viewEnd) => {
       const low = viewStart - min * this.camera.zoom;
       const high = viewEnd - max * this.camera.zoom;
-      if (low > high) {
-        // O mundo é maior que a janela: permite percorrê-lo, mas mantém
-        // a janela sempre coberta pelo terreno (sem revelar áreas vazias).
-        return Math.max(high, Math.min(low, offset));
-      }
-      // O mundo é menor que a janela: mantém o mapa centralizado.
+      if (low > high) return Math.max(high, Math.min(low, offset));
       return Math.max(low, Math.min(high, offset));
     };
     this.camera.x = axis(this.camera.x, bounds.minX, bounds.maxX, sideMargin, this.width - sideMargin);
-    const greenStart = greenTop + 8;
-    const yLow = greenStart - bounds.minY * this.camera.zoom;
-    const yHigh = greenBottom - bounds.maxY * this.camera.zoom;
-    if (yLow > yHigh) {
-      // Quando a fazenda é maior que a faixa visível, nunca deixa o telhado
-      // atravessar o limite do céu. Ainda permite deslocamento para baixo.
-      const verticalPanRoom = (greenBottom - greenStart) * 0.35;
-      this.camera.y = Math.max(yLow, Math.min(yLow + verticalPanRoom, this.camera.y));
-    } else {
-      this.camera.y = Math.max(yLow, Math.min(yHigh, this.camera.y));
-    }
+    this.camera.y = axis(this.camera.y, bounds.minY, bounds.maxY, 8, this.height - 8);
   }
 
   zoomAt(x, y, factor) {
     const oldZoom = this.camera.zoom;
     const newZoom = Math.max(0.65, Math.min(2.6, oldZoom * factor));
     if (Math.abs(newZoom - oldZoom) < 0.001) return;
-    // Na fazenda inicial, o zoom acontece pelo centro sem deslocar o cenário.
+    // Mantém o ponto de foco estável; o cenário completo acompanha o zoom.
     if (!this.canPan()) {
       x = this.width / 2;
       y = this.height * 0.73;
@@ -243,19 +226,21 @@ export class FarmRenderer {
     if (!this.ctx || !this.state) return;
     const c = this.ctx;
     c.clearRect(0, 0, this.width, this.height);
-    this.drawCloud(c, this.width * 0.18, this.height * 0.16, 0.8);
-    this.drawCloud(c, this.width * 0.82, this.height * 0.12, 0.55);
-
     const { cols, rows, left, top } = this.gridSize();
     c.save();
-    // A área jogável começa exatamente onde termina o céu. O recorte impede
-    // que terreno, construções ou cercas sejam desenhados sobre a faixa azul.
-    const greenTop = this.height * 0.46;
-    c.beginPath();
-    c.rect(0, greenTop, this.width, this.height - greenTop);
-    c.clip();
+    // Um único espaço de câmera para o cenário inteiro: céu, nuvens,
+    // horizonte, gramado e fazenda recebem exatamente o mesmo zoom e pan.
     c.translate(this.camera.x, this.camera.y);
     c.scale(this.camera.zoom, this.camera.zoom);
+    const skyGround = c.createLinearGradient(0, 0, 0, this.height);
+    skyGround.addColorStop(0, "#cce8ef");
+    skyGround.addColorStop(0.459, "#cce8ef");
+    skyGround.addColorStop(0.46, "#a8d18a");
+    skyGround.addColorStop(1, "#a8d18a");
+    c.fillStyle = skyGround;
+    c.fillRect(-this.width * 10, -this.height * 10, this.width * 20, this.height * 20);
+    this.drawCloud(c, this.width * 0.18, this.height * 0.16, 0.8);
+    this.drawCloud(c, this.width * 0.82, this.height * 0.12, 0.55);
     // Desenha o terreno em ordem de profundidade isométrica.
     for (let sum = 0; sum < cols + rows - 1; sum++) {
       for (let col = 0; col < cols; col++) {
