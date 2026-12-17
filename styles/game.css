@@ -266,5 +266,5 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .pond-actions button{min-height:35px;padding:7px 9px;border:1px solid #d9e8df;border-radius:9px;background:#f1f8f5;color:#3e7776;font-size:10px;font-weight:900;cursor:pointer}
 .pond-actions #pondAddBtn{display:none}
 .pond-actions[data-mode="add"] #pondAddBtn{display:inline-block}
-.pond-actions[data-mode="add"] #pondRemoveBtn,.pond-actions[data-mode="add"] strong,.pond-actions[data-mode="add"] #pondCloseBtn{display:none}
+.pond-actions[data-mode="add"] #pondRemoveBtn,.pond-actions[data-mode="add"] strong{display:none}
 @media(max-width:520px){.pond-actions{left:8px;top:8px;gap:5px;padding:6px 7px}.pond-actions strong{font-size:10px}.pond-actions button{min-height:34px;padding:6px 7px;font-size:9px}}
