@@ -1196,10 +1196,22 @@ export class FarmRenderer {
       const gradient=c.createLinearGradient(0,base-100*s,0,groundY);
       stops.forEach(([position,color])=>gradient.addColorStop(position,color));
       c.fillStyle=gradient;
+      // Curvas quadráticas arredondam os cumes e os vales sem apagar o relevo.
       c.beginPath();
       c.moveTo(-w*.12,groundY);
-      points.forEach(([px,py])=>c.lineTo(w*px,base+py*s));
-      c.lineTo(w*1.12,groundY);
+      const coords=points.map(([px,py])=>[w*px,base+py*s]);
+      c.lineTo(coords[0][0],coords[0][1]);
+      for(let i=0;i<coords.length-1;i++){
+        const [x1,y1]=coords[i], [x2,y2]=coords[i+1];
+        const next=coords[i+2];
+        if(next){
+          const mx=(x2+next[0])/2, my=(y2+next[1])/2;
+          c.quadraticCurveTo(x2,y2,mx,my);
+        }else{
+          c.quadraticCurveTo(x2,y2,w*1.12,groundY);
+        }
+      }
+      c.lineTo(-w*.12,groundY);
       c.closePath();
       c.fill();
     };
