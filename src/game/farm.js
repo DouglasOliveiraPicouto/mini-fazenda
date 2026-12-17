@@ -723,7 +723,7 @@ export class FarmRenderer {
     // Usa o mesmo centro geométrico dos canteiros: sem deslocamento lateral.
     // O pequeno ajuste vertical compensa apenas a distribuição do desenho
     // (cabeça e pernas), mantendo o corpo centralizado no losango.
-    c.translate(x,y+2.25*cowScale);
+    c.translate(x,y);
     c.scale(cowScale,cowScale);
 
     c.fillStyle="#456b3b55";
