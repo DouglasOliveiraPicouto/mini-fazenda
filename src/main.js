@@ -20,7 +20,7 @@ const initial={
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
 };
-let state=loadGame(initial),selected="wheat";
+let state=loadGame(initial),selected=null;
 if(!state.landExpansionsBySide || typeof state.landExpansionsBySide!=="object"){
   state.landExpansionsBySide={left:0,right:Math.max(0,Number(state.landExpansions)||0),top:0,bottom:0};
 }
@@ -43,7 +43,16 @@ const hint=document.querySelector("#hint"),toast=document.querySelector("#toast"
 let toastTimer;
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
 function persist(){saveGame(state);renderer.setState(state);renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode});}
-function select(key){selected=key;hint.textContent=`${CONFIG.crops[key].name} selecionado: toque em um canteiro vazio.`;renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode});}
+function select(key){
+  const crop={...CONFIG.crops[key],key};
+  if((state.seeds[key]||0)<=0){
+    if(!buySeed(state,crop)){notify("Moedas insuficientes para comprar sementes.");return;}
+    notify(`${crop.name} comprado e selecionado!`);
+  }
+  selected=key;
+  hint.textContent=`${crop.name} selecionado: toque em um canteiro vazio para plantar.`;
+  persist();
+}
 function buyLand(side){
   if(!["left","right","top","bottom"].includes(side)) return;
   const total=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
@@ -174,10 +183,8 @@ function onPlotClick(col,row){
   const plot=state.plots.find(p=>p.col===col&&p.row===row);
   if(!plot){notify("Esse espaço ainda não é um canteiro.");return;}
   if(!plot.crop){
-    if((state.seeds[selected]||0)<=0){
-      const crop={...CONFIG.crops[selected],key:selected};
-      if(!buySeed(state,crop)){notify("Moedas insuficientes para comprar sementes.");return;}
-    }
+    if(!selected){notify("Escolha uma semente na loja antes de plantar.");return;}
+    if((state.seeds[selected]||0)<=0){notify("Selecione uma semente disponível na loja.");return;}
     state.seeds[selected]--;plot.crop=selected;plot.plantedAt=Date.now();
     notify(`${CONFIG.crops[selected].name} plantado! 🌱`);
   }else{
@@ -241,5 +248,5 @@ document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
   if(!confirm("Tem certeza de que deseja recomeçar? Todo o progresso salvo será perdido."))return;
-  localStorage.removeItem("mini-fazenda-save-v1");state=structuredClone(initial);selected="wheat";persist();notify("Sua fazenda começou de novo!");setMobileView("farm");
+  localStorage.removeItem("mini-fazenda-save-v1");state=structuredClone(initial);selected=null;persist();notify("Sua fazenda começou de novo!");setMobileView("farm");
 }
