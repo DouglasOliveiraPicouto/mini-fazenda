@@ -33,11 +33,26 @@ export function renderUI(state, selected, handlers) {
   const buyCow=document.querySelector("#buyCow");
   if(buyCow){buyCow.disabled=state.coins<80;buyCow.onclick=handlers.buyCow;}
   const seedList=document.querySelector("#seedList");
+  // Mantém um único listener no elemento permanente; os cartões podem ser
+  // recriados sem perder o evento no Safari/mobile.
+  if(!seedList.dataset.selectionBound){
+    seedList.addEventListener("click",event=>{
+      const target=event.target instanceof Element?event.target:null;
+      const button=target?.closest("button[data-seed-key]");
+      if(!button || !seedList.contains(button)) return;
+      const key=button.dataset.seedKey;
+      // Atualiza o destaque no mesmo toque, antes de salvar e redesenhar a loja.
+      seedList.querySelectorAll("button[data-seed-key]").forEach(item=>{
+        const active=item.dataset.seedKey===key;
+        item.classList.toggle("active",active);
+        const label=item.querySelector(".seed-use-label");
+        if(label) label.textContent=active?"EM USO":"USAR";
+      });
+      handlers.select(key);
+    });
+    seedList.dataset.selectionBound="true";
+  }
   seedList.innerHTML="";
-  seedList.onclick=event=>{
-    const button=event.target.closest("[data-seed-key]");
-    if(button) handlers.select(button.dataset.seedKey);
-  };
   const quantitySelect=document.querySelector("#seedQuantity");
   const quantity=Math.max(1,Math.min(50,Number(quantitySelect?.value)||10));
   if(quantitySelect) quantitySelect.onchange=()=>renderUI(state,selected,handlers);
