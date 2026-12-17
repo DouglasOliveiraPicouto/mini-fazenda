@@ -274,3 +274,5 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .world-panel.farm-expanded .canvas-wrap,
 .world-panel.farm-expanded canvas{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
 .world-panel.farm-expanded canvas{width:100%;height:100%;pointer-events:auto}
+
+.milk-inventory-row{align-items:center;gap:8px;flex-wrap:wrap}.milk-inventory-row>span{flex:1}.milk-inventory-row>span small{color:#91a08a;font-size:10px}.milk-sell-button{border:1px solid #cfe3bf;border-radius:9px;background:#f0f8e9;color:#4e783d;padding:6px 9px;font-size:10px;font-weight:900;cursor:pointer}.milk-sell-button:disabled{opacity:.45;cursor:not-allowed}
