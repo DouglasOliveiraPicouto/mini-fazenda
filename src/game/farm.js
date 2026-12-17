@@ -794,19 +794,27 @@ export class FarmRenderer {
   drawPlot(c, p, plot) {
     const w = this.tileW * 0.38;
     const h = this.tileH * 0.30;
-    // Canteiro de terra arada, com borda suave e sulcos discretos.
+    // Canteiro quadrado no plano isométrico: quatro lados retos,
+    // acompanhando o losango dos quadrados do terreno.
     const soilY = p.y + this.tileH * 0.49;
+    const drawSoilShape = (insetX=0,insetY=0) => {
+      c.beginPath();
+      c.moveTo(p.x, soilY - h + insetY);
+      c.lineTo(p.x + w - insetX, soilY);
+      c.lineTo(p.x, soilY + h - insetY);
+      c.lineTo(p.x - w + insetX, soilY);
+      c.closePath();
+    };
+
     c.fillStyle = "#765033";
-    c.beginPath();
-    c.ellipse(p.x, soilY + 2 * this.scale, w + 2 * this.scale, h + 1 * this.scale, 0, 0, Math.PI * 2);
+    drawSoilShape(-2*this.scale,-1*this.scale);
     c.fill();
     c.fillStyle = "#986a43";
-    c.beginPath();
-    c.ellipse(p.x, soilY, w, h, 0, 0, Math.PI * 2);
+    drawSoilShape();
     c.fill();
+
     c.save();
-    c.beginPath();
-    c.ellipse(p.x, soilY, w - 1, h - 1, 0, 0, Math.PI * 2);
+    drawSoilShape(1*this.scale,1*this.scale);
     c.clip();
     c.strokeStyle = "#bd8a5c";
     c.lineWidth = Math.max(0.7, 1.1 * this.scale);
@@ -818,11 +826,12 @@ export class FarmRenderer {
       c.stroke();
     }
     c.restore();
+
     c.strokeStyle = "#c18b5b";
     c.lineWidth = Math.max(1, 1.5 * this.scale);
-    c.beginPath();
-    c.ellipse(p.x, soilY, w, h, 0, 0, Math.PI * 2);
+    drawSoilShape();
     c.stroke();
+
     if (!plot.crop) return;
 
     const crop = CONFIG.crops[plot.crop];
