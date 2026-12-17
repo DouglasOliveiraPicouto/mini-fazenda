@@ -540,8 +540,8 @@ export class FarmRenderer {
       c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    // A cerca respeita a profundidade isométrica:
-    // lados 0 e 3 ficam atrás da vaca; lados 1 e 2 ficam à frente.
+    // A cerca respeita a orientação visual da fazenda:
+    // lados 1 e 2 ficam atrás da vaca; lados 0 e 3 ficam à frente.
     // Primeiro desenhamos o fundo, depois a vaca opaca e, por último, a frente.
     this.drawFence(c,"back");
     (this.state.animals||[]).forEach((animal,index)=>{
@@ -887,7 +887,7 @@ export class FarmRenderer {
     (this.state.fences||[]).forEach((fence,index)=>{
       if(this.gesture?.type==="fence-armed-drag" && index===this.gesture.fenceIndex) return;
       const side=((fence.side||0)%4+4)%4;
-      const isFront=side===1||side===2;
+      const isFront=side===0||side===3;
       if(layer==="back" && isFront) return;
       if(layer==="front" && !isFront) return;
       this.drawFenceItem(c,fence,index);
