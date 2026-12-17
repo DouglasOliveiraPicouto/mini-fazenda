@@ -257,8 +257,3 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .seed-buy{min-width:104px}
 @media(max-width:650px){.seed-option{min-height:68px}.seed-use-label{font-size:11px;padding:8px 10px}.seed-buy{min-width:112px}}
 
-/* Ferramentas para montar manualmente a vegetação do cenário */
-.tree-tools{position:absolute;top:12px;left:12px;z-index:4;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 24px)}
-.tree-tools button{border:1px solid #d9e7cf;background:#ffffffed;color:#45633d;border-radius:10px;padding:7px 9px;font-size:10px;font-weight:800;box-shadow:0 2px 8px #304d2618;cursor:pointer}
-.tree-tools button:active{background:#edf7e7}
-@media(max-width:520px){.tree-tools{top:8px;left:8px;gap:4px}.tree-tools button{font-size:9px;padding:6px 7px}}
