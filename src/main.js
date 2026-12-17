@@ -179,13 +179,31 @@ function buyCow(){
   notify("Vaca comprada! 🐄 Ela já está na sua fazenda.");
   persist();
 }
+function refreshFencePurchaseDisplay(){
+  const coins=document.querySelector("#coins");
+  if(coins) coins.textContent=String(state.coins);
+  const count=document.querySelector("#fenceCount");
+  if(count) count.textContent=String(state.fenceInventory||0);
+  const one=document.querySelector("#buyFenceOne");
+  if(one) one.disabled=state.coins<5;
+  const five=document.querySelector("#buyFenceFive");
+  if(five) five.disabled=state.coins<25;
+  const mode=document.querySelector("#fenceMode");
+  if(mode){
+    mode.disabled=(state.fenceInventory||0)<=0;
+    mode.classList.toggle("active",!!state.fenceMode);
+    mode.textContent=state.fenceMode?"✓ Posicionando cerca":"＋ Posicionar cerca";
+  }
+}
 function buyFences(quantity){
   const amount=Math.max(1,Math.min(10,Number(quantity)||1));
   const cost=amount*5;
   if(state.coins<cost){notify("Moedas insuficientes para comprar cercas.");return;}
   state.coins-=cost;state.fenceInventory+=amount;
-  notify(`${amount} peça(s) de cerca comprada(s)!`);
   persist();
+  // Atualiza estoque, saldo e disponibilidade dos botões imediatamente após a compra.
+  refreshFencePurchaseDisplay();
+  notify(`${amount} peça(s) de cerca comprada(s)! Estoque: ${state.fenceInventory}.`);
 }
 function toggleFenceMode(){
   state.plotMode=false;
