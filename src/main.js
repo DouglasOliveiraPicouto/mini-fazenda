@@ -267,13 +267,13 @@ const renderer=new FarmRenderer(
   tree=>{saveGame(state);notify("Árvore reposicionada.");}
 );
 
-function addTree(size){
+function addTree(size,type="tree"){
   const last=state.trees[state.trees.length-1];
-  const tree={col:last?last.col+0.9:-2.2,row:last?last.row+0.35:-0.5,size,variant:state.trees.length%3};
+  const tree={col:last?last.col+0.9:-2.2,row:last?last.row+0.35:-0.5,size,type,variant:state.trees.length%3};
   state.trees.push(tree);
   renderer.selectedTreeIndex=state.trees.length-1;
   saveGame(state);renderer.setState(state);
-  notify(size==="small"?"Árvore pequena adicionada.":"Árvore grande adicionada.");
+  notify(type==="palm"?"Coqueiro adicionado.":size==="small"?"Árvore pequena adicionada.":"Árvore grande adicionada.");
 }
 function duplicateTree(){
   const index=renderer.selectedTreeIndex;
@@ -287,6 +287,7 @@ function duplicateTree(){
 }
 document.querySelector("#addLargeTree").addEventListener("click",()=>addTree("large"));
 document.querySelector("#addSmallTree").addEventListener("click",()=>addTree("small"));
+document.querySelector("#addPalmTree").addEventListener("click",()=>addTree("large","palm"));
 document.querySelector("#duplicateTree").addEventListener("click",duplicateTree);
 
 document.querySelector("#fenceMoveBtn").addEventListener("click",moveSelectedFence);
