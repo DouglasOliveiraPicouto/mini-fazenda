@@ -703,10 +703,10 @@ export class FarmRenderer {
     c.save();
     if(preview) c.globalAlpha=0.78;
 
-    // Mantém o tamanho original da vaca e corrige o centro visual
-    // compensando a cauda à esquerda e a cabeça/pernas no eixo vertical.
+    // (x,y) é o centro geométrico exato do losango verde da célula.
+    // Compensa somente a caixa visual do desenho, sem deslocar a âncora da célula.
     const cowScale=s;
-    c.translate(x+2*s,y+1.5*s);
+    c.translate(x+1.5*s,y+0.25*s);
     c.scale(cowScale,cowScale);
 
     c.fillStyle="#456b3b55";
