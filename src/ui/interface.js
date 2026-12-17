@@ -78,7 +78,15 @@ export function renderUI(state, selected, handlers) {
     buyButton.dataset.quantity=String(quantity);
     card.append(selectButton,buyButton);seedList.append(card);
   });
-  const inventory=document.querySelector("#inventoryList");inventory.innerHTML="";
+  const inventory=document.querySelector("#inventoryList");
+  if(!inventory.dataset.actionsBound){
+    inventory.addEventListener("click",event=>{
+      const button=event.target instanceof Element?event.target.closest("button[data-action='sell-milk']"):null;
+      if(button && inventory.contains(button) && !button.disabled) handlers.sellMilk();
+    });
+    inventory.dataset.actionsBound="true";
+  }
+  inventory.innerHTML="";
   Object.entries(CONFIG.crops).forEach(([key,crop])=>{
     const row=document.createElement("div");row.className="inventory-row";
     row.innerHTML=`<span>${crop.emoji} ${crop.name}</span><b>${state.inventory[key]||0}</b>`;inventory.append(row);
@@ -86,7 +94,6 @@ export function renderUI(state, selected, handlers) {
   const milkCount=Math.max(0,Math.floor(Number(state.inventory.milk)||0));
   const milkTotal=milkCount*CONFIG.milkSell;
   const milkRow=document.createElement("div");milkRow.className="inventory-row milk-inventory-row";
-  milkRow.innerHTML=`<span>🥛 Leite <small>(${CONFIG.milkSell} moedas/un.)</small></span><b>${milkCount}</b><button class="milk-sell-button" type="button" ${milkCount===0?"disabled":""}>Vender tudo · 🪙 ${milkTotal}</button>`;
-  milkRow.querySelector("button").onclick=()=>handlers.sellMilk();
+  milkRow.innerHTML=`<span>🥛 Leite <small>(${CONFIG.milkSell} moedas/un.)</small></span><b>${milkCount}</b><button class="milk-sell-button" data-action="sell-milk" type="button" ${milkCount===0?"disabled":""}>Vender tudo · 🪙 ${milkTotal}</button>`;
   inventory.append(milkRow);
 }
