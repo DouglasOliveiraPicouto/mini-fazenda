@@ -1188,7 +1188,10 @@ export class FarmRenderer {
   }
 
   drawRuralHorizon(c) {
-    const zoom=Math.max(.35,this.camera?.zoom||1);\n    const w=this.width/zoom,h=this.height,base=h*0.46,s=this.scale;\n    const left=-(this.camera?.x||0)/zoom;\n    const worldX=px=>left+w*px;
+    const zoom=Math.max(.35,this.camera?.zoom||1);
+    const w=this.width/zoom,h=this.height,base=h*0.46,s=this.scale;
+    const left=-(this.camera?.x||0)/zoom;
+    const worldX=px=>left+w*px;
     c.save();
 
     // Camada distante: morros altos, suaves e levemente azulados pela distância.
