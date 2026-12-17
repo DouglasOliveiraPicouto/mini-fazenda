@@ -1416,14 +1416,8 @@ export class FarmRenderer {
   }
 
   pondAt(screenX,screenY){
-    if(!this.state?.pond)return false;
-    const x=(screenX-this.camera.x)/this.camera.zoom;
-    const y=(screenY-this.camera.y)/this.camera.zoom;
-    const pond=this.state.pond;
-    const {left,top}=this.gridSize();
-    const p=this.tileGround(pond.col+(pond.fixed?0:left),pond.row+(pond.fixed?0:top));
-    const dx=(x-p.x)/(72*this.scale),dy=(y-(p.y-5*this.scale))/(34*this.scale);
-    return dx*dx+dy*dy<=1.25;
+    // A lagoa é parte fixa do cenário compartilhado.
+    return false;
   }
 
   drawPond(c,x,y,selected=false,preview=false){
@@ -1547,24 +1541,7 @@ export class FarmRenderer {
   }
 
   treeAt(screenX,screenY) {
-    const x=(screenX-this.camera.x)/this.camera.zoom;
-    const y=(screenY-this.camera.y)/this.camera.zoom;
-    const {left,top}=this.gridSize();
-    const trees=this.state?.trees||[];
-    for(let index=trees.length-1;index>=0;index--){
-      const tree=trees[index];
-      const p=this.tileGround(tree.col+(tree.fixed?0:left),tree.row+(tree.fixed?0:top));
-      const size=tree.size==="small"?0.76:1.15;
-      const scale=this.scale*size;
-      const localX=(x-p.x)/scale;
-      const localY=(y-p.y)/scale;
-      const palm=tree.type==="palm";
-      const canopy=palm
-        ? ((localX/88)**2+((localY+45)/83)**2<=1)
-        : ((localX/43)**2+((localY+68)/48)**2<=1);
-      const trunk=Math.abs(localX)<=9 && localY<=4 && localY>=(palm?-121:-68);
-      if(canopy||trunk) return index;
-    }
+    // Árvores e coqueiros são decoração fixa, não objetos do jogador.
     return -1;
   }
 
