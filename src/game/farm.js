@@ -716,9 +716,10 @@ export class FarmRenderer {
       c.restore();
     }
 
-    // A arte original ocupava quase toda a altura do losango.
-    // Reduzimos o desenho sem alterar a posição matemática da célula.
-    const cowScale=s*0.72;
+    // O ponto recebido (x,y) é o centro exato do quadradinho verde.
+    // Centraliza a área visual da vaca nesse ponto e mantém o ícone
+    // menor que a célula, para não parecer encostado nas bordas.
+    const cowScale=s*0.58;
     c.translate(x+1.5*cowScale,y+0.25*cowScale);
     c.scale(cowScale,cowScale);
 
