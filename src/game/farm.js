@@ -1188,7 +1188,7 @@ export class FarmRenderer {
   }
 
   drawRuralHorizon(c) {
-    const w=this.width,h=this.height,base=h*0.46,s=this.scale;
+    const zoom=Math.max(.35,this.camera?.zoom||1);\n    const w=this.width/zoom,h=this.height,base=h*0.46,s=this.scale;\n    const left=-(this.camera?.x||0)/zoom;\n    const worldX=px=>left+w*px;
     c.save();
 
     // Camada distante: morros altos, suaves e levemente azulados pela distância.
@@ -1198,8 +1198,8 @@ export class FarmRenderer {
       c.fillStyle=gradient;
       // Curvas quadráticas arredondam os cumes e os vales sem apagar o relevo.
       c.beginPath();
-      c.moveTo(-w*.12,groundY);
-      const coords=points.map(([px,py])=>[w*px,base+py*s]);
+      c.moveTo(left-w*.12,groundY);
+      const coords=points.map(([px,py])=>[worldX(px),base+py*s]);
       c.lineTo(coords[0][0],coords[0][1]);
       for(let i=0;i<coords.length-1;i++){
         const [x1,y1]=coords[i], [x2,y2]=coords[i+1];
@@ -1208,10 +1208,10 @@ export class FarmRenderer {
           const mx=(x2+next[0])/2, my=(y2+next[1])/2;
           c.quadraticCurveTo(x2,y2,mx,my);
         }else{
-          c.quadraticCurveTo(x2,y2,w*1.12,groundY);
+          c.quadraticCurveTo(x2,y2,left+w*1.12,groundY);
         }
       }
-      c.lineTo(-w*.12,groundY);
+      c.lineTo(left-w*.12,groundY);
       c.closePath();
       c.fill();
     };
@@ -1238,8 +1238,8 @@ export class FarmRenderer {
       c.lineWidth=width*s;
       c.beginPath();
       points.forEach(([px,py],index)=>{
-        if(index===0)c.moveTo(w*px,base+py*s);
-        else c.lineTo(w*px,base+py*s);
+        if(index===0)c.moveTo(worldX(px),base+py*s);
+        else c.lineTo(worldX(px),base+py*s);
       });
       c.stroke();
     };
@@ -1252,7 +1252,7 @@ export class FarmRenderer {
     const distantTrees=[[-.92,.052,.72],[-.78,.074,.82],[-.58,.047,.58],[-.35,.066,.74],
       [-.12,.048,.62],[.16,.067,.76],[.39,.046,.58],[.61,.071,.78],[.82,.05,.66],[.96,.073,.74]];
     distantTrees.forEach(([px,py,size],i)=>{
-      const x=w*px,y=base+h*py,sc=s*size;
+      const x=worldX(px),y=base+h*py,sc=s*size;
       c.fillStyle="rgba(66,105,58,.16)";
       c.beginPath();c.ellipse(x,y+2*sc,13*sc,3.8*sc,0,0,Math.PI*2);c.fill();
       c.fillStyle=i%3===0?"#668f58":i%3===1?"#739d60":"#5f8954";
