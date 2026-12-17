@@ -69,11 +69,11 @@ function togglePlotMode(){
   renderer.setState(state);
   if(state.plotMode) notify("Escolha um quadradinho livre para colocar o canteiro.");
 }
-function movePlot(plot){
+function movePlot(plot,from){
   const index=state.plots.indexOf(plot);if(index<0)return;
   const occupied=state.plots.some((other,i)=>i!==index&&other.col===plot.col&&other.row===plot.row);
   const {cols,rows,left,top}=renderer.gridSize();
-  if(occupied || plot.col < -left || plot.row < -top || plot.col >= cols-left || plot.row >= rows-top){notify("Não é possível mover: esse espaço não está livre.");renderer.draw();return;}
+  if(occupied || plot.col < -left || plot.row < -top || plot.col >= cols-left || plot.row >= rows-top){plot.col=from.col;plot.row=from.row;notify("Não é possível mover: escolha um espaço livre dentro da fazenda.");renderer.setState(state);return;}
   saveGame(state);renderer.setState(state);notify("Canteiro reposicionado!");
 }
 function placePlot(col,row){
