@@ -42,7 +42,7 @@ export function renderUI(state, selected, handlers) {
     const selectButton=document.createElement("button");
     selectButton.type="button";
     selectButton.className=`seed-option ${selected===key?"active":""}`;
-    selectButton.innerHTML=`<span class="seed-emoji">${crop.emoji}</span><span class="seed-info"><b>${crop.name}</b><small>${crop.seconds}s para crescer · ${count} sementes</small></span>`;
+    selectButton.innerHTML=`<span class="seed-emoji">${crop.emoji}</span><span class="seed-info"><b>${crop.name}</b><small>Estoque: ${count} sementes · ${crop.seconds}s para crescer</small></span><span class="seed-use-label">${selected===key?"EM USO":"USAR"}</span>`;
     selectButton.addEventListener("click",()=>handlers.select(key));
     const buyButton=document.createElement("button");
     buyButton.type="button";buyButton.className="seed-buy";
