@@ -281,7 +281,7 @@ export class FarmRenderer {
       this.updateFencePreview(x, y);
     }
     if (this.gesture?.type === "plot-placement") this.updatePlotPreview(x, y);
-    if(this.gesture?.type==="plot-press-pending" && distanceFromStart>10){this.gesture.type="plot-drag";this.updatePlotMovePreview(x,y);}
+    if(this.gesture?.type==="plot-press-pending" && distanceFromStart>10){this.gesture.type="plot-drag";this.gesture.fromCol=this.state.plots[this.gesture.plotIndex].col;this.gesture.fromRow=this.state.plots[this.gesture.plotIndex].row;this.updatePlotMovePreview(x,y);}
     else if(this.gesture?.type==="plot-drag")this.updatePlotMovePreview(x,y);
     if (this.gesture?.type === "fence-armed-drag") {
       this.updateFenceMovePreview(x, y);
@@ -382,7 +382,7 @@ export class FarmRenderer {
         this.plotPreview = null;
       } else if(finishedGesture?.type==="plot-drag"){
         const plot=this.state.plots?.[finishedGesture.plotIndex];
-        if(plot && p.moved && this.plotMovePreview){plot.col=this.plotMovePreview.col;plot.row=this.plotMovePreview.row;this.onPlotMove?.(plot);}
+        if(plot && p.moved && this.plotMovePreview){const from={col:plot.col,row:plot.row};plot.col=this.plotMovePreview.col;plot.row=this.plotMovePreview.row;this.onPlotMove?.(plot,from);}
         this.plotMovePreview=null;
       } else if (finishedGesture?.type === "fence") {
         const fence = this.state.fences[finishedGesture.fenceIndex];
@@ -421,8 +421,9 @@ export class FarmRenderer {
 
   plotAt(screenX,screenY){
     if(!this.state?.plots)return -1;
+    const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();
-    for(let i=this.state.plots.length-1;i>=0;i--){const plot=this.state.plots[i];const p=this.tileGround(plot.col+left,plot.row+top);const dx=(screenX-p.x)/(this.tileW*0.44),dy=(screenY-(p.y+this.tileH*0.49))/(this.tileH*0.42);if(dx*dx+dy*dy<=1)return i;}
+    for(let i=this.state.plots.length-1;i>=0;i--){const plot=this.state.plots[i];const p=this.tileGround(plot.col+left,plot.row+top);const dx=(x-p.x)/(this.tileW*0.44),dy=(y-(p.y+this.tileH*0.49))/(this.tileH*0.42);if(dx*dx+dy*dy<=1)return i;}
     return -1;
   }
   updatePlotMovePreview(screenX,screenY){const tile=this.findTile(screenX,screenY);this.plotMovePreview=tile?{col:tile.col,row:tile.row}:null;this.draw();}
@@ -561,8 +562,9 @@ export class FarmRenderer {
         c.lineWidth = 1;
         c.stroke();
 
-        const plot = this.state.plots.find(v => v.col + left === col && v.row + top === row);
-        if (plot) this.drawPlot(c, p, plot);
+        const plotIndex=this.state.plots.findIndex(v=>v.col+left===col&&v.row+top===row);
+        const plot=plotIndex>=0?this.state.plots[plotIndex]:null;
+        if(plot && !(this.gesture?.type==="plot-drag" && this.gesture.plotIndex===plotIndex))this.drawPlot(c,p,plot);
       }
     }
 
