@@ -35,22 +35,29 @@ export function renderUI(state, selected, handlers) {
   const seedList=document.querySelector("#seedList");
   // Mantém um único listener no elemento permanente; os cartões podem ser
   // recriados sem perder o evento no Safari/mobile.
-  if(!seedList.dataset.selectionBound){
+  if(!seedList.dataset.actionsBound){
     seedList.addEventListener("click",event=>{
       const target=event.target instanceof Element?event.target:null;
-      const button=target?.closest("button[data-seed-key]");
-      if(!button || !seedList.contains(button)) return;
-      const key=button.dataset.seedKey;
-      // Atualiza o destaque no mesmo toque, antes de salvar e redesenhar a loja.
-      seedList.querySelectorAll("button[data-seed-key]").forEach(item=>{
-        const active=item.dataset.seedKey===key;
-        item.classList.toggle("active",active);
-        const label=item.querySelector(".seed-use-label");
-        if(label) label.textContent=active?"EM USO":"USAR";
-      });
-      handlers.select(key);
+      const selectButton=target?.closest("button[data-seed-key]");
+      const buyButton=target?.closest("button[data-buy-seed-key]");
+      if(selectButton && seedList.contains(selectButton)){
+        const key=selectButton.dataset.seedKey;
+        seedList.querySelectorAll("button[data-seed-key]").forEach(item=>{
+          const active=item.dataset.seedKey===key;
+          item.classList.toggle("active",active);
+          const label=item.querySelector(".seed-use-label");
+          if(label) label.textContent=active?"EM USO":"USAR";
+        });
+        handlers.select(key);
+        return;
+      }
+      if(buyButton && seedList.contains(buyButton)){
+        const key=buyButton.dataset.buySeedKey;
+        const quantity=Math.max(1,Math.min(50,Number(buyButton.dataset.quantity)||1));
+        handlers.buySeeds(key,quantity);
+      }
     });
-    seedList.dataset.selectionBound="true";
+    seedList.dataset.actionsBound="true";
   }
   seedList.innerHTML="";
   const quantitySelect=document.querySelector("#seedQuantity");
@@ -67,7 +74,8 @@ export function renderUI(state, selected, handlers) {
     buyButton.type="button";buyButton.className="seed-buy";
     buyButton.textContent=`Comprar ${quantity} · 🪙 ${crop.price*quantity}`;
     buyButton.disabled=state.coins<crop.price*quantity;
-    buyButton.addEventListener("click",()=>handlers.buySeeds(key,quantity));
+    buyButton.dataset.buySeedKey=key;
+    buyButton.dataset.quantity=String(quantity);
     card.append(selectButton,buyButton);seedList.append(card);
   });
   const inventory=document.querySelector("#inventoryList");inventory.innerHTML="";
