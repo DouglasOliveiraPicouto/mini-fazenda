@@ -27,7 +27,7 @@
     <section class="game-layout">
       <section class="world-panel">
         <div class="world-heading"><div><span class="eyebrow">SEU PEDACINHO DE TERRA</span><h1>Minha fazenda</h1></div><div class="world-actions"><span class="weather">☀️ Dia bonito</span><button id="expandFarmBtn" class="expand-button" type="button" aria-label="Expandir fazenda">⛶ Expandir</button></div></div>
-        <div class="canvas-wrap"><canvas id="farmCanvas" aria-label="Fazenda isométrica interativa"></canvas><div class="zoom-controls" aria-label="Controles de visualização"><button type="button" data-zoom="in" aria-label="Aumentar zoom">+</button><button type="button" data-zoom="out" aria-label="Diminuir zoom">−</button><button type="button" data-zoom="reset" aria-label="Centralizar fazenda">⌂</button></div><div class="hint" id="hint">Toque em um canteiro vazio para plantar.</div>
+        <div class="canvas-wrap"><canvas id="farmCanvas" aria-label="Fazenda isométrica interativa"></canvas><div class="zoom-controls" aria-label="Controles de visualização"><button type="button" data-zoom="in" aria-label="Aumentar zoom">+</button><button type="button" data-zoom="out" aria-label="Diminuir zoom">−</button><button type="button" data-zoom="reset" aria-label="Centralizar fazenda">⌂</button></div><div class="hint" id="hint">Escolha uma semente na loja e depois toque em um canteiro vazio para plantar.</div>
           <div class="fence-actions" id="fenceActions" data-mode="selected" hidden role="group" aria-label="Ações da cerca">
             <strong class="fence-selected-label">🪵 Cerca selecionada</strong>
             <button id="fenceMoveBtn" type="button">↔ Mudar de lugar</button>
@@ -70,7 +70,7 @@
             <div class="animal-shop-item"><span class="animal-shop-emoji">🐄</span><span class="animal-shop-info"><b>Vaca</b><small>Fica disponível no terreno após a compra.</small></span><button id="buyCow" type="button">Comprar · 🪙 80</button></div>
           </div></section>
         <section class="panel-card inventory" id="warehousePanel"><div class="panel-title"><span>🧺</span><div><h2>Armazém</h2><p>O que você já colheu</p></div></div><div id="inventoryList" class="inventory-list"></div></section>
-        <section class="panel-card" id="helpPanel"><div class="panel-title"><span>📋</span><div><h2>Como jogar</h2><p>Passo a passo</p></div></div><ol class="instructions"><li>Escolha uma semente.</li><li>Toque em um canteiro vazio.</li><li>Aguarde o crescimento.</li><li>Colha para ganhar moedas e XP.</li></ol><button id="resetBtnMobile" class="text-button mobile-reset" type="button">Recomeçar fazenda</button></section>
+        <section class="panel-card" id="helpPanel"><div class="panel-title"><span>📋</span><div><h2>Como jogar</h2><p>Passo a passo</p></div></div><ol class="instructions"><li>Na loja, selecione uma semente.</li><li>Toque em um canteiro vazio para plantar.</li><li>Aguarde o crescimento.</li><li>Colha para ganhar moedas e XP.</li></ol><button id="resetBtnMobile" class="text-button mobile-reset" type="button">Recomeçar fazenda</button></section>
       </aside>
     </section>
     <footer class="footer">Mini Fazenda · Seu progresso fica salvo neste dispositivo.</footer>
