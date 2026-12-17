@@ -250,6 +250,8 @@ function setMobileView(view){
     if(active) button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");
   });
+  // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
+  if(view==="planting") renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode});
   window.scrollTo({top:0,behavior:"smooth"});
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
