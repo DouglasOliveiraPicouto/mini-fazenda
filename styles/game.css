@@ -248,3 +248,11 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .seed-buy{min-width:94px;padding:7px 9px;border:1px solid #d4e5c9;border-radius:10px;background:#edf6e7;color:#496d3d;font-size:10px;font-weight:900;cursor:pointer}
 .seed-buy:disabled{opacity:.42;cursor:not-allowed}
 @media(max-width:650px){.seed-buy{min-width:112px;font-size:11px}.seed-quantity{font-size:12px}.seed-quantity select{min-height:40px}}
+
+
+/* Ação explícita para escolher sementes já compradas */
+.seed-option{position:relative;min-height:62px}
+.seed-use-label{flex:0 0 auto;padding:7px 9px;border-radius:9px;background:#e8f1e2;color:#55784a;font-size:10px;font-weight:900;letter-spacing:.3px}
+.seed-option.active .seed-use-label{background:#78a95a;color:#fff}
+.seed-buy{min-width:104px}
+@media(max-width:650px){.seed-option{min-height:68px}.seed-use-label{font-size:11px;padding:8px 10px}.seed-buy{min-width:112px}}
