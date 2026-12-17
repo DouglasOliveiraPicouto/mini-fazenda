@@ -499,7 +499,7 @@ export class FarmRenderer {
     if(!this.state?.plots)return -1;
     const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();
-    for(let i=this.state.plots.length-1;i>=0;i--){const plot=this.state.plots[i];const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);const soilY=p.y+this.tileH*0.49-8*this.scale;const dx=(x-p.x)/(this.tileW*0.44),dy=(y-soilY)/(this.tileH*0.42);if(dx*dx+dy*dy<=1)return i;}
+    for(let i=this.state.plots.length-1;i>=0;i--){const plot=this.state.plots[i];const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);const soilY=p.y+this.tileH*0.49-3*this.scale;const dx=(x-p.x)/(this.tileW*0.44),dy=(y-soilY)/(this.tileH*0.42);if(dx*dx+dy*dy<=1)return i;}
     return -1;
   }
   updatePlotMovePreview(screenX,screenY){const tile=this.findTile(screenX,screenY);this.plotMovePreview=tile?{col:tile.col,row:tile.row}:null;this.draw();}
@@ -753,7 +753,7 @@ export class FarmRenderer {
       if(plot){
         const {left,top}=this.gridSize();
         const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
-        const soilY=p.y+this.tileH*0.49-8*this.scale;
+        const soilY=p.y+this.tileH*0.49-3*this.scale;
         // O destaque acompanha a superfície elevada do canteiro.
         c.strokeStyle="#fff6a8";
         c.lineWidth=2.5*this.scale;
@@ -794,62 +794,55 @@ export class FarmRenderer {
   drawPlot(c, p, plot) {
     const w = this.tileW * 0.38;
     const h = this.tileH * 0.30;
-    // A camada de terra fica elevada acima do gramado, mantendo a
-    // planta quadrada no plano isométrico e criando laterais visíveis.
+    // Canteiro quase rente ao gramado, com uma lombada suave no centro.
     const baseY = p.y + this.tileH * 0.49;
-    const depth = 8 * this.scale;
+    const depth = 3 * this.scale;
     const soilY = baseY - depth;
-    const drawSoilShape = (insetX=0,insetY=0) => {
+    const drawSoilShape = () => {
       c.beginPath();
-      c.moveTo(p.x, soilY - h + insetY);
-      c.lineTo(p.x + w - insetX, soilY);
-      c.lineTo(p.x, soilY + h - insetY);
-      c.lineTo(p.x - w + insetX, soilY);
+      c.moveTo(p.x, soilY - h);
+      c.quadraticCurveTo(p.x + w * 0.62, soilY - h * 0.48, p.x + w, soilY);
+      c.quadraticCurveTo(p.x + w * 0.58, soilY + h * 0.52, p.x, soilY + h);
+      c.quadraticCurveTo(p.x - w * 0.58, soilY + h * 0.52, p.x - w, soilY);
+      c.quadraticCurveTo(p.x - w * 0.62, soilY - h * 0.48, p.x, soilY - h);
       c.closePath();
     };
 
-    // Faces frontais do canteiro: dão volume sem alterar seu encaixe.
-    c.fillStyle = "#62402c";
+    // Borda lateral bem baixa, sem aparência de bloco alto.
+    c.fillStyle = "#704a32";
     c.beginPath();
     c.moveTo(p.x - w, soilY);
-    c.lineTo(p.x, soilY + h);
-    c.lineTo(p.x, baseY + h);
-    c.lineTo(p.x - w, baseY);
-    c.closePath();
-    c.fill();
-    c.fillStyle = "#795036";
-    c.beginPath();
-    c.moveTo(p.x, soilY + h);
-    c.lineTo(p.x + w, soilY);
+    c.quadraticCurveTo(p.x, soilY + h * 0.96, p.x + w, soilY);
     c.lineTo(p.x + w, baseY);
-    c.lineTo(p.x, baseY + h);
+    c.quadraticCurveTo(p.x, baseY + h * 0.96, p.x - w, baseY);
     c.closePath();
     c.fill();
 
-    // Superfície superior de terra fofa.
-    c.fillStyle = "#765033";
-    drawSoilShape(-2*this.scale,-1*this.scale);
-    c.fill();
-    c.fillStyle = "#986a43";
+    // Superfície arredondada e levemente mais clara no topo.
     drawSoilShape();
+    const mound = c.createLinearGradient(p.x, soilY - h, p.x, soilY + h);
+    mound.addColorStop(0, "#a87950");
+    mound.addColorStop(0.52, "#986a43");
+    mound.addColorStop(1, "#805638");
+    c.fillStyle = mound;
     c.fill();
 
     c.save();
-    drawSoilShape(1*this.scale,1*this.scale);
+    drawSoilShape();
     c.clip();
     c.strokeStyle = "#bd8a5c";
-    c.lineWidth = Math.max(0.7, 1.1 * this.scale);
+    c.lineWidth = Math.max(0.7, 1.0 * this.scale);
     for (let furrow = -2; furrow <= 2; furrow++) {
-      const offset = furrow * h * 0.34;
+      const offset = furrow * h * 0.32;
       c.beginPath();
-      c.moveTo(p.x - w * 0.78, soilY + offset - h * 0.12);
-      c.quadraticCurveTo(p.x, soilY + offset + h * 0.12, p.x + w * 0.78, soilY + offset - h * 0.12);
+      c.moveTo(p.x - w * 0.72, soilY + offset - h * 0.08);
+      c.quadraticCurveTo(p.x, soilY + offset + h * 0.10, p.x + w * 0.72, soilY + offset - h * 0.08);
       c.stroke();
     }
     c.restore();
 
-    c.strokeStyle = "#c18b5b";
-    c.lineWidth = Math.max(1, 1.5 * this.scale);
+    c.strokeStyle = "#b9875b";
+    c.lineWidth = Math.max(0.8, 1.1 * this.scale);
     drawSoilShape();
     c.stroke();
 
