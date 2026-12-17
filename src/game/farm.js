@@ -714,10 +714,10 @@ export class FarmRenderer {
     if(selected) {
       c.save();
       // Realce suave: mantém o centro da seleção sem competir com a vaca.
-      c.strokeStyle="rgba(255,240,190,0.48)";
-      c.lineWidth=1/Math.max(s,0.001);
+      c.strokeStyle="rgba(255,240,190,0.24)";
+      c.lineWidth=0.75/Math.max(s,0.001);
       c.beginPath();
-      c.ellipse(x,y,15*s,10*s,0,0,Math.PI*2);
+      c.ellipse(x,y,14*s,9*s,0,0,Math.PI*2);
       c.stroke();
       c.restore();
     }
@@ -815,10 +815,28 @@ export class FarmRenderer {
   }
 
   animalAt(screenX,screenY) {
-    const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
-    const {left,top}=this.gridSize();let best=-1,bestDistance=Infinity;
-    (this.state?.animals||[]).forEach((animal,index)=>{if(animal.type!=="cow")return;const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);const d=Math.hypot((x-p.x)/40,(y-p.y)/31);if(d<bestDistance){bestDistance=d;best=index;}});
-    return bestDistance<1.25?best:-1;
+    const x=(screenX-this.camera.x)/this.camera.zoom;
+    const y=(screenY-this.camera.y)/this.camera.zoom;
+    const {left,top}=this.gridSize();
+    const cowScale=this.scale*0.72;
+    const animals=this.state?.animals||[];
+    // Testa a silhueta efetivamente desenhada, não uma área grande ao redor
+    // do quadradinho. O toque fora da vaca não deve selecioná-la.
+    for(let index=animals.length-1;index>=0;index--){
+      const animal=animals[index];
+      if(animal.type!=="cow") continue;
+      const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
+      const localX=(x-p.x)/cowScale;
+      const localY=(y-(p.y-13*cowScale))/cowScale;
+      const inEllipse=(cx,cy,rx,ry)=>((localX-cx)/rx)**2+((localY-cy)/ry)**2<=1;
+      const body=inEllipse(0,1,13,10);
+      const head=inEllipse(0,-10,7.5,7);
+      const ears=inEllipse(-8,-11,4,2.4)||inEllipse(8,-11,4,2.4);
+      const legs=localX>=-11.5&&localX<=10.5&&localY>=5&&localY<=13.5;
+      const tail=inEllipse(-14,8,2.5,3);
+      if(body||head||ears||legs||tail) return index;
+    }
+    return -1;
   }
 
   updateAnimalMovePreview(screenX,screenY) {
