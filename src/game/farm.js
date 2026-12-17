@@ -646,14 +646,14 @@ export class FarmRenderer {
           c.save();c.fillStyle="rgba(255,246,190,0.34)";
           c.beginPath();c.ellipse(p.x,p.y+2*this.scale,22*this.scale*size,7*this.scale*size,0,0,Math.PI*2);c.fill();c.restore();
         }
-        this.drawTree(c,p.x,p.y,size,Number.isInteger(tree.variant)?tree.variant:0);
+        this.drawTree(c,p.x,p.y,size,Number.isInteger(tree.variant)?tree.variant:0,tree.type||"tree");
       },"tree");
     });
     if(this.gesture?.type==="tree-drag" && this.gesture.treeIndex!==undefined){
       const tree=this.state.trees?.[this.gesture.treeIndex];
       if(tree){
         const p=this.tileGround(tree.col+left,tree.row+top);
-        addLayer(p.y,()=>this.drawTree(c,p.x,p.y,tree.size==="small"?0.76:1.15,Number.isInteger(tree.variant)?tree.variant:0),"tree-preview");
+        addLayer(p.y,()=>this.drawTree(c,p.x,p.y,tree.size==="small"?0.76:1.15,Number.isInteger(tree.variant)?tree.variant:0,tree.type||"tree"),"tree-preview");
       }
     }
 
@@ -1133,14 +1133,16 @@ export class FarmRenderer {
       const tree=trees[index];
       const p=this.tileGround(tree.col+left,tree.row+top);
       const size=tree.size==="small"?0.76:1.15;
-      const halfWidth=34*this.scale*size;
-      const height=100*this.scale*size;
+      const palm=tree.type==="palm";
+      const halfWidth=(palm?43:34)*this.scale*size;
+      const height=(palm?132:100)*this.scale*size;
       if(x>=p.x-halfWidth && x<=p.x+halfWidth && y>=p.y-height && y<=p.y+7*this.scale*size) return index;
     }
     return -1;
   }
 
-  drawTree(c,x,y,size=1,variant=0) {
+  drawTree(c,x,y,size=1,variant=0,type="tree") {
+    if(type==="palm") return this.drawPalmTree(c,x,y,size,variant);
     const s=this.scale*size;
     const crownY=y-56*s;
     const palette=[
@@ -1240,6 +1242,97 @@ export class FarmRenderer {
     c.moveTo(x+3*s,y-57*s);c.lineTo(x+7*s,y-60*s);
     c.stroke();
 
+    c.restore();
+  }
+
+
+  drawPalmTree(c,x,y,size=1,variant=0) {
+    const s=this.scale*size;
+    const lean=(variant%3-1)*2.2*s;
+    c.save();
+
+    // Sombra no ponto de contato com o gramado.
+    const shadow=c.createRadialGradient(x,y+2*s,1*s,x,y+2*s,24*s);
+    shadow.addColorStop(0,"rgba(43,65,32,0.28)");
+    shadow.addColorStop(1,"rgba(43,65,32,0)");
+    c.fillStyle=shadow;
+    c.beginPath();c.ellipse(x,y+2*s,24*s,7*s,0,0,Math.PI*2);c.fill();
+
+    // Tronco alto, levemente curvado e mais largo na base.
+    const trunk=c.createLinearGradient(x-6*s,y,x+7*s,y-105*s);
+    trunk.addColorStop(0,"#795035");
+    trunk.addColorStop(0.45,"#b17b4b");
+    trunk.addColorStop(0.72,"#98643d");
+    trunk.addColorStop(1,"#69452f");
+    c.fillStyle=trunk;
+    c.beginPath();
+    c.moveTo(x-6*s,y+1*s);
+    c.quadraticCurveTo(x-2*s,y-43*s,x+lean-2*s,y-101*s);
+    c.quadraticCurveTo(x+lean+2*s,y-107*s,x+lean+6*s,y-103*s);
+    c.quadraticCurveTo(x+lean+1*s,y-52*s,x+7*s,y+1*s);
+    c.closePath();c.fill();
+
+    // Anéis naturais ao longo do tronco.
+    c.strokeStyle="rgba(75,47,29,0.48)";
+    c.lineWidth=1.15*s;
+    for(let i=0;i<8;i++){
+      const yy=y-(12+i*11)*s;
+      const xx=x+(lean*i/8);
+      c.beginPath();c.moveTo(xx-3.6*s,yy);c.quadraticCurveTo(xx,yy+1.8*s,xx+4*s,yy-0.3*s);c.stroke();
+    }
+    c.strokeStyle="rgba(232,190,132,0.38)";
+    c.lineWidth=1*s;
+    c.beginPath();c.moveTo(x-1.5*s,y-12*s);c.quadraticCurveTo(x+2*s,y-51*s,x+lean+1*s,y-91*s);c.stroke();
+
+    const crownX=x+lean;
+    const crownY=y-104*s;
+
+    // Folhas arqueadas saindo do topo, com nervura e lâminas laterais.
+    const fronds=[
+      {a:-2.95,len:49,curve:-13,col:"#397a3b",light:"#78b94e"},
+      {a:-2.48,len:55,curve:-17,col:"#4b9143",light:"#9acb5d"},
+      {a:-2.02,len:52,curve:-14,col:"#36783a",light:"#80bd4f"},
+      {a:-1.56,len:48,curve:-8,col:"#4d9140",light:"#a4cf63"},
+      {a:-1.10,len:53,curve:5,col:"#34743a",light:"#83bd4d"},
+      {a:-0.67,len:57,curve:13,col:"#478b3e",light:"#a0ca5d"},
+      {a:-0.28,len:48,curve:15,col:"#326f37",light:"#78b64b"}
+    ];
+    fronds.forEach((f,index)=>{
+      const ex=crownX+Math.cos(f.a)*f.len*s;
+      const ey=crownY+Math.sin(f.a)*f.len*s+f.curve*s;
+      c.lineCap="round";
+      c.strokeStyle=f.col;
+      c.lineWidth=(index===3?3.3:2.5)*s;
+      c.beginPath();
+      c.moveTo(crownX,crownY);
+      c.quadraticCurveTo(crownX+Math.cos(f.a)*f.len*0.48*s,crownY+Math.sin(f.a)*f.len*0.42*s+f.curve*0.3*s,ex,ey);
+      c.stroke();
+      c.strokeStyle=f.light;
+      c.lineWidth=1.15*s;
+      c.beginPath();c.moveTo(crownX,crownY);c.quadraticCurveTo(crownX+Math.cos(f.a)*f.len*0.48*s,crownY+Math.sin(f.a)*f.len*0.42*s+f.curve*0.3*s,ex,ey);c.stroke();
+
+      // Folíolos curtos em pares, acompanhando a curvatura de cada folha.
+      for(let j=1;j<=7;j++){
+        const t=j/8;
+        const bx=crownX+(ex-crownX)*t;
+        const by=crownY+(ey-crownY)*t+Math.sin(t*Math.PI)*f.curve*0.18*s;
+        const side=(j%2?1:-1);
+        const spread=(5+Math.sin(t*Math.PI)*7)*s;
+        const dx=-Math.sin(f.a)*spread*side;
+        const dy=Math.cos(f.a)*spread*side+2*s;
+        c.strokeStyle=j%2?f.col:f.light;
+        c.lineWidth=1.65*s;
+        c.beginPath();c.moveTo(bx,by);c.quadraticCurveTo(bx+dx*0.5,by+dy*0.55,bx+dx,by+dy);c.stroke();
+      }
+    });
+
+    // Coco em pequeno cacho junto à copa.
+    const coconut=c.createRadialGradient(crownX-2*s,crownY-3*s,1*s,crownX,crownY,7*s);
+    coconut.addColorStop(0,"#c99a56");coconut.addColorStop(1,"#79502f");
+    c.fillStyle=coconut;
+    [[-3,-2],[3,-1],[0,4]].forEach(([dx,dy])=>{
+      c.beginPath();c.ellipse(crownX+dx*s,crownY+dy*s,3.5*s,4*s,0.2,0,Math.PI*2);c.fill();
+    });
     c.restore();
   }
 
