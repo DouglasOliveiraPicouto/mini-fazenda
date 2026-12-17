@@ -2,7 +2,7 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
@@ -16,6 +16,7 @@ export class FarmRenderer {
     this.onFenceDragStart = onFenceDragStart;
     this.onAnimalMove = onAnimalMove;
     this.onPlotPlace = onPlotPlace;
+    this.onPlotMove = onPlotMove;
     this.plotPreview = null;
     this.selectedPlotIndex = null;
     this.plotMovePreview = null;
@@ -380,6 +381,8 @@ export class FarmRenderer {
       } else if (finishedGesture?.type === "plot-placement") {
         if (this.plotPreview) this.onPlotPlace?.(this.plotPreview.col, this.plotPreview.row);
         this.plotPreview = null;
+      } else if(finishedGesture?.type==="plot-press-pending" && !p.moved){
+        const plot=this.state.plots?.[finishedGesture.plotIndex];if(plot)this.onPlotClick(plot.col,plot.row);
       } else if(finishedGesture?.type==="plot-drag"){
         const plot=this.state.plots?.[finishedGesture.plotIndex];
         if(plot && p.moved && this.plotMovePreview){const from={col:plot.col,row:plot.row};plot.col=this.plotMovePreview.col;plot.row=this.plotMovePreview.row;this.onPlotMove?.(plot,from);}
