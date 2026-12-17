@@ -540,10 +540,10 @@ export class FarmRenderer {
       c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    // A cerca inteira fica atrás; somente a travessa baixa frontal se sobrepõe aos cascos.
-    this.drawFence(c);
+    // Profundidade real: cerca do fundo atrás; cerca da frente completa à frente.
+    this.drawFence(c, false);
     this.drawAnimals(c);
-    this.drawFenceFrontRail(c);
+    this.drawFence(c, true);
     if (this.state.fenceMode && this.fencePreview) this.drawFencePreview(c, this.fencePreview);
     if (this.gesture?.type === "fence-armed-drag" && this.fenceMovePreview) this.drawFencePreview(c, this.fenceMovePreview);
     if (this.gesture?.type === "fence") {
@@ -845,13 +845,17 @@ export class FarmRenderer {
 
 
 
-  drawFence(c) {
+  drawFence(c, frontLayer = null) {
     (this.state.fences||[]).forEach((fence,index)=>{
-      if (this.gesture?.type === "fence-armed-drag" && index === this.gesture.fenceIndex) return;
+      const side=((fence.side||0)%4+4)%4;
+      const isFrontEdge=side===1||side===2;
+      if(frontLayer!==null && isFrontEdge!==frontLayer) return;
+      // Esconde a peça na posição antiga enquanto a prévia acompanha o dedo.
+      if(this.gesture?.type==="fence-armed-drag" && index===this.gesture.fenceIndex) return;
       const {a,b}=this.fenceScreenSegment(fence),s=this.scale;
-      if (index === this.selectedFenceIndex && this.gesture?.type !== "fence-armed-drag") {
-        c.save(); c.strokeStyle="#fff3a6"; c.lineWidth=12*s; c.lineCap="round";
-        c.beginPath(); c.moveTo(a.x,a.y-14*s); c.lineTo(b.x,b.y-14*s); c.stroke(); c.restore();
+      if(index===this.selectedFenceIndex && this.gesture?.type!=="fence-armed-drag"){
+        c.save();c.strokeStyle="#fff3a6";c.lineWidth=12*s;c.lineCap="round";
+        c.beginPath();c.moveTo(a.x,a.y-14*s);c.lineTo(b.x,b.y-14*s);c.stroke();c.restore();
       }
       const dx=b.x-a.x,dy=b.y-a.y;
       c.lineCap="round";
@@ -872,21 +876,6 @@ export class FarmRenderer {
     });
   }
 
-  drawFenceFrontRail(c) {
-    (this.state.fences||[]).forEach((fence,index)=>{
-      const side=((fence.side||0)%4+4)%4;
-      if(side!==1&&side!==2) return;
-      if(this.gesture?.type==="fence-armed-drag"&&index===this.gesture.fenceIndex) return;
-      const {a,b}=this.fenceScreenSegment(fence),s=this.scale;
-      c.lineCap="round";
-      c.strokeStyle="#4d3928";c.lineWidth=4*s;
-      c.beginPath();c.moveTo(a.x,a.y-7*s);c.lineTo(b.x,b.y-7*s);c.stroke();
-      c.strokeStyle="#b7834e";c.lineWidth=3*s;
-      c.beginPath();c.moveTo(a.x,a.y-9*s);c.lineTo(b.x,b.y-9*s);c.stroke();
-      c.strokeStyle="#d5a36b";c.lineWidth=0.8*s;
-      c.beginPath();c.moveTo(a.x,a.y-10*s);c.lineTo(b.x,b.y-10*s);c.stroke();
-    });
-  }
   drawFencePreview(c, fence) {
     const { a, b, center } = this.fenceScreenSegment(fence), s = this.scale;
     const dx = b.x - a.x, dy = b.y - a.y;
