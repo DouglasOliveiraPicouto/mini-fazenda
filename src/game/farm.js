@@ -192,9 +192,9 @@ export class FarmRenderer {
       const animalIndex = this.animalAt(point.x, point.y);
       if (animalIndex !== -1) {
         if (this.selectedAnimalIndex === animalIndex) {
-          this.gesture = { type: "animal-drag", animalIndex, pointerId: e.pointerId };
-          this.updateAnimalMovePreview(point.x, point.y);
-          this.onAnimalMove?.("start");
+          // Um toque apenas mantém/seleciona a vaca. O arrasto só começa
+          // depois que o dedo realmente se desloca, evitando o salto no toque.
+          this.gesture = { type: "animal-press-pending", animalIndex, pointerId: e.pointerId };
         } else {
           this.selectedAnimalIndex = animalIndex;
           this.gesture = { type: "animal-select-pending", animalIndex, pointerId: e.pointerId };
@@ -269,7 +269,13 @@ export class FarmRenderer {
     if (this.gesture?.type === "fence-armed-drag") {
       this.updateFenceMovePreview(x, y);
     }
-    if (this.gesture?.type === "animal-drag") this.updateAnimalMovePreview(x, y);
+    if (this.gesture?.type === "animal-press-pending" && distanceFromStart > 10) {
+      this.gesture.type = "animal-drag";
+      this.onAnimalMove?.("start");
+      this.updateAnimalMovePreview(x, y);
+    } else if (this.gesture?.type === "animal-drag") {
+      this.updateAnimalMovePreview(x, y);
+    }
     if (this.gesture?.type === "building-pending" && distanceFromStart > 12) {
       clearTimeout(this.gesture.holdTimer);
       this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
