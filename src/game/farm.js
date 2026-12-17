@@ -118,8 +118,9 @@ export class FarmRenderer {
   canPan() {
     const { cols, rows } = this.gridSize();
     const expanded = cols > CONFIG.grid.cols || rows > CONFIG.grid.rows;
-    // Na área inicial, só permite arrastar quando o zoom criou espaço para explorar.
-    return expanded || this.camera.zoom > 1.02;
+    // A câmera pode ser arrastada em qualquer nível de zoom, inclusive
+    // na fazenda inicial e sem precisar ampliar a imagem.
+    return true;
   }
 
   clampCamera() {
@@ -318,6 +319,15 @@ export class FarmRenderer {
     const distanceFromStart = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
     if (distanceFromStart > 10) p.moved = true;
     this.pointers.set(e.pointerId, { ...p, x, y });
+
+    // No modo normal, qualquer arrasto de um dedo move somente a câmera.
+    // Os objetos continuam imóveis; toques curtos continuam selecionando.
+    if (this.pointers.size === 1 && distanceFromStart > 10 &&
+        !this.state?.fenceMode && !this.state?.plotMode &&
+        this.gesture?.type !== "fence-armed-drag") {
+      if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
+      this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
+    }
     if(this.gesture?.type==="tree-press-pending" && distanceFromStart>10){
       this.gesture.type="tree-drag";
     }
