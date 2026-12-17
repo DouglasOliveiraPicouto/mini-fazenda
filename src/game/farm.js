@@ -34,6 +34,7 @@ export class FarmRenderer {
     this.camera = { x: 0, y: 0, zoom: 1 };
     this.pointers = new Map();
     this.gesture = null;
+    this.lastDiagnosticMoveAt = 0;
     this.fencePreview = null;
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
@@ -42,6 +43,7 @@ export class FarmRenderer {
     canvas.addEventListener("pointerup", e => this.pointerUp(e));
     canvas.addEventListener("pointercancel", e => this.pointerUp(e));
     canvas.addEventListener("wheel", e => {
+      this.reportDiagnostic("wheel",{deltaX:e.deltaX,deltaY:e.deltaY});
       e.preventDefault();
       const rect = canvas.getBoundingClientRect();
       this.zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.001));
@@ -185,12 +187,17 @@ export class FarmRenderer {
     this.draw();
   }
 
+  reportDiagnostic(type, extra = {}) {
+    window.dispatchEvent(new CustomEvent("farm:diagnostic", {detail:{type,pointerCount:this.pointers.size,gesture:this.gesture?.type||null,camera:{...this.camera},...extra}}));
+  }
+
   pointerDown(e) {
     e.preventDefault();
     this.canvas.setPointerCapture(e.pointerId);
     const rect = this.canvas.getBoundingClientRect();
     const point = { x: e.clientX - rect.left, y: e.clientY - rect.top, startX: e.clientX, startY: e.clientY, moved: false };
     this.pointers.set(e.pointerId, point);
+    this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y,expanded:this.canvas.closest(".world-panel")?.classList.contains("farm-expanded")||false});
     if (this.pointers.size === 1) {
       if (this.armedFenceIndex !== null && this.armedFenceIndex !== undefined) {
         this.gesture = { type: "fence-armed-drag", fenceIndex: this.armedFenceIndex, pointerId: e.pointerId };
@@ -319,6 +326,8 @@ export class FarmRenderer {
     const distanceFromStart = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
     if (distanceFromStart > 10) p.moved = true;
     this.pointers.set(e.pointerId, { ...p, x, y });
+    const now=Date.now();
+    if(now-this.lastDiagnosticMoveAt>120){this.lastDiagnosticMoveAt=now;this.reportDiagnostic("pointermove",{pointerId:e.pointerId,pointerType:e.pointerType,x,y,deltaX:x-p.x,deltaY:y-p.y,distanceFromStart:Math.round(distanceFromStart)});}
 
     // No modo normal, qualquer arrasto de um dedo move somente a câmera.
     // Os objetos continuam imóveis; toques curtos continuam selecionando.
@@ -425,6 +434,7 @@ export class FarmRenderer {
     if (!p) return;
     if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
     const finishedGesture = this.gesture;
+    this.reportDiagnostic("pointerup",{pointerId:e.pointerId,pointerType:e.pointerType,moved:p.moved,finishedGesture:finishedGesture?.type||null,x:p.x,y:p.y});
     this.pointers.delete(e.pointerId);
     if (this.pointers.size === 1) {
       const remaining = [...this.pointers.entries()][0];
