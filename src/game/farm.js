@@ -2,7 +2,7 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove, onAnimalTap) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
@@ -20,6 +20,7 @@ export class FarmRenderer {
     this.onTreeMove = onTreeMove;
     this.onPondTap = onPondTap;
     this.onPondMove = onPondMove;
+    this.onAnimalTap = onAnimalTap;
     this.selectedPond = false;
     this.selectedTreeIndex = null;
     this.plotPreview = null;
@@ -480,6 +481,7 @@ export class FarmRenderer {
         this.animalMovePreview = null;
       } else if (finishedGesture?.type === "animal-select-pending" && !p.moved) {
         this.selectedAnimalIndex = finishedGesture.animalIndex;
+        this.onAnimalTap?.(finishedGesture.animalIndex);
       } else if (finishedGesture?.type === "fence-armed-drag") {
         const fence = this.state.fences[finishedGesture.fenceIndex];
         if (fence && p.moved && this.fenceMovePreview) {
@@ -732,7 +734,13 @@ export class FarmRenderer {
       if(animal.type!=="cow") return;
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      addLayer(p.y,()=>this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex),"cow");
+      addLayer(p.y,()=>{
+        this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex);
+        if(Number(animal.milkReadyAt)>0 && Date.now()>=Number(animal.milkReadyAt)){
+          c.save();c.font=`${15*this.scale}px serif`;c.textAlign="center";c.textBaseline="middle";
+          c.fillText("🥛",p.x+15*this.scale,p.y-35*this.scale);c.restore();
+        }
+      },"cow");
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top);
