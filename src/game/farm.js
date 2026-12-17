@@ -555,6 +555,22 @@ export class FarmRenderer {
     // Nuvens em coordenadas do mundo, não presas à tela.
     this.drawCloud(c, this.width * 0.18, this.height * 0.16, 0.8);
     this.drawCloud(c, this.width * 0.82, this.height * 0.12, 0.55);
+
+    // Vegetação decorativa no gramado, atrás da fazenda. As árvores usam
+    // coordenadas de tela do mundo e são desenhadas ANTES dos losangos e
+    // dos canteiros: o terreno sempre cobre troncos/copas que avancem sobre
+    // a área jogável, sem bloquear plantio, colheita ou movimentação.
+    const forestCount=Math.max(9,Math.ceil((cols+rows)*0.9));
+    const forestSpan=(cols+rows)*this.tileW*0.34;
+    for(let i=0;i<forestCount;i++){
+      const t=forestCount===1?0:i/(forestCount-1);
+      const x=this.origin.x-forestSpan/2+t*forestSpan;
+      const hash=Math.abs((i*73856093)^(cols*19349663)^(rows*83492791));
+      const size=0.82+((hash>>>8)%24)/100;
+      const y=this.origin.y+this.scale*(39+((hash>>>16)%9));
+      this.drawTree(c,x,y,size,(hash>>>20)%3);
+    }
+
     // Desenha o terreno em ordem de profundidade isométrica.
     for (let sum = 0; sum < cols + rows - 1; sum++) {
       for (let col = 0; col < cols; col++) {
@@ -612,35 +628,6 @@ export class FarmRenderer {
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top);
       addLayer(p.y,()=>this.drawCow(c,p.x,p.y,true,true),"cow-preview");
     }
-
-    // A floresta ocupa a borda externa do terreno. Quando a fazenda
-    // cresce, o anel antigo passa a fazer parte da área aberta e as árvores
-    // surgem mais adiante, liberando automaticamente o lote comprado.
-    // A floresta fica concentrada no fundo do terreno, fora da área
-    // de plantio. Os anéis começam mais distantes e nunca ocupam os lotes.
-    const forest=[];
-    const addForestTree=(col,row,ring)=>{
-      const hash=Math.abs((col*73856093)^(row*19349663)^(ring*83492791));
-      const density=ring===1?0.78:ring===2?0.62:0.38;
-      if((hash%100)/100>density)return;
-      const p=isoToScreen(col,row,this.origin.x,this.origin.y,this.tileW,this.tileH);
-      const groundY=p.y+this.tileH*0.5;
-      const size=0.82+((hash>>>8)%40)/100;
-      const variant=(hash>>>16)%3;
-      forest.push({x:p.x,y:groundY,size,variant});
-    };
-    // As árvores ficam atrás da borda norte do terreno. Como a grade é
-    // isométrica, compensamos a coluna pelo deslocamento da linha negativa:
-    // isso mantém cada árvore alinhada horizontalmente com a borda de trás,
-    // em vez de empurrá-la para dentro da área dos canteiros no mobile.
-    for(let ring=1;ring<=3;ring++){
-      const row=-(ring+3);
-      for(let targetCol=-2;targetCol<cols+2;targetCol++){
-        const col=targetCol+row;
-        addForestTree(col,row,ring);
-      }
-    }
-    forest.forEach(tree=>addLayer(tree.y,()=>this.drawTree(c,tree.x,tree.y,tree.size,tree.variant),"tree"));
 
     // Pequenos detalhes floridos na entrada da propriedade.
     const front=isoToScreen(Math.max(0,cols-1),Math.max(0,rows-1),this.origin.x,this.origin.y,this.tileW,this.tileH);
