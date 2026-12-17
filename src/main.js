@@ -39,21 +39,10 @@ const initial={
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0},
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
-  // Árvores de cenário ao fundo, fora da área jogável e de expansão.
-  pond:{col:-3,row:1,fixed:true},
-  trees:[
-    {col:-1,row:-1,size:"small",variant:1,fixed:true},
-    {col:1,row:-3,size:"small",variant:2,fixed:true},
-    {col:3.5,row:-5.5,size:"small",variant:0,fixed:true},
-    {col:6,row:-8,size:"small",variant:1,fixed:true},
-    {col:8,row:-10,size:"small",type:"palm",variant:0,fixed:true},
-    {col:-5,row:3,size:"small",variant:2,fixed:true,sceneId:"background-tree-left"},
-    {col:11,row:-13,size:"small",variant:1,fixed:true,sceneId:"background-tree-right"},
-    {col:-3,row:-4,size:"small",variant:0,fixed:true,sceneId:"background-tree-back-left"},
-    {col:0,row:-7,size:"small",type:"palm",variant:1,fixed:true,sceneId:"background-palm-back-left"},
-    {col:4,row:-11,size:"small",variant:2,fixed:true,sceneId:"background-tree-back-center"},
-    {col:8,row:-15,size:"small",type:"palm",variant:2,fixed:true,sceneId:"background-palm-back-right"}
-  ],
+  // Cenário oficial compartilhado, igual para todas as contas.
+  pond:structuredClone(SHARED_SCENERY.pond),
+  trees:structuredClone(SHARED_SCENERY.trees),
+  buildings:structuredClone(SHARED_SCENERY.buildings),
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
 };
 let state=loadGame(initial),selected=state.selectedSeed||null;
