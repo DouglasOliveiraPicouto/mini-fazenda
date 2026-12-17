@@ -258,7 +258,20 @@ export class FarmRenderer {
             }
           }, 420);
         } else {
-          this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+          const treeIndex=this.treeAt(point.x,point.y);
+          if(treeIndex!==-1){
+            const tree=this.state.trees[treeIndex];
+            this.selectedTreeIndex=treeIndex;
+            const {left,top}=this.gridSize();
+            const treePoint=this.tileGround(tree.col+(tree.fixed?0:left),tree.row+(tree.fixed?0:top));
+            const pointerWorldX=(point.x-this.camera.x)/this.camera.zoom;
+            const pointerWorldY=(point.y-this.camera.y)/this.camera.zoom;
+            this.gesture={type:"tree-drag",treeIndex,pointerId:e.pointerId,
+              offsetX:treePoint.x-pointerWorldX,offsetY:treePoint.y-pointerWorldY};
+            this.draw();
+          }else{
+            this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+          }
         }
       }
       }
@@ -296,7 +309,10 @@ export class FarmRenderer {
       const grid=this.screenToGrid(worldX,worldY);
       const {left,top}=this.gridSize();
       const tree=this.state.trees?.[this.gesture.treeIndex];
-      if(tree){tree.col=grid.col-left;tree.row=grid.row-top;}
+      if(tree){
+        tree.col=grid.col-(tree.fixed?0:left);
+        tree.row=grid.row-(tree.fixed?0:top);
+      }
     }
     if (this.gesture?.type === "fence-placement") {
       this.updateFencePreview(x, y);
@@ -1118,7 +1134,27 @@ export class FarmRenderer {
     c.fill();
   }
 
-  treeAt(screenX,screenY) { return -1; }
+  treeAt(screenX,screenY) {
+    const x=(screenX-this.camera.x)/this.camera.zoom;
+    const y=(screenY-this.camera.y)/this.camera.zoom;
+    const {left,top}=this.gridSize();
+    const trees=this.state?.trees||[];
+    for(let index=trees.length-1;index>=0;index--){
+      const tree=trees[index];
+      const p=this.tileGround(tree.col+(tree.fixed?0:left),tree.row+(tree.fixed?0:top));
+      const size=tree.size==="small"?0.76:1.15;
+      const scale=this.scale*size;
+      const localX=(x-p.x)/scale;
+      const localY=(y-p.y)/scale;
+      const palm=tree.type==="palm";
+      const canopy=palm
+        ? ((localX/88)**2+((localY+45)/83)**2<=1)
+        : ((localX/43)**2+((localY+68)/48)**2<=1);
+      const trunk=Math.abs(localX)<=9 && localY<=4 && localY>=(palm?-121:-68);
+      if(canopy||trunk) return index;
+    }
+    return -1;
+  }
 
   drawTree(c,x,y,size=1,variant=0,type="tree") {
     if(type==="palm") return this.drawPalmTree(c,x,y,size,variant);
