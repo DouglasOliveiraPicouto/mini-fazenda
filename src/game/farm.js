@@ -266,7 +266,7 @@ export class FarmRenderer {
             const treePoint=this.tileGround(tree.col+(tree.fixed?0:left),tree.row+(tree.fixed?0:top));
             const pointerWorldX=(point.x-this.camera.x)/this.camera.zoom;
             const pointerWorldY=(point.y-this.camera.y)/this.camera.zoom;
-            this.gesture={type:"tree-drag",treeIndex,pointerId:e.pointerId,
+            this.gesture={type:"tree-press-pending",treeIndex,pointerId:e.pointerId,
               offsetX:treePoint.x-pointerWorldX,offsetY:treePoint.y-pointerWorldY};
             this.draw();
           }else{
@@ -303,6 +303,9 @@ export class FarmRenderer {
     const distanceFromStart = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
     if (distanceFromStart > 10) p.moved = true;
     this.pointers.set(e.pointerId, { ...p, x, y });
+    if(this.gesture?.type==="tree-press-pending" && distanceFromStart>10){
+      this.gesture.type="tree-drag";
+    }
     if(this.gesture?.type==="tree-drag" && this.pointers.size===1){
       const worldX=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX;
       const worldY=(y-this.camera.y)/this.camera.zoom+this.gesture.offsetY;
