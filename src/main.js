@@ -44,11 +44,34 @@ state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value
 state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=Array.isArray(state.animals)?state.animals:[];
-// Cenário decorativo oficial: todos os jogadores recebem exatamente
-// as mesmas árvores, coqueiros e lagoa, sem depender do save local.
-state.trees=structuredClone(initial.trees);
-state.pond=structuredClone(initial.pond);
-saveGame(state);
+state.trees=Array.isArray(state.trees)?state.trees:structuredClone(initial.trees);
+if(!Object.prototype.hasOwnProperty.call(state,"pond")) state.pond=structuredClone(initial.pond);
+if(state.pond && (typeof state.pond!=="object" || !Number.isFinite(state.pond.col) || !Number.isFinite(state.pond.row))) state.pond=structuredClone(initial.pond);
+// Migra os cenários padrão antigos para o fundo, fora da área de plantio.
+// Não altera uma disposição decorativa que tenha sido personalizada.
+const previousDefaultTrees=[
+  {col:0,row:4,size:"small",variant:1},
+  {col:6,row:4,size:"small",variant:2},
+  {col:6,row:0,size:"small",type:"palm",variant:0}
+];
+const isPreviousDefault=state.trees.length===previousDefaultTrees.length&&state.trees.every((tree,index)=>{
+  const old=previousDefaultTrees[index];
+  return tree.col===old.col&&tree.row===old.row&&tree.size===old.size&&
+    (tree.variant||0)===(old.variant||0)&&(tree.type||"tree")===(old.type||"tree");
+});
+if(isPreviousDefault){
+  state.trees=structuredClone(initial.trees);
+  saveGame(state);
+}
+// Acrescenta a nova vegetação de fundo também às fazendas já existentes,
+// sem duplicar nem desfazer posições que o jogador tenha movido.
+const addedSceneryTrees=initial.trees.filter(tree=>
+  tree.sceneId&&!state.trees.some(saved=>saved.sceneId===tree.sceneId)
+);
+if(addedSceneryTrees.length){
+  state.trees.push(...structuredClone(addedSceneryTrees));
+  saveGame(state);
+}
 state.fenceMode=false;
 state.plotMode=false;
 state.fenceDirection=Math.max(0,Math.min(3,Number(state.fenceDirection)||0));
@@ -325,11 +348,17 @@ renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMod
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
-  if(!confirm("Tem certeza de que deseja recomeçar? Todo o progresso salvo será perdido. O cenário decorativo permanecerá igual para todos os jogadores."))return;
+  if(!confirm("Tem certeza de que deseja recomeçar? Todo o progresso salvo será perdido, mas suas árvores e coqueiros permanecerão na fazenda."))return;
+  // O cenário decorativo é permanente: reiniciar o progresso não deve apagar
+  // as árvores e os coqueiros nem alterar as posições que o jogador definiu.
+  const savedTrees=Array.isArray(state.trees)?structuredClone(state.trees):structuredClone(initial.trees);
+  const savedPond=Object.prototype.hasOwnProperty.call(state,"pond")?structuredClone(state.pond):structuredClone(initial.pond);
   localStorage.removeItem("mini-fazenda-save-v1");
   state=structuredClone(initial);
+  state.trees=savedTrees;
+  state.pond=savedPond;
   selected=null;
   persist();
-  notify("Sua fazenda recomeçou. O cenário decorativo foi preservado!");
+  notify("Sua fazenda recomeçou. Árvores e coqueiros preservados!");
   setMobileView("farm");
 }
