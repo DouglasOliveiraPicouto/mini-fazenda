@@ -17,6 +17,8 @@ export class FarmRenderer {
     this.onAnimalMove = onAnimalMove;
     this.onPlotPlace = onPlotPlace;
     this.plotPreview = null;
+    this.selectedPlotIndex = null;
+    this.plotMovePreview = null;
     this.selectedAnimalIndex = null;
     this.animalMovePreview = null;
     this.armedFenceIndex = null;
@@ -194,6 +196,12 @@ export class FarmRenderer {
         this.gesture = { type: "plot-placement", pointerId: e.pointerId };
         this.updatePlotPreview(point.x, point.y);
       } else {
+      const plotIndex=this.plotAt(point.x,point.y);
+      if(plotIndex!==-1){
+        if(this.selectedPlotIndex===plotIndex)this.gesture={type:"plot-press-pending",plotIndex,pointerId:e.pointerId};
+        else{this.selectedPlotIndex=plotIndex;this.gesture={type:"plot-select-pending",plotIndex,pointerId:e.pointerId};this.draw();}
+      } else {
+      this.selectedPlotIndex=null;
       const animalIndex = this.animalAt(point.x, point.y);
       if (animalIndex !== -1) {
         if (this.selectedAnimalIndex === animalIndex) {
@@ -242,6 +250,7 @@ export class FarmRenderer {
       }
       }
       }
+      }
     } else if (this.pointers.size === 2) {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
       this.gesture = null;
@@ -272,6 +281,8 @@ export class FarmRenderer {
       this.updateFencePreview(x, y);
     }
     if (this.gesture?.type === "plot-placement") this.updatePlotPreview(x, y);
+    if(this.gesture?.type==="plot-press-pending" && distanceFromStart>10){this.gesture.type="plot-drag";this.updatePlotMovePreview(x,y);}
+    else if(this.gesture?.type==="plot-drag")this.updatePlotMovePreview(x,y);
     if (this.gesture?.type === "fence-armed-drag") {
       this.updateFenceMovePreview(x, y);
     }
@@ -369,6 +380,10 @@ export class FarmRenderer {
       } else if (finishedGesture?.type === "plot-placement") {
         if (this.plotPreview) this.onPlotPlace?.(this.plotPreview.col, this.plotPreview.row);
         this.plotPreview = null;
+      } else if(finishedGesture?.type==="plot-drag"){
+        const plot=this.state.plots?.[finishedGesture.plotIndex];
+        if(plot && p.moved && this.plotMovePreview){plot.col=this.plotMovePreview.col;plot.row=this.plotMovePreview.row;this.onPlotMove?.(plot);}
+        this.plotMovePreview=null;
       } else if (finishedGesture?.type === "fence") {
         const fence = this.state.fences[finishedGesture.fenceIndex];
         if (fence && p.moved) this.onFenceMove?.(fence);
@@ -403,6 +418,14 @@ export class FarmRenderer {
     }
     return best && bestD < 1.15 ? best : null;
   }
+
+  plotAt(screenX,screenY){
+    if(!this.state?.plots)return -1;
+    const {left,top}=this.gridSize();
+    for(let i=this.state.plots.length-1;i>=0;i--){const plot=this.state.plots[i];const p=this.tileGround(plot.col+left,plot.row+top);const dx=(screenX-p.x)/(this.tileW*0.44),dy=(screenY-(p.y+this.tileH*0.49))/(this.tileH*0.42);if(dx*dx+dy*dy<=1)return i;}
+    return -1;
+  }
+  updatePlotMovePreview(screenX,screenY){const tile=this.findTile(screenX,screenY);this.plotMovePreview=tile?{col:tile.col,row:tile.row}:null;this.draw();}
 
   updatePlotPreview(screenX,screenY) {
     if(!this.state?.plotMode)return;
@@ -597,6 +620,13 @@ export class FarmRenderer {
     renderQueue.sort((a,b)=>a.depth-b.depth);
     renderQueue.forEach(item=>item.draw());
 
+    if(this.gesture?.type==="plot-drag" && this.plotMovePreview){
+      const {left,top}=this.gridSize();const p=this.tileGround(this.plotMovePreview.col+left,this.plotMovePreview.row+top);
+      const plot=this.state.plots?.[this.gesture.plotIndex];if(plot){c.save();c.globalAlpha=0.72;this.drawPlot(c,p,plot);c.restore();}
+    }
+    if(this.selectedPlotIndex!==null && this.gesture?.type!=="plot-drag"){
+      const plot=this.state.plots?.[this.selectedPlotIndex];if(plot){const {left,top}=this.gridSize();const p=this.tileGround(plot.col+left,plot.row+top);c.strokeStyle="#fff6a8";c.lineWidth=2.5*this.scale;c.beginPath();c.ellipse(p.x,p.y+this.tileH*0.49,this.tileW*0.43,this.tileH*0.35,0,0,Math.PI*2);c.stroke();}
+    }
     if (this.state.plotMode && this.plotPreview) {
       const {left,top}=this.gridSize();
       const p=this.tileGround(this.plotPreview.col+left,this.plotPreview.row+top);
