@@ -53,6 +53,29 @@ function select(key){
   if((state.seeds[key]||0)<=0) notify(`${crop.name}: sem sementes. Compre mais na loja.`);
   persist();
 }
+function refreshPurchaseDisplay(){
+  const coins=document.querySelector("#coins");
+  if(coins) coins.textContent=String(state.coins);
+  const seedList=document.querySelector("#seedList");
+  if(!seedList) return;
+  seedList.querySelectorAll("button[data-seed-key]").forEach(button=>{
+    const key=button.dataset.seedKey;
+    const active=key===selected;
+    button.classList.toggle("active",active);
+    const label=button.querySelector(".seed-use-label");
+    if(label) label.textContent=active?"EM USO":"USAR";
+    const stock=button.querySelector(".seed-info small");
+    if(stock){
+      const crop=CONFIG.crops[key];
+      stock.textContent=`Estoque: ${state.seeds[key]||0} sementes · ${crop.seconds}s para crescer`;
+    }
+  });
+  seedList.querySelectorAll("button[data-buy-seed-key]").forEach(button=>{
+    const crop=CONFIG.crops[button.dataset.buySeedKey];
+    const amount=Math.max(1,Number(button.dataset.quantity)||1);
+    button.disabled=state.coins<crop.price*amount;
+  });
+}
 function buySeeds(key,quantity){
   const crop={...CONFIG.crops[key],key};
   const amount=Math.max(1,Math.min(50,Math.floor(Number(quantity)||1)));
@@ -63,8 +86,11 @@ function buySeeds(key,quantity){
   selected=key;
   state.selectedSeed=key;
   hint.textContent=`${crop.name} selecionado: plante quantos canteiros quiser enquanto tiver sementes.`;
-  notify(`${amount} sementes de ${crop.name} compradas! 🌱`);
+  // Atualiza os valores visíveis imediatamente, além de persistir o estado.
+  refreshPurchaseDisplay();
   persist();
+  refreshPurchaseDisplay();
+  notify(`${amount} sementes de ${crop.name} compradas! 🌱`);
 }
 function buyLand(side){
   if(!["left","right","top","bottom"].includes(side)) return;
