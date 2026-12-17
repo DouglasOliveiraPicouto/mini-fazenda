@@ -1142,53 +1142,104 @@ export class FarmRenderer {
 
   drawTree(c,x,y,size=1,variant=0) {
     const s=this.scale*size;
+    const crownY=y-56*s;
+    const palette=[
+      {light:"#a5d875",mid:"#5d9d43",dark:"#315f32",shade:"#244b2b"},
+      {light:"#b4dc7b",mid:"#659e45",dark:"#3b7037",shade:"#294f2c"},
+      {light:"#94c96a",mid:"#548e3d",dark:"#2f6535",shade:"#23492b"}
+    ][Math.abs(variant)%3];
     c.save();
-    c.fillStyle="rgba(48,76,35,0.22)";
+
+    // Sombra de contato suave, para assentar a árvore no terreno.
+    const shadow=c.createRadialGradient(x,y+2*s,1*s,x,y+2*s,25*s);
+    shadow.addColorStop(0,"rgba(43,65,32,0.30)");
+    shadow.addColorStop(1,"rgba(43,65,32,0)");
+    c.fillStyle=shadow;
     c.beginPath();
-    c.ellipse(x,y+1.5*s,17*s,5*s,0,0,Math.PI*2);
+    c.ellipse(x,y+2*s,25*s,8*s,0,0,Math.PI*2);
     c.fill();
-    c.fillStyle="#765033";
+
+    // Tronco com base mais larga, leve curvatura e textura de casca.
+    const bark=c.createLinearGradient(x-6*s,y,x+6*s,y-54*s);
+    bark.addColorStop(0,"#69452e");
+    bark.addColorStop(0.38,"#986744");
+    bark.addColorStop(0.72,"#805334");
+    bark.addColorStop(1,"#5c3d2b");
+    c.fillStyle=bark;
     c.beginPath();
-    c.moveTo(x-3.2*s,y);
-    c.lineTo(x-2.4*s,y-29*s);
-    c.lineTo(x+2.4*s,y-29*s);
-    c.lineTo(x+3.2*s,y);
+    c.moveTo(x-6*s,y+1*s);
+    c.quadraticCurveTo(x-3*s,y-18*s,x-4*s,y-38*s);
+    c.quadraticCurveTo(x-5*s,y-49*s,x-2*s,y-57*s);
+    c.lineTo(x+3*s,y-57*s);
+    c.quadraticCurveTo(x+6*s,y-42*s,x+4*s,y-28*s);
+    c.quadraticCurveTo(x+4*s,y-12*s,x+7*s,y+1*s);
     c.closePath();
     c.fill();
-    c.fillStyle="#a8794b";
-    c.fillRect(x-1.8*s,y-27*s,1.5*s,23*s);
-    const top=variant===0?y-82*s:variant===1?y-76*s:y-88*s;
-    const grad=c.createLinearGradient(x-18*s,top,x+17*s,y-22*s);
-    grad.addColorStop(0,variant===2?"#78b957":"#83c65d");
-    grad.addColorStop(0.58,variant===1?"#438b3d":"#4f963f");
-    grad.addColorStop(1,"#2f6e35");
-    c.fillStyle=grad;
+
+    // Galhos que aparecem discretamente entre os volumes da copa.
+    c.strokeStyle="#70492f";
+    c.lineCap="round";
+    c.lineWidth=3.2*s;
     c.beginPath();
-    if(variant===1){
-      c.moveTo(x,y-86*s);
-      c.quadraticCurveTo(x+7*s,y-72*s,x+19*s,y-57*s);
-      c.quadraticCurveTo(x+25*s,y-38*s,x+9*s,y-27*s);
-      c.lineTo(x-10*s,y-27*s);
-      c.quadraticCurveTo(x-25*s,y-39*s,x-18*s,y-57*s);
-      c.quadraticCurveTo(x-8*s,y-73*s,x,y-86*s);
-    }else{
-      c.moveTo(x,y-91*s);
-      c.bezierCurveTo(x+13*s,y-87*s,x+17*s,y-75*s,x+23*s,y-61*s);
-      c.bezierCurveTo(x+31*s,y-43*s,x+18*s,y-26*s,x,y-25*s);
-      c.bezierCurveTo(x-18*s,y-26*s,x-31*s,y-43*s,x-23*s,y-61*s);
-      c.bezierCurveTo(x-17*s,y-76*s,x-12*s,y-87*s,x,y-91*s);
-    }
-    c.closePath();
-    c.fill();
-    c.fillStyle="rgba(190,225,126,0.42)";
+    c.moveTo(x,y-35*s);c.quadraticCurveTo(x-10*s,y-49*s,x-17*s,y-61*s);
+    c.moveTo(x+1*s,y-39*s);c.quadraticCurveTo(x+11*s,y-51*s,x+17*s,y-60*s);
+    c.moveTo(x,y-43*s);c.quadraticCurveTo(x+1*s,y-59*s,x+2*s,y-69*s);
+    c.stroke();
+
+    // Pequenas marcas verticais de casca, sem exagerar no contraste.
+    c.strokeStyle="rgba(224,181,125,0.34)";
+    c.lineWidth=0.9*s;
     c.beginPath();
-    c.ellipse(x-7*s,y-68*s,9*s,13*s,-0.45,0,Math.PI*2);
-    c.ellipse(x+5*s,y-79*s,7*s,9*s,0.3,0,Math.PI*2);
-    c.fill();
-    c.fillStyle="rgba(35,91,42,0.24)";
+    c.moveTo(x-2.5*s,y-9*s);c.quadraticCurveTo(x-1*s,y-24*s,x-2*s,y-39*s);
+    c.moveTo(x+2.2*s,y-6*s);c.quadraticCurveTo(x+1*s,y-20*s,x+2.5*s,y-31*s);
+    c.stroke();
+
+    // Copa orgânica em camadas, com volumes sobrepostos em vez de um único círculo.
+    const blobs=variant===1?[
+      [-15,-73,15,18],[-1,-84,18,21],[15,-73,16,19],[-9,-57,19,18],[11,-55,19,18],[0,-68,22,22]
+    ]:variant===2?[
+      [-17,-69,17,19],[0,-86,18,21],[17,-70,18,20],[-11,-53,19,17],[12,-54,20,18],[0,-67,22,23]
+    ]:[
+      [-16,-72,17,19],[0,-87,19,22],[17,-72,17,20],[-10,-55,19,18],[12,-55,19,18],[1,-68,23,23]
+    ];
+    blobs.forEach(([dx,dy,rx,ry],i)=>{
+      const bx=x+dx*s,by=y+dy*s;
+      const g=c.createRadialGradient(bx-5*s,by-7*s,1*s,bx,by,Math.max(rx,ry)*1.25*s);
+      g.addColorStop(0,i%2===0?palette.light:"#8fc963");
+      g.addColorStop(0.58,palette.mid);
+      g.addColorStop(1,palette.dark);
+      c.fillStyle=g;
+      c.beginPath();
+      c.ellipse(bx,by,rx*s,ry*s,(i%2?0.12:-0.10),0,Math.PI*2);
+      c.fill();
+    });
+
+    // Recortes de sombra entre folhas dão profundidade à copa.
+    c.fillStyle=palette.shade;
+    [[-18,-61,5,8],[15,-62,6,8],[-4,-48,7,5],[8,-78,5,6]].forEach(([dx,dy,rx,ry])=>{
+      c.beginPath();c.ellipse(x+dx*s,y+dy*s,rx*s,ry*s,0,0,Math.PI*2);c.fill();
+    });
+
+    // Folhagem iluminada e pequenos grupos de folhas na frente.
+    const highlights=[[-12,-78,7,9],[-1,-91,8,7],[12,-76,7,8],[-7,-61,8,6],[9,-59,7,6]];
+    highlights.forEach(([dx,dy,rx,ry],i)=>{
+      c.fillStyle=i%2===0?"rgba(198,232,143,0.48)":"rgba(164,211,111,0.42)";
+      c.beginPath();
+      c.ellipse(x+dx*s,y+dy*s,rx*s,ry*s,-0.35,0,Math.PI*2);
+      c.fill();
+    });
+
+    // Alguns detalhes curtos sugerem folhas individuais sem poluir o desenho.
+    c.strokeStyle="rgba(225,241,180,0.42)";
+    c.lineWidth=0.85*s;
+    c.lineCap="round";
     c.beginPath();
-    c.ellipse(x+10*s,y-43*s,10*s,13*s,0.5,0,Math.PI*2);
-    c.fill();
+    c.moveTo(x-17*s,y-76*s);c.lineTo(x-13*s,y-80*s);
+    c.moveTo(x-4*s,y-91*s);c.lineTo(x-1*s,y-94*s);
+    c.moveTo(x+10*s,y-78*s);c.lineTo(x+14*s,y-81*s);
+    c.moveTo(x+3*s,y-57*s);c.lineTo(x+7*s,y-60*s);
+    c.stroke();
+
     c.restore();
   }
 
