@@ -703,22 +703,25 @@ export class FarmRenderer {
     c.save();
     if(preview) c.globalAlpha=0.78;
 
-    // A sombra e o desenho usam o centro geométrico do losango como referência.
+    // Reduz a figura para caber visualmente dentro do losango.
+    // A origem local é o centro exato da célula verde.
+    const cowScale=s*0.68;
+    c.translate(x,y+2*s);
+    c.scale(cowScale,cowScale);
+
     c.fillStyle="#456b3b55";
     c.beginPath();
-    c.ellipse(x,y+10*s,13*s,4.5*s,0,0,Math.PI*2);
+    c.ellipse(0,13,13,4.5,0,0,Math.PI*2);
     c.fill();
 
     if(selected) {
       c.strokeStyle="#fff0a0";
-      c.lineWidth=2*s;
+      c.lineWidth=2.5/cowScale;
       c.beginPath();
-      c.ellipse(x,y,21*s,15*s,0,0,Math.PI*2);
+      c.ellipse(0,0,24,17,0,0,Math.PI*2);
       c.stroke();
     }
 
-    // Vaca vetorial: não depende da fonte de emoji do iOS ou do navegador.
-    // O conjunto fica centralizado no meio da célula verde.
     c.lineJoin="round";
     c.lineCap="round";
 
@@ -726,73 +729,73 @@ export class FarmRenderer {
     c.fillStyle="#f4f0df";
     for(const dx of [-9,8]) {
       c.beginPath();
-      c.roundRect(x+(dx-2.5)*s,y+5*s,5*s,8*s,2*s);
+      c.roundRect(dx-2.5,5,5,8,2);
       c.fill();
       c.fillStyle="#51443a";
-      c.fillRect(x+(dx-2.5)*s,y+11*s,5*s,2.5*s);
+      c.fillRect(dx-2.5,11,5,2.5);
       c.fillStyle="#f4f0df";
     }
 
     // Corpo
     c.fillStyle="#f7f4e9";
     c.strokeStyle="#b9b1a0";
-    c.lineWidth=0.8*s;
+    c.lineWidth=0.8;
     c.beginPath();
-    c.ellipse(x,y+1*s,13*s,10*s,0,0,Math.PI*2);
+    c.ellipse(0,1,13,10,0,0,Math.PI*2);
     c.fill();
     c.stroke();
 
     // Manchas
     c.fillStyle="#51443a";
     c.beginPath();
-    c.ellipse(x-6*s,y-2*s,4*s,3.5*s,-0.35,0,Math.PI*2);
+    c.ellipse(-6,-2,4,3.5,-0.35,0,Math.PI*2);
     c.fill();
     c.beginPath();
-    c.ellipse(x+5*s,y+4*s,4.5*s,3*s,0.35,0,Math.PI*2);
+    c.ellipse(5,4,4.5,3,0.35,0,Math.PI*2);
     c.fill();
 
     // Cauda
     c.strokeStyle="#51443a";
-    c.lineWidth=2*s;
+    c.lineWidth=2;
     c.beginPath();
-    c.moveTo(x-11*s,y+3*s);
-    c.quadraticCurveTo(x-16*s,y+6*s,x-14*s,y+10*s);
+    c.moveTo(-11,3);
+    c.quadraticCurveTo(-16,6,-14,10);
     c.stroke();
     c.fillStyle="#51443a";
     c.beginPath();
-    c.arc(x-14*s,y+10*s,2*s,0,Math.PI*2);
+    c.arc(-14,10,2,0,Math.PI*2);
     c.fill();
 
-    // Cabeça, orelhas e pequenos chifres
+    // Cabeça, orelhas e chifres
     c.fillStyle="#f7f4e9";
     c.strokeStyle="#b9b1a0";
-    c.lineWidth=0.8*s;
+    c.lineWidth=0.8;
     c.beginPath();
-    c.ellipse(x,y-10*s,7.5*s,7*s,0,0,Math.PI*2);
+    c.ellipse(0,-10,7.5,7,0,0,Math.PI*2);
     c.fill();
     c.stroke();
     c.fillStyle="#e8b4a9";
     c.beginPath();
-    c.ellipse(x-8*s,y-11*s,4*s,2.4*s,-0.35,0,Math.PI*2);
-    c.ellipse(x+8*s,y-11*s,4*s,2.4*s,0.35,0,Math.PI*2);
+    c.ellipse(-8,-11,4,2.4,-0.35,0,Math.PI*2);
+    c.ellipse(8,-11,4,2.4,0.35,0,Math.PI*2);
     c.fill();
     c.fillStyle="#e8d4a6";
     c.beginPath();
-    c.arc(x-4.5*s,y-16*s,2*s,0,Math.PI*2);
-    c.arc(x+4.5*s,y-16*s,2*s,0,Math.PI*2);
+    c.arc(-4.5,-16,2,0,Math.PI*2);
+    c.arc(4.5,-16,2,0,Math.PI*2);
     c.fill();
 
     // Focinho e olhos
     c.fillStyle="#e9aaa0";
     c.beginPath();
-    c.ellipse(x,y-7*s,4.5*s,3*s,0,0,Math.PI*2);
+    c.ellipse(0,-7,4.5,3,0,0,Math.PI*2);
     c.fill();
     c.fillStyle="#40362f";
     c.beginPath();
-    c.arc(x-2.5*s,y-11*s,0.9*s,0,Math.PI*2);
-    c.arc(x+2.5*s,y-11*s,0.9*s,0,Math.PI*2);
-    c.arc(x-1.5*s,y-7*s,0.65*s,0,Math.PI*2);
-    c.arc(x+1.5*s,y-7*s,0.65*s,0,Math.PI*2);
+    c.arc(-2.5,-11,0.9,0,Math.PI*2);
+    c.arc(2.5,-11,0.9,0,Math.PI*2);
+    c.arc(-1.5,-7,0.65,0,Math.PI*2);
+    c.arc(1.5,-7,0.65,0,Math.PI*2);
     c.fill();
 
     c.restore();
