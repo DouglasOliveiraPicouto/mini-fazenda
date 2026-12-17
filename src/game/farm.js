@@ -703,10 +703,10 @@ export class FarmRenderer {
     c.save();
     if(preview) c.globalAlpha=0.78;
 
-    // Reduz a figura para caber visualmente dentro do losango.
-    // A origem local é o centro exato da célula verde.
-    const cowScale=s*0.68;
-    c.translate(x,y+2*s);
+    // Mantém o tamanho original da vaca e corrige o centro visual
+    // compensando a cauda à esquerda e a cabeça/pernas no eixo vertical.
+    const cowScale=s;
+    c.translate(x+2*s,y+1.5*s);
     c.scale(cowScale,cowScale);
 
     c.fillStyle="#456b3b55";
