@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v82";
+const CACHE_NAME = "mini-fazenda-shell-v83";
 const APP_SHELL = [
   "./",
   "./index.html",
