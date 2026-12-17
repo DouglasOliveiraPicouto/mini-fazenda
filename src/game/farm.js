@@ -716,15 +716,14 @@ export class FarmRenderer {
       c.restore();
     }
 
-    // O ponto recebido (x,y) é o centro exato do quadradinho verde.
-    // Centraliza a área visual da vaca nesse ponto e mantém o ícone
-    // menor que a célula, para não parecer encostado nas bordas.
+    // (x,y) é o centro do losango e também o centro do indicador.
+    // O desenho da vaca tem mais volume à esquerda (cauda) e acima
+    // (cabeça) do que abaixo (pernas). Compensamos o próprio desenho
+    // em coordenadas locais para centralizar sua silhueta no indicador.
     const cowScale=s*0.72;
-    // Usa o mesmo centro geométrico dos canteiros: sem deslocamento lateral.
-    // O pequeno ajuste vertical compensa apenas a distribuição do desenho
-    // (cabeça e pernas), mantendo o corpo centralizado no losango.
     c.translate(x,y);
     c.scale(cowScale,cowScale);
+    c.translate(2,2.5);
 
     c.fillStyle="#456b3b55";
     c.beginPath();
