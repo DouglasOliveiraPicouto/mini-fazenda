@@ -287,6 +287,7 @@ const renderer=new FarmRenderer(
   (phase)=>{if(phase==="start"){hint.textContent="VACA SELECIONADA: arraste para mudar de lugar.";hint.classList.add("fence-active");}else{saveGame(state);hint.textContent="Vaca reposicionada!";hint.classList.remove("fence-active");notify("Vaca reposicionada!");}},
   placePlot,
   movePlot,
+  tree=>{saveGame(state);notify(tree.type==="palm"?"Coqueiro reposicionado!":"Árvore reposicionada!");},
 );
 
 
