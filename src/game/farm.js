@@ -534,8 +534,11 @@ export class FarmRenderer {
       c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    this.drawFence(c);
+    // Profundidade isométrica: cercas do fundo ficam atrás dos animais;
+    // cercas da frente ficam na frente, sem esconder a vaca nem parecer solta.
+    this.drawFence(c, false);
     this.drawAnimals(c);
+    this.drawFence(c, true);
     if (this.state.fenceMode && this.fencePreview) this.drawFencePreview(c, this.fencePreview);
     if (this.gesture?.type === "fence-armed-drag" && this.fenceMovePreview) this.drawFencePreview(c, this.fenceMovePreview);
     if (this.gesture?.type === "fence") {
@@ -738,8 +741,11 @@ export class FarmRenderer {
 
 
 
-  drawFence(c) {
+  drawFence(c, frontLayer = null) {
     (this.state.fences||[]).forEach((fence,index)=>{
+      const side = ((fence.side || 0) % 4 + 4) % 4;
+      const isFrontEdge = side === 1 || side === 2;
+      if (frontLayer !== null && isFrontEdge !== frontLayer) return;
       // Esconde a peça na posição antiga enquanto a prévia acompanha o dedo.
       if (this.gesture?.type === "fence-armed-drag" && index === this.gesture.fenceIndex) return;
       const {a,b}=this.fenceScreenSegment(fence),s=this.scale;
