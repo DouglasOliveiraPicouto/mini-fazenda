@@ -716,14 +716,14 @@ export class FarmRenderer {
       c.restore();
     }
 
-    // (x,y) é o centro do losango e também o centro do indicador.
-    // O desenho da vaca tem mais volume à esquerda (cauda) e acima
-    // (cabeça) do que abaixo (pernas). Compensamos o próprio desenho
-    // em coordenadas locais para centralizar sua silhueta no indicador.
+    // Centro calculado pela caixa delimitadora da silhueta:
+    // X: -16..13 (cauda até lateral do corpo); Y: -18..13
+    // (chifres até pernas). O centro dessa caixa é (-1.5,-2.5).
+    // Compensamos metade desse deslocamento em pixels do mundo,
+    // sem alterar a escala nem o centro do círculo de seleção.
     const cowScale=s*0.72;
-    c.translate(x,y);
+    c.translate(x+1.5*cowScale,y+2.5*cowScale);
     c.scale(cowScale,cowScale);
-    c.translate(2,2.5);
 
     c.fillStyle="#456b3b55";
     c.beginPath();
