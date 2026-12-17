@@ -65,6 +65,11 @@ state.fenceDirection=Math.max(0,Math.min(3,Number(state.fenceDirection)||0));
 state.buildings=structuredClone(SHARED_SCENERY.buildings);
 const hint=document.querySelector("#hint"),toast=document.querySelector("#toast");
 let toastTimer;
+const diagnosticLog=[];
+function recordDiagnostic(entry){diagnosticLog.push({at:new Date().toISOString(),...entry});if(diagnosticLog.length>120)diagnosticLog.splice(0,diagnosticLog.length-120);}
+window.addEventListener("farm:diagnostic",event=>recordDiagnostic(event.detail||{}));
+window.addEventListener("error",event=>recordDiagnostic({type:"javascript-error",message:String(event.message||"Erro desconhecido"),source:event.filename||"",line:event.lineno||0,column:event.colno||0,stack:event.error?.stack||""}));
+window.addEventListener("unhandledrejection",event=>recordDiagnostic({type:"unhandled-rejection",reason:String(event.reason?.stack||event.reason||"Rejeição sem detalhe")}));
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
 function persist(){saveGame(state);renderer.setState(state);renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode});}
 function select(key){
@@ -273,6 +278,25 @@ function setFarmExpanded(expanded){
 expandFarmBtn.addEventListener("click",()=>{
   setFarmExpanded(!worldPanel.classList.contains("farm-expanded"));
 });
+const devToolsBtn=document.querySelector("#devToolsBtn");
+const devToolsPanel=document.querySelector("#devToolsPanel");
+devToolsBtn.addEventListener("click",()=>{devToolsPanel.hidden=!devToolsPanel.hidden;devToolsBtn.setAttribute("aria-expanded",String(!devToolsPanel.hidden));});
+async function copyDiagnosticText(value){
+  if(navigator.clipboard?.writeText && window.isSecureContext){await navigator.clipboard.writeText(value);return;}
+  const field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();
+  const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Não foi possível copiar automaticamente neste navegador.");
+}
+document.querySelector("#copySceneBtn").addEventListener("click",async()=>{
+  const scene={format:"mini-fazenda-scene-v1",trees:structuredClone(state.trees||[]),pond:structuredClone(state.pond??null),buildings:structuredClone(state.buildings||{})};
+  try{await copyDiagnosticText(JSON.stringify(scene,null,2));notify("Cenário copiado. Pode colar aqui na conversa.");}catch(error){notify(error.message);}
+});
+document.querySelector("#copyDiagnosticBtn").addEventListener("click",async()=>{
+  const description=window.prompt("O que não funcionou? (opcional)","");
+  const rect=renderer.canvas.getBoundingClientRect();
+  const report={format:"mini-fazenda-diagnostic-v1",createdAt:new Date().toISOString(),description:description||"",environment:{userAgent:navigator.userAgent,language:navigator.language,online:navigator.onLine,viewport:{width:innerWidth,height:innerHeight,devicePixelRatio},screen:{width:screen.width,height:screen.height},expanded:worldPanel.classList.contains("farm-expanded")},game:{camera:{...renderer.camera},canvas:{width:rect.width,height:rect.height},pointerCount:renderer.pointers.size,gesture:renderer.gesture?.type||null,modes:{fence:!!state.fenceMode,plot:!!state.plotMode},selected:{plot:renderer.selectedPlotIndex??null,animal:renderer.selectedAnimalIndex??null,fence:renderer.selectedFenceIndex??null,tree:renderer.selectedTreeIndex??null,pond:!!renderer.selectedPond}},recentEvents:diagnosticLog.slice(-120)};
+  try{await copyDiagnosticText(JSON.stringify(report,null,2));notify("Relatório copiado. Cole aqui para eu analisar.");}catch(error){notify(error.message);}
+});
+document.addEventListener("pointerdown",event=>{if(!devToolsPanel.hidden&&!devToolsPanel.contains(event.target)&&event.target!==devToolsBtn){devToolsPanel.hidden=true;devToolsBtn.setAttribute("aria-expanded","false");}});
 
 const renderer=new FarmRenderer(
   document.querySelector("#farmCanvas"),
