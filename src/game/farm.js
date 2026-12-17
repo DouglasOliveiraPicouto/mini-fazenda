@@ -2,7 +2,7 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
@@ -17,6 +17,8 @@ export class FarmRenderer {
     this.onAnimalMove = onAnimalMove;
     this.onPlotPlace = onPlotPlace;
     this.onPlotMove = onPlotMove;
+    this.onTreeMove = onTreeMove;
+    this.selectedTreeIndex = null;
     this.plotPreview = null;
     this.selectedPlotIndex = null;
     this.plotMovePreview = null;
@@ -651,7 +653,7 @@ export class FarmRenderer {
       const tree=this.state.trees?.[this.gesture.treeIndex];
       if(tree){
         const p=this.tileGround(tree.col+left,tree.row+top);
-        this.drawTree(c,p.x,p.y,tree.size==="small"?0.76:1.15,Number.isInteger(tree.variant)?tree.variant:0);
+        addLayer(p.y,()=>this.drawTree(c,p.x,p.y,tree.size==="small"?0.76:1.15,Number.isInteger(tree.variant)?tree.variant:0),"tree-preview");
       }
     }
 
