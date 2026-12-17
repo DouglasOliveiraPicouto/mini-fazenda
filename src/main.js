@@ -20,7 +20,7 @@ const initial={
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
 };
-let state=loadGame(initial),selected=null;
+let state=loadGame(initial),selected=state.selectedSeed||null;
 if(!state.landExpansionsBySide || typeof state.landExpansionsBySide!=="object"){
   state.landExpansionsBySide={left:0,right:Math.max(0,Number(state.landExpansions)||0),top:0,bottom:0};
 }
@@ -46,6 +46,7 @@ function persist(){saveGame(state);renderer.setState(state);renderUI(state,selec
 function select(key){
   const crop=CONFIG.crops[key];
   selected=key;
+  state.selectedSeed=key;
   hint.textContent=(state.seeds[key]||0)>0
     ? `${crop.name} selecionado: plante quantos canteiros quiser enquanto tiver sementes.`
     : `${crop.name} selecionado, mas o estoque acabou. Compre mais na loja para continuar.`;
@@ -60,6 +61,7 @@ function buySeeds(key,quantity){
     return;
   }
   selected=key;
+  state.selectedSeed=key;
   hint.textContent=`${crop.name} selecionado: plante quantos canteiros quiser enquanto tiver sementes.`;
   notify(`${amount} sementes de ${crop.name} compradas! 🌱`);
   persist();
