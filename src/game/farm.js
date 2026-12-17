@@ -870,6 +870,10 @@ export class FarmRenderer {
     c.font = `${Math.round(13 + stage * 3) * this.scale}px serif`;
     c.textAlign = "center";
     c.textBaseline = "middle";
+    // A cor da terra não pode vazar para os desenhos das plantas.
+    // Define uma cor verde explícita para os estágios iniciais; emojis
+    // coloridos das culturas maduras mantêm sua própria aparência.
+    c.fillStyle = stage === 0 ? "#42a83b" : stage === 1 ? "#258b36" : "#ffffff";
     c.fillText(stage === 0 ? "🌱" : stage === 1 ? "🌿" : crop.emoji, p.x, p.y + this.tileH * 0.34 - depth);
     if (progress >= 1) {
       c.font = `${Math.max(8, Math.round(9 * this.scale))}px Nunito`;
