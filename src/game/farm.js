@@ -703,8 +703,20 @@ export class FarmRenderer {
     c.save();
     if(preview) c.globalAlpha=0.78;
 
-    // (x,y) é o centro geométrico exato do losango verde da célula.
-    // Compensa somente a caixa visual do desenho, sem deslocar a âncora da célula.
+    // O círculo de seleção usa o centro matemático da célula, sem compensações.
+    // Assim ele continua mostrando a posição exata ocupada pela vaca.
+    if(selected) {
+      c.save();
+      c.strokeStyle="#fff0a0";
+      c.lineWidth=2.5/Math.max(s,0.001);
+      c.beginPath();
+      c.ellipse(x,y,24*s,17*s,0,0,Math.PI*2);
+      c.stroke();
+      c.restore();
+    }
+
+    // Centraliza a caixa completa do desenho da vaca no centro do losango.
+    // A cauda e os chifres tornam a silhueta ligeiramente assimétrica.
     const cowScale=s;
     c.translate(x+1.5*s,y+0.25*s);
     c.scale(cowScale,cowScale);
@@ -713,14 +725,6 @@ export class FarmRenderer {
     c.beginPath();
     c.ellipse(0,13,13,4.5,0,0,Math.PI*2);
     c.fill();
-
-    if(selected) {
-      c.strokeStyle="#fff0a0";
-      c.lineWidth=2.5/cowScale;
-      c.beginPath();
-      c.ellipse(0,0,24,17,0,0,Math.PI*2);
-      c.stroke();
-    }
 
     c.lineJoin="round";
     c.lineCap="round";
