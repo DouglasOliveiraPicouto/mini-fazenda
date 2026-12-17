@@ -18,6 +18,7 @@ const initial={
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0},
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
+  trees:[{col:-2.2,row:-0.5,size:"large",variant:0}],
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
 };
 let state=loadGame(initial),selected=state.selectedSeed||null;
@@ -29,6 +30,7 @@ state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value
 state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=Array.isArray(state.animals)?state.animals:[];
+state.trees=Array.isArray(state.trees)?state.trees:[{col:-2.2,row:-0.5,size:"large",variant:0}];
 state.fenceMode=false;
 state.plotMode=false;
 state.fenceDirection=Math.max(0,Math.min(3,Number(state.fenceDirection)||0));
@@ -261,8 +263,31 @@ const renderer=new FarmRenderer(
   ()=>{fenceActions.hidden=true;hint.textContent="Arrastando cerca… solte no novo local para confirmar.";hint.classList.add("fence-active");},
   (phase)=>{if(phase==="start"){hint.textContent="VACA SELECIONADA: arraste para mudar de lugar.";hint.classList.add("fence-active");}else{saveGame(state);hint.textContent="Vaca reposicionada!";hint.classList.remove("fence-active");notify("Vaca reposicionada!");}},
   placePlot,
-  movePlot
+  movePlot,
+  tree=>{saveGame(state);notify("Árvore reposicionada.");}
 );
+
+function addTree(size){
+  const last=state.trees[state.trees.length-1];
+  const tree={col:last?last.col+0.9:-2.2,row:last?last.row+0.35:-0.5,size,variant:state.trees.length%3};
+  state.trees.push(tree);
+  renderer.selectedTreeIndex=state.trees.length-1;
+  saveGame(state);renderer.setState(state);
+  notify(size==="small"?"Árvore pequena adicionada.":"Árvore grande adicionada.");
+}
+function duplicateTree(){
+  const index=renderer.selectedTreeIndex;
+  const source=state.trees[index];
+  if(!source){notify("Toque em uma árvore para selecioná-la e duplicar.");return;}
+  const copy={...source,col:source.col+0.8,row:source.row+0.45};
+  state.trees.push(copy);
+  renderer.selectedTreeIndex=state.trees.length-1;
+  saveGame(state);renderer.setState(state);
+  notify("Árvore duplicada. Arraste para posicionar.");
+}
+document.querySelector("#addLargeTree").addEventListener("click",()=>addTree("large"));
+document.querySelector("#addSmallTree").addEventListener("click",()=>addTree("small"));
+document.querySelector("#duplicateTree").addEventListener("click",duplicateTree);
 
 document.querySelector("#fenceMoveBtn").addEventListener("click",moveSelectedFence);
 document.querySelector("#fenceCancelBtn").addEventListener("click",hideFenceActions);
