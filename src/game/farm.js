@@ -726,10 +726,10 @@ export class FarmRenderer {
     c.fillStyle="#f4f0df";
     for(const dx of [-9,8]) {
       c.beginPath();
-      c.roundRect((x+dx-2.5)*s,y+5*s,5*s,8*s,2*s);
+      c.roundRect(x+(dx-2.5)*s,y+5*s,5*s,8*s,2*s);
       c.fill();
       c.fillStyle="#51443a";
-      c.fillRect((x+dx-2.5)*s,y+11*s,5*s,2.5*s);
+      c.fillRect(x+(dx-2.5)*s,y+11*s,5*s,2.5*s);
       c.fillStyle="#f4f0df";
     }
 
