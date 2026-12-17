@@ -198,14 +198,6 @@ export class FarmRenderer {
       } else if (this.state?.plotMode) {
         this.gesture = { type: "plot-placement", pointerId: e.pointerId };
         this.updatePlotPreview(point.x, point.y);
-      } else if (this.treeAt(point.x,point.y)!==-1) {
-        const treeIndex=this.treeAt(point.x,point.y);
-        this.selectedTreeIndex=treeIndex;
-        const tree=this.state.trees[treeIndex];
-        const p=this.tileGround(tree.col+this.gridSize().left,tree.row+this.gridSize().top);
-        const worldX=(point.x-this.camera.x)/this.camera.zoom;
-        const worldY=(point.y-this.camera.y)/this.camera.zoom;
-        this.gesture={type:"tree-drag",treeIndex,pointerId:e.pointerId,offsetX:p.x-worldX,offsetY:p.y-worldY};
       } else {
       this.selectedTreeIndex=null;
       const plotIndex=this.plotAt(point.x,point.y);
@@ -1124,22 +1116,7 @@ export class FarmRenderer {
     c.fill();
   }
 
-  treeAt(screenX,screenY) {
-    const x=(screenX-this.camera.x)/this.camera.zoom;
-    const y=(screenY-this.camera.y)/this.camera.zoom;
-    const {left,top}=this.gridSize();
-    const trees=this.state?.trees||[];
-    for(let index=trees.length-1;index>=0;index--){
-      const tree=trees[index];
-      const p=this.tileGround(tree.col+left,tree.row+top);
-      const size=tree.size==="small"?0.76:1.15;
-      const palm=tree.type==="palm";
-      const halfWidth=(palm?43:34)*this.scale*size;
-      const height=(palm?132:100)*this.scale*size;
-      if(x>=p.x-halfWidth && x<=p.x+halfWidth && y>=p.y-height && y<=p.y+7*this.scale*size) return index;
-    }
-    return -1;
-  }
+  treeAt(screenX,screenY) { return -1; }
 
   drawTree(c,x,y,size=1,variant=0,type="tree") {
     if(type==="palm") return this.drawPalmTree(c,x,y,size,variant);
