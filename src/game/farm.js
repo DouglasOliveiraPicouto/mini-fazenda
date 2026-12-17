@@ -2,7 +2,7 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
@@ -18,6 +18,9 @@ export class FarmRenderer {
     this.onPlotPlace = onPlotPlace;
     this.onPlotMove = onPlotMove;
     this.onTreeMove = onTreeMove;
+    this.onPondTap = onPondTap;
+    this.onPondMove = onPondMove;
+    this.selectedPond = false;
     this.selectedTreeIndex = null;
     this.plotPreview = null;
     this.selectedPlotIndex = null;
@@ -258,6 +261,17 @@ export class FarmRenderer {
             }
           }, 420);
         } else {
+          if(this.state?.pond && this.pondAt(point.x,point.y)){
+            const pond=this.state.pond;
+            this.selectedPond=true;
+            const {left,top}=this.gridSize();
+            const pondPoint=this.tileGround(pond.col+(pond.fixed?0:left),pond.row+(pond.fixed?0:top));
+            const pointerWorldX=(point.x-this.camera.x)/this.camera.zoom;
+            const pointerWorldY=(point.y-this.camera.y)/this.camera.zoom;
+            this.gesture={type:"pond-press-pending",pointerId:e.pointerId,
+              offsetX:pondPoint.x-pointerWorldX,offsetY:pondPoint.y-pointerWorldY};
+            this.draw();
+          }else{
           const treeIndex=this.treeAt(point.x,point.y);
           if(treeIndex!==-1){
             const tree=this.state.trees[treeIndex];
@@ -271,6 +285,7 @@ export class FarmRenderer {
             this.draw();
           }else{
             this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+          }
           }
         }
       }
@@ -305,6 +320,19 @@ export class FarmRenderer {
     this.pointers.set(e.pointerId, { ...p, x, y });
     if(this.gesture?.type==="tree-press-pending" && distanceFromStart>10){
       this.gesture.type="tree-drag";
+    }
+    if(this.gesture?.type==="pond-press-pending" && distanceFromStart>10){
+      this.gesture.type="pond-drag";
+    }
+    if(this.gesture?.type==="pond-drag" && this.pointers.size===1){
+      const worldX=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX;
+      const worldY=(y-this.camera.y)/this.camera.zoom+this.gesture.offsetY;
+      const grid=this.screenToGrid(worldX,worldY);
+      const {left,top}=this.gridSize();
+      if(this.state.pond){
+        this.state.pond.col=grid.col-(this.state.pond.fixed?0:left);
+        this.state.pond.row=grid.row-(this.state.pond.fixed?0:top);
+      }
     }
     if(this.gesture?.type==="tree-drag" && this.pointers.size===1){
       const worldX=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX;
@@ -395,7 +423,11 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if(finishedGesture?.type==="tree-drag"){
+      if(finishedGesture?.type==="pond-drag"){
+        if(this.state.pond && p.moved) this.onPondMove?.(this.state.pond);
+      } else if(finishedGesture?.type==="pond-press-pending" && !p.moved){
+        this.onPondTap?.();
+      } else if(finishedGesture?.type==="tree-drag"){
         const tree=this.state.trees?.[finishedGesture.treeIndex];
         if(tree && p.moved) this.onTreeMove?.(tree);
       } else if (finishedGesture?.type === "animal-drag") {
@@ -645,6 +677,19 @@ export class FarmRenderer {
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top);
       addLayer(p.y,()=>this.drawCow(c,p.x,p.y,true,true),"cow-preview");
+    }
+
+    // Lagoa decorativa no cenário. Usa coordenadas absolutas para não
+    // acompanhar as expansões do terreno nem ocupar canteiros de plantio.
+    if(this.state.pond && this.gesture?.type!=="pond-drag"){
+      const pond=this.state.pond;
+      const p=this.tileGround(pond.col+(pond.fixed?0:left),pond.row+(pond.fixed?0:top));
+      addLayer(p.y,()=>this.drawPond(c,p.x,p.y,this.selectedPond),"pond");
+    }
+    if(this.gesture?.type==="pond-drag" && this.state.pond){
+      const pond=this.state.pond;
+      const p=this.tileGround(pond.col+(pond.fixed?0:left),pond.row+(pond.fixed?0:top));
+      addLayer(p.y,()=>this.drawPond(c,p.x,p.y,true,true),"pond-preview");
     }
 
     // Árvores decorativas posicionadas manualmente pelo jogador.
@@ -1135,6 +1180,57 @@ export class FarmRenderer {
     c.arc(x + 13 * s, y - 5 * s, 17 * s, 0, Math.PI * 2);
     c.arc(x + 29 * s, y, 12 * s, 0, Math.PI * 2);
     c.fill();
+  }
+
+  pondAt(screenX,screenY){
+    if(!this.state?.pond)return false;
+    const x=(screenX-this.camera.x)/this.camera.zoom;
+    const y=(screenY-this.camera.y)/this.camera.zoom;
+    const pond=this.state.pond;
+    const {left,top}=this.gridSize();
+    const p=this.tileGround(pond.col+(pond.fixed?0:left),pond.row+(pond.fixed?0:top));
+    const dx=(x-p.x)/(72*this.scale),dy=(y-(p.y-5*this.scale))/(34*this.scale);
+    return dx*dx+dy*dy<=1.25;
+  }
+
+  drawPond(c,x,y,selected=false,preview=false){
+    const s=this.scale;
+    c.save();
+    if(preview)c.globalAlpha=0.78;
+    // Margem irregular de terra úmida e pedras pequenas.
+    c.fillStyle="rgba(56,91,43,.25)";
+    c.beginPath();c.ellipse(x,y+5*s,78*s,36*s,-.08,0,Math.PI*2);c.fill();
+    c.fillStyle="#9b855b";
+    c.beginPath();c.moveTo(x-75*s,y-2*s);c.bezierCurveTo(x-70*s,y-29*s,x-38*s,y-39*s,x-5*s,y-35*s);
+    c.bezierCurveTo(x+35*s,y-43*s,x+75*s,y-22*s,x+76*s,y+2*s);
+    c.bezierCurveTo(x+67*s,y+29*s,x+28*s,y+38*s,x-12*s,y+33*s);
+    c.bezierCurveTo(x-48*s,y+37*s,x-79*s,y+20*s,x-75*s,y-2*s);c.closePath();c.fill();
+    c.fillStyle="#6e9b70";
+    c.beginPath();c.ellipse(x,y,68*s,28*s,-.08,0,Math.PI*2);c.fill();
+    const water=c.createLinearGradient(x-25*s,y-28*s,x+30*s,y+27*s);
+    water.addColorStop(0,"#9ce0dc");water.addColorStop(.42,"#55b8bd");water.addColorStop(1,"#287f91");
+    c.fillStyle=water;c.beginPath();
+    c.moveTo(x-66*s,y-2*s);c.bezierCurveTo(x-60*s,y-22*s,x-31*s,y-29*s,x-3*s,y-27*s);
+    c.bezierCurveTo(x+29*s,y-34*s,x+64*s,y-17*s,x+66*s,y+1*s);
+    c.bezierCurveTo(x+57*s,y+23*s,x+25*s,y+28*s,x-9*s,y+25*s);
+    c.bezierCurveTo(x-39*s,y+29*s,x-68*s,y+17*s,x-66*s,y-2*s);c.closePath();c.fill();
+    // Reflexos suaves sobre a água.
+    c.strokeStyle="rgba(225,255,246,.72)";c.lineCap="round";c.lineWidth=2*s;
+    c.beginPath();c.moveTo(x-34*s,y-11*s);c.quadraticCurveTo(x-17*s,y-16*s,x+1*s,y-12*s);
+    c.moveTo(x+13*s,y+5*s);c.quadraticCurveTo(x+28*s,y+1*s,x+42*s,y+5*s);c.stroke();
+    c.strokeStyle="rgba(255,255,255,.34)";c.lineWidth=1*s;
+    c.beginPath();c.moveTo(x-18*s,y+12*s);c.quadraticCurveTo(x-4*s,y+9*s,x+7*s,y+12*s);c.stroke();
+    // Pedras e tufos de capim distribuídos pela margem.
+    [[-63,-4,4],[-48,22,3.5],[-24,-31,3],[28,-31,4],[58,15,3.5],[69,-5,3]].forEach(([dx,dy,r],i)=>{
+      c.fillStyle=i%2?"#c5b99a":"#ded4b7";c.beginPath();c.ellipse(x+dx*s,y+dy*s,r*s,r*.72*s,.2,0,Math.PI*2);c.fill();
+    });
+    c.strokeStyle="#477c43";c.lineWidth=2*s;c.lineCap="round";
+    [[-55,-18],[-42,23],[47,-22],[61,12]].forEach(([dx,dy])=>{
+      c.beginPath();c.moveTo(x+dx*s,y+dy*s);c.quadraticCurveTo(x+(dx-3)*s,y+(dy-10)*s,x+(dx-7)*s,y+(dy-14)*s);c.stroke();
+      c.beginPath();c.moveTo(x+dx*s,y+dy*s);c.quadraticCurveTo(x+(dx+4)*s,y+(dy-9)*s,x+(dx+8)*s,y+(dy-12)*s);c.stroke();
+    });
+    if(selected){c.strokeStyle="#fff4ad";c.lineWidth=2.5*s;c.setLineDash([5*s,4*s]);c.beginPath();c.ellipse(x,y,79*s,39*s,-.08,0,Math.PI*2);c.stroke();c.setLineDash([]);}
+    c.restore();
   }
 
   treeAt(screenX,screenY) {
