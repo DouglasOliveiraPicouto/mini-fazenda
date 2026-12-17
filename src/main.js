@@ -30,6 +30,7 @@ state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=Array.isArray(state.animals)?state.animals:[];
 state.fenceMode=false;
+state.plotMode=false;
 state.fenceDirection=Math.max(0,Math.min(3,Number(state.fenceDirection)||0));
 if(!state.buildings || !state.buildings.house || !state.buildings.barn){
   const left=state.landExpansionsBySide.left*2,top=state.landExpansionsBySide.top*2;
@@ -103,11 +104,13 @@ function buyFences(quantity){
   persist();
 }
 function toggleFenceMode(){
+  state.plotMode=false;
+  renderer.plotPreview=null;
   if(state.fenceInventory<=0){notify("Compre cercas primeiro.");return;}
   state.fenceMode=!state.fenceMode;
   hint.textContent=state.fenceMode?"Arraste a cerca até o local desejado e solte para instalar. Toque para instalar onde ela aparece.":"Toque em um canteiro vazio para plantar.";
   hint.classList.toggle("fence-active",state.fenceMode);
-  renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence});
+  renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode});
   // No celular, leva primeiro à fazenda e só então redesenha o canvas já visível.
   if(state.fenceMode && window.matchMedia("(max-width: 650px)").matches) setMobileView("farm");
   requestAnimationFrame(()=>{
@@ -120,7 +123,7 @@ function rotateFence(){
   state.fenceDirection=(state.fenceDirection+1)%4;
   const directions=["diagonal ↘","diagonal ↙","diagonal ↗","diagonal ↖"];
   notify(`Direção da cerca: ${directions[state.fenceDirection]}.`);
-  renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence});
+  renderUI(state,selected,{select,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode});
   renderer.setState(state);
 }
 function placeFence(col,row,side){
