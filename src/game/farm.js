@@ -540,32 +540,25 @@ export class FarmRenderer {
       c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    // Ordena cada trecho da cerca e cada animal pela profundidade do chão.
-    // A madeira fica à frente somente quando sua base está mais próxima
-    // da câmera; os vãos permanecem livres porque não há faixa sobreposta.
-    const depthItems = [];
-    (this.state.fences||[]).forEach((fence,index)=>{
-      if(this.gesture?.type==="fence-armed-drag" && index===this.gesture.fenceIndex) return;
-      const {center}=this.fenceScreenSegment(fence);
-      depthItems.push({type:"fence",depth:center.y,index,fence});
-    });
+    // A vaca segue a mesma ordem visual das construções:
+    // primeiro o animal, depois a cerca inteira por cima.
+    // Assim, cada peça de madeira oculta a parte da vaca que estiver atrás,
+    // enquanto os espaços vazados da cerca continuam transparentes.
     (this.state.animals||[]).forEach((animal,index)=>{
       if(animal.type!=="cow") return;
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
       const {left,top}=this.gridSize();
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      depthItems.push({type:"animal",depth:p.y,index,animal,p});
-    });
-    depthItems.sort((a,b)=>a.depth-b.depth || (a.type==="animal"?-1:1));
-    depthItems.forEach(item=>{
-      if(item.type==="fence") this.drawFenceItem(c,item.fence,item.index);
-      else this.drawCow(c,item.p.x,item.p.y,item.index===this.selectedAnimalIndex);
+      this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex);
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
       const {left,top}=this.gridSize();
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top);
       this.drawCow(c,p.x,p.y,true,true);
     }
+    // Igual à casa e ao celeiro: todas as peças da cerca são desenhadas
+    // depois da vaca, preservando os trilhos, postes e vãos originais.
+    this.drawFence(c);
     if (this.state.fenceMode && this.fencePreview) this.drawFencePreview(c, this.fencePreview);
     if (this.gesture?.type === "fence-armed-drag" && this.fenceMovePreview) this.drawFencePreview(c, this.fenceMovePreview);
     if (this.gesture?.type === "fence") {
