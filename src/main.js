@@ -62,7 +62,8 @@ function buyCow(){
   if(state.coins<cost){notify("Moedas insuficientes para comprar uma vaca.");return;}
   const index=state.animals.filter(animal=>animal.type==="cow").length;
   state.coins-=cost;
-  state.animals.push({type:"cow",col:5+(index%2)*0.8,row:4+Math.floor(index/2)*0.7});
+  // Cada vaca nasce no centro de uma célula própria do terreno.
+  state.animals.push({type:"cow",col:5+(index%2),row:4+Math.floor(index/2)});
   notify("Vaca comprada! 🐄 Ela já está na sua fazenda.");
   persist();
 }
