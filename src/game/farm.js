@@ -688,12 +688,12 @@ export class FarmRenderer {
       if(animal.type!=="cow") return;
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
       const {left,top}=this.gridSize();
-      const p=isoToScreen(animal.col+left,animal.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
+      const p=this.tileGround(animal.col+left,animal.row+top);
       this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex);
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
       const {left,top}=this.gridSize();
-      const p=isoToScreen(this.animalMovePreview.col+left,this.animalMovePreview.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
+      const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top);
       this.drawCow(c,p.x,p.y,true,true);
     }
   }
@@ -706,14 +706,14 @@ export class FarmRenderer {
     // Mantém o visual original em emoji, apenas um pouco maior e mais nítido.
     c.fillStyle="#456b3b55";
     c.beginPath();
-    c.ellipse(x,y+this.tileH*0.78,19*s,7*s,0,0,Math.PI*2);
+    c.ellipse(x,y+this.tileH*0.28,19*s,7*s,0,0,Math.PI*2);
     c.fill();
 
     if(selected) {
       c.strokeStyle="#fff0a0";
       c.lineWidth=2.5*s;
       c.beginPath();
-      c.ellipse(x,y+this.tileH*0.50,27*s,17*s,0,0,Math.PI*2);
+      c.ellipse(x,y,27*s,17*s,0,0,Math.PI*2);
       c.stroke();
     }
 
@@ -723,14 +723,14 @@ export class FarmRenderer {
     c.shadowColor="rgba(40,35,25,0.18)";
     c.shadowBlur=2*s;
     c.shadowOffsetY=1*s;
-    c.fillText("🐄",x,y+this.tileH*0.50);
+    c.fillText("🐄",x,y);
     c.restore();
   }
 
   animalAt(screenX,screenY) {
     const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();let best=-1,bestDistance=Infinity;
-    (this.state?.animals||[]).forEach((animal,index)=>{if(animal.type!=="cow")return;const p=isoToScreen(animal.col+left,animal.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);const d=Math.hypot((x-p.x)/40,(y-(p.y+this.tileH*0.50))/31);if(d<bestDistance){bestDistance=d;best=index;}});
+    (this.state?.animals||[]).forEach((animal,index)=>{if(animal.type!=="cow")return;const p=this.tileGround(animal.col+left,animal.row+top);const d=Math.hypot((x-p.x)/40,(y-p.y)/31);if(d<bestDistance){bestDistance=d;best=index;}});
     return bestDistance<1.25?best:-1;
   }
 
