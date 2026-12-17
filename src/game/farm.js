@@ -1248,90 +1248,108 @@ export class FarmRenderer {
 
   drawPalmTree(c,x,y,size=1,variant=0) {
     const s=this.scale*size;
-    const lean=(variant%3-1)*2.2*s;
+    const lean=(variant%3-1)*2.5*s;
     c.save();
 
-    // Sombra no ponto de contato com o gramado.
-    const shadow=c.createRadialGradient(x,y+2*s,1*s,x,y+2*s,24*s);
+    // Sombra macia de contato.
+    const shadow=c.createRadialGradient(x,y+2*s,1*s,x,y+2*s,25*s);
     shadow.addColorStop(0,"rgba(43,65,32,0.28)");
     shadow.addColorStop(1,"rgba(43,65,32,0)");
     c.fillStyle=shadow;
-    c.beginPath();c.ellipse(x,y+2*s,24*s,7*s,0,0,Math.PI*2);c.fill();
+    c.beginPath();c.ellipse(x,y+2*s,25*s,7*s,0,0,Math.PI*2);c.fill();
 
-    // Tronco alto, levemente curvado e mais largo na base.
-    const trunk=c.createLinearGradient(x-6*s,y,x+7*s,y-105*s);
-    trunk.addColorStop(0,"#795035");
-    trunk.addColorStop(0.45,"#b17b4b");
-    trunk.addColorStop(0.72,"#98643d");
+    // Tronco esguio e curvado, típico de coqueiro de praia.
+    const trunk=c.createLinearGradient(x-5*s,y,x+lean+5*s,y-108*s);
+    trunk.addColorStop(0,"#765037");
+    trunk.addColorStop(0.28,"#b98551");
+    trunk.addColorStop(0.58,"#d0a16a");
+    trunk.addColorStop(0.82,"#98623d");
     trunk.addColorStop(1,"#69452f");
     c.fillStyle=trunk;
     c.beginPath();
-    c.moveTo(x-6*s,y+1*s);
-    c.quadraticCurveTo(x-2*s,y-43*s,x+lean-2*s,y-101*s);
-    c.quadraticCurveTo(x+lean+2*s,y-107*s,x+lean+6*s,y-103*s);
-    c.quadraticCurveTo(x+lean+1*s,y-52*s,x+7*s,y+1*s);
+    c.moveTo(x-5*s,y+1*s);
+    c.bezierCurveTo(x-1*s,y-32*s,x+lean-8*s,y-73*s,x+lean-3*s,y-106*s);
+    c.quadraticCurveTo(x+lean+1*s,y-111*s,x+lean+5*s,y-105*s);
+    c.bezierCurveTo(x+lean+1*s,y-70*s,x+4*s,y-30*s,x+6*s,y+1*s);
     c.closePath();c.fill();
 
-    // Anéis naturais ao longo do tronco.
-    c.strokeStyle="rgba(75,47,29,0.48)";
-    c.lineWidth=1.15*s;
-    for(let i=0;i<8;i++){
-      const yy=y-(12+i*11)*s;
-      const xx=x+(lean*i/8);
-      c.beginPath();c.moveTo(xx-3.6*s,yy);c.quadraticCurveTo(xx,yy+1.8*s,xx+4*s,yy-0.3*s);c.stroke();
+    // Anéis transversais discretos e irregulares.
+    for(let i=0;i<10;i++){
+      const t=(i+1)/11;
+      const yy=y-8*s-t*91*s;
+      const xx=x+lean*t;
+      const w=(4.8-1.1*t)*s;
+      c.strokeStyle=i%2?"rgba(91,57,35,0.38)":"rgba(238,197,139,0.42)";
+      c.lineWidth=0.9*s;
+      c.beginPath();
+      c.moveTo(xx-w,yy);
+      c.quadraticCurveTo(xx,yy+1.3*s,xx+w,yy-0.4*s);
+      c.stroke();
     }
-    c.strokeStyle="rgba(232,190,132,0.38)";
-    c.lineWidth=1*s;
-    c.beginPath();c.moveTo(x-1.5*s,y-12*s);c.quadraticCurveTo(x+2*s,y-51*s,x+lean+1*s,y-91*s);c.stroke();
 
     const crownX=x+lean;
-    const crownY=y-104*s;
+    const crownY=y-106*s;
 
-    // Folhas arqueadas saindo do topo, com nervura e lâminas laterais.
+    // Folhas longas em arco, abertas como uma copa de coqueiro de praia.
+    // Cada folha tem nervura central e folíolos finos que caem nas laterais.
     const fronds=[
-      {a:-2.95,len:49,curve:-13,col:"#397a3b",light:"#78b94e"},
-      {a:-2.48,len:55,curve:-17,col:"#4b9143",light:"#9acb5d"},
-      {a:-2.02,len:52,curve:-14,col:"#36783a",light:"#80bd4f"},
-      {a:-1.56,len:48,curve:-8,col:"#4d9140",light:"#a4cf63"},
-      {a:-1.10,len:53,curve:5,col:"#34743a",light:"#83bd4d"},
-      {a:-0.67,len:57,curve:13,col:"#478b3e",light:"#a0ca5d"},
-      {a:-0.28,len:48,curve:15,col:"#326f37",light:"#78b64b"}
+      {a:-3.02,len:62,drop:25,dark:"#286b3d",light:"#75b94e"},
+      {a:-2.62,len:70,drop:28,dark:"#347c42",light:"#91c957"},
+      {a:-2.20,len:66,drop:25,dark:"#2d713d",light:"#80bd4f"},
+      {a:-1.78,len:60,drop:20,dark:"#397f43",light:"#a0cf60"},
+      {a:-1.34,len:66,drop:24,dark:"#2c703b",light:"#83bf50"},
+      {a:-0.92,len:72,drop:29,dark:"#347a40",light:"#98c957"},
+      {a:-0.51,len:68,drop:27,dark:"#286a39",light:"#79b84b"},
+      {a:-0.12,len:59,drop:23,dark:"#397d40",light:"#9bc95a"}
     ];
     fronds.forEach((f,index)=>{
-      const ex=crownX+Math.cos(f.a)*f.len*s;
-      const ey=crownY+Math.sin(f.a)*f.len*s+f.curve*s;
+      const dx=Math.cos(f.a)*f.len*s;
+      const dy=Math.sin(f.a)*f.len*s+f.drop*s;
+      const ex=crownX+dx,ey=crownY+dy;
+      const cx=crownX+dx*0.48;
+      const cy=crownY+dy*0.34-10*s;
       c.lineCap="round";
-      c.strokeStyle=f.col;
-      c.lineWidth=(index===3?3.3:2.5)*s;
-      c.beginPath();
-      c.moveTo(crownX,crownY);
-      c.quadraticCurveTo(crownX+Math.cos(f.a)*f.len*0.48*s,crownY+Math.sin(f.a)*f.len*0.42*s+f.curve*0.3*s,ex,ey);
-      c.stroke();
+
+      // Nervura central mais larga na base e fina na ponta.
+      c.strokeStyle=f.dark;
+      c.lineWidth=(3.1-index%3*0.25)*s;
+      c.beginPath();c.moveTo(crownX,crownY);c.quadraticCurveTo(cx,cy,ex,ey);c.stroke();
       c.strokeStyle=f.light;
       c.lineWidth=1.15*s;
-      c.beginPath();c.moveTo(crownX,crownY);c.quadraticCurveTo(crownX+Math.cos(f.a)*f.len*0.48*s,crownY+Math.sin(f.a)*f.len*0.42*s+f.curve*0.3*s,ex,ey);c.stroke();
+      c.beginPath();c.moveTo(crownX,crownY);c.quadraticCurveTo(cx,cy,ex,ey);c.stroke();
 
-      // Folíolos curtos em pares, acompanhando a curvatura de cada folha.
-      for(let j=1;j<=7;j++){
-        const t=j/8;
-        const bx=crownX+(ex-crownX)*t;
-        const by=crownY+(ey-crownY)*t+Math.sin(t*Math.PI)*f.curve*0.18*s;
-        const side=(j%2?1:-1);
-        const spread=(5+Math.sin(t*Math.PI)*7)*s;
-        const dx=-Math.sin(f.a)*spread*side;
-        const dy=Math.cos(f.a)*spread*side+2*s;
-        c.strokeStyle=j%2?f.col:f.light;
-        c.lineWidth=1.65*s;
-        c.beginPath();c.moveTo(bx,by);c.quadraticCurveTo(bx+dx*0.5,by+dy*0.55,bx+dx,by+dy);c.stroke();
+      // Folíolos em pares, compridos e inclinados para baixo.
+      for(let j=1;j<=10;j++){
+        const t=j/12;
+        const bx=crownX+dx*t;
+        const by=crownY+dy*t-10*s*Math.sin(t*Math.PI)*0.34;
+        const taper=Math.sin(Math.PI*t);
+        const length=(5+13*taper)*s;
+        const side=j%2===0?1:-1;
+        const nx=-Math.sin(f.a)*side;
+        const ny=Math.cos(f.a)*side;
+        const bend=(4+7*taper)*s;
+        const tipX=bx+nx*length+Math.cos(f.a)*bend*0.38;
+        const tipY=by+ny*length+bend;
+        const midX=bx+nx*length*0.52+Math.cos(f.a)*bend*0.18;
+        const midY=by+ny*length*0.52+bend*0.52;
+        c.strokeStyle=j%3===0?f.light:f.dark;
+        c.lineWidth=(1.45+0.35*taper)*s;
+        c.beginPath();c.moveTo(bx,by);c.quadraticCurveTo(midX,midY,tipX,tipY);c.stroke();
       }
     });
 
-    // Coco em pequeno cacho junto à copa.
-    const coconut=c.createRadialGradient(crownX-2*s,crownY-3*s,1*s,crownX,crownY,7*s);
-    coconut.addColorStop(0,"#c99a56");coconut.addColorStop(1,"#79502f");
+    // Broto central e pequeno cacho de cocos dourados.
+    const crown=c.createRadialGradient(crownX-2*s,crownY-3*s,1*s,crownX,crownY,9*s);
+    crown.addColorStop(0,"#a9d56a");crown.addColorStop(0.6,"#477f3b");crown.addColorStop(1,"#285d35");
+    c.fillStyle=crown;
+    c.beginPath();c.ellipse(crownX,crownY,7*s,6*s,0,0,Math.PI*2);c.fill();
+
+    const coconut=c.createRadialGradient(crownX-3*s,crownY+1*s,1*s,crownX,crownY+4*s,8*s);
+    coconut.addColorStop(0,"#e0b86c");coconut.addColorStop(0.65,"#a9783f");coconut.addColorStop(1,"#68452d");
     c.fillStyle=coconut;
-    [[-3,-2],[3,-1],[0,4]].forEach(([dx,dy])=>{
-      c.beginPath();c.ellipse(crownX+dx*s,crownY+dy*s,3.5*s,4*s,0.2,0,Math.PI*2);c.fill();
+    [[-4,1],[3,0],[0,6]].forEach(([dx,dy])=>{
+      c.beginPath();c.ellipse(crownX+dx*s,crownY+dy*s,3.8*s,4.7*s,0.25,0,Math.PI*2);c.fill();
     });
     c.restore();
   }
