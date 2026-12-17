@@ -527,36 +527,71 @@ export class FarmRenderer {
       }
     }
 
-    // As construções têm posições próprias e não acompanham expansões do terreno.
-    const house = this.buildingScreenPosition("house");
-    const barn = this.buildingScreenPosition("barn");
-    this.drawHouse(c, house.x, house.y);
-    this.drawBarn(c, barn.x, barn.y);
-    if (this.gesture?.type === "building") {
-      const selected = this.buildingScreenPosition(this.gesture.building);
-      c.strokeStyle = "#fff7c2";
-      c.lineWidth = 2 * this.scale;
-      c.beginPath();
-      c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
-      c.stroke();
+    // Todos os elementos que ocupam o mundo compartilham uma única fila
+    // de profundidade. Quanto mais ao sul (maior Y de contato com o chão),
+    // mais à frente o elemento deve ser desenhado.
+    const renderQueue=[];
+    const addLayer=(depth,draw,kind)=>renderQueue.push({depth,draw,kind});
+
+    // Construções: a base do edifício é seu ponto de contato com o chão.
+    for(const name of ["house","barn"]){
+      const p=this.buildingScreenPosition(name);
+      const x=p.x,y=p.y;
+      addLayer(y+13*this.scale,()=>name==="house"?this.drawHouse(c,x,y):this.drawBarn(c,x,y),name);
     }
-    // A cerca respeita a orientação visual da fazenda:
-    // lados 1 e 2 ficam atrás da vaca; lados 0 e 3 ficam à frente.
-    // Primeiro desenhamos o fundo, depois a vaca opaca e, por último, a frente.
-    this.drawFence(c,"back");
+
+    // Cercas entram na mesma fila das construções e dos animais.
+    // Assim, uma aresta atrás da vaca é desenhada antes dela e uma aresta
+    // à frente é desenhada depois, sem tornar o corpo da vaca transparente.
+    (this.state.fences||[]).forEach((fence,index)=>{
+      if(this.gesture?.type==="fence-armed-drag" && index===this.gesture.fenceIndex) return;
+      const {center}=this.fenceScreenSegment(fence);
+      addLayer(center.y,()=>this.drawFenceItem(c,fence,index),"fence");
+    });
+
+    // A vaca é sempre opaca no desenho normal. Sua profundidade vem do
+    // ponto de contato com o terreno, não da altura da cabeça ou do corpo.
     (this.state.animals||[]).forEach((animal,index)=>{
       if(animal.type!=="cow") return;
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
-      const {left,top}=this.gridSize();
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex);
+      addLayer(p.y,()=>this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex),"cow");
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
-      const {left,top}=this.gridSize();
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top);
-      this.drawCow(c,p.x,p.y,true,true);
+      addLayer(p.y,()=>this.drawCow(c,p.x,p.y,true,true),"cow-preview");
     }
-    this.drawFence(c,"front");
+
+    // Decorações também participam da profundidade; deixam de ser pintadas
+    // sempre por cima de todos os demais objetos.
+    const decorationDepth=[];
+    const leftEdge=isoToScreen(0,Math.max(0,rows-1),this.origin.x,this.origin.y,this.tileW,this.tileH);
+    const rightEdge=isoToScreen(Math.max(0,cols-1),0,this.origin.x,this.origin.y,this.tileW,this.tileH);
+    const front=isoToScreen(Math.max(0,cols-1),Math.max(0,rows-1),this.origin.x,this.origin.y,this.tileW,this.tileH);
+    decorationDepth.push({emoji:"🌳",x:leftEdge.x-this.tileW*0.55,y:leftEdge.y+this.tileH*0.55});
+    decorationDepth.push({emoji:"🌳",x:rightEdge.x+this.tileW*0.55,y:rightEdge.y+this.tileH*0.55});
+    decorationDepth.push({emoji:"🌼",x:front.x-this.tileW*0.45,y:front.y+this.tileH*1.25});
+    decorationDepth.push({emoji:"🌷",x:front.x+this.tileW*0.45,y:front.y+this.tileH*1.25});
+    decorationDepth.forEach(item=>addLayer(item.y,()=>{
+      c.font=`${18*this.scale}px serif`;
+      c.textAlign="center";
+      c.fillText(item.emoji,item.x,item.y);
+    },"decoration"));
+
+    // Ordem estável para elementos na mesma profundidade.
+    renderQueue.sort((a,b)=>a.depth-b.depth);
+    renderQueue.forEach(item=>item.draw());
+
+    // Realces de interação são desenhados por último, sem interferir
+    // na ordem física dos elementos da fazenda.
+    if(this.gesture?.type==="building"){
+      const selected=this.buildingScreenPosition(this.gesture.building);
+      c.strokeStyle="#fff7c2";
+      c.lineWidth=2*this.scale;
+      c.beginPath();
+      c.ellipse(selected.x,selected.y+2*this.scale,43*this.scale,16*this.scale,0,0,Math.PI*2);
+      c.stroke();
+    }
     if (this.state.fenceMode && this.fencePreview) this.drawFencePreview(c, this.fencePreview);
     if (this.gesture?.type === "fence-armed-drag" && this.fenceMovePreview) this.drawFencePreview(c, this.fenceMovePreview);
     if (this.gesture?.type === "fence") {
