@@ -887,7 +887,9 @@ export class FarmRenderer {
     (this.state.fences||[]).forEach((fence,index)=>{
       if(this.gesture?.type==="fence-armed-drag" && index===this.gesture.fenceIndex) return;
       const side=((fence.side||0)%4+4)%4;
-      const isFront=side===0||side===3;
+      // Arestas superiores do losango (0 e 3) ficam atrás;
+      // arestas inferiores (1 e 2) ficam à frente na perspectiva isométrica.
+      const isFront=side===1||side===2;
       if(layer==="back" && isFront) return;
       if(layer==="front" && !isFront) return;
       this.drawFenceItem(c,fence,index);
