@@ -1197,39 +1197,120 @@ export class FarmRenderer {
     const s=this.scale;
     c.save();
     if(preview)c.globalAlpha=0.78;
-    // Margem irregular de terra úmida e pedras pequenas.
-    c.fillStyle="rgba(56,91,43,.25)";
-    c.beginPath();c.ellipse(x,y+5*s,78*s,36*s,-.08,0,Math.PI*2);c.fill();
-    c.fillStyle="#9b855b";
-    c.beginPath();c.moveTo(x-75*s,y-2*s);c.bezierCurveTo(x-70*s,y-29*s,x-38*s,y-39*s,x-5*s,y-35*s);
-    c.bezierCurveTo(x+35*s,y-43*s,x+75*s,y-22*s,x+76*s,y+2*s);
-    c.bezierCurveTo(x+67*s,y+29*s,x+28*s,y+38*s,x-12*s,y+33*s);
-    c.bezierCurveTo(x-48*s,y+37*s,x-79*s,y+20*s,x-75*s,y-2*s);c.closePath();c.fill();
-    c.fillStyle="#6e9b70";
-    c.beginPath();c.ellipse(x,y,68*s,28*s,-.08,0,Math.PI*2);c.fill();
-    const water=c.createLinearGradient(x-25*s,y-28*s,x+30*s,y+27*s);
-    water.addColorStop(0,"#9ce0dc");water.addColorStop(.42,"#55b8bd");water.addColorStop(1,"#287f91");
-    c.fillStyle=water;c.beginPath();
-    c.moveTo(x-66*s,y-2*s);c.bezierCurveTo(x-60*s,y-22*s,x-31*s,y-29*s,x-3*s,y-27*s);
-    c.bezierCurveTo(x+29*s,y-34*s,x+64*s,y-17*s,x+66*s,y+1*s);
-    c.bezierCurveTo(x+57*s,y+23*s,x+25*s,y+28*s,x-9*s,y+25*s);
-    c.bezierCurveTo(x-39*s,y+29*s,x-68*s,y+17*s,x-66*s,y-2*s);c.closePath();c.fill();
-    // Reflexos suaves sobre a água.
-    c.strokeStyle="rgba(225,255,246,.72)";c.lineCap="round";c.lineWidth=2*s;
-    c.beginPath();c.moveTo(x-34*s,y-11*s);c.quadraticCurveTo(x-17*s,y-16*s,x+1*s,y-12*s);
-    c.moveTo(x+13*s,y+5*s);c.quadraticCurveTo(x+28*s,y+1*s,x+42*s,y+5*s);c.stroke();
-    c.strokeStyle="rgba(255,255,255,.34)";c.lineWidth=1*s;
-    c.beginPath();c.moveTo(x-18*s,y+12*s);c.quadraticCurveTo(x-4*s,y+9*s,x+7*s,y+12*s);c.stroke();
-    // Pedras e tufos de capim distribuídos pela margem.
-    [[-63,-4,4],[-48,22,3.5],[-24,-31,3],[28,-31,4],[58,15,3.5],[69,-5,3]].forEach(([dx,dy,r],i)=>{
-      c.fillStyle=i%2?"#c5b99a":"#ded4b7";c.beginPath();c.ellipse(x+dx*s,y+dy*s,r*s,r*.72*s,.2,0,Math.PI*2);c.fill();
+
+    // Sombra de contato e margem externa úmida, com contorno assimétrico.
+    const shadow=c.createRadialGradient(x,y+8*s,8*s,x,y+8*s,91*s);
+    shadow.addColorStop(0,"rgba(34,57,35,.30)");
+    shadow.addColorStop(1,"rgba(34,57,35,0)");
+    c.fillStyle=shadow;c.beginPath();c.ellipse(x,y+8*s,91*s,43*s,-.06,0,Math.PI*2);c.fill();
+
+    const shoreline=()=>{
+      c.beginPath();
+      c.moveTo(x-83*s,y-5*s);
+      c.bezierCurveTo(x-81*s,y-28*s,x-59*s,y-42*s,x-35*s,y-38*s);
+      c.bezierCurveTo(x-17*s,y-49*s,x+4*s,y-39*s,x+20*s,y-42*s);
+      c.bezierCurveTo(x+47*s,y-43*s,x+77*s,y-26*s,x+82*s,y-7*s);
+      c.bezierCurveTo(x+91*s,y+12*s,x+68*s,y+34*s,x+43*s,y+36*s);
+      c.bezierCurveTo(x+19*s,y+46*s,x-3*s,y+35*s,x-24*s,y+41*s);
+      c.bezierCurveTo(x-51*s,y+44*s,x-78*s,y+26*s,x-84*s,y+8*s);
+      c.bezierCurveTo(x-88*s,y+1*s,x-87*s,y-1*s,x-83*s,y-5*s);
+      c.closePath();
+    };
+    c.fillStyle="#6e8250";shoreline();c.fill();
+    c.strokeStyle="rgba(52,76,43,.58)";c.lineWidth=2.4*s;shoreline();c.stroke();
+
+    // Faixa de areia, barro e cascalho entre a grama e a água.
+    c.fillStyle="#a99469";c.beginPath();
+    c.moveTo(x-76*s,y-5*s);
+    c.bezierCurveTo(x-72*s,y-27*s,x-49*s,y-35*s,x-30*s,y-32*s);
+    c.bezierCurveTo(x-8*s,y-42*s,x+11*s,y-33*s,x+25*s,y-35*s);
+    c.bezierCurveTo(x+54*s,y-36*s,x+72*s,y-19*s,x+75*s,y-5*s);
+    c.bezierCurveTo(x+82*s,y+12*s,x+59*s,y+28*s,x+39*s,y+29*s);
+    c.bezierCurveTo(x+15*s,y+38*s,x-5*s,y+29*s,x-25*s,y+34*s);
+    c.bezierCurveTo(x-48*s,y+36*s,x-71*s,y+20*s,x-77*s,y+6*s);
+    c.closePath();c.fill();
+
+    // Lâmina d'água funda, com borda irregular e profundidade gradual.
+    c.beginPath();
+    c.moveTo(x-68*s,y-5*s);
+    c.bezierCurveTo(x-64*s,y-23*s,x-43*s,y-29*s,x-27*s,y-26*s);
+    c.bezierCurveTo(x-8*s,y-35*s,x+10*s,y-27*s,x+25*s,y-30*s);
+    c.bezierCurveTo(x+49*s,y-30*s,x+65*s,y-16*s,x+67*s,y-4*s);
+    c.bezierCurveTo(x+73*s,y+10*s,x+53*s,y+22*s,x+34*s,y+23*s);
+    c.bezierCurveTo(x+13*s,y+31*s,x-5*s,y+23*s,x-24*s,y+28*s);
+    c.bezierCurveTo(x-44*s,y+29*s,x-64*s,y+16*s,x-69*s,y+5*s);
+    c.closePath();
+    const water=c.createLinearGradient(x-35*s,y-31*s,x+32*s,y+30*s);
+    water.addColorStop(0,"#a6d8c5");
+    water.addColorStop(.22,"#70c2bb");
+    water.addColorStop(.58,"#3c9eaa");
+    water.addColorStop(1,"#246b7b");
+    c.fillStyle=water;c.fill();
+
+    // Sombra submersa suave e transparência junto às margens.
+    c.save();
+    c.beginPath();
+    c.moveTo(x-68*s,y-5*s);c.bezierCurveTo(x-64*s,y-23*s,x-43*s,y-29*s,x-27*s,y-26*s);
+    c.bezierCurveTo(x-8*s,y-35*s,x+10*s,y-27*s,x+25*s,y-30*s);
+    c.bezierCurveTo(x+49*s,y-30*s,x+65*s,y-16*s,x+67*s,y-4*s);
+    c.bezierCurveTo(x+73*s,y+10*s,x+53*s,y+22*s,x+34*s,y+23*s);
+    c.bezierCurveTo(x+13*s,y+31*s,x-5*s,y+23*s,x-24*s,y+28*s);
+    c.bezierCurveTo(x-44*s,y+29*s,x-64*s,y+16*s,x-69*s,y+5*s);c.closePath();c.clip();
+    const depth=c.createRadialGradient(x-13*s,y-12*s,2*s,x+9*s,y+5*s,68*s);
+    depth.addColorStop(0,"rgba(190,239,218,.24)");
+    depth.addColorStop(.55,"rgba(27,106,126,.04)");
+    depth.addColorStop(1,"rgba(12,55,73,.36)");
+    c.fillStyle=depth;c.fillRect(x-85*s,y-48*s,170*s,100*s);
+
+    // Reflexos compridos e quebrados, como luz do céu na água.
+    c.lineCap="round";
+    c.strokeStyle="rgba(225,250,235,.60)";c.lineWidth=2.1*s;
+    c.beginPath();c.moveTo(x-42*s,y-14*s);c.quadraticCurveTo(x-27*s,y-19*s,x-12*s,y-15*s);
+    c.moveTo(x+2*s,y-20*s);c.quadraticCurveTo(x+13*s,y-23*s,x+24*s,y-19*s);
+    c.moveTo(x+24*s,y+4*s);c.quadraticCurveTo(x+37*s,y+1*s,x+46*s,y+4*s);c.stroke();
+    c.strokeStyle="rgba(211,246,232,.32)";c.lineWidth=1*s;
+    c.beginPath();c.moveTo(x-22*s,y+11*s);c.quadraticCurveTo(x-8*s,y+8*s,x+4*s,y+11*s);
+    c.moveTo(x-2*s,y-4*s);c.quadraticCurveTo(x+7*s,y-6*s,x+14*s,y-4*s);c.stroke();
+    c.restore();
+
+    // Pedras de tamanhos e tons variados, encaixadas na margem.
+    const stones=[
+      [-73,-5,5,3.2,"#d4c5a1"],[-61,17,4,2.7,"#887f68"],[-48,29,5,3,"#c7b795"],
+      [-38,-32,3.8,2.5,"#e0d2b4"],[-12,-38,4.5,2.8,"#91856c"],
+      [19,-36,3.5,2.5,"#d7c9a9"],[49,-29,5,3,"#a69a7e"],
+      [72,-7,4.5,3,"#d9c9a7"],[62,20,5,3.2,"#817b68"],[32,32,4,2.5,"#d9c9a7"],
+      [-9,36,3.5,2.5,"#95886f"]
+    ];
+    stones.forEach(([dx,dy,rx,ry,color],i)=>{
+      c.fillStyle="rgba(42,54,40,.18)";c.beginPath();c.ellipse(x+dx*s+1*s,y+dy*s+2*s,rx*s,ry*s,.12,0,Math.PI*2);c.fill();
+      c.fillStyle=color;c.beginPath();c.ellipse(x+dx*s,y+dy*s,rx*s,ry*s,(i%3-1)*.18,0,Math.PI*2);c.fill();
+      c.strokeStyle="rgba(255,246,220,.34)";c.lineWidth=.8*s;c.beginPath();
+      c.arc(x+dx*s,y+dy*s,rx*s*.72,Math.PI*1.08,Math.PI*1.78);c.stroke();
     });
-    c.strokeStyle="#477c43";c.lineWidth=2*s;c.lineCap="round";
-    [[-55,-18],[-42,23],[47,-22],[61,12]].forEach(([dx,dy])=>{
-      c.beginPath();c.moveTo(x+dx*s,y+dy*s);c.quadraticCurveTo(x+(dx-3)*s,y+(dy-10)*s,x+(dx-7)*s,y+(dy-14)*s);c.stroke();
-      c.beginPath();c.moveTo(x+dx*s,y+dy*s);c.quadraticCurveTo(x+(dx+4)*s,y+(dy-9)*s,x+(dx+8)*s,y+(dy-12)*s);c.stroke();
+
+    // Pequenas touceiras nas bordas, sem esconder a água.
+    [[-78,-10],[-52,31],[42,-34],[76,8]].forEach(([dx,dy],i)=>{
+      const bx=x+dx*s,by=y+dy*s;
+      c.strokeStyle=i%2?"#557d43":"#668b49";c.lineWidth=1.8*s;c.lineCap="round";
+      c.beginPath();
+      c.moveTo(bx,by);c.quadraticCurveTo(bx-5*s,by-8*s,bx-7*s,by-13*s);
+      c.moveTo(bx,by);c.quadraticCurveTo(bx+2*s,by-10*s,bx+7*s,by-14*s);
+      c.moveTo(bx,by);c.quadraticCurveTo(bx+1*s,by-7*s,bx+1*s,by-12*s);
+      c.stroke();
     });
-    if(selected){c.strokeStyle="#fff4ad";c.lineWidth=2.5*s;c.setLineDash([5*s,4*s]);c.beginPath();c.ellipse(x,y,79*s,39*s,-.08,0,Math.PI*2);c.stroke();c.setLineDash([]);}
+
+    // Folhas de vitória-régia discretas na superfície.
+    [[-30,4,5],[39,12,4]].forEach(([dx,dy,r],i)=>{
+      c.fillStyle=i?"#5f9b68":"#78ad70";
+      c.beginPath();c.arc(x+dx*s,y+dy*s,r*s,.25,Math.PI*1.86);c.lineTo(x+dx*s,y+dy*s);c.closePath();c.fill();
+      c.strokeStyle="rgba(207,237,176,.58)";c.lineWidth=.8*s;
+      c.beginPath();c.moveTo(x+dx*s,y+dy*s);c.lineTo(x+(dx+r*.7)*s,y+(dy-r*.6)*s);c.stroke();
+    });
+
+    if(selected){
+      c.strokeStyle="#fff4ad";c.lineWidth=2.5*s;c.setLineDash([5*s,4*s]);
+      c.beginPath();c.ellipse(x,y,87*s,43*s,-.06,0,Math.PI*2);c.stroke();c.setLineDash([]);
+    }
     c.restore();
   }
 
