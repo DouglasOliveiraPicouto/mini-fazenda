@@ -827,19 +827,19 @@ export class FarmRenderer {
 
     // Filete escuro sob a borda frontal, quase sem altura.
     c.beginPath();
-    c.moveTo(p.x + w, soilY);
-    c.lineTo(p.x, soilY + h);
-    c.lineTo(p.x - w, soilY);
-    c.lineTo(p.x - w, soilY + depth);
-    c.lineTo(p.x, soilY + h + depth);
-    c.lineTo(p.x + w, soilY + depth);
+    c.moveTo(topPoints[1].x, topPoints[1].y);
+    c.lineTo(topPoints[2].x, topPoints[2].y);
+    c.lineTo(topPoints[3].x, topPoints[3].y);
+    c.lineTo(topPoints[3].x, topPoints[3].y + depth);
+    c.lineTo(topPoints[2].x, topPoints[2].y + depth);
+    c.lineTo(topPoints[1].x, topPoints[1].y + depth);
     c.closePath();
     c.fillStyle = "#69452f";
     c.fill();
 
-    // Terra plana e quadrada, com cor uniforme e leve variação de luz.
+    // Terra plana e retangular, com cor uniforme e leve variação de luz.
     path();
-    const earth = c.createLinearGradient(p.x, soilY - h, p.x, soilY + h);
+    const earth = c.createLinearGradient(p.x, soilY - ay - by, p.x, soilY + ay + by);
     earth.addColorStop(0, "#a8754c");
     earth.addColorStop(0.55, "#95623f");
     earth.addColorStop(1, "#875938");
