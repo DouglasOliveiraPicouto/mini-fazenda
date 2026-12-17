@@ -540,10 +540,11 @@ export class FarmRenderer {
       c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    // A cerca fica atrás dos animais para que nenhum trilho atravesse o corpo.
-    // A vaca continua posicionada no centro do losango do terreno cercado.
-    this.drawFence(c);
+    // Profundidade isométrica: arestas distantes atrás da vaca,
+    // corpo do animal no meio e arestas próximas à frente para ocultá-lo.
+    this.drawFence(c, false);
     this.drawAnimals(c);
+    this.drawFence(c, true);
     if (this.state.fenceMode && this.fencePreview) this.drawFencePreview(c, this.fencePreview);
     if (this.gesture?.type === "fence-armed-drag" && this.fenceMovePreview) this.drawFencePreview(c, this.fenceMovePreview);
     if (this.gesture?.type === "fence") {
