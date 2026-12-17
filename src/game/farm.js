@@ -711,7 +711,7 @@ export class FarmRenderer {
       c.lineWidth=2/Math.max(s,0.001);
       c.beginPath();
       // Indicador discreto, menor que a área útil do losango.
-      c.ellipse(x,y,17*s,8.5*s,0,0,Math.PI*2);
+      c.ellipse(x,y,17*s,12*s,0,0,Math.PI*2);
       c.stroke();
       c.restore();
     }
