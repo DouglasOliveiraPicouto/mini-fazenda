@@ -333,7 +333,9 @@ export class FarmRenderer {
     // Os objetos continuam imóveis; toques curtos continuam selecionando.
     if (this.pointers.size === 1 && distanceFromStart > 10 &&
         !this.state?.fenceMode && !this.state?.plotMode &&
-        this.gesture?.type !== "fence-armed-drag") {
+        this.gesture?.type !== "fence-armed-drag" &&
+        this.gesture?.type !== "plot-press-pending" &&
+        this.gesture?.type !== "plot-drag") {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
       this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
     }
