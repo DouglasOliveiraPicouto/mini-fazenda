@@ -708,17 +708,18 @@ export class FarmRenderer {
     if(selected) {
       c.save();
       c.strokeStyle="#fff0a0";
-      c.lineWidth=2.5/Math.max(s,0.001);
+      c.lineWidth=2/Math.max(s,0.001);
       c.beginPath();
-      c.ellipse(x,y,24*s,17*s,0,0,Math.PI*2);
+      // Indicador discreto, menor que a área útil do losango.
+      c.ellipse(x,y,17*s,8.5*s,0,0,Math.PI*2);
       c.stroke();
       c.restore();
     }
 
-    // Centraliza a caixa completa do desenho da vaca no centro do losango.
-    // A cauda e os chifres tornam a silhueta ligeiramente assimétrica.
-    const cowScale=s;
-    c.translate(x+1.5*s,y+0.25*s);
+    // A arte original ocupava quase toda a altura do losango.
+    // Reduzimos o desenho sem alterar a posição matemática da célula.
+    const cowScale=s*0.72;
+    c.translate(x+1.5*cowScale,y+0.25*cowScale);
     c.scale(cowScale,cowScale);
 
     c.fillStyle="#456b3b55";
