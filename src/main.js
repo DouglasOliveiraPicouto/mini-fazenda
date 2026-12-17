@@ -19,7 +19,7 @@ const initial={
   inventory:{wheat:0,corn:0,carrot:0},
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
   // Árvores de cenário ao fundo, fora da área jogável e de expansão.
-  pond:{col:4,row:-6,fixed:true},
+  pond:{col:-3,row:1,fixed:true},
   trees:[
     {col:-1,row:-1,size:"small",variant:1,fixed:true},
     {col:1,row:-3,size:"small",variant:2,fixed:true},
