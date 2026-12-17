@@ -291,6 +291,15 @@ renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMod
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
-  if(!confirm("Tem certeza de que deseja recomeçar? Todo o progresso salvo será perdido."))return;
-  localStorage.removeItem("mini-fazenda-save-v1");state=structuredClone(initial);selected=null;persist();notify("Sua fazenda começou de novo!");setMobileView("farm");
+  if(!confirm("Tem certeza de que deseja recomeçar? Todo o progresso salvo será perdido, mas suas árvores e coqueiros permanecerão na fazenda."))return;
+  // O cenário decorativo é permanente: reiniciar o progresso não deve apagar
+  // as árvores e os coqueiros nem alterar as posições que o jogador definiu.
+  const savedTrees=Array.isArray(state.trees)?structuredClone(state.trees):structuredClone(initial.trees);
+  localStorage.removeItem("mini-fazenda-save-v1");
+  state=structuredClone(initial);
+  state.trees=savedTrees;
+  selected=null;
+  persist();
+  notify("Sua fazenda recomeçou. Árvores e coqueiros preservados!");
+  setMobileView("farm");
 }
