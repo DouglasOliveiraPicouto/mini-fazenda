@@ -545,8 +545,7 @@ export class FarmRenderer {
     // à frente é desenhada depois, sem tornar o corpo da vaca transparente.
     (this.state.fences||[]).forEach((fence,index)=>{
       if(this.gesture?.type==="fence-armed-drag" && index===this.gesture.fenceIndex) return;
-      const {center}=this.fenceScreenSegment(fence);
-      addLayer(center.y,()=>this.drawFenceItem(c,fence,index),"fence");
+      this.queueFencePieces(c,fence,index,addLayer);
     });
 
     // A vaca é sempre opaca no desenho normal. Sua profundidade vem do
@@ -892,6 +891,44 @@ export class FarmRenderer {
   }
 
 
+
+  queueFencePieces(c,fence,index,addLayer) {
+    // Cada poste e cada trecho de madeira recebe sua própria profundidade.
+    // Assim, uma cerca que atravessa a profundidade da vaca pode ficar
+    // parcialmente atrás e parcialmente à frente dela.
+    const {a,b}=this.fenceScreenSegment(fence);
+    const dx=b.x-a.x,dy=b.y-a.y,s=this.scale;
+    const points=[0,0.5,1].map(t=>({x:a.x+dx*t,y:a.y+dy*t}));
+    points.forEach((p,postIndex)=>{
+      addLayer(p.y,()=>{
+        if(index===this.selectedFenceIndex && this.gesture?.type!=="fence-armed-drag"){
+          c.save();c.fillStyle="#fff3a6";c.fillRect(p.x-5*s,p.y-25*s,10*s,27*s);c.restore();
+        }
+        c.fillStyle="#68452e";c.fillRect(p.x-2.8*s,p.y-22*s,5.6*s,24*s);
+        c.fillStyle="#bd8954";c.fillRect(p.x-2.2*s,p.y-22*s,2.2*s,22*s);
+        c.fillStyle="#d7aa70";c.fillRect(p.x-3*s,p.y-23*s,6*s,3*s);
+      },"fence-post");
+    });
+    for(let section=0;section<2;section++){
+      const p1=points[section],p2=points[section+1];
+      const depth=(p1.y+p2.y)/2;
+      addLayer(depth,()=>{
+        c.lineCap="round";
+        if(index===this.selectedFenceIndex && this.gesture?.type!=="fence-armed-drag"){
+          c.strokeStyle="#fff3a6";c.lineWidth=12*s;
+          c.beginPath();c.moveTo(p1.x,p1.y-14*s);c.lineTo(p2.x,p2.y-14*s);c.stroke();
+        }
+        c.strokeStyle="#4d392855";c.lineWidth=5*s;
+        c.beginPath();c.moveTo(p1.x,p1.y+2*s);c.lineTo(p2.x,p2.y+2*s);c.stroke();
+        for(const lift of [8,18]){
+          c.strokeStyle=lift===8?"#9a683d":"#b7834e";c.lineWidth=4*s;
+          c.beginPath();c.moveTo(p1.x,p1.y-lift*s);c.lineTo(p2.x,p2.y-lift*s);c.stroke();
+          c.strokeStyle="#d5a36b";c.lineWidth=1*s;
+          c.beginPath();c.moveTo(p1.x,p1.y-(lift+1)*s);c.lineTo(p2.x,p2.y-(lift+1)*s);c.stroke();
+        }
+      },"fence-rail");
+    }
+  }
 
   drawFenceItem(c,fence,index) {
     // Esconde a peça na posição antiga enquanto a prévia acompanha o dedo.
