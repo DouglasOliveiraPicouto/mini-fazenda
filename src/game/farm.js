@@ -350,7 +350,10 @@ export class FarmRenderer {
         !this.state?.fenceMode && !this.state?.plotMode &&
         this.gesture?.type !== "fence-armed-drag" &&
         this.gesture?.type !== "plot-press-pending" &&
-        this.gesture?.type !== "plot-drag") {
+        this.gesture?.type !== "plot-drag" &&
+        this.gesture?.type !== "animal-select-pending" &&
+        this.gesture?.type !== "animal-press-pending" &&
+        this.gesture?.type !== "animal-drag") {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
       this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
     }
