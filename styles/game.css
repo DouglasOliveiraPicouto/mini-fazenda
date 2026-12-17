@@ -238,3 +238,13 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   user-select:none;
   -webkit-touch-callout:none;
 }
+
+
+/* Compra de sementes em quantidade, separada da seleção para plantar */
+.seed-quantity{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 11px;color:#82917a;font-size:11px;font-weight:800}
+.seed-quantity select{min-height:36px;max-width:145px;padding:6px 9px;border:1px solid #dfe9d8;border-radius:10px;background:#f7faf4;color:#496d3d;font:inherit;font-weight:900}
+.seed-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:6px}
+.seed-card .seed-option{width:100%;min-width:0}
+.seed-buy{min-width:94px;padding:7px 9px;border:1px solid #d4e5c9;border-radius:10px;background:#edf6e7;color:#496d3d;font-size:10px;font-weight:900;cursor:pointer}
+.seed-buy:disabled{opacity:.42;cursor:not-allowed}
+@media(max-width:650px){.seed-buy{min-width:112px;font-size:11px}.seed-quantity{font-size:12px}.seed-quantity select{min-height:40px}}
