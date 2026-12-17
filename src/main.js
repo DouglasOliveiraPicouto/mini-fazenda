@@ -25,7 +25,13 @@ const initial={
     {col:1,row:-3,size:"small",variant:2,fixed:true},
     {col:3.5,row:-5.5,size:"small",variant:0,fixed:true},
     {col:6,row:-8,size:"small",variant:1,fixed:true},
-    {col:8,row:-10,size:"small",type:"palm",variant:0,fixed:true}
+    {col:8,row:-10,size:"small",type:"palm",variant:0,fixed:true},
+    {col:-5,row:3,size:"small",variant:2,fixed:true,sceneId:"background-tree-left"},
+    {col:11,row:-13,size:"small",variant:1,fixed:true,sceneId:"background-tree-right"},
+    {col:-3,row:-4,size:"small",variant:0,fixed:true,sceneId:"background-tree-back-left"},
+    {col:0,row:-7,size:"small",type:"palm",variant:1,fixed:true,sceneId:"background-palm-back-left"},
+    {col:4,row:-11,size:"small",variant:2,fixed:true,sceneId:"background-tree-back-center"},
+    {col:8,row:-15,size:"small",type:"palm",variant:2,fixed:true,sceneId:"background-palm-back-right"}
   ],
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
 };
@@ -55,6 +61,15 @@ const isPreviousDefault=state.trees.length===previousDefaultTrees.length&&state.
 });
 if(isPreviousDefault){
   state.trees=structuredClone(initial.trees);
+  saveGame(state);
+}
+// Acrescenta a nova vegetação de fundo também às fazendas já existentes,
+// sem duplicar nem desfazer posições que o jogador tenha movido.
+const addedSceneryTrees=initial.trees.filter(tree=>
+  tree.sceneId&&!state.trees.some(saved=>saved.sceneId===tree.sceneId)
+);
+if(addedSceneryTrees.length){
+  state.trees.push(...structuredClone(addedSceneryTrees));
   saveGame(state);
 }
 state.fenceMode=false;
