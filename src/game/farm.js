@@ -720,8 +720,10 @@ export class FarmRenderer {
     // Centraliza a área visual da vaca nesse ponto e mantém o ícone
     // menor que a célula, para não parecer encostado nas bordas.
     const cowScale=s*0.72;
-    // Alinha o centro visual do desenho (sem a sombra) ao centro do losango.
-    c.translate(x+2*cowScale,y+2.5*cowScale);
+    // Usa o mesmo centro geométrico dos canteiros: sem deslocamento lateral.
+    // O pequeno ajuste vertical compensa apenas a distribuição do desenho
+    // (cabeça e pernas), mantendo o corpo centralizado no losango.
+    c.translate(x,y+2.25*cowScale);
     c.scale(cowScale,cowScale);
 
     c.fillStyle="#456b3b55";
