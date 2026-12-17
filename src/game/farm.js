@@ -1382,9 +1382,14 @@ export class FarmRenderer {
       c.arc(x+dx*s,y+dy*s,rx*s*.72,Math.PI*1.08,Math.PI*1.78);c.stroke();
     });
 
-    // Vegetação baixa acompanhando a margem, sem cobrir a água.
-    [[-78,-10,0],[-55,29,1],[-35,-37,2],[45,-35,0],[77,8,1],[58,25,2]].forEach(([dx,dy,v])=>{
-      this.drawSceneryFlora(c,x+dx*s,y+dy*s,v,.72);
+    // Mais capim, moitinhas e flores distribuídos ao redor da margem.
+    // Os conjuntos ficam na grama, deixando a superfície da água livre.
+    [
+      [-84,-8,0,.68],[-70,-34,1,.62],[-58,29,2,.76],[-39,-39,0,.58],
+      [-18,-43,1,.64],[17,-42,2,.60],[39,34,0,.72],[58,-31,1,.66],
+      [76,10,2,.78],[86,25,0,.58],[-43,39,1,.60],[28,-36,2,.56]
+    ].forEach(([dx,dy,v,size])=>{
+      this.drawSceneryFlora(c,x+dx*s,y+dy*s,v,size);
     });
 
     // Folhas de vitória-régia discretas na superfície.
