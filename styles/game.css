@@ -257,3 +257,14 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .seed-buy{min-width:104px}
 @media(max-width:650px){.seed-option{min-height:68px}.seed-use-label{font-size:11px;padding:8px 10px}.seed-buy{min-width:112px}}
 
+
+
+/* Controles da lagoa decorativa durante a montagem do cenário */
+.pond-actions{position:absolute;z-index:6;left:12px;top:12px;display:flex;align-items:center;gap:7px;max-width:calc(100% - 68px);padding:8px 10px;border:1px solid #d7e9df;border-radius:13px;background:#ffffffed;box-shadow:0 4px 16px #304d2625;white-space:nowrap}
+.pond-actions[hidden]{display:none}
+.pond-actions strong{font-size:11px;color:#3e7776}
+.pond-actions button{min-height:35px;padding:7px 9px;border:1px solid #d9e8df;border-radius:9px;background:#f1f8f5;color:#3e7776;font-size:10px;font-weight:900;cursor:pointer}
+.pond-actions #pondAddBtn{display:none}
+.pond-actions[data-mode="add"] #pondAddBtn{display:inline-block}
+.pond-actions[data-mode="add"] #pondRemoveBtn,.pond-actions[data-mode="add"] strong,.pond-actions[data-mode="add"] #pondCloseBtn{display:none}
+@media(max-width:520px){.pond-actions{left:8px;top:8px;gap:5px;padding:6px 7px}.pond-actions strong{font-size:10px}.pond-actions button{min-height:34px;padding:6px 7px;font-size:9px}}
