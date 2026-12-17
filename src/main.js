@@ -37,7 +37,7 @@ const SHARED_SCENERY={
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
   seeds:{wheat:5,corn:2,carrot:1},
-  inventory:{wheat:0,corn:0,carrot:0},
+  inventory:{wheat:0,corn:0,carrot:0,milk:0},
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
   // Cenário oficial compartilhado, igual para todas as contas.
   pond:structuredClone(SHARED_SCENERY.pond),
@@ -54,6 +54,10 @@ state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value
 state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=Array.isArray(state.animals)?state.animals:[];
+state.inventory=state.inventory&&typeof state.inventory==="object"?state.inventory:{};
+state.inventory.milk=Math.max(0,Number(state.inventory.milk)||0);
+// Vacas antigas recebem o primeiro ciclo de produção ao atualizar o jogo.
+state.animals.forEach(animal=>{if(animal.type==="cow"&&!Number.isFinite(Number(animal.milkReadyAt)))animal.milkReadyAt=Date.now()+60000;});
 // O cenário decorativo é compartilhado: nenhum save individual pode
 // reposicionar ou substituir árvores, coqueiros ou lagoa.
 state.trees=structuredClone(SHARED_SCENERY.trees);
@@ -169,13 +173,25 @@ function placePlot(col,row){
   persist();
 }
 
+function collectCowMilk(index){
+  const animal=state.animals[index];
+  if(!animal||animal.type!=="cow")return;
+  const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now+60000;
+  if(now<readyAt){notify(`O leite ficará pronto em ${Math.ceil((readyAt-now)/1000)}s. 🥛`);return;}
+  const amount=Math.floor((now-readyAt)/60000)+1;
+  state.inventory.milk=(state.inventory.milk||0)+amount;
+  animal.milkReadyAt=readyAt+amount*60000;
+  notify(`${amount} ${amount===1?"leite recolhido":"leites recolhidos"}! 🥛`);
+  persist();
+}
+
 function buyCow(){
   const cost=80;
   if(state.coins<cost){notify("Moedas insuficientes para comprar uma vaca.");return;}
   const index=state.animals.filter(animal=>animal.type==="cow").length;
   state.coins-=cost;
   // Cada vaca nasce no centro de uma célula própria do terreno.
-  state.animals.push({type:"cow",col:5+(index%2),row:4+Math.floor(index/2)});
+  state.animals.push({type:"cow",col:5+(index%2),row:4+Math.floor(index/2),milkReadyAt:Date.now()+60000});
   notify("Vaca comprada! 🐄 Ela já está na sua fazenda.");
   persist();
 }
@@ -336,6 +352,7 @@ const renderer=new FarmRenderer(
   tree=>{saveGame(state);notify(tree.type==="palm"?"Coqueiro reposicionado!":"Árvore reposicionada!");},
   ()=>{renderer.selectedPond=true;pondActions.hidden=false;pondActions.dataset.mode="selected";},
   ()=>{saveGame(state);renderer.selectedPond=false;pondActions.hidden=true;notify("Lagoa reposicionada!");},
+  collectCowMilk,
 );
 
 
