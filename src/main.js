@@ -75,7 +75,13 @@ window.addEventListener("farm:diagnostic",event=>recordDiagnostic(event.detail||
 window.addEventListener("error",event=>recordDiagnostic({type:"javascript-error",message:String(event.message||"Erro desconhecido"),source:event.filename||"",line:event.lineno||0,column:event.colno||0,stack:event.error?.stack||""}));
 window.addEventListener("unhandledrejection",event=>recordDiagnostic({type:"unhandled-rejection",reason:String(event.reason?.stack||event.reason||"Rejeição sem detalhe")}));
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
-function persist(){saveGame(state);renderer.setState(state);renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk});}
+function persist(){
+  saveGame(state);
+  // Uma única renderização central mantém moedas, experiência, estoques,
+  // compras e botões sincronizados após qualquer alteração do estado.
+  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk});
+  renderer.setState(state);
+}
 function select(key){
   const crop=CONFIG.crops[key];
   selected=key;
@@ -179,13 +185,8 @@ function sellMilk(){
   const total=amount*CONFIG.milkSell;
   state.inventory.milk=0;
   state.coins+=total;
-  // Atualiza o saldo visível imediatamente, inclusive no layout mobile.
-  const coinsDisplay=document.querySelector("#coins");
-  if(coinsDisplay) coinsDisplay.textContent=String(state.coins);
-  notify(`${amount} leite(s) vendido(s)! +${total} moedas. 🪙`);
   persist();
-  // Reconfirma após a renderização geral da interface.
-  if(coinsDisplay) coinsDisplay.textContent=String(state.coins);
+  notify(`${amount} leite(s) vendido(s)! +${total} moedas. 🪙`);
 }
 function collectCowMilk(index){
   const animal=state.animals[index];
@@ -396,7 +397,7 @@ function setMobileView(view){
     else button.removeAttribute("aria-current");
   });
   // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
-  if(view==="planting") renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk});
+  if(view==="planting"||view==="warehouse") renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk});
   window.scrollTo({top:0,behavior:"smooth"});
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
