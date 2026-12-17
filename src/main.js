@@ -199,9 +199,12 @@ function buyFences(quantity){
   const amount=Math.max(1,Math.min(10,Number(quantity)||1));
   const cost=amount*5;
   if(state.coins<cost){notify("Moedas insuficientes para comprar cercas.");return;}
-  state.coins-=cost;state.fenceInventory+=amount;
+  state.coins-=cost;
+  state.fenceInventory+=amount;
+  // Atualiza a interface mobile antes de salvar ou redesenhar a fazenda.
+  refreshFencePurchaseDisplay();
   persist();
-  // Atualiza estoque, saldo e disponibilidade dos botões imediatamente após a compra.
+  // Confirma a atualização depois da renderização geral da interface.
   refreshFencePurchaseDisplay();
   notify(`${amount} peça(s) de cerca comprada(s)! Estoque: ${state.fenceInventory}.`);
 }
