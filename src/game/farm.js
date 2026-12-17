@@ -737,8 +737,19 @@ export class FarmRenderer {
       addLayer(p.y,()=>{
         this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex);
         if(Number(animal.milkReadyAt)>0 && Date.now()>=Number(animal.milkReadyAt)){
-          c.save();c.font=`${15*this.scale}px serif`;c.textAlign="center";c.textBaseline="middle";
-          c.fillText("🥛",p.x+15*this.scale,p.y-35*this.scale);c.restore();
+          // Balde metálico cheio de leite: indicador visual para tocar e recolher.
+          const s=this.scale,x=p.x+15*s,y=p.y-35*s;
+          c.save();c.translate(x,y);
+          c.lineWidth=1.7*s;c.lineCap="round";c.lineJoin="round";
+          c.strokeStyle="#8b6a42";c.beginPath();c.arc(0,-2*s,9*s,Math.PI*1.08,Math.PI*1.92);c.stroke();
+          const body=c.createLinearGradient(-7*s,0,8*s,0);
+          body.addColorStop(0,"#77858b");body.addColorStop(.28,"#e6edf0");body.addColorStop(.62,"#9eabb0");body.addColorStop(1,"#59676e");
+          c.fillStyle=body;c.strokeStyle="#536168";
+          c.beginPath();c.moveTo(-8*s,-5*s);c.lineTo(-6*s,8*s);c.quadraticCurveTo(0,11*s,6*s,8*s);c.lineTo(8*s,-5*s);c.closePath();c.fill();c.stroke();
+          c.fillStyle="#fffef5";c.beginPath();c.ellipse(0,-5*s,7.5*s,2.8*s,0,0,Math.PI*2);c.fill();
+          c.strokeStyle="#d5e0e4";c.lineWidth=1.2*s;c.beginPath();c.ellipse(0,-5*s,8*s,3*s,0,0,Math.PI*2);c.stroke();
+          c.strokeStyle="#c5d0d4";c.lineWidth=1*s;c.beginPath();c.moveTo(-5*s,-1*s);c.lineTo(-4*s,6*s);c.stroke();
+          c.restore();
         }
       },"cow");
     });
