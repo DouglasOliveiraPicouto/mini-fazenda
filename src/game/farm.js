@@ -199,8 +199,17 @@ export class FarmRenderer {
       } else {
       const plotIndex=this.plotAt(point.x,point.y);
       if(plotIndex!==-1){
-        if(this.selectedPlotIndex===plotIndex)this.gesture={type:"plot-press-pending",plotIndex,pointerId:e.pointerId};
-        else{this.selectedPlotIndex=plotIndex;this.gesture={type:"plot-select-pending",plotIndex,pointerId:e.pointerId};this.draw();}
+        this.selectedPlotIndex=plotIndex;
+        this.gesture={type:"plot-press-pending",plotIndex,pointerId:e.pointerId};
+        this.gesture.holdTimer=setTimeout(()=>{
+          if(this.pointers.has(e.pointerId) && this.gesture?.type==="plot-press-pending"){
+            this.gesture.type="plot-drag";
+            const plot=this.state.plots?.[plotIndex];
+            if(plot){this.gesture.fromCol=plot.col;this.gesture.fromRow=plot.row;}
+            this.draw();
+          }
+        },420);
+        this.draw();
       } else {
       this.selectedPlotIndex=null;
       const animalIndex = this.animalAt(point.x, point.y);
@@ -282,8 +291,7 @@ export class FarmRenderer {
       this.updateFencePreview(x, y);
     }
     if (this.gesture?.type === "plot-placement") this.updatePlotPreview(x, y);
-    if(this.gesture?.type==="plot-press-pending" && distanceFromStart>10){this.gesture.type="plot-drag";this.gesture.fromCol=this.state.plots[this.gesture.plotIndex].col;this.gesture.fromRow=this.state.plots[this.gesture.plotIndex].row;this.updatePlotMovePreview(x,y);}
-    else if(this.gesture?.type==="plot-drag")this.updatePlotMovePreview(x,y);
+    if(this.gesture?.type==="plot-drag" && distanceFromStart>10)this.updatePlotMovePreview(x,y);
     if (this.gesture?.type === "fence-armed-drag") {
       this.updateFenceMovePreview(x, y);
     }
