@@ -81,15 +81,18 @@ export function renderUI(state, selected, handlers) {
   const inventory=document.querySelector("#inventoryList");
   if(!inventory.dataset.actionsBound){
     inventory.addEventListener("click",event=>{
-      const button=event.target instanceof Element?event.target.closest("button[data-action='sell-milk']"):null;
-      if(button && inventory.contains(button) && !button.disabled) handlers.sellMilk();
+      const button=event.target instanceof Element?event.target.closest("button[data-action^='sell-']"):null;
+      if(!button || !inventory.contains(button) || button.disabled)return;
+      if(button.dataset.action==="sell-milk")handlers.sellMilk();
+      else if(button.dataset.action.startsWith("sell-crop-"))handlers.sellCrop(button.dataset.action.slice("sell-crop-".length));
     });
     inventory.dataset.actionsBound="true";
   }
   inventory.innerHTML="";
   Object.entries(CONFIG.crops).forEach(([key,crop])=>{
-    const row=document.createElement("div");row.className="inventory-row";
-    row.innerHTML=`<span>${crop.emoji} ${crop.name}</span><b>${state.inventory[key]||0}</b>`;inventory.append(row);
+    const count=Math.max(0,Math.floor(Number(state.inventory[key])||0));
+    const row=document.createElement("div");row.className="inventory-row crop-inventory-row";
+    row.innerHTML=`<span>${crop.emoji} ${crop.name} <small>${crop.sell} moedas/un.</small></span><b>${count}</b><button class="crop-sell-button" data-action="sell-crop-${key}" type="button" ${count===0?"disabled":""}>Vender · 🪙 ${count*crop.sell}</button>`;inventory.append(row);
   });
   const milkCount=Math.max(0,Math.floor(Number(state.inventory.milk)||0));
   const milkTotal=milkCount*CONFIG.milkSell;
