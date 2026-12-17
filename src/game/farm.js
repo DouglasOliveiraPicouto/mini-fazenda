@@ -638,7 +638,18 @@ export class FarmRenderer {
       const plot=this.state.plots?.[this.gesture.plotIndex];if(plot){c.save();c.globalAlpha=0.72;this.drawPlot(c,p,plot);c.restore();}
     }
     if(this.selectedPlotIndex!==null && this.gesture?.type!=="plot-drag"){
-      const plot=this.state.plots?.[this.selectedPlotIndex];if(plot){const {left,top}=this.gridSize();const p=this.tileGround(plot.col+left,plot.row+top);c.strokeStyle="#fff6a8";c.lineWidth=2.5*this.scale;c.beginPath();c.ellipse(p.x,p.y+this.tileH*0.49,this.tileW*0.43,this.tileH*0.35,0,0,Math.PI*2);c.stroke();}
+      const plot=this.state.plots?.[this.selectedPlotIndex];
+      if(plot){
+        const {left,top}=this.gridSize();
+        const p=this.tileGround(plot.col+left,plot.row+top);
+        const soilY=p.y+this.tileH*0.49;
+        // O destaque usa exatamente o centro e as dimensões da elipse do canteiro.
+        c.strokeStyle="#fff6a8";
+        c.lineWidth=2.5*this.scale;
+        c.beginPath();
+        c.ellipse(p.x,soilY,this.tileW*0.38,this.tileH*0.30,0,0,Math.PI*2);
+        c.stroke();
+      }
     }
     if (this.state.plotMode && this.plotPreview) {
       const {left,top}=this.gridSize();
