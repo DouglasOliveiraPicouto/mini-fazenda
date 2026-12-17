@@ -540,10 +540,10 @@ export class FarmRenderer {
       c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    // A vaca segue a mesma ordem visual das construções:
-    // primeiro o animal, depois a cerca inteira por cima.
-    // Assim, cada peça de madeira oculta a parte da vaca que estiver atrás,
-    // enquanto os espaços vazados da cerca continuam transparentes.
+    // A cerca respeita a profundidade isométrica:
+    // lados 0 e 3 ficam atrás da vaca; lados 1 e 2 ficam à frente.
+    // Primeiro desenhamos o fundo, depois a vaca opaca e, por último, a frente.
+    this.drawFence(c,"back");
     (this.state.animals||[]).forEach((animal,index)=>{
       if(animal.type!=="cow") return;
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
@@ -556,9 +556,7 @@ export class FarmRenderer {
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top);
       this.drawCow(c,p.x,p.y,true,true);
     }
-    // Igual à casa e ao celeiro: todas as peças da cerca são desenhadas
-    // depois da vaca, preservando os trilhos, postes e vãos originais.
-    this.drawFence(c);
+    this.drawFence(c,"front");
     if (this.state.fenceMode && this.fencePreview) this.drawFencePreview(c, this.fencePreview);
     if (this.gesture?.type === "fence-armed-drag" && this.fenceMovePreview) this.drawFencePreview(c, this.fenceMovePreview);
     if (this.gesture?.type === "fence") {
@@ -885,9 +883,13 @@ export class FarmRenderer {
     }
   }
 
-  drawFence(c) {
+  drawFence(c, layer="all") {
     (this.state.fences||[]).forEach((fence,index)=>{
       if(this.gesture?.type==="fence-armed-drag" && index===this.gesture.fenceIndex) return;
+      const side=((fence.side||0)%4+4)%4;
+      const isFront=side===1||side===2;
+      if(layer==="back" && isFront) return;
+      if(layer==="front" && !isFront) return;
       this.drawFenceItem(c,fence,index);
     });
   }
