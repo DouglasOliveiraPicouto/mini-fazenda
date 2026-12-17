@@ -620,6 +620,8 @@ export class FarmRenderer {
     // Horizonte rural baixo, com colinas suaves e vegetação distante.
     // A paisagem fica atrás da fazenda e não ocupa a área de plantio.
     this.drawRuralHorizon(c);
+    // Sol suave no céu, integrado à mesma câmera de toda a paisagem.
+    this.drawSun(c, this.width * 0.84, this.height * 0.16, 1);
 
     // Nuvens discretas em coordenadas do mundo, não presas à tela.
     this.drawCloud(c, this.width * 0.16, this.height * 0.14, 0.72);
@@ -1326,6 +1328,38 @@ export class FarmRenderer {
       for(let petal=0;petal<5;petal++){const a=petal*Math.PI*2/5;c.beginPath();c.arc(x+dx*s+Math.cos(a)*1.7*s,y+dy*s+Math.sin(a)*1.7*s,1.35*s,0,Math.PI*2);c.fill();}
       c.fillStyle="#d5a64d";c.beginPath();c.arc(x+dx*s,y+dy*s,.9*s,0,Math.PI*2);c.fill();
     });
+    c.restore();
+  }
+
+  drawSun(c,x,y,size=1) {
+    const s=this.scale*size;
+    c.save();
+    // Halo quente e difuso ao redor do sol.
+    const glow=c.createRadialGradient(x,y,8*s,x,y,76*s);
+    glow.addColorStop(0,"rgba(255,239,166,.52)");
+    glow.addColorStop(.42,"rgba(255,224,137,.20)");
+    glow.addColorStop(1,"rgba(255,220,130,0)");
+    c.fillStyle=glow;c.beginPath();c.arc(x,y,76*s,0,Math.PI*2);c.fill();
+
+    // Raios curtos e discretos, sem aspecto de ícone.
+    c.strokeStyle="rgba(244,184,78,.72)";
+    c.lineWidth=2.2*s;c.lineCap="round";
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      const inner=34*s,outer=43*s;
+      c.beginPath();
+      c.moveTo(x+Math.cos(a)*inner,y+Math.sin(a)*inner);
+      c.lineTo(x+Math.cos(a)*outer,y+Math.sin(a)*outer);
+      c.stroke();
+    }
+
+    const disk=c.createRadialGradient(x-8*s,y-9*s,2*s,x,y,31*s);
+    disk.addColorStop(0,"#fff9d7");
+    disk.addColorStop(.58,"#ffe99a");
+    disk.addColorStop(1,"#f5bd58");
+    c.fillStyle=disk;c.beginPath();c.arc(x,y,30*s,0,Math.PI*2);c.fill();
+    c.strokeStyle="rgba(255,250,213,.8)";c.lineWidth=1.4*s;
+    c.beginPath();c.arc(x,y,28.5*s,0,Math.PI*2);c.stroke();
     c.restore();
   }
 
