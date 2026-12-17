@@ -629,11 +629,16 @@ export class FarmRenderer {
       const variant=(hash>>>16)%3;
       forest.push({x:p.x,y:groundY,size,variant});
     };
-    // Apenas a borda norte (fundo visual) recebe árvores. O afastamento
-    // de quatro fileiras mantém a plantação completamente desobstruída.
+    // As árvores ficam atrás da borda norte do terreno. Como a grade é
+    // isométrica, compensamos a coluna pelo deslocamento da linha negativa:
+    // isso mantém cada árvore alinhada horizontalmente com a borda de trás,
+    // em vez de empurrá-la para dentro da área dos canteiros no mobile.
     for(let ring=1;ring<=3;ring++){
-      const row=-ring-3;
-      for(let col=-ring;col<cols+ring;col++) addForestTree(col,row,ring);
+      const row=-(ring+3);
+      for(let targetCol=-2;targetCol<cols+2;targetCol++){
+        const col=targetCol+row;
+        addForestTree(col,row,ring);
+      }
     }
     forest.forEach(tree=>addLayer(tree.y,()=>this.drawTree(c,tree.x,tree.y,tree.size,tree.variant),"tree"));
 
