@@ -196,7 +196,16 @@ export class FarmRenderer {
       } else if (this.state?.plotMode) {
         this.gesture = { type: "plot-placement", pointerId: e.pointerId };
         this.updatePlotPreview(point.x, point.y);
+      } else if (this.treeAt(point.x,point.y)!==-1) {
+        const treeIndex=this.treeAt(point.x,point.y);
+        this.selectedTreeIndex=treeIndex;
+        const tree=this.state.trees[treeIndex];
+        const p=this.tileGround(tree.col+this.gridSize().left,tree.row+this.gridSize().top);
+        const worldX=(point.x-this.camera.x)/this.camera.zoom;
+        const worldY=(point.y-this.camera.y)/this.camera.zoom;
+        this.gesture={type:"tree-drag",treeIndex,pointerId:e.pointerId,offsetX:p.x-worldX,offsetY:p.y-worldY};
       } else {
+      this.selectedTreeIndex=null;
       const plotIndex=this.plotAt(point.x,point.y);
       if(plotIndex!==-1){
         this.selectedPlotIndex=plotIndex;
@@ -287,6 +296,14 @@ export class FarmRenderer {
     const distanceFromStart = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
     if (distanceFromStart > 10) p.moved = true;
     this.pointers.set(e.pointerId, { ...p, x, y });
+    if(this.gesture?.type==="tree-drag" && this.pointers.size===1){
+      const worldX=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX;
+      const worldY=(y-this.camera.y)/this.camera.zoom+this.gesture.offsetY;
+      const grid=this.screenToGrid(worldX,worldY);
+      const {left,top}=this.gridSize();
+      const tree=this.state.trees?.[this.gesture.treeIndex];
+      if(tree){tree.col=grid.col-left;tree.row=grid.row-top;}
+    }
     if (this.gesture?.type === "fence-placement") {
       this.updateFencePreview(x, y);
     }
@@ -365,7 +382,10 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if (finishedGesture?.type === "animal-drag") {
+      if(finishedGesture?.type==="tree-drag"){
+        const tree=this.state.trees?.[finishedGesture.treeIndex];
+        if(tree && p.moved) this.onTreeMove?.(tree);
+      } else if (finishedGesture?.type === "animal-drag") {
         const animal = this.state.animals?.[finishedGesture.animalIndex];
         if (animal && p.moved && this.animalMovePreview) {
           animal.col = this.animalMovePreview.col;
@@ -556,21 +576,6 @@ export class FarmRenderer {
     this.drawCloud(c, this.width * 0.18, this.height * 0.16, 0.8);
     this.drawCloud(c, this.width * 0.82, this.height * 0.12, 0.55);
 
-    // Vegetação decorativa no gramado, atrás da fazenda. As árvores usam
-    // coordenadas de tela do mundo e são desenhadas ANTES dos losangos e
-    // dos canteiros: o terreno sempre cobre troncos/copas que avancem sobre
-    // a área jogável, sem bloquear plantio, colheita ou movimentação.
-    const forestCount=Math.max(9,Math.ceil((cols+rows)*0.9));
-    const forestSpan=(cols+rows)*this.tileW*0.34;
-    for(let i=0;i<forestCount;i++){
-      const t=forestCount===1?0:i/(forestCount-1);
-      const x=this.origin.x-forestSpan/2+t*forestSpan;
-      const hash=Math.abs((i*73856093)^(cols*19349663)^(rows*83492791));
-      const size=0.82+((hash>>>8)%24)/100;
-      const y=this.origin.y+this.scale*(39+((hash>>>16)%9));
-      this.drawTree(c,x,y,size,(hash>>>20)%3);
-    }
-
     // Desenha o terreno em ordem de profundidade isométrica.
     for (let sum = 0; sum < cols + rows - 1; sum++) {
       for (let col = 0; col < cols; col++) {
@@ -627,6 +632,27 @@ export class FarmRenderer {
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top);
       addLayer(p.y,()=>this.drawCow(c,p.x,p.y,true,true),"cow-preview");
+    }
+
+    // Árvores decorativas posicionadas manualmente pelo jogador.
+    (this.state.trees||[]).forEach((tree,index)=>{
+      if(this.gesture?.type==="tree-drag" && this.gesture.treeIndex===index) return;
+      const p=this.tileGround(tree.col+left,tree.row+top);
+      const size=tree.size==="small"?0.76:1.15;
+      addLayer(p.y,()=>{
+        if(index===this.selectedTreeIndex){
+          c.save();c.fillStyle="rgba(255,246,190,0.34)";
+          c.beginPath();c.ellipse(p.x,p.y+2*this.scale,22*this.scale*size,7*this.scale*size,0,0,Math.PI*2);c.fill();c.restore();
+        }
+        this.drawTree(c,p.x,p.y,size,Number.isInteger(tree.variant)?tree.variant:0);
+      },"tree");
+    });
+    if(this.gesture?.type==="tree-drag" && this.gesture.treeIndex!==undefined){
+      const tree=this.state.trees?.[this.gesture.treeIndex];
+      if(tree){
+        const p=this.tileGround(tree.col+left,tree.row+top);
+        this.drawTree(c,p.x,p.y,tree.size==="small"?0.76:1.15,Number.isInteger(tree.variant)?tree.variant:0);
+      }
     }
 
     // Pequenos detalhes floridos na entrada da propriedade.
@@ -1094,6 +1120,22 @@ export class FarmRenderer {
     c.arc(x + 13 * s, y - 5 * s, 17 * s, 0, Math.PI * 2);
     c.arc(x + 29 * s, y, 12 * s, 0, Math.PI * 2);
     c.fill();
+  }
+
+  treeAt(screenX,screenY) {
+    const x=(screenX-this.camera.x)/this.camera.zoom;
+    const y=(screenY-this.camera.y)/this.camera.zoom;
+    const {left,top}=this.gridSize();
+    const trees=this.state?.trees||[];
+    for(let index=trees.length-1;index>=0;index--){
+      const tree=trees[index];
+      const p=this.tileGround(tree.col+left,tree.row+top);
+      const size=tree.size==="small"?0.76:1.15;
+      const halfWidth=34*this.scale*size;
+      const height=100*this.scale*size;
+      if(x>=p.x-halfWidth && x<=p.x+halfWidth && y>=p.y-height && y<=p.y+7*this.scale*size) return index;
+    }
+    return -1;
   }
 
   drawTree(c,x,y,size=1,variant=0) {
