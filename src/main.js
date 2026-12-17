@@ -69,6 +69,13 @@ function togglePlotMode(){
   renderer.setState(state);
   if(state.plotMode) notify("Escolha um quadradinho livre para colocar o canteiro.");
 }
+function movePlot(plot){
+  const index=state.plots.indexOf(plot);if(index<0)return;
+  const occupied=state.plots.some((other,i)=>i!==index&&other.col===plot.col&&other.row===plot.row);
+  const {cols,rows,left,top}=renderer.gridSize();
+  if(occupied || plot.col < -left || plot.row < -top || plot.col >= cols-left || plot.row >= rows-top){notify("Não é possível mover: esse espaço não está livre.");renderer.draw();return;}
+  saveGame(state);renderer.setState(state);notify("Canteiro reposicionado!");
+}
 function placePlot(col,row){
   if(!state.plotMode)return;
   if(state.plots.some(plot=>plot.col===col&&plot.row===row)) {notify("Já existe um canteiro nesse espaço.");return;}
@@ -207,7 +214,8 @@ const renderer=new FarmRenderer(
   null,
   ()=>{fenceActions.hidden=true;hint.textContent="Arrastando cerca… solte no novo local para confirmar.";hint.classList.add("fence-active");},
   (phase)=>{if(phase==="start"){hint.textContent="VACA SELECIONADA: arraste para mudar de lugar.";hint.classList.add("fence-active");}else{saveGame(state);hint.textContent="Vaca reposicionada!";hint.classList.remove("fence-active");notify("Vaca reposicionada!");}},
-  placePlot
+  placePlot,
+  movePlot
 );
 
 document.querySelector("#fenceMoveBtn").addEventListener("click",moveSelectedFence);
