@@ -540,10 +540,10 @@ export class FarmRenderer {
       c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    // Profundidade do cercado: fundo completo atrás; frente baixa sobre as pernas.
-    this.drawFence(c, false);
+    // A cerca inteira fica atrás; somente a travessa baixa frontal se sobrepõe aos cascos.
+    this.drawFence(c);
     this.drawAnimals(c);
-    this.drawFence(c, true);
+    this.drawFenceFrontRail(c);
     if (this.state.fenceMode && this.fencePreview) this.drawFencePreview(c, this.fencePreview);
     if (this.gesture?.type === "fence-armed-drag" && this.fenceMovePreview) this.drawFencePreview(c, this.fenceMovePreview);
     if (this.gesture?.type === "fence") {
@@ -845,12 +845,8 @@ export class FarmRenderer {
 
 
 
-  drawFence(c, frontLayer = null) {
+  drawFence(c) {
     (this.state.fences||[]).forEach((fence,index)=>{
-      const side = ((fence.side || 0) % 4 + 4) % 4;
-      const isFrontEdge = side === 1 || side === 2;
-      if (frontLayer !== null && isFrontEdge !== frontLayer) return;
-      // Esconde a peça na posição antiga enquanto a prévia acompanha o dedo.
       if (this.gesture?.type === "fence-armed-drag" && index === this.gesture.fenceIndex) return;
       const {a,b}=this.fenceScreenSegment(fence),s=this.scale;
       if (index === this.selectedFenceIndex && this.gesture?.type !== "fence-armed-drag") {
@@ -859,39 +855,38 @@ export class FarmRenderer {
       }
       const dx=b.x-a.x,dy=b.y-a.y;
       c.lineCap="round";
-      if(frontLayer === true){
-        // A face frontal aparece somente na faixa inferior:
-        // cobre discretamente as pernas, sem cruzar o corpo da vaca.
-        c.strokeStyle="#4d392855";c.lineWidth=5*s;
-        c.beginPath();c.moveTo(a.x,a.y+2*s);c.lineTo(b.x,b.y+2*s);c.stroke();
-        c.strokeStyle="#9a683d";c.lineWidth=4*s;
-        c.beginPath();c.moveTo(a.x,a.y-8*s);c.lineTo(b.x,b.y-8*s);c.stroke();
+      c.strokeStyle="#4d392855";c.lineWidth=5*s;
+      c.beginPath();c.moveTo(a.x,a.y+2*s);c.lineTo(b.x,b.y+2*s);c.stroke();
+      for(const lift of [8,18]){
+        c.strokeStyle=lift===8?"#9a683d":"#b7834e";c.lineWidth=4*s;
+        c.beginPath();c.moveTo(a.x,a.y-lift*s);c.lineTo(b.x,b.y-lift*s);c.stroke();
         c.strokeStyle="#d5a36b";c.lineWidth=1*s;
-        c.beginPath();c.moveTo(a.x,a.y-9*s);c.lineTo(b.x,b.y-9*s);c.stroke();
-        for(const t of [0,0.5,1]){
-          const x=a.x+dx*t,y=a.y+dy*t;
-          c.fillStyle="#68452e";c.fillRect(x-2.8*s,y-10*s,5.6*s,12*s);
-          c.fillStyle="#bd8954";c.fillRect(x-2.2*s,y-10*s,2.2*s,10*s);
-        }
-      } else {
-        c.strokeStyle="#4d392855";c.lineWidth=5*s;
-        c.beginPath();c.moveTo(a.x,a.y+2*s);c.lineTo(b.x,b.y+2*s);c.stroke();
-        for(const lift of [8,18]){
-          c.strokeStyle=lift===8?"#9a683d":"#b7834e";c.lineWidth=4*s;
-          c.beginPath();c.moveTo(a.x,a.y-lift*s);c.lineTo(b.x,b.y-lift*s);c.stroke();
-          c.strokeStyle="#d5a36b";c.lineWidth=1*s;
-          c.beginPath();c.moveTo(a.x,a.y-(lift+1)*s);c.lineTo(b.x,b.y-(lift+1)*s);c.stroke();
-        }
-        for(const t of [0,0.5,1]){
-          const x=a.x+dx*t,y=a.y+dy*t;
-          c.fillStyle="#68452e";c.fillRect(x-2.8*s,y-22*s,5.6*s,24*s);
-          c.fillStyle="#bd8954";c.fillRect(x-2.2*s,y-22*s,2.2*s,22*s);
-          c.fillStyle="#d7aa70";c.fillRect(x-3*s,y-23*s,6*s,3*s);
-        }
+        c.beginPath();c.moveTo(a.x,a.y-(lift+1)*s);c.lineTo(b.x,b.y-(lift+1)*s);c.stroke();
+      }
+      for(const t of [0,0.5,1]){
+        const x=a.x+dx*t,y=a.y+dy*t;
+        c.fillStyle="#68452e";c.fillRect(x-2.8*s,y-22*s,5.6*s,24*s);
+        c.fillStyle="#bd8954";c.fillRect(x-2.2*s,y-22*s,2.2*s,22*s);
+        c.fillStyle="#d7aa70";c.fillRect(x-3*s,y-23*s,6*s,3*s);
       }
     });
   }
 
+  drawFenceFrontRail(c) {
+    (this.state.fences||[]).forEach((fence,index)=>{
+      const side=((fence.side||0)%4+4)%4;
+      if(side!==1&&side!==2) return;
+      if(this.gesture?.type==="fence-armed-drag"&&index===this.gesture.fenceIndex) return;
+      const {a,b}=this.fenceScreenSegment(fence),s=this.scale;
+      c.lineCap="round";
+      c.strokeStyle="#4d3928";c.lineWidth=4*s;
+      c.beginPath();c.moveTo(a.x,a.y-7*s);c.lineTo(b.x,b.y-7*s);c.stroke();
+      c.strokeStyle="#b7834e";c.lineWidth=3*s;
+      c.beginPath();c.moveTo(a.x,a.y-9*s);c.lineTo(b.x,b.y-9*s);c.stroke();
+      c.strokeStyle="#d5a36b";c.lineWidth=0.8*s;
+      c.beginPath();c.moveTo(a.x,a.y-10*s);c.lineTo(b.x,b.y-10*s);c.stroke();
+    });
+  }
   drawFencePreview(c, fence) {
     const { a, b, center } = this.fenceScreenSegment(fence), s = this.scale;
     const dx = b.x - a.x, dy = b.y - a.y;
