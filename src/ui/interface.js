@@ -25,6 +25,9 @@ export function renderUI(state, selected, handlers) {
   const rotateFence=document.querySelector("#rotateFence");
   if(rotateFence){rotateFence.disabled=!state.fenceMode;rotateFence.onclick=handlers.rotateFence;}
 
+  const plotCount=document.querySelector("#plotCount");if(plotCount)plotCount.textContent=(state.plots||[]).length;
+  const plotMode=document.querySelector("#plotMode");
+  if(plotMode){plotMode.disabled=state.coins<20;plotMode.classList.toggle("active",!!state.plotMode);plotMode.textContent=state.plotMode?"✓ Posicionando canteiro":"＋ Comprar canteiro · 🪙 20";plotMode.onclick=handlers.togglePlotMode;}
   const cowCount=document.querySelector("#cowCount");
   if(cowCount) cowCount.textContent=(state.animals||[]).filter(animal=>animal.type==="cow").length;
   const buyCow=document.querySelector("#buyCow");
