@@ -32,7 +32,12 @@ export function renderUI(state, selected, handlers) {
   if(cowCount) cowCount.textContent=(state.animals||[]).filter(animal=>animal.type==="cow").length;
   const buyCow=document.querySelector("#buyCow");
   if(buyCow){buyCow.disabled=state.coins<80;buyCow.onclick=handlers.buyCow;}
-  const seedList=document.querySelector("#seedList");seedList.innerHTML="";
+  const seedList=document.querySelector("#seedList");
+  seedList.innerHTML="";
+  seedList.onclick=event=>{
+    const button=event.target.closest("[data-seed-key]");
+    if(button) handlers.select(button.dataset.seedKey);
+  };
   const quantitySelect=document.querySelector("#seedQuantity");
   const quantity=Math.max(1,Math.min(50,Number(quantitySelect?.value)||10));
   if(quantitySelect) quantitySelect.onchange=()=>renderUI(state,selected,handlers);
@@ -41,9 +46,8 @@ export function renderUI(state, selected, handlers) {
     const card=document.createElement("div");card.className="seed-card";
     const selectButton=document.createElement("button");
     selectButton.type="button";
-    selectButton.className=`seed-option ${selected===key?"active":""}`;
+    selectButton.className=`seed-option ${selected===key?"active":""}`;selectButton.dataset.seedKey=key;
     selectButton.innerHTML=`<span class="seed-emoji">${crop.emoji}</span><span class="seed-info"><b>${crop.name}</b><small>Estoque: ${count} sementes · ${crop.seconds}s para crescer</small></span><span class="seed-use-label">${selected===key?"EM USO":"USAR"}</span>`;
-    selectButton.addEventListener("click",()=>handlers.select(key));
     const buyButton=document.createElement("button");
     buyButton.type="button";buyButton.className="seed-buy";
     buyButton.textContent=`Comprar ${quantity} · 🪙 ${crop.price*quantity}`;
