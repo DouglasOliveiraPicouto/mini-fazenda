@@ -33,11 +33,23 @@ export function renderUI(state, selected, handlers) {
   const buyCow=document.querySelector("#buyCow");
   if(buyCow){buyCow.disabled=state.coins<80;buyCow.onclick=handlers.buyCow;}
   const seedList=document.querySelector("#seedList");seedList.innerHTML="";
+  const quantitySelect=document.querySelector("#seedQuantity");
+  const quantity=Math.max(1,Math.min(50,Number(quantitySelect?.value)||10));
+  if(quantitySelect) quantitySelect.onchange=()=>renderUI(state,selected,handlers);
   Object.entries(CONFIG.crops).forEach(([key,crop])=>{
-    const count=state.seeds[key]||0,button=document.createElement("button");
-    button.className=`seed-option ${selected===key?"active":""}`;
-    button.innerHTML=`<span class="seed-emoji">${crop.emoji}</span><span class="seed-info"><b>${crop.name}</b><small>${crop.seconds}s para crescer · ${count} sementes</small></span><span class="seed-price">🪙 ${crop.price}</span>`;
-    button.addEventListener("click",()=>handlers.select(key));seedList.append(button);
+    const count=state.seeds[key]||0;
+    const card=document.createElement("div");card.className="seed-card";
+    const selectButton=document.createElement("button");
+    selectButton.type="button";
+    selectButton.className=`seed-option ${selected===key?"active":""}`;
+    selectButton.innerHTML=`<span class="seed-emoji">${crop.emoji}</span><span class="seed-info"><b>${crop.name}</b><small>${crop.seconds}s para crescer · ${count} sementes</small></span>`;
+    selectButton.addEventListener("click",()=>handlers.select(key));
+    const buyButton=document.createElement("button");
+    buyButton.type="button";buyButton.className="seed-buy";
+    buyButton.textContent=`Comprar ${quantity} · 🪙 ${crop.price*quantity}`;
+    buyButton.disabled=state.coins<crop.price*quantity;
+    buyButton.addEventListener("click",()=>handlers.buySeeds(key,quantity));
+    card.append(selectButton,buyButton);seedList.append(card);
   });
   const inventory=document.querySelector("#inventoryList");inventory.innerHTML="";
   Object.entries(CONFIG.crops).forEach(([key,crop])=>{
