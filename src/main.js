@@ -13,6 +13,27 @@ if ("serviceWorker" in navigator) {
   });
 }
 
+const SHARED_SCENERY={
+  trees:[
+    {col:4.120427901418676,row:-7.02736448568341,size:"small",variant:1,fixed:true},
+    {col:1.6613988293637234,row:-3.8492833165519773,size:"small",variant:2,fixed:true},
+    {col:7.523705267863254,row:-7.753439510855432,size:"small",variant:0,fixed:true},
+    {col:8.67998273123385,row:-10.659497267261312,size:"small",variant:1,fixed:true},
+    {col:-7.129381082949093,row:8.523387755332852,size:"small",type:"palm",variant:0,fixed:true},
+    {col:-7.81343375460005,row:5.4479075122098095,size:"small",variant:2,fixed:true,sceneId:"background-tree-left"},
+    {col:11,row:-13,size:"small",variant:1,fixed:true,sceneId:"background-tree-right"},
+    {col:-3.2450983409715937,row:1.2246128769990559,size:"small",variant:0,fixed:true,sceneId:"background-tree-back-left"},
+    {col:-4.243196778869174,row:3.3166535584907857,size:"small",type:"palm",variant:1,fixed:true,sceneId:"background-palm-back-left"},
+    {col:-9.977878713722998,row:8.324894012829276,size:"small",variant:2,fixed:true,sceneId:"background-tree-back-center"},
+    {col:8,row:-15,size:"small",type:"palm",variant:2,fixed:true,sceneId:"background-palm-back-right"}
+  ],
+  pond:{col:-5.133714671723879,row:5.330963063039522,fixed:true},
+  buildings:{
+    house:{col:-0.75,row:0.25,fixed:true},
+    barn:{col:1.145,row:-1.618,fixed:true}
+  }
+};
+
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
   seeds:{wheat:5,corn:2,carrot:1},
@@ -44,44 +65,15 @@ state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value
 state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=Array.isArray(state.animals)?state.animals:[];
-state.trees=Array.isArray(state.trees)?state.trees:structuredClone(initial.trees);
-if(!Object.prototype.hasOwnProperty.call(state,"pond")) state.pond=structuredClone(initial.pond);
-if(state.pond && (typeof state.pond!=="object" || !Number.isFinite(state.pond.col) || !Number.isFinite(state.pond.row))) state.pond=structuredClone(initial.pond);
-// Migra os cenários padrão antigos para o fundo, fora da área de plantio.
-// Não altera uma disposição decorativa que tenha sido personalizada.
-const previousDefaultTrees=[
-  {col:0,row:4,size:"small",variant:1},
-  {col:6,row:4,size:"small",variant:2},
-  {col:6,row:0,size:"small",type:"palm",variant:0}
-];
-const isPreviousDefault=state.trees.length===previousDefaultTrees.length&&state.trees.every((tree,index)=>{
-  const old=previousDefaultTrees[index];
-  return tree.col===old.col&&tree.row===old.row&&tree.size===old.size&&
-    (tree.variant||0)===(old.variant||0)&&(tree.type||"tree")===(old.type||"tree");
-});
-if(isPreviousDefault){
-  state.trees=structuredClone(initial.trees);
-  saveGame(state);
-}
-// Acrescenta a nova vegetação de fundo também às fazendas já existentes,
-// sem duplicar nem desfazer posições que o jogador tenha movido.
-const addedSceneryTrees=initial.trees.filter(tree=>
-  tree.sceneId&&!state.trees.some(saved=>saved.sceneId===tree.sceneId)
-);
-if(addedSceneryTrees.length){
-  state.trees.push(...structuredClone(addedSceneryTrees));
-  saveGame(state);
-}
+// O cenário decorativo é compartilhado: nenhum save individual pode
+// reposicionar ou substituir árvores, coqueiros ou lagoa.
+state.trees=structuredClone(SHARED_SCENERY.trees);
+state.pond=structuredClone(SHARED_SCENERY.pond);
 state.fenceMode=false;
 state.plotMode=false;
 state.fenceDirection=Math.max(0,Math.min(3,Number(state.fenceDirection)||0));
-if(!state.buildings || !state.buildings.house || !state.buildings.barn){
-  const left=state.landExpansionsBySide.left*2,top=state.landExpansionsBySide.top*2;
-  state.buildings={
-    house:{col:left-1.618,row:top+1.145},
-    barn:{col:left+1.145,row:top-1.618}
-  };
-}
+// Casas fazem parte do cenário oficial e não variam entre jogadores.
+state.buildings=structuredClone(SHARED_SCENERY.buildings);
 const hint=document.querySelector("#hint"),toast=document.querySelector("#toast");
 let toastTimer;
 function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
@@ -381,14 +373,12 @@ document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
   if(!confirm("Tem certeza de que deseja recomeçar? Todo o progresso salvo será perdido, mas suas árvores e coqueiros permanecerão na fazenda."))return;
-  // O cenário decorativo é permanente: reiniciar o progresso não deve apagar
-  // as árvores e os coqueiros nem alterar as posições que o jogador definiu.
-  const savedTrees=Array.isArray(state.trees)?structuredClone(state.trees):structuredClone(initial.trees);
-  const savedPond=Object.prototype.hasOwnProperty.call(state,"pond")?structuredClone(state.pond):structuredClone(initial.pond);
+  // Reiniciar afeta somente o progresso individual; o cenário oficial permanece igual.
   localStorage.removeItem("mini-fazenda-save-v1");
   state=structuredClone(initial);
-  state.trees=savedTrees;
-  state.pond=savedPond;
+  state.trees=structuredClone(SHARED_SCENERY.trees);
+  state.pond=structuredClone(SHARED_SCENERY.pond);
+  state.buildings=structuredClone(SHARED_SCENERY.buildings);
   selected=null;
   persist();
   notify("Sua fazenda recomeçou. Árvores e coqueiros preservados!");
