@@ -18,7 +18,12 @@ const initial={
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0},
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
-  trees:[{col:-1.5,row:1,size:"large",variant:0}],
+  // Cenário inicial leve: árvores pequenas nas bordas, mantendo o centro livre.
+  trees:[
+    {col:0,row:4,size:"small",variant:1},
+    {col:6,row:4,size:"small",variant:2},
+    {col:6,row:0,size:"small",type:"palm",variant:0}
+  ],
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
 };
 let state=loadGame(initial),selected=state.selectedSeed||null;
@@ -30,7 +35,16 @@ state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value
 state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=Array.isArray(state.animals)?state.animals:[];
-state.trees=Array.isArray(state.trees)?state.trees:[{col:-1.5,row:1,size:"large",variant:0}];
+state.trees=Array.isArray(state.trees)?state.trees:structuredClone(initial.trees);
+// Atualiza somente o cenário padrão antigo. Layouts decorativos personalizados
+// continuam intactos nos salvamentos existentes.
+if(state.trees.length===1){
+  const legacyTree=state.trees[0];
+  if(legacyTree.col===-1.5&&legacyTree.row===1&&legacyTree.size==="large"&&legacyTree.type!=="palm"){
+    state.trees=structuredClone(initial.trees);
+    saveGame(state);
+  }
+}
 state.fenceMode=false;
 state.plotMode=false;
 state.fenceDirection=Math.max(0,Math.min(3,Number(state.fenceDirection)||0));
