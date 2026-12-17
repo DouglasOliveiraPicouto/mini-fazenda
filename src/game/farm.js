@@ -613,17 +613,36 @@ export class FarmRenderer {
       addLayer(p.y,()=>this.drawCow(c,p.x,p.y,true,true),"cow-preview");
     }
 
-    // Decorações também participam da profundidade; deixam de ser pintadas
-    // sempre por cima de todos os demais objetos.
-    const decorationDepth=[];
-    const leftEdge=isoToScreen(0,Math.max(0,rows-1),this.origin.x,this.origin.y,this.tileW,this.tileH);
-    const rightEdge=isoToScreen(Math.max(0,cols-1),0,this.origin.x,this.origin.y,this.tileW,this.tileH);
+    // A floresta ocupa a borda externa do terreno. Quando a fazenda
+    // cresce, o anel antigo passa a fazer parte da área aberta e as árvores
+    // surgem mais adiante, liberando automaticamente o lote comprado.
+    const forest=[];
+    const addForestTree=(col,row,ring)=>{
+      const hash=Math.abs((col*73856093)^(row*19349663)^(ring*83492791));
+      const density=ring===1?0.76:ring===2?0.58:0.28;
+      if((hash%100)/100>density)return;
+      const p=isoToScreen(col,row,this.origin.x,this.origin.y,this.tileW,this.tileH);
+      const groundY=p.y+this.tileH*0.5;
+      const size=0.82+((hash>>>8)%40)/100;
+      const variant=(hash>>>16)%3;
+      forest.push({x:p.x,y:groundY,size,variant});
+    };
+    for(let ring=1;ring<=3;ring++){
+      for(let col=-ring;col<cols+ring;col++){
+        addForestTree(col,-ring,ring);
+        addForestTree(col,rows-1+ring,ring);
+      }
+      for(let row=-ring+1;row<rows+ring-1;row++){
+        addForestTree(-ring,row,ring);
+        addForestTree(cols-1+ring,row,ring);
+      }
+    }
+    forest.forEach(tree=>addLayer(tree.y,()=>this.drawTree(c,tree.x,tree.y,tree.size,tree.variant),"tree"));
+
+    // Pequenos detalhes floridos na entrada da propriedade.
     const front=isoToScreen(Math.max(0,cols-1),Math.max(0,rows-1),this.origin.x,this.origin.y,this.tileW,this.tileH);
-    decorationDepth.push({emoji:"🌳",x:leftEdge.x-this.tileW*0.55,y:leftEdge.y+this.tileH*0.55});
-    decorationDepth.push({emoji:"🌳",x:rightEdge.x+this.tileW*0.55,y:rightEdge.y+this.tileH*0.55});
-    decorationDepth.push({emoji:"🌼",x:front.x-this.tileW*0.45,y:front.y+this.tileH*1.25});
-    decorationDepth.push({emoji:"🌷",x:front.x+this.tileW*0.45,y:front.y+this.tileH*1.25});
-    decorationDepth.forEach(item=>addLayer(item.y,()=>{
+    [{emoji:"🌼",x:front.x-this.tileW*0.45,y:front.y+this.tileH*1.25},
+     {emoji:"🌷",x:front.x+this.tileW*0.45,y:front.y+this.tileH*1.25}].forEach(item=>addLayer(item.y,()=>{
       c.font=`${18*this.scale}px serif`;
       c.textAlign="center";
       c.fillText(item.emoji,item.x,item.y);
@@ -1086,6 +1105,58 @@ export class FarmRenderer {
     c.arc(x + 13 * s, y - 5 * s, 17 * s, 0, Math.PI * 2);
     c.arc(x + 29 * s, y, 12 * s, 0, Math.PI * 2);
     c.fill();
+  }
+
+  drawTree(c,x,y,size=1,variant=0) {
+    const s=this.scale*size;
+    c.save();
+    c.fillStyle="rgba(48,76,35,0.22)";
+    c.beginPath();
+    c.ellipse(x,y+1.5*s,17*s,5*s,0,0,Math.PI*2);
+    c.fill();
+    c.fillStyle="#765033";
+    c.beginPath();
+    c.moveTo(x-3.2*s,y);
+    c.lineTo(x-2.4*s,y-29*s);
+    c.lineTo(x+2.4*s,y-29*s);
+    c.lineTo(x+3.2*s,y);
+    c.closePath();
+    c.fill();
+    c.fillStyle="#a8794b";
+    c.fillRect(x-1.8*s,y-27*s,1.5*s,23*s);
+    const top=variant===0?y-82*s:variant===1?y-76*s:y-88*s;
+    const grad=c.createLinearGradient(x-18*s,top,x+17*s,y-22*s);
+    grad.addColorStop(0,variant===2?"#78b957":"#83c65d");
+    grad.addColorStop(0.58,variant===1?"#438b3d":"#4f963f");
+    grad.addColorStop(1,"#2f6e35");
+    c.fillStyle=grad;
+    c.beginPath();
+    if(variant===1){
+      c.moveTo(x,y-86*s);
+      c.quadraticCurveTo(x+7*s,y-72*s,x+19*s,y-57*s);
+      c.quadraticCurveTo(x+25*s,y-38*s,x+9*s,y-27*s);
+      c.lineTo(x-10*s,y-27*s);
+      c.quadraticCurveTo(x-25*s,y-39*s,x-18*s,y-57*s);
+      c.quadraticCurveTo(x-8*s,y-73*s,x,y-86*s);
+    }else{
+      c.moveTo(x,y-91*s);
+      c.bezierCurveTo(x+13*s,y-87*s,x+17*s,y-75*s,x+23*s,y-61*s);
+      c.bezierCurveTo(x+31*s,y-43*s,x+18*s,y-26*s,x,y-25*s);
+      c.bezierCurveTo(x-18*s,y-26*s,x-31*s,y-43*s,x-23*s,y-61*s);
+      c.bezierCurveTo(x-17*s,y-76*s,x-12*s,y-87*s,x,y-91*s);
+    }
+    c.closePath();
+    c.fill();
+    c.fillStyle="rgba(190,225,126,0.42)";
+    c.beginPath();
+    c.ellipse(x-7*s,y-68*s,9*s,13*s,-0.45,0,Math.PI*2);
+    c.ellipse(x+5*s,y-79*s,7*s,9*s,0.3,0,Math.PI*2);
+    c.fill();
+    c.fillStyle="rgba(35,91,42,0.24)";
+    c.beginPath();
+    c.ellipse(x+10*s,y-43*s,10*s,13*s,0.5,0,Math.PI*2);
+    c.fill();
+    c.restore();
   }
 
   drawDecoration(c) {
