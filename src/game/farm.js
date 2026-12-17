@@ -1193,7 +1193,10 @@ export class FarmRenderer {
     c.save();
     const w=this.width,h=this.height,base=h*0.46,s=this.scale;
     const left=0;
-    const worldX=px=>left+w*px;
+    // Estende as colinas muito além das bordas da tela para que,
+    // mesmo no menor zoom e durante o deslocamento, todo o fundo
+    // continue preenchido por montanhas sem revelar espaços vazios.
+    const worldX=px=>left+w*(px*4-1.5);
 
     // Camada distante: morros altos, suaves e levemente azulados pela distância.
     const drawRidge=(stops,points,groundY)=>{
@@ -1202,7 +1205,7 @@ export class FarmRenderer {
       c.fillStyle=gradient;
       // Curvas quadráticas arredondam os cumes e os vales sem apagar o relevo.
       c.beginPath();
-      c.moveTo(left-w*.12,groundY);
+      c.moveTo(worldX(-.12),groundY);
       const coords=points.map(([px,py])=>[worldX(px),base+py*s]);
       c.lineTo(coords[0][0],coords[0][1]);
       for(let i=0;i<coords.length-1;i++){
@@ -1212,10 +1215,10 @@ export class FarmRenderer {
           const mx=(x2+next[0])/2, my=(y2+next[1])/2;
           c.quadraticCurveTo(x2,y2,mx,my);
         }else{
-          c.quadraticCurveTo(x2,y2,left+w*1.12,groundY);
+          c.quadraticCurveTo(x2,y2,worldX(1.12),groundY);
         }
       }
-      c.lineTo(left-w*.12,groundY);
+      c.lineTo(worldX(-.12),groundY);
       c.closePath();
       c.fill();
     };
