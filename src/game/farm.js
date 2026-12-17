@@ -499,7 +499,7 @@ export class FarmRenderer {
     if(!this.state?.plots)return -1;
     const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();
-    for(let i=this.state.plots.length-1;i>=0;i--){const plot=this.state.plots[i];const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);const soilY=p.y+this.tileH*0.49;const dx=(x-p.x)/(this.tileW*0.44),dy=(y-soilY)/(this.tileH*0.42);if(dx*dx+dy*dy<=1)return i;}
+    for(let i=this.state.plots.length-1;i>=0;i--){const plot=this.state.plots[i];const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);const soilY=p.y+this.tileH*0.49-8*this.scale;const dx=(x-p.x)/(this.tileW*0.44),dy=(y-soilY)/(this.tileH*0.42);if(dx*dx+dy*dy<=1)return i;}
     return -1;
   }
   updatePlotMovePreview(screenX,screenY){const tile=this.findTile(screenX,screenY);this.plotMovePreview=tile?{col:tile.col,row:tile.row}:null;this.draw();}
@@ -753,8 +753,8 @@ export class FarmRenderer {
       if(plot){
         const {left,top}=this.gridSize();
         const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
-        const soilY=p.y+this.tileH*0.49;
-        // O destaque usa exatamente o centro e as dimensões da elipse do canteiro.
+        const soilY=p.y+this.tileH*0.49-8*this.scale;
+        // O destaque acompanha a superfície elevada do canteiro.
         c.strokeStyle="#fff6a8";
         c.lineWidth=2.5*this.scale;
         c.beginPath();
@@ -794,9 +794,11 @@ export class FarmRenderer {
   drawPlot(c, p, plot) {
     const w = this.tileW * 0.38;
     const h = this.tileH * 0.30;
-    // Canteiro quadrado no plano isométrico: quatro lados retos,
-    // acompanhando o losango dos quadrados do terreno.
-    const soilY = p.y + this.tileH * 0.49;
+    // A camada de terra fica elevada acima do gramado, mantendo a
+    // planta quadrada no plano isométrico e criando laterais visíveis.
+    const baseY = p.y + this.tileH * 0.49;
+    const depth = 8 * this.scale;
+    const soilY = baseY - depth;
     const drawSoilShape = (insetX=0,insetY=0) => {
       c.beginPath();
       c.moveTo(p.x, soilY - h + insetY);
@@ -806,6 +808,25 @@ export class FarmRenderer {
       c.closePath();
     };
 
+    // Faces frontais do canteiro: dão volume sem alterar seu encaixe.
+    c.fillStyle = "#62402c";
+    c.beginPath();
+    c.moveTo(p.x - w, soilY);
+    c.lineTo(p.x, soilY + h);
+    c.lineTo(p.x, baseY + h);
+    c.lineTo(p.x - w, baseY);
+    c.closePath();
+    c.fill();
+    c.fillStyle = "#795036";
+    c.beginPath();
+    c.moveTo(p.x, soilY + h);
+    c.lineTo(p.x + w, soilY);
+    c.lineTo(p.x + w, baseY);
+    c.lineTo(p.x, baseY + h);
+    c.closePath();
+    c.fill();
+
+    // Superfície superior de terra fofa.
     c.fillStyle = "#765033";
     drawSoilShape(-2*this.scale,-1*this.scale);
     c.fill();
@@ -840,11 +861,11 @@ export class FarmRenderer {
     c.font = `${Math.round(13 + stage * 3) * this.scale}px serif`;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(stage === 0 ? "🌱" : stage === 1 ? "🌿" : crop.emoji, p.x, p.y + this.tileH * 0.34);
+    c.fillText(stage === 0 ? "🌱" : stage === 1 ? "🌿" : crop.emoji, p.x, p.y + this.tileH * 0.34 - depth);
     if (progress >= 1) {
       c.font = `${Math.max(8, Math.round(9 * this.scale))}px Nunito`;
       c.fillStyle = "#fff";
-      c.fillText("PRONTO", p.x, p.y + this.tileH * 0.75);
+      c.fillText("PRONTO", p.x, p.y + this.tileH * 0.75 - depth);
     }
   }
 
