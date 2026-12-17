@@ -631,7 +631,9 @@ export class FarmRenderer {
     // Árvores decorativas posicionadas manualmente pelo jogador.
     (this.state.trees||[]).forEach((tree,index)=>{
       if(this.gesture?.type==="tree-drag" && this.gesture.treeIndex===index) return;
-      const p=this.tileGround(tree.col+left,tree.row+top);
+      // Árvores fixas do cenário usam coordenadas absolutas: expansões
+      // do terreno não as deslocam para dentro da área de plantio.
+      const p=this.tileGround(tree.col+(tree.fixed?0:left),tree.row+(tree.fixed?0:top));
       const size=tree.size==="small"?0.76:1.15;
       addLayer(p.y,()=>{
         if(index===this.selectedTreeIndex){
@@ -644,7 +646,7 @@ export class FarmRenderer {
     if(this.gesture?.type==="tree-drag" && this.gesture.treeIndex!==undefined){
       const tree=this.state.trees?.[this.gesture.treeIndex];
       if(tree){
-        const p=this.tileGround(tree.col+left,tree.row+top);
+        const p=this.tileGround(tree.col+(tree.fixed?0:left),tree.row+(tree.fixed?0:top));
         addLayer(p.y,()=>this.drawTree(c,p.x,p.y,tree.size==="small"?0.76:1.15,Number.isInteger(tree.variant)?tree.variant:0,tree.type||"tree"),"tree-preview");
       }
     }
