@@ -617,9 +617,14 @@ export class FarmRenderer {
     skyGround.addColorStop(1, "#a8d18a");
     c.fillStyle = skyGround;
     c.fillRect(-this.width * 10, -this.height * 10, this.width * 20, this.height * 20);
-    // Nuvens em coordenadas do mundo, não presas à tela.
-    this.drawCloud(c, this.width * 0.18, this.height * 0.16, 0.8);
-    this.drawCloud(c, this.width * 0.82, this.height * 0.12, 0.55);
+    // Horizonte rural baixo, com colinas suaves e vegetação distante.
+    // A paisagem fica atrás da fazenda e não ocupa a área de plantio.
+    this.drawRuralHorizon(c);
+
+    // Nuvens discretas em coordenadas do mundo, não presas à tela.
+    this.drawCloud(c, this.width * 0.16, this.height * 0.14, 0.72);
+    this.drawCloud(c, this.width * 0.78, this.height * 0.12, 0.52);
+    this.drawCloud(c, this.width * 0.53, this.height * 0.22, 0.34);
 
     // Desenha o terreno em ordem de profundidade isométrica.
     for (let sum = 0; sum < cols + rows - 1; sum++) {
@@ -633,14 +638,20 @@ export class FarmRenderer {
         c.lineTo(p.x, p.y + this.tileH);
         c.lineTo(p.x - this.tileW / 2, p.y + this.tileH / 2);
         c.closePath();
-        c.fillStyle = (col + row) % 2 ? "#83bd68" : "#8bc875";
+        const grass = c.createLinearGradient(p.x,p.y,p.x,p.y+this.tileH);
+        grass.addColorStop(0,(col+row)%2?"#91c979":"#98ce80");
+        grass.addColorStop(1,(col+row)%2?"#7fb767":"#86bd70");
+        c.fillStyle = grass;
         c.fill();
-        c.strokeStyle = "#a7d58b";
-        c.lineWidth = 1;
-        c.stroke();
 
         const plotIndex=this.state.plots.findIndex(v=>v.col+left===col&&v.row+top===row);
         const plot=plotIndex>=0?this.state.plots[plotIndex]:null;
+        // Textura leve sob os objetos: canteiros continuam limpos e legíveis.
+        if(!plot) this.drawGrassTexture(c,p,col,row);
+        c.strokeStyle = "rgba(190,224,157,.72)";
+        c.lineWidth = 0.85;
+        c.stroke();
+
         if(plot && !(this.gesture?.type==="plot-drag" && this.gesture.plotIndex===plotIndex))this.drawPlot(c,p,plot);
       }
     }
@@ -715,14 +726,9 @@ export class FarmRenderer {
       }
     }
 
-    // Pequenos detalhes floridos na entrada da propriedade.
+    // Pequenos canteiros floridos vetoriais na borda frontal, fora do plantio.
     const front=isoToScreen(Math.max(0,cols-1),Math.max(0,rows-1),this.origin.x,this.origin.y,this.tileW,this.tileH);
-    [{emoji:"🌼",x:front.x-this.tileW*0.45,y:front.y+this.tileH*1.25},
-     {emoji:"🌷",x:front.x+this.tileW*0.45,y:front.y+this.tileH*1.25}].forEach(item=>addLayer(item.y,()=>{
-      c.font=`${18*this.scale}px serif`;
-      c.textAlign="center";
-      c.fillText(item.emoji,item.x,item.y);
-    },"decoration"));
+    addLayer(front.y+this.tileH*1.25,()=>this.drawEntranceFlowers(c,front.x,front.y+this.tileH*1.25),"decoration");
 
     // Ordem estável para elementos na mesma profundidade.
     renderQueue.sort((a,b)=>a.depth-b.depth);
@@ -1173,6 +1179,57 @@ export class FarmRenderer {
     c.restore();
   }
 
+  drawRuralHorizon(c) {
+    const w=this.width,h=this.height,base=h*0.46,s=this.scale;
+    c.save();
+    const hill=(offset,amp,color,phase)=>{
+      c.fillStyle=color;c.beginPath();c.moveTo(-w*2,base+offset);
+      for(let x=-w*2;x<=w*2;x+=w/18){
+        const y=base+offset+Math.sin(x/w*2.1+phase)*amp+Math.sin(x/w*0.83+phase*1.7)*amp*.34;
+        c.lineTo(x,y);
+      }
+      c.lineTo(w*2,base+offset+amp*3);c.lineTo(-w*2,base+offset+amp*3);c.closePath();c.fill();
+    };
+    hill(4*s,17*s,"#b7d39a",0.6);
+    hill(13*s,13*s,"#9fc47f",2.1);
+    hill(25*s,9*s,"#85b46d",4.0);
+    const distantTrees=[[-.92,.052,.72],[-.78,.074,.82],[-.58,.047,.58],[-.35,.066,.74],[-.12,.048,.62],[.16,.067,.76],[.39,.046,.58],[.61,.071,.78],[.82,.05,.66],[.96,.073,.74]];
+    distantTrees.forEach(([px,py,size],i)=>{
+      const x=w*px,y=base+h*py,sc=s*size;
+      c.fillStyle="rgba(66,105,58,.16)";c.beginPath();c.ellipse(x,y+2*sc,13*sc,3.8*sc,0,0,Math.PI*2);c.fill();
+      c.fillStyle=i%3===0?"#668f58":i%3===1?"#739d60":"#5f8954";
+      c.beginPath();c.arc(x-5*sc,y-8*sc,8*sc,0,Math.PI*2);c.arc(x+3*sc,y-12*sc,10*sc,0,Math.PI*2);c.arc(x+10*sc,y-6*sc,7*sc,0,Math.PI*2);c.fill();
+      c.fillStyle="rgba(190,218,151,.32)";c.beginPath();c.arc(x+1*sc,y-14*sc,4*sc,Math.PI,Math.PI*2);c.fill();
+    });
+    c.restore();
+  }
+
+  drawGrassTexture(c,p,col,row) {
+    const s=this.scale,w=this.tileW,h=this.tileH;
+    c.save();c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+w/2,p.y+h/2);c.lineTo(p.x,p.y+h);c.lineTo(p.x-w/2,p.y+h/2);c.closePath();c.clip();
+    const seed=Math.abs((col*37+row*61)%11);
+    const tufts=[[-.22,.48,.68],[.18,.63,.55],[seed%2?-.02:.31,.30,.42]];
+    tufts.forEach(([ox,oy,size],i)=>{
+      const x=p.x+ox*w,y=p.y+oy*h,ss=s*size;
+      c.strokeStyle=i===0?"rgba(58,112,54,.25)":"rgba(226,241,184,.38)";c.lineWidth=Math.max(.55,.9*s);c.lineCap="round";
+      c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-2*ss,y-3*ss,x-3*ss,y-5*ss);c.moveTo(x,y);c.quadraticCurveTo(x+1*ss,y-4*ss,x+3*ss,y-6*ss);c.moveTo(x,y);c.quadraticCurveTo(x+2*ss,y-2*ss,x+5*ss,y-3*ss);c.stroke();
+    });
+    c.fillStyle="rgba(57,103,48,.12)";
+    for(let i=0;i<3;i++){const dx=((seed*13+i*17)%31-15)*s,dy=((seed*7+i*11)%13-6)*s;c.beginPath();c.ellipse(p.x+dx,p.y+h*.52+dy,1.05*s,.55*s,0,0,Math.PI*2);c.fill();}
+    c.restore();
+  }
+
+  drawEntranceFlowers(c,x,y) {
+    const s=this.scale;c.save();
+    const clusters=[[-12,0,0],[-4,-2,1],[7,1,2],[14,-1,0]];
+    clusters.forEach(([dx,dy,type],i)=>{
+      const bx=x+dx*s,by=y+dy*s;
+      c.strokeStyle="#527c42";c.lineWidth=1.25*s;c.lineCap="round";c.beginPath();c.moveTo(bx,by+2*s);c.quadraticCurveTo(bx-1*s,by-5*s,bx+(i%2?2:-2)*s,by-8*s);c.stroke();
+      c.fillStyle=type===0?"#f4d878":type===1?"#f0e7d2":"#e8a6a0";
+      for(let petal=0;petal<5;petal++){const a=petal*Math.PI*2/5;c.beginPath();c.ellipse(bx+Math.cos(a)*2.1*s,by-8*s+Math.sin(a)*2.1*s,1.65*s,1.25*s,a,0,Math.PI*2);c.fill();}
+      c.fillStyle="#9b7542";c.beginPath();c.arc(bx,by-8*s,.9*s,0,Math.PI*2);c.fill();
+    });c.restore();
+  }
   drawCloud(c, x, y, s) {
     c.fillStyle = "#ffffff99";
     c.beginPath();
