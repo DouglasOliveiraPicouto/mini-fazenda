@@ -79,7 +79,7 @@ function persist(){
   saveGame(state);
   // Uma única renderização central mantém moedas, experiência, estoques,
   // compras e botões sincronizados após qualquer alteração do estado.
-  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk});
+  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   renderer.setState(state);
 }
 function select(key){
@@ -151,7 +151,7 @@ function togglePlotMode(){
   renderer.plotPreview=null;
   hint.textContent=state.plotMode?"CANTEIRO NOVO: toque em um espaço verde livre para posicionar a terra.":"Toque em um canteiro vazio para plantar.";
   hint.classList.toggle("fence-active",state.plotMode);
-  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk});
+  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   if(state.plotMode && window.matchMedia("(max-width: 650px)").matches) setMobileView("farm");
   renderer.setState(state);
   if(state.plotMode) notify("Escolha um quadradinho livre para colocar o canteiro.");
@@ -179,6 +179,17 @@ function placePlot(col,row){
   persist();
 }
 
+function sellCrop(key){
+  const crop=CONFIG.crops[key];
+  if(!crop || !Object.prototype.hasOwnProperty.call(state.inventory,key))return;
+  const amount=Math.max(0,Math.floor(Number(state.inventory[key])||0));
+  if(amount<=0){notify(`Você não tem ${crop.name.toLowerCase()} para vender.`);return;}
+  const total=amount*crop.sell;
+  state.inventory[key]=0;
+  state.coins+=total;
+  persist();
+  notify(`${amount} ${crop.name.toLowerCase()}(s) vendido(s)! +${total} moedas. 🪙`);
+}
 function sellMilk(){
   const amount=Math.max(0,Math.floor(Number(state.inventory.milk)||0));
   if(amount<=0){notify("Você ainda não tem leite para vender.");return;}
@@ -246,7 +257,7 @@ function toggleFenceMode(){
   state.fenceMode=!state.fenceMode;
   hint.textContent=state.fenceMode?"Arraste a cerca até o local desejado e solte para instalar. Toque para instalar onde ela aparece.":"Toque em um canteiro vazio para plantar.";
   hint.classList.toggle("fence-active",state.fenceMode);
-  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk});
+  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   // No celular, leva primeiro à fazenda e só então redesenha o canvas já visível.
   if(state.fenceMode && window.matchMedia("(max-width: 650px)").matches) setMobileView("farm");
   requestAnimationFrame(()=>{
@@ -259,7 +270,7 @@ function rotateFence(){
   state.fenceDirection=(state.fenceDirection+1)%4;
   const directions=["diagonal ↘","diagonal ↙","diagonal ↗","diagonal ↖"];
   notify(`Direção da cerca: ${directions[state.fenceDirection]}.`);
-  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk});
+  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   renderer.setState(state);
 }
 function placeFence(col,row,side){
@@ -311,7 +322,7 @@ function onPlotClick(col,row){
     const crop=CONFIG.crops[plot.crop],ready=(Date.now()-plot.plantedAt)/1000>=crop.seconds;
     if(!ready){const left=Math.ceil(crop.seconds-(Date.now()-plot.plantedAt)/1000);notify(`Ainda está crescendo: ${left}s.`);return;}
     state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+1;
-    state.coins+=crop.sell;addXp(state,crop.xp);notify(`Colheita realizada! +${crop.sell} moedas e +${crop.xp} XP.`);
+    addXp(state,crop.xp);notify(`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
     plot.crop=null;plot.plantedAt=null;
   }
   persist();
@@ -397,14 +408,14 @@ function setMobileView(view){
     else button.removeAttribute("aria-current");
   });
   // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
-  if(view==="planting"||view==="warehouse") renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk});
+  if(view==="planting"||view==="warehouse") renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   window.scrollTo({top:0,behavior:"smooth"});
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
 
 function tick(){renderer.setState(state);}
 function persistAndDraw(){saveGame(state);tick();}
-renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk});renderer.setState(state);setInterval(persistAndDraw,1000);
+renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});renderer.setState(state);setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
