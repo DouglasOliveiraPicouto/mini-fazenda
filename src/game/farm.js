@@ -1190,24 +1190,67 @@ export class FarmRenderer {
   drawRuralHorizon(c) {
     const w=this.width,h=this.height,base=h*0.46,s=this.scale;
     c.save();
-    const hill=(offset,amp,color,phase)=>{
-      c.fillStyle=color;c.beginPath();c.moveTo(-w*2,base+offset);
-      for(let x=-w*2;x<=w*2;x+=w/18){
-        const y=base+offset+Math.sin(x/w*2.1+phase)*amp+Math.sin(x/w*0.83+phase*1.7)*amp*.34;
-        c.lineTo(x,y);
-      }
-      c.lineTo(w*2,base+offset+amp*3);c.lineTo(-w*2,base+offset+amp*3);c.closePath();c.fill();
+
+    // Camada distante: morros altos, suaves e levemente azulados pela distância.
+    const drawRidge=(stops,points,groundY)=>{
+      const gradient=c.createLinearGradient(0,base-100*s,0,groundY);
+      stops.forEach(([position,color])=>gradient.addColorStop(position,color));
+      c.fillStyle=gradient;
+      c.beginPath();
+      c.moveTo(-w*.12,groundY);
+      points.forEach(([px,py])=>c.lineTo(w*px,base+py*s));
+      c.lineTo(w*1.12,groundY);
+      c.closePath();
+      c.fill();
     };
-    hill(4*s,17*s,"#b7d39a",0.6);
-    hill(13*s,13*s,"#9fc47f",2.1);
-    hill(25*s,9*s,"#85b46d",4.0);
-    const distantTrees=[[-.92,.052,.72],[-.78,.074,.82],[-.58,.047,.58],[-.35,.066,.74],[-.12,.048,.62],[.16,.067,.76],[.39,.046,.58],[.61,.071,.78],[.82,.05,.66],[.96,.073,.74]];
+
+    drawRidge([[0,"#d3dfbb"],[.52,"#bfd3a5"],[1,"#a6c28c"]],
+      [[-.12,25],[-.03,-7],[.06,-38],[.13,-22],[.23,-59],[.31,-31],
+       [.40,-48],[.49,-13],[.59,-55],[.68,-25],[.78,-49],[.88,-15],[.97,-37],[1.12,24]],base+48*s);
+
+    // Camada intermediária: encostas largas e vales entre os picos.
+    drawRidge([[0,"#b2ce91"],[.48,"#98bf79"],[1,"#80aa66"]],
+      [[-.12,43],[-.03,17],[.07,-9],[.17,20],[.27,-28],[.37,12],
+       [.47,-18],[.57,19],[.67,-32],[.77,13],[.87,-20],[.97,16],[1.12,43]],base+60*s);
+
+    // Primeiro plano dos morros: mais escuro, com ondulações bem visíveis.
+    drawRidge([[0,"#9bc477"],[.42,"#80ad64"],[1,"#648e51"]],
+      [[-.12,56],[-.03,38],[.07,13],[.17,42],[.27,7],[.37,35],
+       [.47,11],[.57,43],[.67,3],[.77,34],[.87,10],[.97,39],[1.12,56]],base+72*s);
+
+    // Faixas de luz e sombra acompanham as encostas e reforçam o relevo.
+    c.lineCap="round";
+    c.lineJoin="round";
+    const highlight=(points,color,width)=>{
+      c.strokeStyle=color;
+      c.lineWidth=width*s;
+      c.beginPath();
+      points.forEach(([px,py],index)=>{
+        if(index===0)c.moveTo(w*px,base+py*s);
+        else c.lineTo(w*px,base+py*s);
+      });
+      c.stroke();
+    };
+    highlight([[-.02,16],[.07,-9],[.17,20],[.27,-28],[.37,12],[.47,-18],[.57,19],[.67,-32],[.77,13],[.87,-20],[.97,16]],
+      "rgba(222,239,185,.34)",5);
+    highlight([[-.02,44],[.07,20],[.17,46],[.27,15],[.37,42],[.47,19],[.57,48],[.67,11],[.77,42],[.87,17],[.97,45]],
+      "rgba(55,91,48,.16)",7);
+
+    // Pequenos bosques distantes espalhados nas encostas, sem invadir o campo.
+    const distantTrees=[[-.92,.052,.72],[-.78,.074,.82],[-.58,.047,.58],[-.35,.066,.74],
+      [-.12,.048,.62],[.16,.067,.76],[.39,.046,.58],[.61,.071,.78],[.82,.05,.66],[.96,.073,.74]];
     distantTrees.forEach(([px,py,size],i)=>{
       const x=w*px,y=base+h*py,sc=s*size;
-      c.fillStyle="rgba(66,105,58,.16)";c.beginPath();c.ellipse(x,y+2*sc,13*sc,3.8*sc,0,0,Math.PI*2);c.fill();
+      c.fillStyle="rgba(66,105,58,.16)";
+      c.beginPath();c.ellipse(x,y+2*sc,13*sc,3.8*sc,0,0,Math.PI*2);c.fill();
       c.fillStyle=i%3===0?"#668f58":i%3===1?"#739d60":"#5f8954";
-      c.beginPath();c.arc(x-5*sc,y-8*sc,8*sc,0,Math.PI*2);c.arc(x+3*sc,y-12*sc,10*sc,0,Math.PI*2);c.arc(x+10*sc,y-6*sc,7*sc,0,Math.PI*2);c.fill();
-      c.fillStyle="rgba(190,218,151,.32)";c.beginPath();c.arc(x+1*sc,y-14*sc,4*sc,Math.PI,Math.PI*2);c.fill();
+      c.beginPath();
+      c.arc(x-5*sc,y-8*sc,8*sc,0,Math.PI*2);
+      c.arc(x+3*sc,y-12*sc,10*sc,0,Math.PI*2);
+      c.arc(x+10*sc,y-6*sc,7*sc,0,Math.PI*2);
+      c.fill();
+      c.fillStyle="rgba(190,218,151,.32)";
+      c.beginPath();c.arc(x+1*sc,y-14*sc,4*sc,Math.PI,Math.PI*2);c.fill();
     });
     c.restore();
   }
