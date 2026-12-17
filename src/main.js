@@ -18,7 +18,7 @@ const initial={
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0},
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
-  trees:[{col:-2.2,row:-0.5,size:"large",variant:0}],
+  trees:[{col:-1.5,row:1,size:"large",variant:0}],
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
 };
 let state=loadGame(initial),selected=state.selectedSeed||null;
@@ -30,7 +30,7 @@ state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value
 state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=Array.isArray(state.animals)?state.animals:[];
-state.trees=Array.isArray(state.trees)?state.trees:[{col:-2.2,row:-0.5,size:"large",variant:0}];
+state.trees=Array.isArray(state.trees)?state.trees:[{col:-1.5,row:1,size:"large",variant:0}];
 state.fenceMode=false;
 state.plotMode=false;
 state.fenceDirection=Math.max(0,Math.min(3,Number(state.fenceDirection)||0));
