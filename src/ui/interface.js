@@ -83,6 +83,10 @@ export function renderUI(state, selected, handlers) {
     const row=document.createElement("div");row.className="inventory-row";
     row.innerHTML=`<span>${crop.emoji} ${crop.name}</span><b>${state.inventory[key]||0}</b>`;inventory.append(row);
   });
-  const milkRow=document.createElement("div");milkRow.className="inventory-row";
-  milkRow.innerHTML=`<span>🥛 Leite</span><b>${state.inventory.milk||0}</b>`;inventory.append(milkRow);
+  const milkCount=Math.max(0,Math.floor(Number(state.inventory.milk)||0));
+  const milkTotal=milkCount*CONFIG.milkSell;
+  const milkRow=document.createElement("div");milkRow.className="inventory-row milk-inventory-row";
+  milkRow.innerHTML=`<span>🥛 Leite <small>(${CONFIG.milkSell} moedas/un.)</small></span><b>${milkCount}</b><button class="milk-sell-button" type="button" ${milkCount===0?"disabled":""}>Vender tudo · 🪙 ${milkTotal}</button>`;
+  milkRow.querySelector("button").onclick=()=>handlers.sellMilk();
+  inventory.append(milkRow);
 }
