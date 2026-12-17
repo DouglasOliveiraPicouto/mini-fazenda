@@ -713,11 +713,11 @@ export class FarmRenderer {
     // Assim ele continua mostrando a posição exata ocupada pela vaca.
     if(selected) {
       c.save();
-      c.strokeStyle="#fff0a0";
-      c.lineWidth=2/Math.max(s,0.001);
+      // Realce suave: mantém o centro da seleção sem competir com a vaca.
+      c.strokeStyle="rgba(255,240,190,0.48)";
+      c.lineWidth=1/Math.max(s,0.001);
       c.beginPath();
-      // Indicador discreto, menor que a área útil do losango.
-      c.ellipse(x,y,17*s,12*s,0,0,Math.PI*2);
+      c.ellipse(x,y,15*s,10*s,0,0,Math.PI*2);
       c.stroke();
       c.restore();
     }
