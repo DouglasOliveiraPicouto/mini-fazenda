@@ -19,6 +19,7 @@ const initial={
   inventory:{wheat:0,corn:0,carrot:0},
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
   // Árvores de cenário ao fundo, fora da área jogável e de expansão.
+  pond:{col:4,row:-6,fixed:true},
   trees:[
     {col:-1,row:-1,size:"small",variant:1,fixed:true},
     {col:1,row:-3,size:"small",variant:2,fixed:true},
@@ -38,6 +39,8 @@ state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=Array.isArray(state.animals)?state.animals:[];
 state.trees=Array.isArray(state.trees)?state.trees:structuredClone(initial.trees);
+if(!Object.prototype.hasOwnProperty.call(state,"pond")) state.pond=structuredClone(initial.pond);
+if(state.pond && (typeof state.pond!=="object" || !Number.isFinite(state.pond.col) || !Number.isFinite(state.pond.row))) state.pond=structuredClone(initial.pond);
 // Migra os cenários padrão antigos para o fundo, fora da área de plantio.
 // Não altera uma disposição decorativa que tenha sido personalizada.
 const previousDefaultTrees=[
@@ -288,8 +291,23 @@ const renderer=new FarmRenderer(
   placePlot,
   movePlot,
   tree=>{saveGame(state);notify(tree.type==="palm"?"Coqueiro reposicionado!":"Árvore reposicionada!");},
+  ()=>{renderer.selectedPond=true;pondActions.hidden=false;pondActions.dataset.mode="selected";},
+  ()=>{saveGame(state);renderer.selectedPond=false;pondActions.hidden=true;notify("Lagoa reposicionada!");},
 );
 
+
+const pondActions=document.querySelector("#pondActions");
+document.querySelector("#pondRemoveBtn").addEventListener("click",()=>{
+  if(!state.pond)return;
+  state.pond=null;renderer.selectedPond=false;pondActions.hidden=false;pondActions.dataset.mode="add";
+  saveGame(state);renderer.setState(state);notify("Lagoa removida do cenário.");
+});
+document.querySelector("#pondAddBtn").addEventListener("click",()=>{
+  if(state.pond)return;
+  state.pond=structuredClone(initial.pond);renderer.selectedPond=false;pondActions.hidden=true;
+  saveGame(state);renderer.setState(state);notify("Lagoa adicionada novamente!");
+});
+document.querySelector("#pondCloseBtn").addEventListener("click",()=>{pondActions.hidden=true;renderer.selectedPond=false;renderer.setState(state);});
 
 document.querySelector("#fenceMoveBtn").addEventListener("click",moveSelectedFence);
 document.querySelector("#fenceCancelBtn").addEventListener("click",hideFenceActions);
@@ -319,9 +337,11 @@ function resetFarm(){
   // O cenário decorativo é permanente: reiniciar o progresso não deve apagar
   // as árvores e os coqueiros nem alterar as posições que o jogador definiu.
   const savedTrees=Array.isArray(state.trees)?structuredClone(state.trees):structuredClone(initial.trees);
+  const savedPond=Object.prototype.hasOwnProperty.call(state,"pond")?structuredClone(state.pond):structuredClone(initial.pond);
   localStorage.removeItem("mini-fazenda-save-v1");
   state=structuredClone(initial);
   state.trees=savedTrees;
+  state.pond=savedPond;
   selected=null;
   persist();
   notify("Sua fazenda recomeçou. Árvores e coqueiros preservados!");
