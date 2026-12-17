@@ -331,6 +331,21 @@ export class FarmRenderer {
 
     // No modo normal, qualquer arrasto de um dedo move somente a câmera.
     // Os objetos continuam imóveis; toques curtos continuam selecionando.
+    // Ao iniciar o toque sobre um canteiro, qualquer arrasto real move
+    // o próprio canteiro. Não exige mais esperar o temporizador de toque longo.
+    if (this.gesture?.type === "plot-press-pending" &&
+        this.pointers.size === 1 && distanceFromStart > 10) {
+      if (this.gesture.holdTimer) clearTimeout(this.gesture.holdTimer);
+      const plot = this.state.plots?.[this.gesture.plotIndex];
+      this.gesture.type = "plot-drag";
+      if (plot) {
+        this.gesture.fromCol = plot.col;
+        this.gesture.fromRow = plot.row;
+      }
+      this.updatePlotMovePreview(x, y);
+    }
+
+    // Fora de elementos arrastáveis, um dedo move somente a câmera.
     if (this.pointers.size === 1 && distanceFromStart > 10 &&
         !this.state?.fenceMode && !this.state?.plotMode &&
         this.gesture?.type !== "fence-armed-drag" &&
