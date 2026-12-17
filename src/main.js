@@ -18,11 +18,13 @@ const initial={
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0},
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
-  // Cenário inicial leve: árvores pequenas nas bordas, mantendo o centro livre.
+  // Árvores de cenário ao fundo, fora da área jogável e de expansão.
   trees:[
-    {col:0,row:4,size:"small",variant:1},
-    {col:6,row:4,size:"small",variant:2},
-    {col:6,row:0,size:"small",type:"palm",variant:0}
+    {col:-1,row:-1,size:"small",variant:1,fixed:true},
+    {col:1,row:-3,size:"small",variant:2,fixed:true},
+    {col:3.5,row:-5.5,size:"small",variant:0,fixed:true},
+    {col:6,row:-8,size:"small",variant:1,fixed:true},
+    {col:8,row:-10,size:"small",type:"palm",variant:0,fixed:true}
   ],
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
 };
@@ -36,14 +38,21 @@ state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=Array.isArray(state.animals)?state.animals:[];
 state.trees=Array.isArray(state.trees)?state.trees:structuredClone(initial.trees);
-// Atualiza somente o cenário padrão antigo. Layouts decorativos personalizados
-// continuam intactos nos salvamentos existentes.
-if(state.trees.length===1){
-  const legacyTree=state.trees[0];
-  if(legacyTree.col===-1.5&&legacyTree.row===1&&legacyTree.size==="large"&&legacyTree.type!=="palm"){
-    state.trees=structuredClone(initial.trees);
-    saveGame(state);
-  }
+// Migra os cenários padrão antigos para o fundo, fora da área de plantio.
+// Não altera uma disposição decorativa que tenha sido personalizada.
+const previousDefaultTrees=[
+  {col:0,row:4,size:"small",variant:1},
+  {col:6,row:4,size:"small",variant:2},
+  {col:6,row:0,size:"small",type:"palm",variant:0}
+];
+const isPreviousDefault=state.trees.length===previousDefaultTrees.length&&state.trees.every((tree,index)=>{
+  const old=previousDefaultTrees[index];
+  return tree.col===old.col&&tree.row===old.row&&tree.size===old.size&&
+    (tree.variant||0)===(old.variant||0)&&(tree.type||"tree")===(old.type||"tree");
+});
+if(isPreviousDefault){
+  state.trees=structuredClone(initial.trees);
+  saveGame(state);
 }
 state.fenceMode=false;
 state.plotMode=false;
