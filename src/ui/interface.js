@@ -83,4 +83,6 @@ export function renderUI(state, selected, handlers) {
     const row=document.createElement("div");row.className="inventory-row";
     row.innerHTML=`<span>${crop.emoji} ${crop.name}</span><b>${state.inventory[key]||0}</b>`;inventory.append(row);
   });
+  const milkRow=document.createElement("div");milkRow.className="inventory-row";
+  milkRow.innerHTML=`<span>🥛 Leite</span><b>${state.inventory.milk||0}</b>`;inventory.append(milkRow);
 }
