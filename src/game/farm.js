@@ -802,12 +802,11 @@ export class FarmRenderer {
 
   drawPlot(c, p, plot) {
     const baseY = p.y + this.tileH * 0.49;
-    const depth = 1.6 * this.scale;
+    const depth = 2 * this.scale;
     const soilY = baseY - depth;
 
-    // Canteiro individual retangular, como uma pequena faixa de cultivo:
-    // quatro lados retos, cantos definidos e proporção mais comprida.
-    // Os dois eixos seguem a perspectiva isométrica do terreno.
+    // Canteiro individual retangular, comprido e em perspectiva,
+    // inspirado nas faixas verdes da referência.
     const ax = this.tileW * 0.28, ay = this.tileH * 0.14;
     const bx = -this.tileW * 0.10, by = this.tileH * 0.05;
     const topPoints = [
@@ -819,13 +818,11 @@ export class FarmRenderer {
     const path = (offsetY = 0) => {
       c.beginPath();
       c.moveTo(topPoints[0].x, topPoints[0].y + offsetY);
-      for (let i = 1; i < topPoints.length; i++) {
-        c.lineTo(topPoints[i].x, topPoints[i].y + offsetY);
-      }
+      for (let k = 1; k < topPoints.length; k++) c.lineTo(topPoints[k].x, topPoints[k].y + offsetY);
       c.closePath();
     };
 
-    // Filete escuro sob a borda frontal, quase sem altura.
+    // Borda frontal fina de terra, sem aparência de bloco ou bolacha.
     c.beginPath();
     c.moveTo(topPoints[1].x, topPoints[1].y);
     c.lineTo(topPoints[2].x, topPoints[2].y);
@@ -834,40 +831,58 @@ export class FarmRenderer {
     c.lineTo(topPoints[2].x, topPoints[2].y + depth);
     c.lineTo(topPoints[1].x, topPoints[1].y + depth);
     c.closePath();
-    c.fillStyle = "#69452f";
+    c.fillStyle = "#68472f";
     c.fill();
 
-    // Terra plana e retangular, com cor uniforme e leve variação de luz.
+    // Superfície verde de cultivo, com variação suave de luz.
     path();
-    const earth = c.createLinearGradient(p.x, soilY - ay - by, p.x, soilY + ay + by);
-    earth.addColorStop(0, "#a8754c");
-    earth.addColorStop(0.55, "#95623f");
-    earth.addColorStop(1, "#875938");
-    c.fillStyle = earth;
+    const green = c.createLinearGradient(p.x, soilY - ay - by, p.x, soilY + ay + by);
+    green.addColorStop(0, "#579b38");
+    green.addColorStop(0.48, "#347f2c");
+    green.addColorStop(1, "#286b29");
+    c.fillStyle = green;
     c.fill();
 
     c.save();
     path();
     c.clip();
 
-    // Sulcos acompanham o comprimento do canteiro, como na referência.
-    for (let i = -2; i <= 2; i++) {
-      const t = i * 0.36;
+    // Fileiras compridas de folhas claras, seguindo o comprimento do canteiro.
+    for (let row = -1; row <= 1; row++) {
+      const offset = row * 0.52;
+      for (let n = -3; n <= 3; n++) {
+        const t = n * 0.27;
+        const x = p.x + ax * t + bx * offset;
+        const y = soilY + ay * t + by * offset;
+        const leaf = 2.7 * this.scale;
+        c.strokeStyle = "rgba(190, 229, 139, 0.88)";
+        c.lineWidth = Math.max(0.7, 1.15 * this.scale);
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(x - leaf * 0.45, y + leaf * 0.25);
+        c.quadraticCurveTo(x - leaf * 0.8, y - leaf * 0.65, x - leaf * 1.25, y - leaf * 0.95);
+        c.moveTo(x, y);
+        c.quadraticCurveTo(x + leaf * 0.15, y - leaf * 0.95, x + leaf * 0.85, y - leaf * 1.2);
+        c.stroke();
+      }
+    }
+
+    // Sulcos de plantio discretos entre as fileiras.
+    c.strokeStyle = "rgba(24, 83, 31, 0.58)";
+    c.lineWidth = Math.max(0.7, 1.1 * this.scale);
+    for (let row = -1; row <= 1; row++) {
+      const offset = row * 0.52;
       c.beginPath();
-      c.moveTo(p.x - ax + bx * t, soilY - ay + by * t);
-      c.lineTo(p.x + ax + bx * t, soilY + ay + by * t);
-      c.strokeStyle = i % 2 === 0
-        ? "rgba(76, 45, 29, 0.42)"
-        : "rgba(205, 155, 104, 0.30)";
-      c.lineWidth = (i % 2 === 0 ? 1.5 : 0.8) * this.scale;
+      c.moveTo(p.x - ax + bx * offset, soilY - ay + by * offset);
+      c.lineTo(p.x + ax + bx * offset, soilY + ay + by * offset);
       c.stroke();
     }
     c.restore();
 
-    // Contorno fino e reto, sem moldura grossa.
+    // Contorno fino e reto para separar visualmente cada espaço de plantio.
     path();
-    c.strokeStyle = "#bd8b5e";
-    c.lineWidth = Math.max(0.8, 1.05 * this.scale);
+    c.strokeStyle = "#a5d36c";
+    c.lineWidth = Math.max(0.75, 0.9 * this.scale);
     c.stroke();
 
     if (!plot.crop) return;
