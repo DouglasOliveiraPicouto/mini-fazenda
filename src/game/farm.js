@@ -719,11 +719,14 @@ export class FarmRenderer {
 
     c.font=`${Math.round(35*s)}px serif`;
     c.textAlign="center";
-    c.textBaseline="middle";
+    // Centraliza o desenho visível do emoji, não apenas a caixa tipográfica.
+    const metrics=c.measureText("🐄");
+    c.textBaseline="alphabetic";
+    const visualOffset=((metrics.actualBoundingBoxAscent||0)-(metrics.actualBoundingBoxDescent||0))/2;
     c.shadowColor="rgba(40,35,25,0.18)";
     c.shadowBlur=2*s;
     c.shadowOffsetY=1*s;
-    c.fillText("🐄",x,y);
+    c.fillText("🐄",x,y+visualOffset);
     c.restore();
   }
 
