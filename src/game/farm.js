@@ -502,9 +502,10 @@ export class FarmRenderer {
     for(let i=this.state.plots.length-1;i>=0;i--){
       const plot=this.state.plots[i];
       const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
-      const soilY=p.y+this.tileH*0.49-1.6*this.scale;
+      const soilY=p.y+this.tileH*0.49-2*this.scale;
       const dx=x-p.x,dy=y-soilY;
-      const ax=this.tileW*.28,bx=-this.tileW*.10,ay=this.tileH*.14,by=this.tileH*.05;
+      // A área clicável usa exatamente os dois eixos do canteiro alongado.
+      const ax=this.tileW*.43,ay=-this.tileH*.24,bx=this.tileW*.15,by=this.tileH*.18;
       const det=ax*by-ay*bx;
       const u=(dx*by-dy*bx)/det,v=(ax*dy-ay*dx)/det;
       if(Math.abs(u)<=1&&Math.abs(v)<=1)return i;
@@ -801,103 +802,107 @@ export class FarmRenderer {
   }
 
   drawPlot(c, p, plot) {
-    const baseY = p.y + this.tileH * 0.49;
-    const depth = 2 * this.scale;
-    const soilY = baseY - depth;
+    const baseY=p.y+this.tileH*.49;
+    const depth=2*this.scale;
+    const soilY=baseY-depth;
 
-    // Canteiro individual retangular, comprido e em perspectiva,
-    // inspirado nas faixas verdes da referência.
-    const ax = this.tileW * 0.28, ay = this.tileH * 0.14;
-    const bx = -this.tileW * 0.10, by = this.tileH * 0.05;
-    const topPoints = [
-      { x: p.x - ax - bx, y: soilY - ay - by },
-      { x: p.x + ax - bx, y: soilY + ay - by },
-      { x: p.x + ax + bx, y: soilY + ay + by },
-      { x: p.x - ax + bx, y: soilY - ay + by }
+    // Canteiro individual em faixa comprida: eixo principal sobe para a direita,
+    // como as fileiras da referência; o eixo curto separa uma fileira da outra.
+    const ax=this.tileW*.43,ay=-this.tileH*.24;
+    const bx=this.tileW*.15,by=this.tileH*.18;
+    const points=[
+      {x:p.x-ax-bx,y:soilY-ay-by},
+      {x:p.x+ax-bx,y:soilY+ay-by},
+      {x:p.x+ax+bx,y:soilY+ay+by},
+      {x:p.x-ax+bx,y:soilY-ay+by}
     ];
-    const path = (offsetY = 0) => {
+    const bedPath=(offset=0)=>{
       c.beginPath();
-      c.moveTo(topPoints[0].x, topPoints[0].y + offsetY);
-      for (let k = 1; k < topPoints.length; k++) c.lineTo(topPoints[k].x, topPoints[k].y + offsetY);
+      c.moveTo(points[0].x,points[0].y+offset);
+      for(let i=1;i<points.length;i++)c.lineTo(points[i].x,points[i].y+offset);
       c.closePath();
     };
 
-    // Borda frontal fina de terra, sem aparência de bloco ou bolacha.
+    // Terra escura aparente na borda da frente, fina e contínua.
     c.beginPath();
-    c.moveTo(topPoints[1].x, topPoints[1].y);
-    c.lineTo(topPoints[2].x, topPoints[2].y);
-    c.lineTo(topPoints[3].x, topPoints[3].y);
-    c.lineTo(topPoints[3].x, topPoints[3].y + depth);
-    c.lineTo(topPoints[2].x, topPoints[2].y + depth);
-    c.lineTo(topPoints[1].x, topPoints[1].y + depth);
+    c.moveTo(points[2].x,points[2].y);
+    c.lineTo(points[3].x,points[3].y);
+    c.lineTo(points[3].x,points[3].y+depth);
+    c.lineTo(points[2].x,points[2].y+depth);
     c.closePath();
-    c.fillStyle = "#68472f";
+    c.fillStyle="#67472f";
     c.fill();
 
-    // Superfície verde de cultivo, com variação suave de luz.
-    path();
-    const green = c.createLinearGradient(p.x, soilY - ay - by, p.x, soilY + ay + by);
-    green.addColorStop(0, "#579b38");
-    green.addColorStop(0.48, "#347f2c");
-    green.addColorStop(1, "#286b29");
-    c.fillStyle = green;
+    bedPath();
+    const green=c.createLinearGradient(p.x,p.y-this.tileH*.32,p.x,p.y+this.tileH*.28);
+    green.addColorStop(0,"#70ad43");
+    green.addColorStop(.42,"#438d32");
+    green.addColorStop(1,"#286d29");
+    c.fillStyle=green;
     c.fill();
 
     c.save();
-    path();
+    bedPath();
     c.clip();
 
-    // Fileiras compridas de folhas claras, seguindo o comprimento do canteiro.
-    for (let row = -1; row <= 1; row++) {
-      const offset = row * 0.52;
-      for (let n = -3; n <= 3; n++) {
-        const t = n * 0.27;
-        const x = p.x + ax * t + bx * offset;
-        const y = soilY + ay * t + by * offset;
-        const leaf = 2.7 * this.scale;
-        c.strokeStyle = "rgba(190, 229, 139, 0.88)";
-        c.lineWidth = Math.max(0.7, 1.15 * this.scale);
-        c.lineCap = "round";
+    // Fileiras densas de folhas claras, seguindo o comprimento da faixa.
+    for(let row=-1;row<=1;row++){
+      const across=row*.56;
+      for(let n=-4;n<=4;n++){
+        const along=n*.22;
+        const x=p.x+ax*along+bx*across;
+        const y=soilY+ay*along+by*across;
+        const leaf=4.2*this.scale;
+        c.lineCap="round";
+        c.lineWidth=Math.max(.8,1.35*this.scale);
+        c.strokeStyle="rgba(194,231,151,.92)";
         c.beginPath();
-        c.moveTo(x - leaf * 0.45, y + leaf * 0.25);
-        c.quadraticCurveTo(x - leaf * 0.8, y - leaf * 0.65, x - leaf * 1.25, y - leaf * 0.95);
-        c.moveTo(x, y);
-        c.quadraticCurveTo(x + leaf * 0.15, y - leaf * 0.95, x + leaf * 0.85, y - leaf * 1.2);
+        c.moveTo(x-leaf*.55,y+leaf*.18);
+        c.quadraticCurveTo(x-leaf*.45,y-leaf*.62,x-leaf*1.12,y-leaf*.98);
+        c.moveTo(x,y);
+        c.quadraticCurveTo(x+leaf*.2,y-leaf*.78,x+leaf*.95,y-leaf*1.12);
+        c.stroke();
+        c.strokeStyle="rgba(225,242,187,.76)";
+        c.lineWidth=Math.max(.55,.8*this.scale);
+        c.beginPath();
+        c.moveTo(x-leaf*.12,y-leaf*.04);
+        c.lineTo(x-leaf*.52,y-leaf*.58);
+        c.moveTo(x+leaf*.1,y-leaf*.05);
+        c.lineTo(x+leaf*.58,y-leaf*.66);
         c.stroke();
       }
     }
 
-    // Sulcos de plantio discretos entre as fileiras.
-    c.strokeStyle = "rgba(24, 83, 31, 0.58)";
-    c.lineWidth = Math.max(0.7, 1.1 * this.scale);
-    for (let row = -1; row <= 1; row++) {
-      const offset = row * 0.52;
+    // Linhas de separação discretas entre as três fileiras de cultivo.
+    c.strokeStyle="rgba(25,82,31,.48)";
+    c.lineWidth=Math.max(.7,1*this.scale);
+    for(let row=-1;row<=1;row++){
+      const across=row*.56;
       c.beginPath();
-      c.moveTo(p.x - ax + bx * offset, soilY - ay + by * offset);
-      c.lineTo(p.x + ax + bx * offset, soilY + ay + by * offset);
+      c.moveTo(p.x-ax+bx*across,soilY-ay+by*across);
+      c.lineTo(p.x+ax+bx*across,soilY+ay+by*across);
       c.stroke();
     }
     c.restore();
 
-    // Contorno fino e reto para separar visualmente cada espaço de plantio.
-    path();
-    c.strokeStyle = "#a5d36c";
-    c.lineWidth = Math.max(0.75, 0.9 * this.scale);
+    // Borda fina de terra para separar cada espaço plantável.
+    bedPath();
+    c.strokeStyle="#a2ca68";
+    c.lineWidth=Math.max(.75,1*this.scale);
     c.stroke();
 
-    if (!plot.crop) return;
-
-    const crop = CONFIG.crops[plot.crop];
-    const progress = Math.min(1, (Date.now() - plot.plantedAt) / (crop.seconds * 1000));
-    const stage = progress >= 1 ? 3 : progress >= 0.55 ? 2 : progress >= 0.2 ? 1 : 0;
-    c.font = `${Math.round(13 + stage * 3) * this.scale}px serif`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText(stage === 0 ? "🌱" : stage === 1 ? "🌿" : crop.emoji, p.x, p.y + this.tileH * 0.34 - depth);
-    if (progress >= 1) {
-      c.font = `${Math.max(8, Math.round(9 * this.scale))}px Nunito`;
-      c.fillStyle = "#fff";
-      c.fillText("PRONTO", p.x, p.y + this.tileH * 0.75 - depth);
+    if(!plot.crop)return;
+    const crop=CONFIG.crops[plot.crop];
+    const progress=Math.min(1,(Date.now()-plot.plantedAt)/(crop.seconds*1000));
+    const stage=progress>=1?3:progress>=.55?2:progress>=.2?1:0;
+    c.font=`${Math.round(13+stage*3)*this.scale}px serif`;
+    c.textAlign="center";
+    c.textBaseline="middle";
+    c.fillText(stage===0?"🌱":stage===1?"🌿":crop.emoji,p.x,p.y+this.tileH*.34-depth);
+    if(progress>=1){
+      c.font=`${Math.max(8,Math.round(9*this.scale))}px Nunito`;
+      c.fillStyle="#fff";
+      c.fillText("PRONTO",p.x,p.y+this.tileH*.75-depth);
     }
   }
 
