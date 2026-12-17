@@ -696,7 +696,6 @@ export class FarmRenderer {
         c.beginPath();c.moveTo(a.x,a.y-25*this.scale);c.lineTo(b.x,b.y-25*this.scale);c.stroke();
       }
     }
-    this.drawDecoration(c);
     c.restore();
   }
 
