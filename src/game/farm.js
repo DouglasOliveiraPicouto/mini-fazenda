@@ -534,11 +534,10 @@ export class FarmRenderer {
       c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    // Profundidade isométrica: fundo atrás da vaca e borda frontal à frente
-    // apenas na altura das pernas, dando a sensação de que ela está no cercado.
-    this.drawFence(c, false);
+    // A cerca fica atrás dos animais para que nenhum trilho atravesse o corpo.
+    // A vaca continua posicionada no centro do losango do terreno cercado.
+    this.drawFence(c);
     this.drawAnimals(c);
-    this.drawFence(c, true);
     if (this.state.fenceMode && this.fencePreview) this.drawFencePreview(c, this.fencePreview);
     if (this.gesture?.type === "fence-armed-drag" && this.fenceMovePreview) this.drawFencePreview(c, this.fenceMovePreview);
     if (this.gesture?.type === "fence") {
@@ -690,12 +689,12 @@ export class FarmRenderer {
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
       const {left,top}=this.gridSize();
       const p=isoToScreen(animal.col+left,animal.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
-      this.drawCow(c,p.x,p.y-10*this.scale,index===this.selectedAnimalIndex);
+      this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex);
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
       const {left,top}=this.gridSize();
       const p=isoToScreen(this.animalMovePreview.col+left,this.animalMovePreview.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
-      this.drawCow(c,p.x,p.y-10*this.scale,true,true);
+      this.drawCow(c,p.x,p.y,true,true);
     }
   }
 
