@@ -499,7 +499,16 @@ export class FarmRenderer {
     if(!this.state?.plots)return -1;
     const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();
-    for(let i=this.state.plots.length-1;i>=0;i--){const plot=this.state.plots[i];const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);const soilY=p.y+this.tileH*0.49-1.6*this.scale;const dx=(x-p.x)/(this.tileW*0.44),dy=(y-soilY)/(this.tileH*0.42);if(dx*dx+dy*dy<=1)return i;}
+    for(let i=this.state.plots.length-1;i>=0;i--){
+      const plot=this.state.plots[i];
+      const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
+      const soilY=p.y+this.tileH*0.49-1.6*this.scale;
+      const dx=x-p.x,dy=y-soilY;
+      const ax=this.tileW*.28,bx=-this.tileW*.10,ay=this.tileH*.14,by=this.tileH*.05;
+      const det=ax*by-ay*bx;
+      const u=(dx*by-dy*bx)/det,v=(ax*dy-ay*dx)/det;
+      if(Math.abs(u)<=1&&Math.abs(v)<=1)return i;
+    }
     return -1;
   }
   updatePlotMovePreview(screenX,screenY){const tile=this.findTile(screenX,screenY);this.plotMovePreview=tile?{col:tile.col,row:tile.row}:null;this.draw();}
@@ -792,19 +801,20 @@ export class FarmRenderer {
   }
 
   drawPlot(c, p, plot) {
-    const w = this.tileW * 0.38;
-    const h = this.tileH * 0.30;
     const baseY = p.y + this.tileH * 0.49;
     const depth = 1.6 * this.scale;
     const soilY = baseY - depth;
 
-    // Canteiro quadrado em perspectiva isométrica: quatro lados retos,
-    // quatro vértices definidos e sem cantos arredondados.
+    // Canteiro individual retangular, como uma pequena faixa de cultivo:
+    // quatro lados retos, cantos definidos e proporção mais comprida.
+    // Os dois eixos seguem a perspectiva isométrica do terreno.
+    const ax = this.tileW * 0.28, ay = this.tileH * 0.14;
+    const bx = -this.tileW * 0.10, by = this.tileH * 0.05;
     const topPoints = [
-      { x: p.x, y: soilY - h },
-      { x: p.x + w, y: soilY },
-      { x: p.x, y: soilY + h },
-      { x: p.x - w, y: soilY }
+      { x: p.x - ax - bx, y: soilY - ay - by },
+      { x: p.x + ax - bx, y: soilY + ay - by },
+      { x: p.x + ax + bx, y: soilY + ay + by },
+      { x: p.x - ax + bx, y: soilY - ay + by }
     ];
     const path = (offsetY = 0) => {
       c.beginPath();
@@ -840,13 +850,12 @@ export class FarmRenderer {
     path();
     c.clip();
 
-    // Sulcos retos e paralelos; o recorte do próprio quadrado define
-    // o comprimento de cada linha nas extremidades.
-    for (let i = -3; i <= 3; i++) {
-      const y = soilY + i * h * 0.22;
+    // Sulcos acompanham o comprimento do canteiro, como na referência.
+    for (let i = -2; i <= 2; i++) {
+      const t = i * 0.36;
       c.beginPath();
-      c.moveTo(p.x - w * 0.82, y);
-      c.lineTo(p.x + w * 0.82, y);
+      c.moveTo(p.x - ax + bx * t, soilY - ay + by * t);
+      c.lineTo(p.x + ax + bx * t, soilY + ay + by * t);
       c.strokeStyle = i % 2 === 0
         ? "rgba(76, 45, 29, 0.42)"
         : "rgba(205, 155, 104, 0.30)";
