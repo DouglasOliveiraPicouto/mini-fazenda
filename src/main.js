@@ -179,8 +179,13 @@ function sellMilk(){
   const total=amount*CONFIG.milkSell;
   state.inventory.milk=0;
   state.coins+=total;
+  // Atualiza o saldo visível imediatamente, inclusive no layout mobile.
+  const coinsDisplay=document.querySelector("#coins");
+  if(coinsDisplay) coinsDisplay.textContent=String(state.coins);
   notify(`${amount} leite(s) vendido(s)! +${total} moedas. 🪙`);
   persist();
+  // Reconfirma após a renderização geral da interface.
+  if(coinsDisplay) coinsDisplay.textContent=String(state.coins);
 }
 function collectCowMilk(index){
   const animal=state.animals[index];
