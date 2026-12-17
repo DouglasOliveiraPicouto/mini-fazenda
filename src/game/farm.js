@@ -688,7 +688,7 @@ export class FarmRenderer {
       if(animal.type!=="cow") return;
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
       const {left,top}=this.gridSize();
-      const p=this.tileGround(animal.col+left,animal.row+top);
+      const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
       this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex);
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
@@ -730,7 +730,7 @@ export class FarmRenderer {
   animalAt(screenX,screenY) {
     const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();let best=-1,bestDistance=Infinity;
-    (this.state?.animals||[]).forEach((animal,index)=>{if(animal.type!=="cow")return;const p=this.tileGround(animal.col+left,animal.row+top);const d=Math.hypot((x-p.x)/40,(y-p.y)/31);if(d<bestDistance){bestDistance=d;best=index;}});
+    (this.state?.animals||[]).forEach((animal,index)=>{if(animal.type!=="cow")return;const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);const d=Math.hypot((x-p.x)/40,(y-p.y)/31);if(d<bestDistance){bestDistance=d;best=index;}});
     return bestDistance<1.25?best:-1;
   }
 
