@@ -268,3 +268,9 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .pond-actions[data-mode="add"] #pondAddBtn{display:inline-block}
 .pond-actions[data-mode="add"] #pondRemoveBtn,.pond-actions[data-mode="add"] strong{display:none}
 @media(max-width:520px){.pond-actions{left:8px;top:8px;gap:5px;padding:6px 7px}.pond-actions strong{font-size:10px}.pond-actions button{min-height:34px;padding:6px 7px;font-size:9px}}
+
+
+/* Gesto de câmera e pinça permanecem ativos na visualização expandida. */
+.world-panel.farm-expanded .canvas-wrap,
+.world-panel.farm-expanded canvas{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
+.world-panel.farm-expanded canvas{width:100%;height:100%;pointer-events:auto}
