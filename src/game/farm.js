@@ -616,10 +616,12 @@ export class FarmRenderer {
     // A floresta ocupa a borda externa do terreno. Quando a fazenda
     // cresce, o anel antigo passa a fazer parte da área aberta e as árvores
     // surgem mais adiante, liberando automaticamente o lote comprado.
+    // A floresta fica concentrada no fundo do terreno, fora da área
+    // de plantio. Os anéis começam mais distantes e nunca ocupam os lotes.
     const forest=[];
     const addForestTree=(col,row,ring)=>{
       const hash=Math.abs((col*73856093)^(row*19349663)^(ring*83492791));
-      const density=ring===1?0.76:ring===2?0.58:0.28;
+      const density=ring===1?0.78:ring===2?0.62:0.38;
       if((hash%100)/100>density)return;
       const p=isoToScreen(col,row,this.origin.x,this.origin.y,this.tileW,this.tileH);
       const groundY=p.y+this.tileH*0.5;
@@ -627,15 +629,11 @@ export class FarmRenderer {
       const variant=(hash>>>16)%3;
       forest.push({x:p.x,y:groundY,size,variant});
     };
+    // Apenas a borda norte (fundo visual) recebe árvores. O afastamento
+    // de quatro fileiras mantém a plantação completamente desobstruída.
     for(let ring=1;ring<=3;ring++){
-      for(let col=-ring;col<cols+ring;col++){
-        addForestTree(col,-ring,ring);
-        addForestTree(col,rows-1+ring,ring);
-      }
-      for(let row=-ring+1;row<rows+ring-1;row++){
-        addForestTree(-ring,row,ring);
-        addForestTree(cols-1+ring,row,ring);
-      }
+      const row=-ring-3;
+      for(let col=-ring;col<cols+ring;col++) addForestTree(col,row,ring);
     }
     forest.forEach(tree=>addLayer(tree.y,()=>this.drawTree(c,tree.x,tree.y,tree.size,tree.variant),"tree"));
 
