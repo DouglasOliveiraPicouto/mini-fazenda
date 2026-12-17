@@ -2,7 +2,7 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
@@ -15,6 +15,8 @@ export class FarmRenderer {
     this.onFenceTarget = onFenceTarget;
     this.onFenceDragStart = onFenceDragStart;
     this.onAnimalMove = onAnimalMove;
+    this.onPlotPlace = onPlotPlace;
+    this.plotPreview = null;
     this.selectedAnimalIndex = null;
     this.animalMovePreview = null;
     this.armedFenceIndex = null;
@@ -188,6 +190,9 @@ export class FarmRenderer {
       } else if (this.state?.fenceMode && this.state.fenceInventory > 0) {
         this.gesture = { type: "fence-placement", pointerId: e.pointerId };
         this.updateFencePreview(point.x, point.y);
+      } else if (this.state?.plotMode) {
+        this.gesture = { type: "plot-placement", pointerId: e.pointerId };
+        this.updatePlotPreview(point.x, point.y);
       } else {
       const animalIndex = this.animalAt(point.x, point.y);
       if (animalIndex !== -1) {
@@ -266,6 +271,7 @@ export class FarmRenderer {
     if (this.gesture?.type === "fence-placement") {
       this.updateFencePreview(x, y);
     }
+    if (this.gesture?.type === "plot-placement") this.updatePlotPreview(x, y);
     if (this.gesture?.type === "fence-armed-drag") {
       this.updateFenceMovePreview(x, y);
     }
@@ -360,6 +366,9 @@ export class FarmRenderer {
         this.fenceMovePreview = null;
       } else if (finishedGesture?.type === "fence-placement") {
         if (this.fencePreview) this.onFencePlace?.(this.fencePreview.col, this.fencePreview.row, this.fencePreview.side);
+      } else if (finishedGesture?.type === "plot-placement") {
+        if (this.plotPreview) this.onPlotPlace?.(this.plotPreview.col, this.plotPreview.row);
+        this.plotPreview = null;
       } else if (finishedGesture?.type === "fence") {
         const fence = this.state.fences[finishedGesture.fenceIndex];
         if (fence && p.moved) this.onFenceMove?.(fence);
@@ -393,6 +402,13 @@ export class FarmRenderer {
       }
     }
     return best && bestD < 1.15 ? best : null;
+  }
+
+  updatePlotPreview(screenX,screenY) {
+    if(!this.state?.plotMode)return;
+    const tile=this.findTile(screenX,screenY);
+    this.plotPreview=tile?{col:tile.col,row:tile.row}:null;
+    this.draw();
   }
 
   updateFencePreview(screenX, screenY) {
@@ -580,6 +596,12 @@ export class FarmRenderer {
     // Ordem estável para elementos na mesma profundidade.
     renderQueue.sort((a,b)=>a.depth-b.depth);
     renderQueue.forEach(item=>item.draw());
+
+    if (this.state.plotMode && this.plotPreview) {
+      const {left,top}=this.gridSize();
+      const p=this.tileGround(this.plotPreview.col+left,this.plotPreview.row+top);
+      c.save();c.globalAlpha=0.62;this.drawPlot(c,p,{crop:null,plantedAt:null});c.restore();
+    }
 
     // Realces de interação são desenhados por último, sem interferir
     // na ordem física dos elementos da fazenda.
@@ -1033,6 +1055,9 @@ export class FarmRenderer {
     if (this.state.fenceMode && this.state.fenceInventory > 0) {
       this.fencePreview = { ...tile, side: this.state.fenceDirection || 0 };
       this.draw();
+    } else if(this.state.plotMode) {
+      this.plotPreview={col:tile.col,row:tile.row};
+      this.onPlotPlace?.(tile.col,tile.row);
     } else this.onPlotClick(tile.col, tile.row);
   }
 }
