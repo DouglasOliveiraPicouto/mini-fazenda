@@ -716,13 +716,21 @@ export class FarmRenderer {
           c.beginPath();c.ellipse(p.x,p.y+2*this.scale,22*this.scale*size,7*this.scale*size,0,0,Math.PI*2);c.fill();c.restore();
         }
         this.drawTree(c,p.x,p.y,size,Number.isInteger(tree.variant)?tree.variant:0,tree.type||"tree");
+        // Vegetação baixa acompanha a árvore quando ela é movida.
+        this.drawSceneryFlora(c,p.x-19*this.scale*size,p.y+1*this.scale,Number.isInteger(tree.variant)?tree.variant:0,.78);
+        this.drawSceneryFlora(c,p.x+20*this.scale*size,p.y+2*this.scale,Number.isInteger(tree.variant)?tree.variant+1:1,.68);
       },"tree");
     });
     if(this.gesture?.type==="tree-drag" && this.gesture.treeIndex!==undefined){
       const tree=this.state.trees?.[this.gesture.treeIndex];
       if(tree){
         const p=this.tileGround(tree.col+(tree.fixed?0:left),tree.row+(tree.fixed?0:top));
-        addLayer(p.y,()=>this.drawTree(c,p.x,p.y,tree.size==="small"?0.76:1.15,Number.isInteger(tree.variant)?tree.variant:0,tree.type||"tree"),"tree-preview");
+        addLayer(p.y,()=>{
+          const size=tree.size==="small"?0.76:1.15;
+          this.drawTree(c,p.x,p.y,size,Number.isInteger(tree.variant)?tree.variant:0,tree.type||"tree");
+          this.drawSceneryFlora(c,p.x-19*this.scale*size,p.y+1*this.scale,Number.isInteger(tree.variant)?tree.variant:0,.78);
+          this.drawSceneryFlora(c,p.x+20*this.scale*size,p.y+2*this.scale,Number.isInteger(tree.variant)?tree.variant+1:1,.68);
+        },"tree-preview");
       }
     }
 
@@ -1230,6 +1238,35 @@ export class FarmRenderer {
       c.fillStyle="#9b7542";c.beginPath();c.arc(bx,by-8*s,.9*s,0,Math.PI*2);c.fill();
     });c.restore();
   }
+  drawSceneryFlora(c,x,y,variant=0,size=1){
+    const s=this.scale*size;
+    const palettes=[
+      {dark:"#477b3e",mid:"#65994b",light:"#8fba62",flower:"#f0d77c"},
+      {dark:"#3f7542",mid:"#5f914d",light:"#a0c66c",flower:"#f2e9d5"},
+      {dark:"#527c3c",mid:"#79a64d",light:"#b0ca70",flower:"#e9a7a0"}
+    ];
+    const p=palettes[Math.abs(variant)%palettes.length];
+    c.save();
+    c.fillStyle="rgba(45,66,35,.18)";c.beginPath();c.ellipse(x,y+2*s,13*s,4*s,0,0,Math.PI*2);c.fill();
+    [[-6,-2,5,4],[0,-4,6,5],[6,-1,4.5,3.8],[-1,0,7,3.2]].forEach(([dx,dy,rx,ry],i)=>{
+      const g=c.createRadialGradient(x+(dx-2)*s,y+(dy-3)*s,.5*s,x+dx*s,y+dy*s,Math.max(rx,ry)*s);
+      g.addColorStop(0,p.light);g.addColorStop(.58,p.mid);g.addColorStop(1,p.dark);
+      c.fillStyle=g;c.beginPath();c.ellipse(x+dx*s,y+dy*s,rx*s,ry*s,(i%2?-.18:.12),0,Math.PI*2);c.fill();
+    });
+    const blades=[[-10,1,-13,-7],[-7,0,-5,-9],[8,1,12,-7],[10,1,7,-8],[-2,1,-1,-10]];
+    blades.forEach(([x1,y1,x2,y2],i)=>{
+      c.strokeStyle=i%2?"#79a94f":"#9bc96a";c.lineWidth=(1.15-.12*(i%3))*s;c.lineCap="round";
+      c.beginPath();c.moveTo(x+x1*s,y+y1*s);c.quadraticCurveTo(x+(x1+x2)*.5*s,y+(y1+y2)*.5*s-1*s,x+x2*s,y+y2*s);c.stroke();
+    });
+    [[-8,-7],[7,-8]].forEach(([dx,dy],i)=>{
+      c.strokeStyle="#587f43";c.lineWidth=.8*s;c.beginPath();c.moveTo(x+dx*s,y+dy*s+5*s);c.lineTo(x+(dx+(i?1:-1))*s,y+dy*s);c.stroke();
+      c.fillStyle=i?p.flower:"#f4e7cf";
+      for(let petal=0;petal<5;petal++){const a=petal*Math.PI*2/5;c.beginPath();c.arc(x+dx*s+Math.cos(a)*1.7*s,y+dy*s+Math.sin(a)*1.7*s,1.35*s,0,Math.PI*2);c.fill();}
+      c.fillStyle="#d5a64d";c.beginPath();c.arc(x+dx*s,y+dy*s,.9*s,0,Math.PI*2);c.fill();
+    });
+    c.restore();
+  }
+
   drawCloud(c, x, y, s) {
     c.fillStyle = "#ffffff99";
     c.beginPath();
@@ -1345,15 +1382,9 @@ export class FarmRenderer {
       c.arc(x+dx*s,y+dy*s,rx*s*.72,Math.PI*1.08,Math.PI*1.78);c.stroke();
     });
 
-    // Pequenas touceiras nas bordas, sem esconder a água.
-    [[-78,-10],[-52,31],[42,-34],[76,8]].forEach(([dx,dy],i)=>{
-      const bx=x+dx*s,by=y+dy*s;
-      c.strokeStyle=i%2?"#557d43":"#668b49";c.lineWidth=1.8*s;c.lineCap="round";
-      c.beginPath();
-      c.moveTo(bx,by);c.quadraticCurveTo(bx-5*s,by-8*s,bx-7*s,by-13*s);
-      c.moveTo(bx,by);c.quadraticCurveTo(bx+2*s,by-10*s,bx+7*s,by-14*s);
-      c.moveTo(bx,by);c.quadraticCurveTo(bx+1*s,by-7*s,bx+1*s,by-12*s);
-      c.stroke();
+    // Vegetação baixa acompanhando a margem, sem cobrir a água.
+    [[-78,-10,0],[-55,29,1],[-35,-37,2],[45,-35,0],[77,8,1],[58,25,2]].forEach(([dx,dy,v])=>{
+      this.drawSceneryFlora(c,x+dx*s,y+dy*s,v,.72);
     });
 
     // Folhas de vitória-régia discretas na superfície.
