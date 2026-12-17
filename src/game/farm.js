@@ -57,6 +57,19 @@ export class FarmRenderer {
 
   resize() {
     const rect = this.canvas.getBoundingClientRect();
+    // O canvas fica com tamanho zero quando a navegação mobile abre
+    // Plantio/Armazém. Não recalcula a câmera enquanto estiver oculto.
+    if (rect.width < 1 || rect.height < 1) return;
+
+    const previousView = this.width > 0 && this.height > 0 && this.scale > 0 && this.origin
+      ? {
+          width: this.width,
+          height: this.height,
+          scale: this.scale,
+          origin: { ...this.origin },
+          camera: { ...this.camera }
+        }
+      : null;
     const dpr = Math.min(devicePixelRatio || 1, 2);
     this.canvas.width = Math.round(rect.width * dpr);
     this.canvas.height = Math.round(rect.height * dpr);
@@ -92,6 +105,19 @@ export class FarmRenderer {
       y: this.height * 0.46 + scaledRoofHeight +
         Math.max(0, (greenHeight - contentHeight) / 2)
     };
+
+    // Ao mudar o tamanho do canvas, mantém a mesma região do terreno
+    // no centro da tela e preserva o nível de zoom.
+    if (previousView) {
+      const zoom = previousView.camera.zoom;
+      const worldX = (previousView.width / 2 - previousView.camera.x) / zoom;
+      const worldY = (previousView.height / 2 - previousView.camera.y) / zoom;
+      const localX = (worldX - previousView.origin.x) / previousView.scale;
+      const localY = (worldY - previousView.origin.y) / previousView.scale;
+      this.camera.x = this.width / 2 - (this.origin.x + localX * this.scale) * zoom;
+      this.camera.y = this.height / 2 - (this.origin.y + localY * this.scale) * zoom;
+    }
+
     this.clampCamera();
     this.draw();
   }
