@@ -540,11 +540,10 @@ export class FarmRenderer {
       c.ellipse(selected.x, selected.y + 2 * this.scale, 43 * this.scale, 16 * this.scale, 0, 0, Math.PI * 2);
       c.stroke();
     }
-    // Profundidade isométrica: arestas distantes atrás da vaca,
-    // corpo do animal no meio e arestas próximas à frente para ocultá-lo.
-    this.drawFence(c, false);
+    // Mantém a vaca totalmente visível dentro do cercado:
+    // toda a madeira é desenhada antes dos animais, sem atravessar o corpo.
+    this.drawFence(c);
     this.drawAnimals(c);
-    this.drawFence(c, true);
     if (this.state.fenceMode && this.fencePreview) this.drawFencePreview(c, this.fencePreview);
     if (this.gesture?.type === "fence-armed-drag" && this.fenceMovePreview) this.drawFencePreview(c, this.fenceMovePreview);
     if (this.gesture?.type === "fence") {
