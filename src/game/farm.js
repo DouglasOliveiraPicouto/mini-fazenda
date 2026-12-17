@@ -434,7 +434,7 @@ export class FarmRenderer {
     if(!this.state?.plots)return -1;
     const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();
-    for(let i=this.state.plots.length-1;i>=0;i--){const plot=this.state.plots[i];const p=this.tileGround(plot.col+left,plot.row+top);const dx=(x-p.x)/(this.tileW*0.44),dy=(y-(p.y+this.tileH*0.49))/(this.tileH*0.42);if(dx*dx+dy*dy<=1)return i;}
+    for(let i=this.state.plots.length-1;i>=0;i--){const plot=this.state.plots[i];const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);const soilY=p.y+this.tileH*0.49;const dx=(x-p.x)/(this.tileW*0.44),dy=(y-soilY)/(this.tileH*0.42);if(dx*dx+dy*dy<=1)return i;}
     return -1;
   }
   updatePlotMovePreview(screenX,screenY){const tile=this.findTile(screenX,screenY);this.plotMovePreview=tile?{col:tile.col,row:tile.row}:null;this.draw();}
@@ -634,14 +634,14 @@ export class FarmRenderer {
     renderQueue.forEach(item=>item.draw());
 
     if(this.gesture?.type==="plot-drag" && this.plotMovePreview){
-      const {left,top}=this.gridSize();const p=this.tileGround(this.plotMovePreview.col+left,this.plotMovePreview.row+top);
+      const {left,top}=this.gridSize();const p=isoToScreen(this.plotMovePreview.col+left,this.plotMovePreview.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
       const plot=this.state.plots?.[this.gesture.plotIndex];if(plot){c.save();c.globalAlpha=0.72;this.drawPlot(c,p,plot);c.restore();}
     }
     if(this.selectedPlotIndex!==null && this.gesture?.type!=="plot-drag"){
       const plot=this.state.plots?.[this.selectedPlotIndex];
       if(plot){
         const {left,top}=this.gridSize();
-        const p=this.tileGround(plot.col+left,plot.row+top);
+        const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
         const soilY=p.y+this.tileH*0.49;
         // O destaque usa exatamente o centro e as dimensões da elipse do canteiro.
         c.strokeStyle="#fff6a8";
@@ -653,7 +653,7 @@ export class FarmRenderer {
     }
     if (this.state.plotMode && this.plotPreview) {
       const {left,top}=this.gridSize();
-      const p=this.tileGround(this.plotPreview.col+left,this.plotPreview.row+top);
+      const p=isoToScreen(this.plotPreview.col+left,this.plotPreview.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
       c.save();c.globalAlpha=0.62;this.drawPlot(c,p,{crop:null,plantedAt:null});c.restore();
     }
 
