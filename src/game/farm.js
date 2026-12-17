@@ -716,13 +716,12 @@ export class FarmRenderer {
       c.restore();
     }
 
-    // Centro calculado pela caixa delimitadora da silhueta:
-    // X: -16..13 (cauda até lateral do corpo); Y: -18..13
-    // (chifres até pernas). O centro dessa caixa é (-1.5,-2.5).
-    // Compensamos metade desse deslocamento em pixels do mundo,
-    // sem alterar a escala nem o centro do círculo de seleção.
+    // O ponto recebido é o centro do losango do terreno.
+    // A sombra representa o contato dos cascos com o chão e deve ficar
+    // exatamente nesse ponto; por isso compensamos sua coordenada local
+    // (0,13) antes de desenhar a vaca inteira.
     const cowScale=s*0.72;
-    c.translate(x+1.5*cowScale,y+2.5*cowScale);
+    c.translate(x,y-13*cowScale);
     c.scale(cowScale,cowScale);
 
     c.fillStyle="#456b3b55";
