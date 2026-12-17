@@ -286,7 +286,8 @@ function setFarmExpanded(expanded){
   expandFarmBtn.textContent=expanded?"✕ Voltar":"⛶ Expandir";
   expandFarmBtn.setAttribute("aria-label",expanded?"Voltar à página":"Expandir fazenda");
   expandFarmBtn.setAttribute("aria-expanded",String(expanded));
-  requestAnimationFrame(()=>renderer.resize());
+  // Aguarda o painel expandido concluir o layout antes de recalcular o canvas.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>renderer.resize()));
 }
 expandFarmBtn.addEventListener("click",()=>{
   setFarmExpanded(!worldPanel.classList.contains("farm-expanded"));
