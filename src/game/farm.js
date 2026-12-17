@@ -1188,12 +1188,9 @@ export class FarmRenderer {
   }
 
   drawRuralHorizon(c) {
-    // O horizonte é cenário de fundo fixo na tela: neutraliza a câmera
-    // para que zoom e arrasto afetem somente a fazenda e seus objetos.
-    const zoom=Math.max(.35,this.camera?.zoom||1);
+    // O horizonte pertence ao mesmo mundo da fazenda:
+    // acompanha zoom e deslocamento pela câmera única do cenário.
     c.save();
-    c.translate(-(this.camera?.x||0)/zoom,-(this.camera?.y||0)/zoom);
-    c.scale(1/zoom,1/zoom);
     const w=this.width,h=this.height,base=h*0.46,s=this.scale;
     const left=0;
     const worldX=px=>left+w*px;
