@@ -285,36 +285,6 @@ expandFarmBtn.addEventListener("click",()=>{
   setFarmExpanded(!worldPanel.classList.contains("farm-expanded"));
 });
 
-// Exporta somente as posições do cenário atual, sem incluir o progresso do jogador.
-document.querySelector("#copySceneBtn").addEventListener("click",async()=>{
-  const scene={
-    format:"mini-fazenda-scene-v1",
-    trees:structuredClone(state.trees||[]),
-    pond:structuredClone(state.pond??null),
-    buildings:structuredClone(state.buildings||{})
-  };
-  const data=JSON.stringify(scene,null,2);
-  try{
-    if(navigator.clipboard?.writeText){
-      await navigator.clipboard.writeText(data);
-    }else{
-      const field=document.createElement("textarea");
-      field.value=data;
-      field.setAttribute("readonly","");
-      field.style.position="fixed";
-      field.style.opacity="0";
-      document.body.appendChild(field);
-      field.select();
-      const copied=document.execCommand("copy");
-      field.remove();
-      if(!copied) throw new Error("Cópia não disponível neste navegador.");
-    }
-    notify("Posições copiadas! Cole o conteúdo aqui na conversa.");
-  }catch(error){
-    console.warn("Não foi possível copiar o cenário:",error);
-    notify("Não foi possível copiar. Tente novamente no Safari.");
-  }
-});
 const renderer=new FarmRenderer(
   document.querySelector("#farmCanvas"),
   onPlotClick,
