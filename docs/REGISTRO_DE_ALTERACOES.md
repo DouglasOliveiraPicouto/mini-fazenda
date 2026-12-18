@@ -292,3 +292,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Placas de compra de terreno reduzidas para 48×18 unidades de escala.
 - Agora podem ser arrastadas diretamente pelo toque; a posição personalizada de cada placa é salva no progresso local e preservada ao redimensionar a tela.
 - Área de toque reduzida e limiar de arrasto ajustado para facilitar o reposicionamento em dispositivos móveis.
+
+### 2026-12-17 — Placas fixas nos cantos inferiores do cenário (cache v196)
+- Placas reposicionadas para os cantos inferiores esquerdo e direito da fazenda, seguindo a referência visual enviada.
+- Tamanho reduzido novamente, com área clicável proporcional; o toque continua abrindo a confirmação de compra.
+- Posições calculadas como parte do cenário compartilhado, sem alteração por saves individuais ou arrasto dos jogadores.
+- Cache atualizado para v196. Sintaxe verificada; teste visual no dispositivo não realizado.
