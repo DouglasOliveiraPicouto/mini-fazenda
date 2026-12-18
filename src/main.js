@@ -459,6 +459,11 @@ expandFarmBtn.addEventListener("click",()=>{
 const devToolsBtn=document.querySelector("#devToolsBtn");
 const devToolsPanel=document.querySelector("#devToolsPanel");
 devToolsBtn.addEventListener("click",()=>{devToolsPanel.hidden=!devToolsPanel.hidden;devToolsBtn.setAttribute("aria-expanded",String(!devToolsPanel.hidden));});
+document.querySelector("#addTestCoinsBtn").addEventListener("click",()=>{
+  state.coins+=1000000;
+  persist();
+  notify("1.000.000 de moedas adicionadas! 🪙");
+});
 async function copyDiagnosticText(value){
   if(navigator.clipboard?.writeText && window.isSecureContext){await navigator.clipboard.writeText(value);return;}
   const field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();
