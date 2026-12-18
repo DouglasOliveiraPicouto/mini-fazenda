@@ -23,6 +23,7 @@ export class FarmRenderer {
     this.onAnimalTap = onAnimalTap;
     this.selectedPond = false;
     this.selectedTreeIndex = null;
+    this.selectedBuilding = null;
     this.plotPreview = null;
     this.selectedPlotIndex = null;
     this.plotMovePreview = null;
@@ -254,17 +255,14 @@ export class FarmRenderer {
       this.selectedTreeIndex=null;
       const plotIndex=this.plotAt(point.x,point.y);
       if(plotIndex!==-1){
-        this.selectedPlotIndex=plotIndex;
-        this.gesture={type:"plot-press-pending",plotIndex,pointerId:e.pointerId};
-        this.gesture.holdTimer=setTimeout(()=>{
-          if(this.pointers.has(e.pointerId) && this.gesture?.type==="plot-press-pending"){
-            this.gesture.type="plot-drag";
-            const plot=this.state.plots?.[plotIndex];
-            if(plot){this.gesture.fromCol=plot.col;this.gesture.fromRow=plot.row;}
-            this.draw();
-          }
-        },420);
-        this.draw();
+        if(this.selectedPlotIndex===plotIndex){
+          const plot=this.state.plots?.[plotIndex];
+          this.gesture={type:"plot-drag",plotIndex,pointerId:e.pointerId,fromCol:plot?.col,fromRow:plot?.row};
+        }else{
+          this.selectedPlotIndex=plotIndex;
+          this.gesture={type:"plot-select-pending",plotIndex,pointerId:e.pointerId};
+          this.draw();
+        }
       } else {
       this.selectedPlotIndex=null;
       const animalIndex = this.animalAt(point.x, point.y);
@@ -295,43 +293,49 @@ export class FarmRenderer {
         this.selectedFenceIndex = null;
         const building = this.buildingAt(point.x, point.y);
         if (building) {
-          this.gesture = { type: "building-pending", building, pointerId: e.pointerId, startX: point.x, startY: point.y };
-          this.gesture.holdTimer = setTimeout(() => {
-            if (this.pointers.has(e.pointerId) && this.gesture?.type === "building-pending") {
-              this.gesture.type = "building";
-              const buildingPoint = this.buildingScreenPosition(building);
-              const pointerWorldX = (this.gesture.startX - this.camera.x) / this.camera.zoom;
-              const pointerWorldY = (this.gesture.startY - this.camera.y) / this.camera.zoom;
-              this.gesture.offsetX = buildingPoint.x - pointerWorldX;
-              this.gesture.offsetY = buildingPoint.y - pointerWorldY;
-              this.pointers.get(e.pointerId).moved = true;
-              this.onBuildingMoveStart?.(building);
-              this.draw();
-            }
-          }, 420);
-        } else {
-          if(this.state?.pond && this.pondAt(point.x,point.y)){
-            const pond=this.state.pond;
-            this.selectedPond=true;
-            const {left,top}=this.gridSize();
-            const pondPoint=this.tileGround(pond.col+(pond.fixed?0:left),pond.row+(pond.fixed?0:top));
+          if(this.selectedBuilding===building){
+            const buildingPoint=this.buildingScreenPosition(building);
             const pointerWorldX=(point.x-this.camera.x)/this.camera.zoom;
             const pointerWorldY=(point.y-this.camera.y)/this.camera.zoom;
-            this.gesture={type:"pond-press-pending",pointerId:e.pointerId,
-              offsetX:pondPoint.x-pointerWorldX,offsetY:pondPoint.y-pointerWorldY};
+            this.gesture={type:"building-drag",building,pointerId:e.pointerId,
+              offsetX:buildingPoint.x-pointerWorldX,offsetY:buildingPoint.y-pointerWorldY};
+            this.onBuildingMoveStart?.(building);
+          }else{
+            this.selectedBuilding=building;
+            this.gesture={type:"building-select-pending",building,pointerId:e.pointerId};
             this.draw();
+          }
+        } else {
+          if(this.state?.pond && this.pondAt(point.x,point.y)){
+            if(this.selectedPond){
+              const pond=this.state.pond;
+              const {left,top}=this.gridSize();
+              const pondPoint=this.tileGround(pond.col+(pond.fixed?0:left),pond.row+(pond.fixed?0:top));
+              const pointerWorldX=(point.x-this.camera.x)/this.camera.zoom;
+              const pointerWorldY=(point.y-this.camera.y)/this.camera.zoom;
+              this.gesture={type:"pond-drag",pointerId:e.pointerId,
+                offsetX:pondPoint.x-pointerWorldX,offsetY:pondPoint.y-pointerWorldY};
+            }else{
+              this.selectedPond=true;
+              this.gesture={type:"pond-select-pending",pointerId:e.pointerId};
+              this.draw();
+            }
           }else{
           const treeIndex=this.treeAt(point.x,point.y);
           if(treeIndex!==-1){
-            const tree=this.state.trees[treeIndex];
-            this.selectedTreeIndex=treeIndex;
-            const {left,top}=this.gridSize();
-            const treePoint=this.tileGround(tree.col+(tree.fixed?0:left),tree.row+(tree.fixed?0:top));
-            const pointerWorldX=(point.x-this.camera.x)/this.camera.zoom;
-            const pointerWorldY=(point.y-this.camera.y)/this.camera.zoom;
-            this.gesture={type:"tree-press-pending",treeIndex,pointerId:e.pointerId,
-              offsetX:treePoint.x-pointerWorldX,offsetY:treePoint.y-pointerWorldY};
-            this.draw();
+            if(this.selectedTreeIndex===treeIndex){
+              const tree=this.state.trees[treeIndex];
+              const {left,top}=this.gridSize();
+              const treePoint=this.tileGround(tree.col+(tree.fixed?0:left),tree.row+(tree.fixed?0:top));
+              const pointerWorldX=(point.x-this.camera.x)/this.camera.zoom;
+              const pointerWorldY=(point.y-this.camera.y)/this.camera.zoom;
+              this.gesture={type:"tree-drag",treeIndex,pointerId:e.pointerId,
+                offsetX:treePoint.x-pointerWorldX,offsetY:treePoint.y-pointerWorldY};
+            }else{
+              this.selectedTreeIndex=treeIndex;
+              this.gesture={type:"tree-select-pending",treeIndex,pointerId:e.pointerId};
+              this.draw();
+            }
           }else{
             this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
           }
@@ -370,39 +374,21 @@ export class FarmRenderer {
     const now=Date.now();
     if(now-this.lastDiagnosticMoveAt>120){this.lastDiagnosticMoveAt=now;this.reportDiagnostic("pointermove",{pointerId:e.pointerId,pointerType:e.pointerType,x,y,deltaX:x-p.x,deltaY:y-p.y,distanceFromStart:Math.round(distanceFromStart)});}
 
-    // No modo normal, qualquer arrasto de um dedo move somente a câmera.
-    // Os objetos continuam imóveis; toques curtos continuam selecionando.
-    // Ao iniciar o toque sobre um canteiro, qualquer arrasto real move
-    // o próprio canteiro. Não exige mais esperar o temporizador de toque longo.
-    if (this.gesture?.type === "plot-press-pending" &&
-        this.pointers.size === 1 && distanceFromStart > 18) {
-      if (this.gesture.holdTimer) clearTimeout(this.gesture.holdTimer);
-      const plot = this.state.plots?.[this.gesture.plotIndex];
-      this.gesture.type = "plot-drag";
-      if (plot) {
-        this.gesture.fromCol = plot.col;
-        this.gesture.fromRow = plot.row;
-      }
-      this.updatePlotMovePreview(x, y);
-    }
-
-    // Fora de elementos arrastáveis, um dedo move somente a câmera.
+    // O primeiro toque apenas seleciona. O movimento da câmera continua
+    // disponível até que o jogador toque novamente no mesmo objeto.
+    // Objetos já selecionados iniciam o arrasto no segundo gesto.
     if (this.pointers.size === 1 && distanceFromStart > 10 &&
         !this.state?.fenceMode && !this.state?.plotMode &&
         this.gesture?.type !== "fence-armed-drag" &&
-        this.gesture?.type !== "plot-press-pending" &&
         this.gesture?.type !== "plot-drag" &&
         this.gesture?.type !== "animal-select-pending" &&
         this.gesture?.type !== "animal-press-pending" &&
-        this.gesture?.type !== "animal-drag") {
+        this.gesture?.type !== "animal-drag" &&
+        this.gesture?.type !== "tree-drag" &&
+        this.gesture?.type !== "pond-drag" &&
+        this.gesture?.type !== "building-drag") {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
       this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
-    }
-    if(this.gesture?.type==="tree-press-pending" && distanceFromStart>10){
-      this.gesture.type="tree-drag";
-    }
-    if(this.gesture?.type==="pond-press-pending" && distanceFromStart>10){
-      this.gesture.type="pond-drag";
     }
     if(this.gesture?.type==="pond-drag" && this.pointers.size===1){
       const worldX=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX;
@@ -439,10 +425,6 @@ export class FarmRenderer {
       this.updateAnimalMovePreview(x, y);
     } else if (this.gesture?.type === "animal-drag") {
       this.updateAnimalMovePreview(x, y);
-    }
-    if (this.gesture?.type === "building-pending" && distanceFromStart > 12) {
-      clearTimeout(this.gesture.holdTimer);
-      this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
     }
     if (this.pointers.size === 1 && this.gesture?.type === "fence") {
       const worldX = (x - this.camera.x) / this.camera.zoom + this.gesture.offsetX;
@@ -506,7 +488,7 @@ export class FarmRenderer {
       this.gesture = null;
       if(finishedGesture?.type==="pond-drag"){
         if(this.state.pond && p.moved) this.onPondMove?.(this.state.pond);
-      } else if(finishedGesture?.type==="pond-press-pending" && !p.moved){
+      } else if(finishedGesture?.type==="pond-select-pending" && !p.moved){
         this.onPondTap?.();
       } else if(finishedGesture?.type==="tree-drag"){
         const tree=this.state.trees?.[finishedGesture.treeIndex];
@@ -536,7 +518,7 @@ export class FarmRenderer {
       } else if (finishedGesture?.type === "plot-placement") {
         if (this.plotPreview) this.onPlotPlace?.(this.plotPreview.col, this.plotPreview.row);
         this.plotPreview = null;
-      } else if(finishedGesture?.type==="plot-press-pending" && !p.moved){
+      } else if(finishedGesture?.type==="plot-select-pending" && !p.moved){
         const plot=this.state.plots?.[finishedGesture.plotIndex];if(plot)this.onPlotClick(plot.col,plot.row);
       } else if(finishedGesture?.type==="plot-drag"){
         const plot=this.state.plots?.[finishedGesture.plotIndex];
@@ -547,9 +529,9 @@ export class FarmRenderer {
         if (fence && p.moved) this.onFenceMove?.(fence);
       } else if (finishedGesture?.type === "fence-select-pending" && !p.moved) {
         this.onFenceTap?.(finishedGesture.fenceIndex);
-      } else if (finishedGesture?.type === "building") {
+      } else if (finishedGesture?.type === "building-drag") {
         this.onBuildingMove?.(finishedGesture.building, this.state.buildings[finishedGesture.building]);
-      } else if (finishedGesture?.type === "building-pending" && !p.moved) {
+      } else if (finishedGesture?.type === "building-select-pending" && !p.moved) {
         this.onBuildingTap?.(finishedGesture.building);
       } else if (!p.moved) this.pick(p.x, p.y);
     }
@@ -884,8 +866,8 @@ export class FarmRenderer {
 
     // Realces de interação são desenhados por último, sem interferir
     // na ordem física dos elementos da fazenda.
-    if(this.gesture?.type==="building"){
-      const selected=this.buildingScreenPosition(this.gesture.building);
+    if(this.selectedBuilding){
+      const selected=this.buildingScreenPosition(this.selectedBuilding);
       c.strokeStyle="#fff7c2";
       c.lineWidth=2*this.scale;
       c.beginPath();
