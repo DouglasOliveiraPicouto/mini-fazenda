@@ -363,7 +363,7 @@ export class FarmRenderer {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     const distanceFromStart = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
-    if (distanceFromStart > 10) p.moved = true;
+    if (distanceFromStart > 18) p.moved = true;
     this.pointers.set(e.pointerId, { ...p, x, y });
     const now=Date.now();
     if(now-this.lastDiagnosticMoveAt>120){this.lastDiagnosticMoveAt=now;this.reportDiagnostic("pointermove",{pointerId:e.pointerId,pointerType:e.pointerType,x,y,deltaX:x-p.x,deltaY:y-p.y,distanceFromStart:Math.round(distanceFromStart)});}
@@ -373,7 +373,7 @@ export class FarmRenderer {
     // Ao iniciar o toque sobre um canteiro, qualquer arrasto real move
     // o próprio canteiro. Não exige mais esperar o temporizador de toque longo.
     if (this.gesture?.type === "plot-press-pending" &&
-        this.pointers.size === 1 && distanceFromStart > 10) {
+        this.pointers.size === 1 && distanceFromStart > 18) {
       if (this.gesture.holdTimer) clearTimeout(this.gesture.holdTimer);
       const plot = this.state.plots?.[this.gesture.plotIndex];
       this.gesture.type = "plot-drag";
