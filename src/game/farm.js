@@ -853,7 +853,7 @@ export class FarmRenderer {
     if(this.state.player){
       const p=this.tileGround(this.state.player.col+left,this.state.player.row+top);
       const direction=this.playerMove?.direction??0;
-      const frame=this.playerMove?this.playerFrame:0;
+      const frame=(this.playerMove||this.playerAction)?this.playerFrame:0;
       addLayer(p.y,()=>this.drawFarmer(c,p.x,p.y,direction,frame),"farmer");
     }
 
