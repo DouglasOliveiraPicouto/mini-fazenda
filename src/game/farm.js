@@ -1833,35 +1833,111 @@ export class FarmRenderer {
     c.fillText("🌷", front.x + this.tileW * 0.45, front.y + this.tileH * 1.25);
   }
 
+  playerCellBlocked(col,row,left,top) {
+    const same=(a,b)=>Math.abs(a-col)<0.72&&Math.abs(b-row)<0.72;
+    // Construções ocupam mais de uma célula; mantém uma faixa livre ao redor.
+    for(const building of Object.values(this.state.buildings||{})){
+      if(!building) continue;
+      const radiusX=building===this.state.buildings.house?1.15:1.05;
+      const radiusY=building===this.state.buildings.house?1.0:0.9;
+      if(Math.abs(building.col-col)<radiusX&&Math.abs(building.row-row)<radiusY)return true;
+    }
+    // Árvores e coqueiros bloqueiam a base do tronco, não a copa.
+    for(const tree of this.state.trees||[]){
+      const tx=tree.col-(tree.fixed?left:0),ty=tree.row-(tree.fixed?top:0);
+      if(Math.abs(tx-col)<0.78&&Math.abs(ty-row)<0.78)return true;
+    }
+    if(this.state.pond){
+      const pond=this.state.pond,px=pond.col-(pond.fixed?left:0),py=pond.row-(pond.fixed?top:0);
+      if(Math.abs(px-col)<1.15&&Math.abs(py-row)<1.05)return true;
+    }
+    for(const animal of this.state.animals||[]){
+      if(Math.abs(animal.col-col)<0.62&&Math.abs(animal.row-row)<0.62)return true;
+    }
+    // Cercas instaladas impedem atravessar diretamente a célula ocupada.
+    for(const fence of this.state.fences||[]){
+      if(Math.abs(fence.col-col)<0.58&&Math.abs(fence.row-row)<0.58)return true;
+    }
+    return false;
+  }
+
+  findPlayerPath(destination) {
+    const {cols,rows,left,top}=this.gridSize();
+    const start=this.state.player||{col:0,row:4};
+    const to={col:Math.max(-left,Math.min(cols-left-1,Math.round(destination.col))),
+      row:Math.max(-top,Math.min(rows-top-1,Math.round(destination.row)))};
+    const key=(p)=>`${p.col},${p.row}`;
+    const startNode={col:Math.round(start.col),row:Math.round(start.row)};
+    if(startNode.col===to.col&&startNode.row===to.row)return [];
+    const blocked=(p)=>this.playerCellBlocked(p.col,p.row,left,top);
+    const nearestFree=(target)=>{
+      if(!blocked(target))return target;
+      for(let radius=1;radius<=4;radius++){
+        for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
+          if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
+          const p={col:target.col+dx,row:target.row+dy};
+          if(p.col>=-left&&p.row>=-top&&p.col<cols-left&&p.row<rows-top&&!blocked(p))return p;
+        }
+      }
+      return null;
+    };
+    const goal=nearestFree(to);
+    if(!goal)return [];
+    const directions=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+    const open=[startNode],came=new Map(),g=new Map([[key(startNode),0]]),fScore=new Map([[key(startNode),Math.hypot(goal.col-startNode.col,goal.row-startNode.row)]]);
+    const closed=new Set();
+    while(open.length){
+      open.sort((a,b)=>(fScore.get(key(a))??Infinity)-(fScore.get(key(b))??Infinity));
+      const current=open.shift(),currentKey=key(current);
+      if(current.col===goal.col&&current.row===goal.row){
+        const path=[current];let cursor=currentKey;
+        while(came.has(cursor)){const previous=came.get(cursor);path.unshift(previous);cursor=key(previous);}
+        return path.slice(1);
+      }
+      if(closed.has(currentKey))continue;closed.add(currentKey);
+      for(const [dx,dy] of directions){
+        const next={col:current.col+dx,row:current.row+dy},nextKey=key(next);
+        if(next.col < -left||next.row < -top||next.col>=cols-left||next.row>=rows-top||blocked(next)||closed.has(nextKey))continue;
+        // Não permite cortar diagonalmente entre dois obstáculos.
+        if(dx&&dy&&(blocked({col:current.col+dx,row:current.row})||blocked({col:current.col,row:current.row+dy})))continue;
+        const tentative=(g.get(currentKey)??Infinity)+(dx&&dy?1.414:1);
+        if(tentative>=(g.get(nextKey)??Infinity))continue;
+        came.set(nextKey,current);g.set(nextKey,tentative);
+        fScore.set(nextKey,tentative+Math.hypot(goal.col-next.col,goal.row-next.row));
+        if(!open.some(node=>key(node)===nextKey))open.push(next);
+      }
+    }
+    return [];
+  }
+
   movePlayerTo(col, row) {
     if (!this.state) return;
-    const from = this.state.player || { col: 0, row: 4 };
-    if (Math.abs(from.col-col)+Math.abs(from.row-row) < 0.08) return;
-    const dx = (col-from.col) - (row-from.row);
-    const dy = (col-from.col) + (row-from.row);
-    const direction = Math.abs(dx) > Math.abs(dy)
-      ? (dx >= 0 ? 2 : 1)
-      : (dy >= 0 ? 0 : 3);
-    const distance = Math.hypot(col-from.col,row-from.row);
-    this.playerMove = {
-      from:{col:from.col,row:from.row}, to:{col,row}, direction,
-      started:performance.now(), duration:Math.max(360,distance*520)
-    };
-    const animate = now => {
-      if (!this.playerMove || !this.state) return;
-      const move=this.playerMove;
-      const progress=Math.min(1,(now-move.started)/move.duration);
-      const eased=progress*progress*(3-2*progress);
-      this.state.player={
-        col:move.from.col+(move.to.col-move.from.col)*eased,
-        row:move.from.row+(move.to.row-move.from.row)*eased
-      };
-      this.playerFrame=Math.floor((now-move.started)/125)%4;
+    const path=this.findPlayerPath({col,row});
+    if(!path.length)return;
+    if(this.playerAnimationFrame)cancelAnimationFrame(this.playerAnimationFrame);
+    this.playerMove={path,index:0,from:{...this.state.player},to:path[0],direction:0,started:performance.now(),duration:420};
+    const animate=now=>{
+      if(!this.playerMove||!this.state)return;
+      const move=this.playerMove,from=move.from,to=move.to;
+      const progress=Math.min(1,(now-move.started)/move.duration),eased=progress*progress*(3-2*progress);
+      this.state.player={col:from.col+(to.col-from.col)*eased,row:from.row+(to.row-from.row)*eased};
+      const dx=to.col-from.col,dy=to.row-from.row;
+      const screenDx=dx-dy,screenDy=dx+dy;
+      move.direction=Math.abs(screenDx)>Math.abs(screenDy)?(screenDx>=0?2:1):(screenDy>=0?0:3);
+      this.playerFrame=Math.floor((now-move.started)/115)%4;
       this.draw();
-      if(progress<1) requestAnimationFrame(animate);
-      else { this.state.player={...move.to}; this.playerMove=null; this.playerFrame=0; this.draw(); window.dispatchEvent(new Event("farm:player-moved")); }
+      if(progress<1){this.playerAnimationFrame=requestAnimationFrame(animate);return;}
+      this.state.player={...to};
+      move.index++;
+      if(move.index>=move.path.length){
+        this.playerMove=null;this.playerAnimationFrame=null;this.playerFrame=0;this.draw();
+        window.dispatchEvent(new Event("farm:player-moved"));return;
+      }
+      move.from={...to};move.to=move.path[move.index];move.started=now;
+      move.duration=Math.max(240,Math.hypot(move.to.col-move.from.col,move.to.row-move.from.row)*360);
+      this.playerAnimationFrame=requestAnimationFrame(animate);
     };
-    requestAnimationFrame(animate);
+    this.playerAnimationFrame=requestAnimationFrame(animate);
   }
 
   drawFarmer(c,x,y,direction,frame) {
