@@ -422,9 +422,36 @@ document.querySelector("#copyDiagnosticBtn").addEventListener("click",async()=>{
 });
 document.addEventListener("pointerdown",event=>{if(!devToolsPanel.hidden&&!devToolsPanel.contains(event.target)&&event.target!==devToolsBtn){devToolsPanel.hidden=true;devToolsBtn.setAttribute("aria-expanded","false");}});
 
+let selectedPlotPosition=null;
+const plotActions=document.querySelector("#plotActions");
+function showPlotActions(col,row){
+  selectedPlotPosition={col,row};
+  const plot=state.plots.find(item=>item.col===col&&item.row===row);
+  if(!plot){plotActions.hidden=true;return;}
+  document.querySelector("#plotSelectedLabel").textContent=plot.crop?"🌱 Plantação selecionada":"🟫 Canteiro selecionado";
+  document.querySelector("#plotUseBtn").textContent=plot.crop?"Colher / ver crescimento":"Plantar";
+  plotActions.hidden=false;
+}
+document.querySelector("#plotUseBtn").addEventListener("click",()=>{
+  if(!selectedPlotPosition)return;
+  const {col,row}=selectedPlotPosition;plotActions.hidden=true;performPlotAction(col,row);
+});
+document.querySelector("#plotRemoveBtn").addEventListener("click",()=>{
+  if(!selectedPlotPosition)return;
+  const {col,row}=selectedPlotPosition;
+  const index=state.plots.findIndex(plot=>plot.col===col&&plot.row===row);
+  if(index<0){plotActions.hidden=true;return;}
+  const plot=state.plots[index];
+  if(plot.crop&&!confirm("Este canteiro tem uma plantação. Removê-lo também apagará essa plantação. Deseja continuar?"))return;
+  state.plots.splice(index,1);
+  renderer.selectedPlotIndex=null;selectedPlotPosition=null;plotActions.hidden=true;
+  persist();notify("Canteiro removido. O espaço voltou a ser gramado.");
+});
+document.querySelector("#plotCloseBtn").addEventListener("click",()=>{plotActions.hidden=true;selectedPlotPosition=null;renderer.selectedPlotIndex=null;renderer.setState(state);});
+
 const renderer=new FarmRenderer(
   document.querySelector("#farmCanvas"),
-  onPlotClick,
+  showPlotActions,
   name=>notify(name==="house"?"Casa selecionada. Toque nela novamente e arraste para mudar de lugar.":"Celeiro selecionado. Toque nele novamente e arraste para mudar de lugar."),
   (name,position)=>{saveGame(state);notify(name==="house"?"Casa reposicionada!":"Celeiro reposicionado!");},
   name=>notify(name==="house"?"Movendo a casa… solte no novo local.":"Movendo o celeiro… solte no novo local."),
