@@ -132,3 +132,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Canteiros de terra permanecem inalterados.
 - Cache do service worker atualizado para v171.
 - Código conferido no GitHub; teste visual no site/iPhone pendente.
+
+
+## 2026-12-17 — Canteiros de plantio mais próximos (cache v172)
+- Aumentada a área visual dos canteiros de terra para reduzir os espaços verdes entre eles e deixá-los mais próximos.
+- Mantidos o formato quadrado em perspectiva, a textura da terra e a lógica de posicionamento por célula.
+- Cache do service worker atualizado para v172.
+- Alteração conferida no código do GitHub; teste visual no site/iPhone pendente.
