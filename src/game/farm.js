@@ -2,7 +2,7 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove, onAnimalTap, onCoolerTap, onCoolerMove) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove, onAnimalTap, onCoolerTap, onCoolerMove, onLandSignTap) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
@@ -23,6 +23,7 @@ export class FarmRenderer {
     this.onAnimalTap = onAnimalTap;
     this.onCoolerTap = onCoolerTap;
     this.onCoolerMove = onCoolerMove;
+    this.onLandSignTap = onLandSignTap;
     this.selectedCooler = false;
     this.coolerMovePreview = null;
     this.selectedPond = false;
@@ -249,6 +250,8 @@ export class FarmRenderer {
     this.pointers.set(e.pointerId, point);
     this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y,expanded:this.canvas.closest(".world-panel")?.classList.contains("farm-expanded")||false});
     if (this.pointers.size === 1) {
+      const landSide=this.landSignAt(point.x,point.y);
+      if(landSide){this.gesture={type:"land-sign",side:landSide,pointerId:e.pointerId};return;}
       if (this.armedFenceIndex !== null && this.armedFenceIndex !== undefined) {
         this.gesture = { type: "fence-armed-drag", fenceIndex: this.armedFenceIndex, pointerId: e.pointerId };
         this.armedFenceIndex = null;
@@ -525,7 +528,9 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if(finishedGesture?.type==="pond-drag"){
+      if(finishedGesture?.type==="land-sign"&&!p.moved){
+        this.onLandSignTap?.(finishedGesture.side);
+      } else if(finishedGesture?.type==="pond-drag"){
         if(this.state.pond && p.moved) this.onPondMove?.(this.state.pond);
       } else if(finishedGesture?.type==="pond-select-pending" && !p.moved){
         this.onPondTap?.();
@@ -734,6 +739,35 @@ export class FarmRenderer {
     return { x: p.x, y: p.y + this.tileH / 2 };
   }
 
+  landSignPositions(){
+    const {cols,rows}=this.gridSize();
+    const right=isoToScreen(cols-1,0,this.origin.x,this.origin.y,this.tileW,this.tileH);
+    const bottom=isoToScreen(cols-1,rows-1,this.origin.x,this.origin.y,this.tileW,this.tileH);
+    return {right:{x:right.x+this.tileW*.34,y:right.y-23*this.scale},bottom:{x:bottom.x+this.tileW*.02,y:bottom.y+this.tileH*.78}};
+  }
+
+  landSignAt(screenX,screenY){
+    const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
+    const positions=this.landSignPositions(),halfW=43*this.scale,halfH=24*this.scale;
+    for(const side of ["right","bottom"]){const p=positions[side];if(Math.abs(x-p.x)<=halfW&&Math.abs(y-p.y)<=halfH)return side;}
+    return null;
+  }
+
+  drawLandSign(c,side,x,y){
+    const s=this.scale,boardW=82*s,boardH=31*s;
+    c.save();c.translate(x,y);
+    c.fillStyle="rgba(42,56,30,.2)";c.beginPath();c.ellipse(0,15*s,boardW*.42,5*s,0,0,Math.PI*2);c.fill();
+    c.fillStyle="#80512f";c.fillRect(-3*s,5*s,6*s,20*s);
+    const wood=c.createLinearGradient(-boardW/2,-boardH/2,boardW/2,boardH/2);
+    wood.addColorStop(0,"#bd8950");wood.addColorStop(.5,"#9b6338");wood.addColorStop(1,"#744629");
+    c.fillStyle=wood;c.strokeStyle="#684126";c.lineWidth=1.5*s;
+    c.beginPath();c.roundRect(-boardW/2,-boardH/2,boardW,boardH,5*s);c.fill();c.stroke();
+    c.fillStyle="#fff3d6";c.textAlign="center";c.textBaseline="middle";c.font=`900 ${8*s}px Nunito, sans-serif`;c.fillText("COMPRAR",0,-5*s);
+    c.font=`900 ${9*s}px Nunito, sans-serif`;c.fillText("TERRENO",0,6*s);
+    c.fillStyle="#ffe5a8";c.font=`900 ${10*s}px Nunito, sans-serif`;c.fillText(side==="right"?"→":"↓",boardW*.39,-boardH*.36);
+    c.restore();
+  }
+
   draw() {
     if (!this.ctx || !this.state) return;
     const c = this.ctx;
@@ -925,6 +959,11 @@ export class FarmRenderer {
       const p=isoToScreen(this.plotPreview.col+left,this.plotPreview.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
       c.save();c.globalAlpha=0.62;this.drawPlot(c,p,{crop:null,plantedAt:null});c.restore();
     }
+
+    // Plaquinhas de compra ficam nas bordas externas e acompanham a expansão.
+    const landSigns=this.landSignPositions();
+    this.drawLandSign(c,"right",landSigns.right.x,landSigns.right.y);
+    this.drawLandSign(c,"bottom",landSigns.bottom.x,landSigns.bottom.y);
 
     // Realces de interação são desenhados por último, sem interferir
     // na ordem física dos elementos da fazenda.
