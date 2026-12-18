@@ -375,7 +375,7 @@ const actionQueue=[];
    if(actionQueue.length>1)notify(`Tarefa adicionada à fila: ${actionQueue.length} canteiros.`);
    processFarmQueue();
  }
- function onPlotClick(col,row){
+ function performPlotAction(col,row){
    const plot=state.plots.find(p=>p.col===col&&p.row===row);
    if(!plot){notify("Esse espaço ainda não é um canteiro.");return;}
    if(!plot.crop){
