@@ -720,7 +720,7 @@ export class FarmRenderer {
     const x = (screenX - this.camera.x) / this.camera.zoom;
     const y = (screenY - this.camera.y) / this.camera.zoom;
     for (const name of ["house", "barn"]) {
-      if(this.state.buildings?.[name]?.fixed) continue;
+      if (!this.state.buildings?.[name] || this.state.buildings[name].fixed) continue;
       const p = this.buildingScreenPosition(name);
       const halfWidth = (name === "house" ? 42 : 44) * this.scale;
       const topHeight = (name === "house" ? 98 : 94) * this.scale;
@@ -793,6 +793,7 @@ export class FarmRenderer {
 
     // Construções: a base do edifício é seu ponto de contato com o chão.
     for(const name of ["house","barn"]){
+      if(!this.state.buildings?.[name]) continue;
       const p=this.buildingScreenPosition(name);
       const x=p.x,y=p.y;
       addLayer(y+13*this.scale,()=>name==="house"?this.drawHouse(c,x,y):this.drawBarn(c,x,y),name);
