@@ -272,8 +272,13 @@ export class FarmRenderer {
         },650);
       } else {
       this.selectedPlotIndex=null;
-      const animalIndex = this.animalAt(point.x, point.y);
+      const milkBucketIndex = this.milkBucketAt(point.x, point.y);
+      const animalIndex = milkBucketIndex !== -1 ? milkBucketIndex : this.animalAt(point.x, point.y);
       if (animalIndex !== -1) {
+        if (milkBucketIndex !== -1) {
+          this.selectedAnimalIndex = animalIndex;
+          this.gesture = { type: "animal-milk-tap", animalIndex, pointerId: e.pointerId };
+        } else
         if (this.selectedAnimalIndex === animalIndex) {
           // Um toque apenas mantém/seleciona a vaca. O arrasto só começa
           // depois que o dedo realmente se desloca, evitando o salto no toque.
@@ -511,7 +516,7 @@ export class FarmRenderer {
           this.onAnimalMove?.("finish", animal);
         }
         this.animalMovePreview = null;
-      } else if (finishedGesture?.type === "animal-select-pending" && !p.moved) {
+      } else if ((finishedGesture?.type === "animal-select-pending" || finishedGesture?.type === "animal-milk-tap") && !p.moved) {
         this.selectedAnimalIndex = finishedGesture.animalIndex;
         this.onAnimalTap?.(finishedGesture.animalIndex);
       } else if (finishedGesture?.type === "fence-armed-drag") {
@@ -1196,6 +1201,26 @@ export class FarmRenderer {
     c.beginPath();c.arc(-1.8,-13,0.8,0,Math.PI*2);c.arc(3.3,-13,0.8,0,Math.PI*2);c.fill();
 
     c.restore();
+  }
+
+  milkBucketAt(screenX,screenY) {
+    const x=(screenX-this.camera.x)/this.camera.zoom;
+    const y=(screenY-this.camera.y)/this.camera.zoom;
+    const {left,top}=this.gridSize();
+    const now=Date.now();
+    const animals=this.state?.animals||[];
+    for(let index=animals.length-1;index>=0;index--){
+      const animal=animals[index];
+      if(animal.type!=="cow") continue;
+      const readyAt=Number(animal.milkReadyAt)||0;
+      if(readyAt<=0||now<readyAt) continue;
+      const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
+      const centerX=p.x+15*this.scale;
+      const centerY=p.y-35*this.scale;
+      const radius=Math.max(14*this.scale,18/this.camera.zoom);
+      if(Math.abs(x-centerX)<=radius&&Math.abs(y-centerY)<=radius*1.25)return index;
+    }
+    return -1;
   }
 
   animalAt(screenX,screenY) {
