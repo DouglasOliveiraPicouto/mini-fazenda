@@ -139,3 +139,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Mantidos o formato quadrado em perspectiva, a textura da terra e a lógica de posicionamento por célula.
 - Cache do service worker atualizado para v172.
 - Alteração conferida no código do GitHub; teste visual no site/iPhone pendente.
+
+
+## 2026-12-17 — Redução leve do tamanho dos canteiros (cache v173)
+- Reduzidas em aproximadamente 10% as dimensões visuais dos canteiros, mantendo o formato quadrado em perspectiva e a textura da terra.
+- Preservados o posicionamento por célula e os demais comportamentos de plantio.
+- Cache do service worker atualizado para v173.
+- Código conferido no GitHub; teste visual no site/iPhone pendente.
