@@ -155,6 +155,15 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Código conferido no GitHub; teste visual no site/iPhone pendente.
 
 
+## 2026-12-17 — Preparação gratuita e remoção de canteiros (cache v176)
+- Preparar um canteiro em qualquer espaço livre do terreno desbloqueado não consome moedas.
+- A expansão da fazenda continua sendo paga pelo fluxo existente de compra de terreno.
+- Ao selecionar um canteiro, o menu contextual oferece plantar/colher, remover e fechar.
+- Remover um canteiro vazio é gratuito e devolve o espaço ao gramado; se houver plantação, uma confirmação avisa que ela também será removida.
+- O gesto de selecionar e arrastar canteiros foi preservado.
+- Interface da loja atualizada para indicar preparação gratuita; cache atualizado para v176.
+- Verificações de sintaxe e conferência final dos arquivos ainda em andamento; teste visual no site/iPhone não executado nesta etapa.
+
 ## 2026-12-17 — Selecionar objetos antes de movê-los (cache v175)
 - Padronizado o gesto de movimentação: o primeiro toque seleciona o objeto e o segundo toque, seguido de arrasto, move somente aquele objeto.
 - Aplicado a canteiros, árvores/coqueiros, lagoa e construções; animais e cercas já tinham fluxo de seleção antes do movimento e foram preservados.
