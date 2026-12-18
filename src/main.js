@@ -313,126 +313,42 @@ function moveSelectedFence(){
   hint.classList.add("fence-active");
   notify("Arraste a cerca pelo terreno e solte no novo local.");
 }
+let plotActionPending=false;
+let plotActionPending=false;
 function onPlotClick(col,row){
+  if(plotActionPending)return;
   const plot=state.plots.find(p=>p.col===col&&p.row===row);
   if(!plot){notify("Esse espaço ainda não é um canteiro.");return;}
+  let action;
   if(!plot.crop){
     if(!selected){notify("Escolha uma semente na loja antes de plantar.");return;}
     if((state.seeds[selected]||0)<=0){notify(`As sementes de ${CONFIG.crops[selected].name} acabaram. Compre mais na loja.`);return;}
-    state.seeds[selected]--;plot.crop=selected;plot.plantedAt=Date.now();
-    notify(`${CONFIG.crops[selected].name} plantado! 🌱`);
+    action="plant";
   }else{
     const crop=CONFIG.crops[plot.crop],ready=(Date.now()-plot.plantedAt)/1000>=crop.seconds;
     if(!ready){const left=Math.ceil(crop.seconds-(Date.now()-plot.plantedAt)/1000);notify(`Ainda está crescendo: ${left}s.`);return;}
-    state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+1;
-    addXp(state,crop.xp);notify(`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
-    plot.crop=null;plot.plantedAt=null;
+    action="harvest";
   }
-  persist();
-}
-const worldPanel=document.querySelector(".world-panel");
-const expandFarmBtn=document.querySelector("#expandFarmBtn");
-function setFarmExpanded(expanded){
-  worldPanel.classList.toggle("farm-expanded",expanded);
-  document.body.classList.toggle("farm-expanded-active",expanded);
-  expandFarmBtn.textContent=expanded?"✕ Voltar":"⛶ Expandir";
-  expandFarmBtn.setAttribute("aria-label",expanded?"Voltar à página":"Expandir fazenda");
-  expandFarmBtn.setAttribute("aria-expanded",String(expanded));
-  // Aguarda o painel expandido concluir o layout antes de recalcular o canvas.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>renderer.resize()));
-}
-expandFarmBtn.addEventListener("click",()=>{
-  setFarmExpanded(!worldPanel.classList.contains("farm-expanded"));
-});
-const devToolsBtn=document.querySelector("#devToolsBtn");
-const devToolsPanel=document.querySelector("#devToolsPanel");
-devToolsBtn.addEventListener("click",()=>{devToolsPanel.hidden=!devToolsPanel.hidden;devToolsBtn.setAttribute("aria-expanded",String(!devToolsPanel.hidden));});
-async function copyDiagnosticText(value){
-  if(navigator.clipboard?.writeText && window.isSecureContext){await navigator.clipboard.writeText(value);return;}
-  const field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();
-  const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Não foi possível copiar automaticamente neste navegador.");
-}
-document.querySelector("#copySceneBtn").addEventListener("click",async()=>{
-  const scene={format:"mini-fazenda-scene-v1",trees:structuredClone(state.trees||[]),pond:structuredClone(state.pond??null),buildings:structuredClone(state.buildings||{})};
-  try{await copyDiagnosticText(JSON.stringify(scene,null,2));notify("Cenário copiado. Pode colar aqui na conversa.");}catch(error){notify(error.message);}
-});
-document.querySelector("#copyDiagnosticBtn").addEventListener("click",async()=>{
-  const description=window.prompt("O que não funcionou? (opcional)","");
-  const rect=renderer.canvas.getBoundingClientRect();
-  const report={format:"mini-fazenda-diagnostic-v1",createdAt:new Date().toISOString(),description:description||"",environment:{userAgent:navigator.userAgent,language:navigator.language,online:navigator.onLine,viewport:{width:innerWidth,height:innerHeight,devicePixelRatio},screen:{width:screen.width,height:screen.height},expanded:worldPanel.classList.contains("farm-expanded")},game:{camera:{...renderer.camera},canvas:{width:rect.width,height:rect.height},pointerCount:renderer.pointers.size,gesture:renderer.gesture?.type||null,modes:{fence:!!state.fenceMode,plot:!!state.plotMode},selected:{plot:renderer.selectedPlotIndex??null,animal:renderer.selectedAnimalIndex??null,fence:renderer.selectedFenceIndex??null,tree:renderer.selectedTreeIndex??null,pond:!!renderer.selectedPond}},recentEvents:diagnosticLog.slice(-120)};
-  try{await copyDiagnosticText(JSON.stringify(report,null,2));notify("Relatório copiado. Cole aqui para eu analisar.");}catch(error){notify(error.message);}
-});
-document.addEventListener("pointerdown",event=>{if(!devToolsPanel.hidden&&!devToolsPanel.contains(event.target)&&event.target!==devToolsBtn){devToolsPanel.hidden=true;devToolsBtn.setAttribute("aria-expanded","false");}});
-
-const renderer=new FarmRenderer(
-  document.querySelector("#farmCanvas"),
-  onPlotClick,
-  name=>notify(name==="house"?"Casa selecionada. Segure por um instante e arraste para mudar de lugar.":"Celeiro selecionado. Segure por um instante e arraste para mudar de lugar."),
-  (name,position)=>{saveGame(state);notify(name==="house"?"Casa reposicionada!":"Celeiro reposicionado!");},
-  name=>notify(name==="house"?"Movendo a casa… solte no novo local.":"Movendo o celeiro… solte no novo local."),
-  placeFence,
-  finishFenceMove,
-  showFenceActions,
-  null,
-  ()=>{fenceActions.hidden=true;hint.textContent="Arrastando cerca… solte no novo local para confirmar.";hint.classList.add("fence-active");},
-  (phase)=>{if(phase==="start"){hint.textContent="VACA SELECIONADA: arraste para mudar de lugar.";hint.classList.add("fence-active");}else{saveGame(state);hint.textContent="Vaca reposicionada!";hint.classList.remove("fence-active");notify("Vaca reposicionada!");}},
-  placePlot,
-  movePlot,
-  tree=>{saveGame(state);notify(tree.type==="palm"?"Coqueiro reposicionado!":"Árvore reposicionada!");},
-  ()=>{renderer.selectedPond=true;pondActions.hidden=false;pondActions.dataset.mode="selected";},
-  ()=>{saveGame(state);renderer.selectedPond=false;pondActions.hidden=true;notify("Lagoa reposicionada!");},
-  collectCowMilk,
-);
-
-
-window.addEventListener("farm:player-moved",()=>saveGame(state));
-
-const pondActions=document.querySelector("#pondActions");
-document.querySelector("#pondRemoveBtn").addEventListener("click",()=>{
-  if(!state.pond)return;
-  state.pond=null;renderer.selectedPond=false;pondActions.hidden=false;pondActions.dataset.mode="add";
-  saveGame(state);renderer.setState(state);notify("Lagoa removida do cenário.");
-});
-document.querySelector("#pondAddBtn").addEventListener("click",()=>{
-  if(state.pond)return;
-  state.pond=structuredClone(initial.pond);renderer.selectedPond=false;pondActions.hidden=true;
-  saveGame(state);renderer.setState(state);notify("Lagoa adicionada novamente!");
-});
-document.querySelector("#pondCloseBtn").addEventListener("click",()=>{pondActions.hidden=true;renderer.selectedPond=false;renderer.setState(state);});
-
-document.querySelector("#fenceMoveBtn").addEventListener("click",moveSelectedFence);
-document.querySelector("#fenceCancelBtn").addEventListener("click",hideFenceActions);
-const mobileNavItems=document.querySelectorAll(".mobile-nav-item");
-function setMobileView(view){
-  document.body.classList.remove("mobile-view-farm","mobile-view-planting","mobile-view-warehouse","mobile-view-help");
-  document.body.classList.add(`mobile-view-${view}`);
-  mobileNavItems.forEach(button=>{
-    const active=button.dataset.view===view;
-    button.classList.toggle("active",active);
-    if(active) button.setAttribute("aria-current","page");
-    else button.removeAttribute("aria-current");
+  plotActionPending=true;
+  const started=renderer.performPlotAction(col,row,action,()=>{
+    const current=state.plots.find(p=>p.col===col&&p.row===row);
+    if(current){
+      if(action==="plant" && !current.crop && (state.seeds[selected]||0)>0){
+        state.seeds[selected]--;current.crop=selected;current.plantedAt=Date.now();
+        notify(`${CONFIG.crops[selected].name} plantado! 🌱`);
+      }else if(action==="harvest" && current.crop){
+        const crop=CONFIG.crops[current.crop];
+        const ready=(Date.now()-current.plantedAt)/1000>=crop.seconds;
+        if(ready){
+          state.inventory[current.crop]=(state.inventory[current.crop]||0)+1;
+          addXp(state,crop.xp);notify(`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
+          current.crop=null;current.plantedAt=null;
+        }
+      }
+    }
+    plotActionPending=false;
+    persist();
+    renderer.setState(state);
   });
-  // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
-  if(view==="planting"||view==="warehouse") renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
-  window.scrollTo({top:0,behavior:"smooth"});
-}
-mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
-
-function tick(){renderer.setState(state);}
-function persistAndDraw(){saveGame(state);tick();}
-renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});renderer.setState(state);setInterval(persistAndDraw,1000);
-document.querySelector("#resetBtn").addEventListener("click",resetFarm);
-document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
-function resetFarm(){
-  if(!confirm("Tem certeza de que deseja recomeçar? Todo o progresso salvo será perdido, mas suas árvores e coqueiros permanecerão na fazenda."))return;
-  // Reiniciar afeta somente o progresso individual; o cenário oficial permanece igual.
-  localStorage.removeItem("mini-fazenda-save-v1");
-  state=structuredClone(initial);
-  state.trees=structuredClone(SHARED_SCENERY.trees);
-  state.pond=structuredClone(SHARED_SCENERY.pond);
-  state.buildings=structuredClone(SHARED_SCENERY.buildings);
-  selected=null;
-  persist();
-  notify("Sua fazenda recomeçou. Árvores e coqueiros preservados!");
-  setMobileView("farm");
+  if(!started)plotActionPending=false;
 }
