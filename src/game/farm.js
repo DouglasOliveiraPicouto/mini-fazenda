@@ -1034,6 +1034,15 @@ export class FarmRenderer {
 
   drawMilkCooler(c,x,y,milk,selected){
     const s=this.scale;c.save();
+    if(milk>=50){
+      const label="RECOLHER LEITE",font=Math.max(8,Math.round(9*s));
+      c.font=`bold ${font}px Nunito`;c.textAlign="center";c.textBaseline="middle";
+      const width=Math.max(76*s,c.measureText(label).width+16*s),height=19*s,top=y-66*s;
+      c.fillStyle="#fff4c2";c.strokeStyle="#b98a24";c.lineWidth=1.2*s;
+      c.beginPath();c.roundRect(x-width/2,top,width,height,7*s);c.fill();c.stroke();
+      c.fillStyle="#765316";c.fillText(label,x,top+height/2);
+      c.fillStyle="#fff4c2";c.beginPath();c.moveTo(x-4*s,top+height);c.lineTo(x+4*s,top+height);c.lineTo(x,top+height+5*s);c.closePath();c.fill();
+    }
     c.fillStyle="rgba(48,76,53,.18)";c.beginPath();c.ellipse(x,y+3*s,24*s,8*s,0,0,Math.PI*2);c.fill();
     c.fillStyle=selected?"#dff2c9":"#cbd5d9";c.strokeStyle="#66777d";c.lineWidth=1.5*s;
     c.beginPath();c.roundRect(x-17*s,y-39*s,34*s,37*s,5*s);c.fill();c.stroke();
