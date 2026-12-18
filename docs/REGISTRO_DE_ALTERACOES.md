@@ -188,3 +188,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Mensagens das construções atualizadas para orientar o novo gesto.
 - Cache do service worker atualizado para v175.
 - Verificações: alterações localizadas com marcadores únicos; conferência posterior dos arquivos no GitHub. Teste visual no site/iPhone ainda pendente.
+
+
+## 2026-12-17 — Fechar opção de remoção ao tocar fora (cache v179)
+- Ao abrir “Remover canteiro” por toque longo, tocar em qualquer área fora do menu agora fecha a opção e limpa a referência do canteiro selecionado para remoção.
+- Tocar dentro do próprio menu mantém a ação disponível; o botão “Remover canteiro” e a confirmação de plantação foram preservados.
+- Arquivos alterados: `src/main.js` e `service-worker.js`.
+- Cache atualizado para `mini-fazenda-shell-v179`.
+- Verificação: conferência dos marcadores e conteúdo após gravação; teste visual no site/iPhone não executado.
