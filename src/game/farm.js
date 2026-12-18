@@ -753,8 +753,9 @@ export class FarmRenderer {
     const right=isoToScreen(cols-1,0,this.origin.x,this.origin.y,this.tileW,this.tileH);
     const bottom=isoToScreen(cols-1,rows-1,this.origin.x,this.origin.y,this.tileW,this.tileH);
     return {
-      bottom:{x:(left.x+bottom.x)/2-this.tileW*.06,y:(left.y+bottom.y)/2+this.tileH*.30},
-      right:{x:(right.x+bottom.x)/2+this.tileW*.06,y:(right.y+bottom.y)/2+this.tileH*.30}
+      // Mantém as placas claramente fora do losango de terreno comprado.
+      bottom:{x:(left.x+bottom.x)/2-this.tileW*.62,y:(left.y+bottom.y)/2+this.tileH*.82},
+      right:{x:(right.x+bottom.x)/2+this.tileW*.62,y:(right.y+bottom.y)/2+this.tileH*.82}
     };
   }
 
