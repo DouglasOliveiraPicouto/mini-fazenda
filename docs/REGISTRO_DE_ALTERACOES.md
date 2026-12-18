@@ -220,3 +220,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Se um save anterior já tiver mais de 50 litros no resfriador, o excedente é preservado no inventário de leite durante a atualização.
 - Arquivos alterados: `src/main.js` e `service-worker.js`; cache atualizado para v182.
 - Verificações: conferência dos marcadores e atualização dos arquivos no GitHub; teste visual e funcional no site/iPhone ainda não executado.
+
+## 2026-12-17 — Aviso para recolher leite do resfriador (cache v183)
+- Quando o resfriador atinge 50 litros, aparece acima dele o aviso visual “RECOLHER LEITE”, indicando que o jogador deve tocar no equipamento para retirar o conteúdo.
+- O aviso desaparece quando o leite é recolhido; a capacidade e a pausa da produção em 50 litros permanecem inalteradas.
+- Arquivos alterados: `src/game/farm.js` e `service-worker.js`; cache atualizado para v183.
+- Verificações: conferência do desenho e dos arquivos após gravação; teste visual no site/iPhone ainda não executado.
