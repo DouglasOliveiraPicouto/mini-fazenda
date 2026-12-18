@@ -92,5 +92,5 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - **Alterações localizadas:** pathfinding até a célula do canteiro; animação temporizada; tronco e cabeça inclinados e braços movimentados na ação.
 - **Fluxo:** toque → caminhada até o canteiro → animação → consumo da semente e surgimento da muda.
 - **Preservado:** modelo base do avatar, colheita, estoque, persistência e cenário.
-- **Validação:** alterações de trechos únicos; sintaxe ainda requer validação no ambiente do projeto; teste no site publicado necessário.
-- **Cache:** `mini-fazenda-shell-v165`.
+- **Validação:** substituições em trechos únicos e conferência dos arquivos após os commits; a sintaxe e o comportamento ainda precisam de teste no site publicado.
+- **Cache:** `mini-fazenda-shell-v166`.
