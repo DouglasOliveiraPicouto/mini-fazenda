@@ -314,7 +314,6 @@ function moveSelectedFence(){
   notify("Arraste a cerca pelo terreno e solte no novo local.");
 }
 let plotActionPending=false;
-let plotActionPending=false;
 function onPlotClick(col,row){
   if(plotActionPending)return;
   const plot=state.plots.find(p=>p.col===col&&p.row===row);
