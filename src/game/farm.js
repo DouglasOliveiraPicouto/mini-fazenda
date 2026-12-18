@@ -263,6 +263,13 @@ export class FarmRenderer {
           this.gesture={type:"plot-select-pending",plotIndex,pointerId:e.pointerId};
           this.draw();
         }
+        this.gesture.holdTimer=setTimeout(()=>{
+          const current=this.state.plots?.[plotIndex];
+          if(current && this.gesture?.pointerId===e.pointerId && !point.moved){
+            this.gesture.plotHoldTriggered=true;
+            this.onPlotClick(current.col,current.row,"hold");
+          }
+        },650);
       } else {
       this.selectedPlotIndex=null;
       const animalIndex = this.animalAt(point.x, point.y);
@@ -369,7 +376,10 @@ export class FarmRenderer {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     const distanceFromStart = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
-    if (distanceFromStart > 18) p.moved = true;
+    if (distanceFromStart > 18) {
+      p.moved = true;
+      if(this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
+    }
     this.pointers.set(e.pointerId, { ...p, x, y });
     const now=Date.now();
     if(now-this.lastDiagnosticMoveAt>120){this.lastDiagnosticMoveAt=now;this.reportDiagnostic("pointermove",{pointerId:e.pointerId,pointerType:e.pointerType,x,y,deltaX:x-p.x,deltaY:y-p.y,distanceFromStart:Math.round(distanceFromStart)});}
@@ -518,8 +528,10 @@ export class FarmRenderer {
       } else if (finishedGesture?.type === "plot-placement") {
         if (this.plotPreview) this.onPlotPlace?.(this.plotPreview.col, this.plotPreview.row);
         this.plotPreview = null;
-      } else if(finishedGesture?.type==="plot-select-pending" && !p.moved){
-        const plot=this.state.plots?.[finishedGesture.plotIndex];if(plot)this.onPlotClick(plot.col,plot.row);
+      } else if((finishedGesture?.type==="plot-select-pending" || finishedGesture?.type==="plot-drag") && !p.moved){
+        const plot=this.state.plots?.[finishedGesture.plotIndex];
+        if(plot && !finishedGesture.plotHoldTriggered)this.onPlotClick(plot.col,plot.row,"tap");
+        this.plotMovePreview=null;
       } else if(finishedGesture?.type==="plot-drag"){
         const plot=this.state.plots?.[finishedGesture.plotIndex];
         if(plot && p.moved && this.plotMovePreview){const from={col:plot.col,row:plot.row};plot.col=this.plotMovePreview.col;plot.row=this.plotMovePreview.row;this.onPlotMove?.(plot,from);}
