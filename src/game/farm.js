@@ -748,13 +748,13 @@ export class FarmRenderer {
 
   landSignAt(screenX,screenY){
     const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
-    const positions=this.landSignPositions(),halfW=37*this.scale,halfH=21*this.scale;
+    const positions=this.landSignPositions(),halfW=31*this.scale,halfH=17*this.scale;
     for(const side of ["right","bottom"]){const p=positions[side];if(Math.abs(x-p.x)<=halfW&&Math.abs(y-p.y)<=halfH)return side;}
     return null;
   }
 
   drawLandSign(c,side,x,y){
-    const s=this.scale,boardW=70*s,boardH=27*s;
+    const s=this.scale,boardW=58*s,boardH=22*s;
     c.save();c.translate(x,y);
     c.fillStyle="rgba(42,56,30,.2)";c.beginPath();c.ellipse(0,15*s,boardW*.42,5*s,0,0,Math.PI*2);c.fill();
     c.fillStyle="#80512f";c.fillRect(-3*s,5*s,6*s,20*s);
