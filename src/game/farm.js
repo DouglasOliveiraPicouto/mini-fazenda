@@ -1838,9 +1838,10 @@ export class FarmRenderer {
     // Construções ocupam mais de uma célula; mantém uma faixa livre ao redor.
     for(const building of Object.values(this.state.buildings||{})){
       if(!building) continue;
+      const buildingCol=building.col-left,buildingRow=building.row-top;
       const radiusX=building===this.state.buildings.house?1.15:1.05;
       const radiusY=building===this.state.buildings.house?1.0:0.9;
-      if(Math.abs(building.col-col)<radiusX&&Math.abs(building.row-row)<radiusY)return true;
+      if(Math.abs(buildingCol-col)<radiusX&&Math.abs(buildingRow-row)<radiusY)return true;
     }
     // Árvores e coqueiros bloqueiam a base do tronco, não a copa.
     for(const tree of this.state.trees||[]){
