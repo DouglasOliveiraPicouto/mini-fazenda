@@ -124,3 +124,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Canteiros de terra preservam o formato quadrado, a textura e os contornos próprios.
 - Cache do service worker atualizado para v170.
 - Validação realizada por leitura do código no GitHub; teste visual no site e no iPhone ainda pendente.
+
+
+## 2026-12-17 — Gramado totalmente liso, sem textura (cache v171)
+- Removida a textura de grama desenhada dentro de cada célula, que ainda deixava visível o padrão de losangos.
+- Terreno sem canteiro agora recebe uma única cor verde sólida, sem gradiente, textura ou contorno entre células.
+- Canteiros de terra permanecem inalterados.
+- Cache do service worker atualizado para v171.
+- Código conferido no GitHub; teste visual no site/iPhone pendente.
