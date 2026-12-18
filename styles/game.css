@@ -259,6 +259,15 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 
 
 
+/* Menu contextual para selecionar, usar ou remover canteiros */
+.plot-actions{position:absolute;z-index:7;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;max-width:calc(100% - 24px);padding:8px 10px;border:1px solid #dce8d5;border-radius:14px;background:#ffffffef;box-shadow:0 5px 18px #304d2630;white-space:nowrap}
+.plot-actions[hidden]{display:none}
+.plot-actions strong{font-size:11px;color:#496b3d}
+.plot-actions button{min-height:36px;padding:7px 10px;border:1px solid #dfe9d8;border-radius:10px;background:#f4f8ef;color:#496b3d;font-size:11px;font-weight:900;cursor:pointer}
+.plot-actions #plotRemoveBtn{background:#fff5f1;color:#98634d;border-color:#f0d9ce}
+.plot-actions button:last-child{padding:7px 10px}
+@media(max-width:520px){.plot-actions{top:8px;gap:5px;padding:7px}.plot-actions strong{font-size:10px}.plot-actions button{font-size:10px;padding:7px 8px}}
+
 /* Controles da lagoa decorativa durante a montagem do cenário */
 .pond-actions{position:absolute;z-index:6;left:12px;top:12px;display:flex;align-items:center;gap:7px;max-width:calc(100% - 68px);padding:8px 10px;border:1px solid #d7e9df;border-radius:13px;background:#ffffffed;box-shadow:0 4px 16px #304d2625;white-space:nowrap}
 .pond-actions[hidden]{display:none}
