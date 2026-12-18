@@ -247,3 +247,6 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Adicionadas uma árvore e uma bananeira decorativas nas posições anteriormente ocupadas pela casa e pelo celeiro.
 - Criada renderização própria para a bananeira, com folhas largas e cacho de bananas.
 - Cache atualizado para `mini-fazenda-shell-v187`.
+## v188 — Folhas da bananeira curvadas para baixo
+- Ajustado o desenho da bananeira: folhas mais abertas para os lados, com pontas arqueadas para baixo, em vez de apontarem para cima.
+- Cache atualizado para `mini-fazenda-shell-v188`.
