@@ -68,3 +68,18 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - **Commit(s):**
   - `src/game/farm.js`: `6bf04fff960c9976047559b9859e758b71489da1`
   - `service-worker.js`: `ab09bc27664f678c16fe8d26d2f4a0f1123647fe`
+
+
+### 2026-12-17 — Fazendeiro caminha até o canteiro antes de plantar (cache v164)
+
+- **Objetivo:** fazer o avatar se deslocar até uma posição livre ao lado do canteiro antes de consumir a semente e plantar.
+- **Arquivos alterados:** `src/main.js` e `service-worker.js`.
+- **Alteração localizada:** substituída somente a função `onPlotClick` e o listener `farm:player-moved`; foi acrescentado o estado local `pendingPlantAction` e a finalização do plantio após o evento de chegada.
+- **Comportamento:** verifica semente e caminho; escolhe uma célula adjacente acessível; inicia o movimento já existente; somente ao chegar consome a semente e registra o plantio. Se já estiver ao lado, planta imediatamente. Colheita permanece com o comportamento anterior.
+- **O que foi preservado:** demais funções de `src/main.js`, pathfinding, movimento, cenário, estoque e estrutura dos dados salvos.
+- **Verificações executadas:** conteúdo de `src/main.js` passou na verificação de sintaxe; arquivo manteve a inicialização principal e passou de 25.022 para 26.581 caracteres pela inclusão localizada da lógica.
+- **Service worker:** cache atualizado de `mini-fazenda-shell-v163` para `mini-fazenda-shell-v164`.
+- **Resultado / limitações:** alteração enviada à branch `main`; ainda precisa ser testada no site publicado em dispositivo móvel. Não foi executado teste real no iPhone nesta etapa.
+- **Commit(s):**
+  - `src/main.js`: `cc7fb15ad152dfde3d5be21c6578231c822b2c79`
+  - `service-worker.js`: `d0eabcf6cb1d1e243f74736e11875dd353e1f416`
