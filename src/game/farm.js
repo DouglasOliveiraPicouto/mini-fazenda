@@ -244,6 +244,8 @@ export class FarmRenderer {
     this.canvas.setPointerCapture(e.pointerId);
     const rect = this.canvas.getBoundingClientRect();
     const point = { x: e.clientX - rect.left, y: e.clientY - rect.top, startX: e.clientX, startY: e.clientY, moved: false };
+    const coolerHit=this.coolerAt(point.x,point.y);
+    if(!coolerHit && this.selectedCooler){this.selectedCooler=false;this.draw();}
     this.pointers.set(e.pointerId, point);
     this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y,expanded:this.canvas.closest(".world-panel")?.classList.contains("farm-expanded")||false});
     if (this.pointers.size === 1) {
@@ -278,7 +280,6 @@ export class FarmRenderer {
         },650);
       } else {
       this.selectedPlotIndex=null;
-      const coolerHit=this.coolerAt(point.x,point.y);
       if(coolerHit){
         const cooler=this.state.dairyCooler;
         if(this.selectedCooler){
