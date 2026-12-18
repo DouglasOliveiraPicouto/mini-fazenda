@@ -2,11 +2,11 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
 
 export class Farmer3D {
   constructor() {
-    this.width = 192;
-    this.height = 192;
+    this.width = 384;
+    this.height = 384;
     this.scene = new THREE.Scene();
-    this.camera = new THREE.OrthographicCamera(-1.25, 1.25, 1.25, -1.25, 0.1, 30);
-    this.camera.position.set(0, 2.8, 7);
+    this.camera = new THREE.OrthographicCamera(-1.18, 1.18, 1.18, -1.18, 0.1, 30);
+    this.camera.position.set(3.2, 3.15, 7.2);
     this.camera.lookAt(0, 1.05, 0);
     this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(1);
@@ -15,11 +15,11 @@ export class Farmer3D {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = false;
 
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a704e, 2.0));
-    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x756047, 2.35));
+    const key = new THREE.DirectionalLight(0xffffff, 2.8);
     key.position.set(-3, 6, 5);
     this.scene.add(key);
-    const fill = new THREE.DirectionalLight(0xffdca5, 0.8);
+    const fill = new THREE.DirectionalLight(0xffdca5, 1.05);
     fill.position.set(3, 2, -4);
     this.scene.add(fill);
 
@@ -54,7 +54,7 @@ export class Farmer3D {
   }
 
   buildModel() {
-    const skin = 0xe8b58c;
+    const skin = 0xe9b58e;
     const shirt = 0x4f9b55;
     const overalls = 0x3979bd;
     const straw = 0xd9ad62;
@@ -69,6 +69,14 @@ export class Farmer3D {
 
     this.ellipsoid(torso, shirt, [0, 0.27, 0], [0.34, 0.43, 0.25]);
     this.ellipsoid(torso, overalls, [0, 0.22, 0.205], [0.29, 0.36, 0.075]);
+    // Bolso frontal, costuras e botões dão profundidade ao macacão.
+    this.ellipsoid(torso, 0x2f68a5, [0, 0.19, 0.278], [0.125, 0.105, 0.025]);
+    this.ellipsoid(torso, 0x285b91, [0, 0.19, 0.302], [0.095, 0.075, 0.012]);
+    for (const side of [-1, 1]) {
+      this.ellipsoid(torso, 0xd7b66f, [side * 0.16, 0.47, 0.255], [0.035, 0.035, 0.018], 16);
+      this.ellipsoid(torso, 0x285b91, [side * 0.245, -0.02, 0.25], [0.018, 0.16, 0.018], 12);
+    }
+    this.ellipsoid(torso, 0x397d43, [0, 0.57, 0.19], [0.16, 0.09, 0.09]);
     this.ellipsoid(torso, overalls, [-0.16, 0.48, 0.20], [0.065, 0.24, 0.055]);
     this.ellipsoid(torso, overalls, [0.16, 0.48, 0.20], [0.065, 0.24, 0.055]);
     this.ellipsoid(torso, straw, [0, 0.30, 0.282], [0.045, 0.045, 0.018]);
@@ -83,13 +91,13 @@ export class Farmer3D {
     this.ellipsoid(head, 0x30251f, [-0.095, 0.035, 0.216], [0.025, 0.034, 0.018], 16);
     this.ellipsoid(head, 0x30251f, [0.095, 0.035, 0.216], [0.025, 0.034, 0.018], 16);
 
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.055, 40), this.material(straw));
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.065, 48), this.material(straw));
     brim.position.y = 0.285;
     head.add(brim);
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.255, 0.22, 32), this.material(0xe3bc73));
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.275, 0.25, 40), this.material(0xe3bc73));
     crown.position.y = 0.40;
     head.add(crown);
-    const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.258, 0.258, 0.045, 32), this.material(0x9b6535));
+    const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.278, 0.278, 0.05, 40), this.material(0x9b6535));
     hatBand.position.y = 0.335;
     head.add(hatBand);
 
