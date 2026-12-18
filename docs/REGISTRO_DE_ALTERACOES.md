@@ -196,3 +196,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Arquivos alterados: `src/main.js` e `service-worker.js`.
 - Cache atualizado para `mini-fazenda-shell-v179`.
 - Verificação: conferência dos marcadores e conteúdo após gravação; teste visual no site/iPhone não executado.
+
+
+## 2026-12-17 — Coletar leite tocando no balde (cache v180)
+- Adicionada uma área de toque dedicada ao balde de leite desenhado ao lado da vaca; quando o leite está pronto, tocar no balde aciona a mesma coleta já usada ao tocar na vaca.
+- A área de toque acompanha a posição do balde e tem uma margem ampliada para facilitar o uso em telas sensíveis ao toque.
+- Mantidos o tempo de produção, a fila de tarefas, a caminhada/animação do fazendeiro, o inventário e o comportamento de seleção/arrasto da vaca.
+- Arquivos alterados: `src/game/farm.js` e `service-worker.js`; cache atualizado para v180.
+- Verificação de sintaxe e conferência após gravação; teste visual no site/iPhone não executado.
