@@ -198,6 +198,15 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Verificação: conferência dos marcadores e conteúdo após gravação; teste visual no site/iPhone não executado.
 
 
+## 2026-12-17 — Resfriador de leite comprável e posicionável (cache v181)
+- Adicionado à loja o resfriador de leite por 150 moedas, com compra única por fazenda.
+- Após a compra, o equipamento aparece no terreno; o primeiro toque seleciona e o gesto seguinte permite arrastá-lo para um espaço livre. A posição e a instalação ficam salvas.
+- Depois de instalado, o leite das vacas é transferido automaticamente para o reservatório; tocar no equipamento recolhe todo o leite armazenado para o inventário.
+- Sem resfriador instalado, a coleta individual das vacas permanece disponível.
+- Arquivos alterados: `src/main.js`, `src/game/farm.js`, `src/ui/interface.js`, `index.html`, `styles/game.css` e `service-worker.js`; cache atualizado para v181.
+- Verificação estática e teste visual ainda pendentes.
+
+
 ## 2026-12-17 — Coletar leite tocando no balde (cache v180)
 - Adicionada uma área de toque dedicada ao balde de leite desenhado ao lado da vaca; quando o leite está pronto, tocar no balde aciona a mesma coleta já usada ao tocar na vaca.
 - A área de toque acompanha a posição do balde e tem uma margem ampliada para facilitar o uso em telas sensíveis ao toque.
