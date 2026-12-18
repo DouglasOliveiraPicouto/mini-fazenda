@@ -1987,7 +1987,7 @@ export class FarmRenderer {
 
   playPlantingAnimation(action="planting") {
     if(this.playerActionFrame)cancelAnimationFrame(this.playerActionFrame);
-    this.playerAction=action;const started=performance.now(),duration=action==="harvesting"?1050:1350;
+    this.playerAction=action;const started=performance.now(),duration=action==="harvesting"?1050:action==="milking"?1650:1350;
     const animate=now=>{
       if(this.playerAction!==action)return;
       this.playerFrame=Math.floor((now-started)/110)%4;this.draw();
