@@ -213,3 +213,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Mantidos o tempo de produção, a fila de tarefas, a caminhada/animação do fazendeiro, o inventário e o comportamento de seleção/arrasto da vaca.
 - Arquivos alterados: `src/game/farm.js` e `service-worker.js`; cache atualizado para v180.
 - Verificação de sintaxe e conferência após gravação; teste visual no site/iPhone não executado.
+
+## 2026-12-17 — Limite de 50 litros no resfriador (cache v182)
+- O resfriador agora armazena no máximo 50 litros.
+- Ao atingir a capacidade, a produção de todas as vacas é pausada; após recolher o leite, a produção recomeça com um novo ciclo.
+- Se um save anterior já tiver mais de 50 litros no resfriador, o excedente é preservado no inventário de leite durante a atualização.
+- Arquivos alterados: `src/main.js` e `service-worker.js`; cache atualizado para v182.
+- Verificações: conferência dos marcadores e atualização dos arquivos no GitHub; teste visual e funcional no site/iPhone ainda não executado.
