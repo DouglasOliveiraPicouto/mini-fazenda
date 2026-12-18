@@ -1885,25 +1885,6 @@ export class FarmRenderer {
     });
 
 
-      {dx:-62,dy:-69,bend:-10,color:"#397d35",light:"#83bd50"},
-      {dx:-53,dy:-103,bend:-14,color:"#4c963e",light:"#a4d36a"},
-      {dx:-25,dy:-119,bend:-7,color:"#347b38",light:"#91c85a"},
-      {dx:8,dy:-126,bend:8,color:"#438c3c",light:"#b1d875"},
-      {dx:43,dy:-108,bend:13,color:"#347b36",light:"#91c75a"},
-      {dx:65,dy:-76,bend:12,color:"#286d34",light:"#83bd50"},
-      {dx:31,dy:-58,bend:7,color:"#4b9840",light:"#b2d978"}
-    ];
-    leaves.forEach((leaf,i)=>{
-      const tipX=x+leaf.dx*s,tipY=y+leaf.dy*s;
-      const midX=x+leaf.dx*.48*s,midY=y+leaf.dy*.42*s+leaf.bend*s;
-      c.fillStyle=leaf.color;c.beginPath();c.moveTo(x,y-59*s);
-      c.quadraticCurveTo(midX-9*s,midY-13*s,tipX,tipY);
-      c.quadraticCurveTo(midX+12*s,midY+15*s,x+2*s,y-55*s);c.closePath();c.fill();
-      c.strokeStyle=leaf.light;c.lineWidth=1.8*s;c.lineCap="round";
-      c.beginPath();c.moveTo(x,y-59*s);c.quadraticCurveTo(midX,midY,tipX,tipY);c.stroke();
-      if(i%2===0){c.strokeStyle="rgba(225,242,166,.38)";c.lineWidth=.8*s;c.beginPath();c.moveTo(x+3*s,y-59*s);c.lineTo(tipX,tipY);c.stroke();}
-    });
-
     // Pequeno cacho de bananas visível sob as folhas.
     c.fillStyle="#e6c94f";
     for(let i=0;i<4;i++){
