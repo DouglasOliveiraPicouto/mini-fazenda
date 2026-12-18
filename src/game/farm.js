@@ -38,6 +38,7 @@ export class FarmRenderer {
     this.lastDiagnosticMoveAt = 0;
     this.fencePreview = null;
     this.playerMove = null;
+    this.playerAction = null;
     this.playerFrame = 0;
     this.farmer3D = null;
     this.farmer3DLoading = import("./farmer3d.js")
@@ -1928,7 +1929,7 @@ export class FarmRenderer {
     return [];
   }
 
-  movePlayerTo(col, row) {
+  movePlayerTo(col, row, onComplete = null) {
     if (!this.state) return;
     const rawPath=this.findPlayerPath({col,row});
     if(!rawPath.length)return;
@@ -1973,7 +1974,8 @@ export class FarmRenderer {
       move.index++;
       if(move.index>=move.path.length){
         this.playerMove=null;this.playerAnimationFrame=null;this.playerFrame=0;this.draw();
-        window.dispatchEvent(new Event("farm:player-moved"));return;
+        window.dispatchEvent(new Event("farm:player-moved"));
+        onComplete?.();return;
       }
       move.from={...to};move.to=move.path[move.index];move.started=now;
       move.direction=facing(move.from,move.to);
@@ -1981,6 +1983,35 @@ export class FarmRenderer {
       this.playerAnimationFrame=requestAnimationFrame(animate);
     };
     this.playerAnimationFrame=requestAnimationFrame(animate);
+  }
+
+  performPlotAction(col,row,type,onComplete) {
+    if(this.playerAction || !this.state?.player) return false;
+    const candidates=[
+      {col:col-1,row},{col:col+1,row},{col,row:row-1},{col,row:row+1},
+      {col:col-1,row:row-1},{col:col+1,row:row+1}
+    ].map(point=>({point,path:this.findPlayerPath(point)}))
+      .sort((a,b)=>a.path.length-b.path.length);
+    const target=candidates.find(item=>item.path.length>0 ||
+      (Math.round(this.state.player.col)===item.point.col && Math.round(this.state.player.row)===item.point.row));
+    const begin=()=>{
+      const started=performance.now(),duration=1050;
+      this.playerAction={type,started,duration,frame:0};
+      const animate=now=>{
+        if(!this.playerAction)return;
+        const action=this.playerAction;
+        action.frame=Math.floor((now-started)/120);
+        this.draw();
+        if(now-started<duration){this.playerActionFrame=requestAnimationFrame(animate);return;}
+        this.playerAction=null;this.playerActionFrame=null;this.draw();
+        onComplete?.();
+      };
+      this.playerActionFrame=requestAnimationFrame(animate);
+    };
+    if(!target){begin();return true;}
+    if(target.path.length===0){begin();return true;}
+    this.movePlayerTo(target.point.col,target.point.row,begin);
+    return true;
   }
 
   drawFarmer(c,x,y,direction,frame) {
@@ -1995,7 +2026,7 @@ export class FarmRenderer {
     // a mesma fila de profundidade do personagem anterior são preservados.
     if(this.farmer3D){
       try {
-        const modelCanvas=this.farmer3D.render(direction,frame,!!this.playerMove);
+        const modelCanvas=this.farmer3D.render(direction,frame,!!this.playerMove,this.playerAction?.type||null,this.playerAction?.frame||0);
         c.drawImage(modelCanvas,-34*s,-88*s+bob,68*s,88*s);
         c.restore();
         return;
