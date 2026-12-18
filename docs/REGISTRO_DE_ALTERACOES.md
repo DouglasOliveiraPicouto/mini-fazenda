@@ -260,3 +260,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Expansões verticais já existentes nos dados salvos são preservadas; elas não são apagadas nem convertidas automaticamente.
 - Cache atualizado para `mini-fazenda-shell-v190`.
 - Verificação estática dos arquivos após gravação; teste visual/funcional no site e iPhone ainda não executado.
+
+## 2026-12-17 — Plaquinhas de expansão e confirmação de compra (cache v191)
+- Removidos os controles de expansão da loja; a área atual continua visível no painel de terrenos.
+- Adicionadas plaquinhas de madeira clicáveis nas bordas direita e inferior da fazenda, com indicação visual da direção.
+- Ao tocar em uma plaquinha, abre confirmação com o lado, preço atualizado e ações “Não” e “Sim, comprar”.
+- A compra só acontece após confirmação; se faltarem moedas, a ação de compra fica desabilitada.
+- Novas expansões permitidas somente para a direita e para a parte de baixo. Dados antigos de expansões em outras direções são preservados.
+- Cache atualizado para `mini-fazenda-shell-v191`.
+- Verificação estática dos arquivos após gravação; teste visual/funcional no site e iPhone ainda não executado.
