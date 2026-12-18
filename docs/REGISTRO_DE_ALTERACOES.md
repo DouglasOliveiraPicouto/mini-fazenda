@@ -281,3 +281,8 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 ### 2026-12-17 — Placas de compra de terreno menores (cache v193)
 - Reduzido em aproximadamente 15% o tamanho visual das placas de comprar terreno nas laterais da fazenda.
 - Área de toque ajustada proporcionalmente para acompanhar as placas menores.
+
+
+### 2026-12-17 — Redução adicional das placas de terreno (cache v194)
+- Placas reduzidas de 70×27 para 58×22 unidades de escala, mantendo textos e setas proporcionais.
+- Área de toque reduzida proporcionalmente para acompanhar o novo tamanho.
