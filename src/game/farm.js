@@ -536,9 +536,7 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if(finishedGesture?.type==="land-sign"&&p.moved){
-        this.onLandSignMove?.(finishedGesture.side);
-      } else if(finishedGesture?.type==="land-sign"&&!p.moved){
+      if(finishedGesture?.type==="land-sign"&&!p.moved){
         this.onLandSignTap?.(finishedGesture.side);
       } else if(finishedGesture?.type==="pond-drag"){
         if(this.state.pond && p.moved) this.onPondMove?.(this.state.pond);
