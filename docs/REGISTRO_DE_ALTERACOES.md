@@ -232,3 +232,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O segundo toque no resfriador continua permitindo arrastá-lo; tocar nele também mantém a ação de recolher o leite.
 - Arquivos alterados: `src/game/farm.js` e `service-worker.js`; cache atualizado para v184.
 - Verificações: conferência dos marcadores, sintaxe JavaScript e conteúdo após gravação; teste visual no site/iPhone ainda não executado.
+
+## 2026-12-17 — Personagem recolhe leite no resfriador (cache v185)
+- Ao tocar no resfriador com leite armazenado, o personagem calcula uma posição livre e caminhável ao lado do equipamento, caminha até lá e executa a animação de recolhimento.
+- O leite só é transferido para o inventário ao terminar a animação; se não houver leite, a mensagem aparece sem deslocar o personagem.
+- A ação usa a fila de tarefas existente e respeita obstáculos e caminhos bloqueados.
+- Arquivos alterados: `src/main.js` e `service-worker.js`; cache atualizado para v185.
+- Verificações: sintaxe JavaScript e conferência dos arquivos após gravação; teste visual/funcional no site e iPhone ainda não executado.
