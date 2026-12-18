@@ -358,15 +358,14 @@ const actionQueue=[];
           if(action.type==="harvest"&&(!plot.crop||(Date.now()-plot.plantedAt)/1000<CONFIG.crops[plot.crop].seconds)){queuedFarmKeys.delete(farmActionKey(action));notify("Uma colheita da fila ainda não está pronta.");processFarmQueue();return;}
         }
         activeFarmAction=action;
+        const alreadyThere=Math.round(state.player.col)===action.col&&Math.round(state.player.row)===action.row;
         const path=renderer.findPlayerPath({col:action.col,row:action.row});
-        const destination=path.length?path[path.length-1]:{col:Math.round(state.player.col),row:Math.round(state.player.row)};
-        action.col=destination.col;action.row=destination.row;
-        const alreadyThere=path.length===0;
-    if(!alreadyThere&&!path.length){
-     queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;
-     notify("Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
-   }
-   if(alreadyThere){renderer.playPlantingAnimation(action.type==="milk"?"milking":action.type==="plant"?"planting":"harvesting");return;}
+        if(!alreadyThere&&!path.length){
+          queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;
+          notify(action.type==="milk"?"Não foi possível chegar até essa vaca.":"Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
+        }
+        if(path.length){const destination=path[path.length-1];action.col=destination.col;action.row=destination.row;}
+        if(alreadyThere){renderer.playPlantingAnimation(action.type==="milk"?"milking":action.type==="plant"?"planting":"harvesting");return;}
    renderer.movePlayerTo(action.col,action.row);
    if(!renderer.playerMove){queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;processFarmQueue();}
  }
