@@ -425,7 +425,7 @@ export class FarmRenderer {
     }
     if(this.gesture?.type==="cooler-drag" && this.pointers.size===1){
       const wx=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX,wy=(y-this.camera.y)/this.camera.zoom+this.gesture.offsetY;
-      const tile=this.screenToGrid(wx-this.origin.x,wy-this.origin.y);
+      const tile=this.screenToGrid(wx,wy);
       this.coolerMovePreview={col:Math.round(tile.col),row:Math.round(tile.row)};
     }
     if(this.gesture?.type==="pond-drag" && this.pointers.size===1){
