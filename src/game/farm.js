@@ -751,40 +751,39 @@ export class FarmRenderer {
 
   landSignBasePositions(){
     const {cols,rows}=this.gridSize();
+    const left=isoToScreen(0,rows-1,this.origin.x,this.origin.y,this.tileW,this.tileH);
     const right=isoToScreen(cols-1,0,this.origin.x,this.origin.y,this.tileW,this.tileH);
     const bottom=isoToScreen(cols-1,rows-1,this.origin.x,this.origin.y,this.tileW,this.tileH);
-    return {right:{x:right.x+this.tileW*.34,y:right.y-23*this.scale},bottom:{x:bottom.x+this.tileW*.02,y:bottom.y+this.tileH*.78}};
+    return {
+      bottom:{x:(left.x+bottom.x)/2-this.tileW*.06,y:(left.y+bottom.y)/2+this.tileH*.30},
+      right:{x:(right.x+bottom.x)/2+this.tileW*.06,y:(right.y+bottom.y)/2+this.tileH*.30}
+    };
   }
 
   landSignPositions(){
-    const positions=this.landSignBasePositions(),saved=this.state?.landSigns||{};
-    for(const side of ["right","bottom"]){
-      const offset=saved[side]||{};
-      positions[side].x+=(Number(offset.x)||0)*this.scale;
-      positions[side].y+=(Number(offset.y)||0)*this.scale;
-    }
-    return positions;
+    // Posições fixas do cenário compartilhado; não dependem do save individual.
+    return this.landSignBasePositions();
   }
 
   landSignAt(screenX,screenY){
     const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
-    const positions=this.landSignPositions(),halfW=25*this.scale,halfH=13*this.scale;
+    const positions=this.landSignPositions(),halfW=21*this.scale,halfH=9.5*this.scale;
     for(const side of ["right","bottom"]){const p=positions[side];if(Math.abs(x-p.x)<=halfW&&Math.abs(y-p.y)<=halfH)return side;}
     return null;
   }
 
   drawLandSign(c,side,x,y){
-    const s=this.scale,boardW=48*s,boardH=18*s;
+    const s=this.scale,boardW=40*s,boardH=15*s;
     c.save();c.translate(x,y);
-    c.fillStyle="rgba(42,56,30,.2)";c.beginPath();c.ellipse(0,11*s,boardW*.42,3*s,0,0,Math.PI*2);c.fill();
-    c.fillStyle="#80512f";c.fillRect(-2*s,3*s,4*s,14*s);
+    c.fillStyle="rgba(42,56,30,.2)";c.beginPath();c.ellipse(0,9*s,boardW*.42,2.5*s,0,0,Math.PI*2);c.fill();
+    c.fillStyle="#80512f";c.fillRect(-1.7*s,2.5*s,3.4*s,12*s);
     const wood=c.createLinearGradient(-boardW/2,-boardH/2,boardW/2,boardH/2);
     wood.addColorStop(0,"#bd8950");wood.addColorStop(.5,"#9b6338");wood.addColorStop(1,"#744629");
-    c.fillStyle=wood;c.strokeStyle="#684126";c.lineWidth=1*s;
-    c.beginPath();c.roundRect(-boardW/2,-boardH/2,boardW,boardH,3*s);c.fill();c.stroke();
-    c.fillStyle="#fff3d6";c.textAlign="center";c.textBaseline="middle";c.font=`900 ${6*s}px Nunito, sans-serif`;c.fillText("COMPRAR",0,-3*s);
-    c.font=`900 ${7*s}px Nunito, sans-serif`;c.fillText("TERRENO",0,4*s);
-    c.fillStyle="#ffe5a8";c.font=`900 ${8*s}px Nunito, sans-serif`;c.fillText(side==="right"?"→":"↓",boardW*.39,-boardH*.36);
+    c.fillStyle=wood;c.strokeStyle="#684126";c.lineWidth=.9*s;
+    c.beginPath();c.roundRect(-boardW/2,-boardH/2,boardW,boardH,2.5*s);c.fill();c.stroke();
+    c.fillStyle="#fff3d6";c.textAlign="center";c.textBaseline="middle";c.font=`900 ${5*s}px Nunito, sans-serif`;c.fillText("COMPRAR",0,-2.5*s);
+    c.font=`900 ${5.8*s}px Nunito, sans-serif`;c.fillText("TERRENO",0,3*s);
+    c.fillStyle="#ffe5a8";c.font=`900 ${7*s}px Nunito, sans-serif`;c.fillText(side==="right"?"→":"↓",boardW*.39,-boardH*.36);
     c.restore();
   }
 
