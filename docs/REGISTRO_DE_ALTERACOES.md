@@ -146,3 +146,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Preservados o posicionamento por célula e os demais comportamentos de plantio.
 - Cache do service worker atualizado para v173.
 - Código conferido no GitHub; teste visual no site/iPhone pendente.
+
+
+## 2026-12-17 — Espaçamento visual menor entre canteiros (cache v174)
+- Aumentadas levemente as dimensões visuais dos canteiros em relação à versão v173, mantendo-os menores que na versão anterior à redução.
+- Objetivo: diminuir os espaços verdes entre canteiros vizinhos sem alterar as células, coordenadas ou lógica de plantio.
+- Cache do service worker atualizado para v174.
+- Código conferido no GitHub; teste visual no site/iPhone pendente.
