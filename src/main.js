@@ -173,7 +173,7 @@ function placePlot(col,row){
   if(col < -left || row < -top || col >= cols-left || row >= rows-top){notify("Escolha um espaço dentro da fazenda.");return;}
   state.plots.push({col,row,crop:null,plantedAt:null});
   state.plotMode=false;renderer.plotPreview=null;
-  hint.textContent="Canteiro instalado! Escolha uma semente para plantar.";
+  hint.textContent="Canteiro preparado gratuitamente! Selecione-o para plantar, colher, mover ou remover."; 
   hint.classList.remove("fence-active");
   notify("Novo canteiro de terra instalado! 🌱");
   persist();
