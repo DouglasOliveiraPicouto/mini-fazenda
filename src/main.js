@@ -202,16 +202,12 @@ function sellMilk(){
   persist();
   notify(`${amount} leite(s) vendido(s)! +${total} moedas. 🪙`);
 }
-function collectCowMilk(index){
+function queueCowMilk(index){
   const animal=state.animals[index];
   if(!animal||animal.type!=="cow")return;
   const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now+60000;
   if(now<readyAt){notify(`O leite ficará pronto em ${Math.ceil((readyAt-now)/1000)}s. 🥛`);return;}
-  const amount=Math.floor((now-readyAt)/60000)+1;
-  state.inventory.milk=(state.inventory.milk||0)+amount;
-  animal.milkReadyAt=readyAt+amount*60000;
-  notify(`${amount} ${amount===1?"leite recolhido":"leites recolhidos"}! 🥛`);
-  persist();
+  queueFarmAction({type:"milk",animalIndex:index,col:Math.round(animal.col)+1,row:Math.round(animal.row)});
 }
 
 function buyCow(){
@@ -316,43 +312,61 @@ function moveSelectedFence(){
 const actionQueue=[];
  let activeFarmAction=null;
  const queuedFarmKeys=new Set();
- function farmActionKey(action){return action.col+":"+action.row;}
+ function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.col+":"+action.row;}
  function finishFarmAction(){
    const action=activeFarmAction;if(!action)return;
-   const plot=state.plots.find(p=>p.col===action.col&&p.row===action.row);
-   if(plot){
-     if(action.type==="plant"&&!plot.crop&&(state.seeds[action.seed]||0)>0){
-       state.seeds[action.seed]--;plot.crop=action.seed;plot.plantedAt=Date.now();
-       notify(`${CONFIG.crops[action.seed].name} plantado! 🌱`);
-     }else if(action.type==="harvest"&&plot.crop){
-       const crop=CONFIG.crops[plot.crop];
-       if((Date.now()-plot.plantedAt)/1000>=crop.seconds){
-         state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+1;
-         addXp(state,crop.xp);notify(`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
-         plot.crop=null;plot.plantedAt=null;
-       }
-     }
-   }
-   queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;persist();processFarmQueue();
+       if(action.type==="milk"){
+      const animal=state.animals[action.animalIndex];
+      if(animal?.type==="cow"){
+        const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now;
+        if(now>=readyAt){
+          const amount=Math.floor((now-readyAt)/60000)+1;
+          state.inventory.milk=(state.inventory.milk||0)+amount;
+          animal.milkReadyAt=readyAt+amount*60000;
+          notify(amount+" "+(amount===1?"leite recolhido":"leites recolhidos")+"! 🥛");
+        }
+      }
+    }else{
+      const plot=state.plots.find(p=>p.col===action.col&&p.row===action.row);
+      if(plot){
+        if(action.type==="plant"&&!plot.crop&&(state.seeds[action.seed]||0)>0){
+          state.seeds[action.seed]--;plot.crop=action.seed;plot.plantedAt=Date.now();
+          notify(`${CONFIG.crops[action.seed].name} plantado! 🌱`);
+        }else if(action.type==="harvest"&&plot.crop){
+          const crop=CONFIG.crops[plot.crop];
+          if((Date.now()-plot.plantedAt)/1000>=crop.seconds){
+            state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+1;
+            addXp(state,crop.xp);notify(`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
+            plot.crop=null;plot.plantedAt=null;
+          }
+        }
+      }
+    }
+    queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;persist();processFarmQueue();
  }
  function processFarmQueue(){
    if(activeFarmAction||renderer.playerMove||renderer.playerActionFrame||!actionQueue.length)return;
-   const action=actionQueue.shift(),plot=state.plots.find(p=>p.col===action.col&&p.row===action.row);
-   if(!plot){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
-   if(action.type==="plant"&&(plot.crop||(state.seeds[action.seed]||0)<=0)){
-     queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;
-   }
-   if(action.type==="harvest"&&(!plot.crop||(Date.now()-plot.plantedAt)/1000<CONFIG.crops[plot.crop].seconds)){
-     queuedFarmKeys.delete(farmActionKey(action));notify("Uma colheita da fila ainda não está pronta.");processFarmQueue();return;
-   }
-   activeFarmAction=action;
-   const alreadyThere=Math.round(state.player.col)===action.col&&Math.round(state.player.row)===action.row;
-   const path=renderer.findPlayerPath({col:action.col,row:action.row});
-   if(!alreadyThere&&!path.length){
+   const action=actionQueue.shift();
+        const animal=action.type==="milk"?state.animals[action.animalIndex]:null;
+        const plot=action.type==="milk"?null:state.plots.find(p=>p.col===action.col&&p.row===action.row);
+        if(action.type==="milk"){
+          if(!animal||animal.type!=="cow"||Date.now()<(Number(animal.milkReadyAt)||0)){queuedFarmKeys.delete(farmActionKey(action));notify("O leite dessa vaca ainda não está pronto.");processFarmQueue();return;}
+          action.col=Math.round(animal.col)+1;action.row=Math.round(animal.row);
+        }else{
+          if(!plot){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
+          if(action.type==="plant"&&(plot.crop||(state.seeds[action.seed]||0)<=0)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
+          if(action.type==="harvest"&&(!plot.crop||(Date.now()-plot.plantedAt)/1000<CONFIG.crops[plot.crop].seconds)){queuedFarmKeys.delete(farmActionKey(action));notify("Uma colheita da fila ainda não está pronta.");processFarmQueue();return;}
+        }
+        activeFarmAction=action;
+        const path=renderer.findPlayerPath({col:action.col,row:action.row});
+        const destination=path.length?path[path.length-1]:{col:Math.round(state.player.col),row:Math.round(state.player.row)};
+        action.col=destination.col;action.row=destination.row;
+        const alreadyThere=path.length===0;
+    if(!alreadyThere&&!path.length){
      queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;
      notify("Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
    }
-   if(alreadyThere){renderer.playPlantingAnimation(action.type==="plant"?"planting":"harvesting");return;}
+   if(alreadyThere){renderer.playPlantingAnimation(action.type==="milk"?"milking":action.type==="plant"?"planting":"harvesting");return;}
    renderer.movePlayerTo(action.col,action.row);
    if(!renderer.playerMove){queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;processFarmQueue();}
  }
@@ -426,11 +440,11 @@ const renderer=new FarmRenderer(
   tree=>{saveGame(state);notify(tree.type==="palm"?"Coqueiro reposicionado!":"Árvore reposicionada!");},
   ()=>{renderer.selectedPond=true;pondActions.hidden=false;pondActions.dataset.mode="selected";},
   ()=>{saveGame(state);renderer.selectedPond=false;pondActions.hidden=true;notify("Lagoa reposicionada!");},
-  collectCowMilk,
+  queueCowMilk,
 );
 
 
-window.addEventListener("farm:player-moved",()=>{if(activeFarmAction)renderer.playPlantingAnimation(activeFarmAction.type==="plant"?"planting":"harvesting");saveGame(state);});
+window.addEventListener("farm:player-moved",()=>{if(activeFarmAction)renderer.playPlantingAnimation(activeFarmAction.type==="milk"?"milking":activeFarmAction.type==="plant"?"planting":"harvesting");saveGame(state);});
  window.addEventListener("farm:planting-finished",finishFarmAction);
 
 const pondActions=document.querySelector("#pondActions");
