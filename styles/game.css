@@ -231,6 +231,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .animal-shop-info small{display:block;color:#8b9983;font-size:10px}
 .animal-shop-item button{min-height:38px;padding:7px 10px;border:1px solid #d4e5c9;border-radius:10px;background:#edf6e7;color:#496d3d;font-size:10px;font-weight:900;white-space:nowrap;cursor:pointer}
 .animal-shop-item button:disabled{opacity:.45;cursor:not-allowed}
+.animal-shop+.animal-shop{margin-top:12px}
 /* Evita que os gestos na fazenda selecionem texto ou acionem o menu de toque do navegador. */
 .canvas-wrap,
 .canvas-wrap *{
