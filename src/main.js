@@ -39,6 +39,7 @@ const initial={
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0,milk:0},
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
+  player:{col:0,row:4},
   // Cenário oficial compartilhado, igual para todas as contas.
   pond:structuredClone(SHARED_SCENERY.pond),
   trees:structuredClone(SHARED_SCENERY.trees),
@@ -54,6 +55,8 @@ state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value
 state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=Array.isArray(state.animals)?state.animals:[];
+if(!state.player || !Number.isFinite(Number(state.player.col)) || !Number.isFinite(Number(state.player.row))) state.player={col:0,row:4};
+state.player={col:Number(state.player.col),row:Number(state.player.row)};
 state.inventory=state.inventory&&typeof state.inventory==="object"?state.inventory:{};
 state.inventory.milk=Math.max(0,Number(state.inventory.milk)||0);
 // Vacas antigas recebem o primeiro ciclo de produção ao atualizar o jogo.
