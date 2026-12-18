@@ -5,9 +5,9 @@ export class Farmer3D {
     this.width = 384;
     this.height = 384;
     this.scene = new THREE.Scene();
-    this.camera = new THREE.OrthographicCamera(-1.18, 1.18, 1.18, -1.18, 0.1, 30);
-    this.camera.position.set(2.35, 3.0, 7.4);
-    this.camera.lookAt(0, 1.05, 0);
+    this.camera = new THREE.OrthographicCamera(-1.32, 1.32, 1.32, -1.32, 0.1, 30);
+    this.camera.position.set(2.15, 3.15, 7.8);
+    this.camera.lookAt(0, 1.12, 0);
     this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(this.width, this.height, false);
@@ -115,37 +115,37 @@ export class Farmer3D {
     this.head = head;
 
     // Cabeça maior e mais limpa, com cabelo aparecendo apenas nas laterais.
-    this.ellipsoid(head, skin, [0, 0, 0], [0.292, 0.325, 0.255], 36);
-    this.ellipsoid(head, hair, [-0.245, 0.065, -0.005], [0.065, 0.19, 0.20], 20);
-    this.ellipsoid(head, hair, [0.245, 0.065, -0.005], [0.065, 0.19, 0.20], 20);
-    this.ellipsoid(head, skin, [-0.282, -0.045, 0.005], [0.055, 0.075, 0.065], 18);
-    this.ellipsoid(head, skin, [0.282, -0.045, 0.005], [0.055, 0.075, 0.065], 18);
+    this.ellipsoid(head, skin, [0, 0, 0], [0.335, 0.355, 0.285], 40);
+    this.ellipsoid(head, hair, [-0.282, 0.065, -0.005], [0.072, 0.205, 0.22], 20);
+    this.ellipsoid(head, hair, [0.282, 0.065, -0.005], [0.072, 0.205, 0.22], 20);
+    this.ellipsoid(head, skin, [-0.322, -0.045, 0.005], [0.060, 0.080, 0.070], 18);
+    this.ellipsoid(head, skin, [0.322, -0.045, 0.005], [0.060, 0.080, 0.070], 18);
 
     // Olhos expressivos, sobrancelhas, nariz pequeno e sorriso discreto.
     for (const side of [-1, 1]) {
-      this.ellipsoid(head, 0xffffff, [side * 0.105, 0.015, 0.226], [0.047, 0.061, 0.026], 20);
-      this.ellipsoid(head, 0x493329, [side * 0.105, 0.012, 0.249], [0.023, 0.034, 0.014], 18);
-      this.ellipsoid(head, 0xffffff, [side * 0.112, 0.027, 0.261], [0.008, 0.011, 0.006], 12);
-      const brow = this.ellipsoid(head, hair, [side * 0.105, 0.102, 0.218], [0.052, 0.014, 0.018], 16);
+      this.ellipsoid(head, 0xffffff, [side * 0.12, 0.015, 0.251], [0.047, 0.061, 0.026], 20);
+      this.ellipsoid(head, 0x493329, [side * 0.12, 0.012, 0.276], [0.023, 0.034, 0.014], 18);
+      this.ellipsoid(head, 0xffffff, [side * 0.127, 0.027, 0.288], [0.008, 0.011, 0.006], 12);
+      const brow = this.ellipsoid(head, hair, [side * 0.12, 0.112, 0.244], [0.052, 0.014, 0.018], 16);
       brow.rotation.z = side * -0.10;
-      this.ellipsoid(head, 0xe99f91, [side * 0.18, -0.085, 0.203], [0.045, 0.026, 0.012], 16);
+      this.ellipsoid(head, 0xe99f91, [side * 0.205, -0.085, 0.222], [0.045, 0.026, 0.012], 16);
     }
-    this.ellipsoid(head, skin, [0, -0.055, 0.247], [0.052, 0.045, 0.035], 18);
+    this.ellipsoid(head, skin, [0, -0.055, 0.272], [0.052, 0.045, 0.035], 18);
     const smile = new THREE.Mesh(
       new THREE.TorusGeometry(0.045, 0.007, 8, 24, Math.PI),
       this.material(0x99594e)
     );
-    smile.position.set(0, -0.145, 0.235);
+    smile.position.set(0, -0.155, 0.262);
     smile.rotation.z = Math.PI;
     head.add(smile);
 
     // Chapéu de palha trançada, com aba larga, copa arredondada e faixa escura.
     const brim = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.445, 0.445, 0.065, 56),
+      new THREE.CylinderGeometry(0.49, 0.49, 0.07, 64),
       this.material(strawLight)
     );
     brim.position.y = 0.285;
-    brim.scale.z = 0.82;
+    brim.scale.z = 0.86;
     head.add(brim);
     for (let i = 0; i < 5; i++) {
       const weave = new THREE.Mesh(new THREE.TorusGeometry(0.19 + i * 0.045, 0.006, 5, 48), this.material(i % 2 ? 0xc58a3c : 0xf4cf83));
@@ -155,7 +155,7 @@ export class Farmer3D {
       head.add(weave);
     }
     const crown = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.225, 0.265, 0.235, 40),
+      new THREE.CylinderGeometry(0.245, 0.285, 0.25, 48),
       this.material(straw)
     );
     crown.position.y = 0.405;
@@ -167,10 +167,10 @@ export class Farmer3D {
       head.add(crownWeave);
     }
     const hatBand = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.267, 0.267, 0.045, 40),
+      new THREE.CylinderGeometry(0.287, 0.287, 0.05, 48),
       this.material(0x9b6535)
     );
-    hatBand.position.y = 0.335;
+    hatBand.position.y = 0.345;
     head.add(hatBand);
 
     // Braços articulados com mangas curtas e mãos proporcionais.
