@@ -2,7 +2,7 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 
 export class FarmRenderer {
-  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove, onAnimalTap, onCoolerTap, onCoolerMove, onLandSignTap) {
+  constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove, onAnimalTap, onCoolerTap, onCoolerMove, onLandSignTap, onLandSignMove) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onPlotClick = onPlotClick;
@@ -24,6 +24,7 @@ export class FarmRenderer {
     this.onCoolerTap = onCoolerTap;
     this.onCoolerMove = onCoolerMove;
     this.onLandSignTap = onLandSignTap;
+    this.onLandSignMove = onLandSignMove;
     this.selectedCooler = false;
     this.coolerMovePreview = null;
     this.selectedPond = false;
@@ -251,7 +252,7 @@ export class FarmRenderer {
     this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y,expanded:this.canvas.closest(".world-panel")?.classList.contains("farm-expanded")||false});
     if (this.pointers.size === 1) {
       const landSide=this.landSignAt(point.x,point.y);
-      if(landSide){this.gesture={type:"land-sign",side:landSide,pointerId:e.pointerId};return;}
+      if(landSide){const worldX=(point.x-this.camera.x)/this.camera.zoom,worldY=(point.y-this.camera.y)/this.camera.zoom;const sign=this.landSignPositions()[landSide];this.gesture={type:"land-sign",side:landSide,pointerId:e.pointerId,offsetX:sign.x-worldX,offsetY:sign.y-worldY};return;}
       if (this.armedFenceIndex !== null && this.armedFenceIndex !== undefined) {
         this.gesture = { type: "fence-armed-drag", fenceIndex: this.armedFenceIndex, pointerId: e.pointerId };
         this.armedFenceIndex = null;
@@ -423,9 +424,16 @@ export class FarmRenderer {
         this.gesture?.type !== "pond-drag" &&
         this.gesture?.type !== "building-drag" &&
         this.gesture?.type !== "cooler-select-pending" &&
-        this.gesture?.type !== "cooler-drag") {
+        this.gesture?.type !== "cooler-drag" &&
+        this.gesture?.type !== "land-sign") {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
       this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
+    }
+    if(this.gesture?.type==="land-sign" && this.pointers.size===1){
+      const side=this.gesture.side,worldX=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX,worldY=(y-this.camera.y)/this.camera.zoom+this.gesture.offsetY;
+      const base=this.landSignBasePositions()[side];
+      this.state.landSigns=this.state.landSigns||{};
+      this.state.landSigns[side]={x:(worldX-base.x)/this.scale,y:(worldY-base.y)/this.scale};
     }
     if(this.gesture?.type==="cooler-drag" && this.pointers.size===1){
       const wx=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX,wy=(y-this.camera.y)/this.camera.zoom+this.gesture.offsetY;
@@ -528,7 +536,9 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if(finishedGesture?.type==="land-sign"&&!p.moved){
+      if(finishedGesture?.type==="land-sign"&&p.moved){
+        this.onLandSignMove?.(finishedGesture.side);
+      } else if(finishedGesture?.type==="land-sign"&&!p.moved){
         this.onLandSignTap?.(finishedGesture.side);
       } else if(finishedGesture?.type==="pond-drag"){
         if(this.state.pond && p.moved) this.onPondMove?.(this.state.pond);
@@ -739,32 +749,42 @@ export class FarmRenderer {
     return { x: p.x, y: p.y + this.tileH / 2 };
   }
 
-  landSignPositions(){
+  landSignBasePositions(){
     const {cols,rows}=this.gridSize();
     const right=isoToScreen(cols-1,0,this.origin.x,this.origin.y,this.tileW,this.tileH);
     const bottom=isoToScreen(cols-1,rows-1,this.origin.x,this.origin.y,this.tileW,this.tileH);
     return {right:{x:right.x+this.tileW*.34,y:right.y-23*this.scale},bottom:{x:bottom.x+this.tileW*.02,y:bottom.y+this.tileH*.78}};
   }
 
+  landSignPositions(){
+    const positions=this.landSignBasePositions(),saved=this.state?.landSigns||{};
+    for(const side of ["right","bottom"]){
+      const offset=saved[side]||{};
+      positions[side].x+=(Number(offset.x)||0)*this.scale;
+      positions[side].y+=(Number(offset.y)||0)*this.scale;
+    }
+    return positions;
+  }
+
   landSignAt(screenX,screenY){
     const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
-    const positions=this.landSignPositions(),halfW=31*this.scale,halfH=17*this.scale;
+    const positions=this.landSignPositions(),halfW=25*this.scale,halfH=13*this.scale;
     for(const side of ["right","bottom"]){const p=positions[side];if(Math.abs(x-p.x)<=halfW&&Math.abs(y-p.y)<=halfH)return side;}
     return null;
   }
 
   drawLandSign(c,side,x,y){
-    const s=this.scale,boardW=58*s,boardH=22*s;
+    const s=this.scale,boardW=48*s,boardH=18*s;
     c.save();c.translate(x,y);
-    c.fillStyle="rgba(42,56,30,.2)";c.beginPath();c.ellipse(0,15*s,boardW*.42,5*s,0,0,Math.PI*2);c.fill();
-    c.fillStyle="#80512f";c.fillRect(-3*s,5*s,6*s,20*s);
+    c.fillStyle="rgba(42,56,30,.2)";c.beginPath();c.ellipse(0,11*s,boardW*.42,3*s,0,0,Math.PI*2);c.fill();
+    c.fillStyle="#80512f";c.fillRect(-2*s,3*s,4*s,14*s);
     const wood=c.createLinearGradient(-boardW/2,-boardH/2,boardW/2,boardH/2);
     wood.addColorStop(0,"#bd8950");wood.addColorStop(.5,"#9b6338");wood.addColorStop(1,"#744629");
-    c.fillStyle=wood;c.strokeStyle="#684126";c.lineWidth=1.5*s;
-    c.beginPath();c.roundRect(-boardW/2,-boardH/2,boardW,boardH,5*s);c.fill();c.stroke();
-    c.fillStyle="#fff3d6";c.textAlign="center";c.textBaseline="middle";c.font=`900 ${8*s}px Nunito, sans-serif`;c.fillText("COMPRAR",0,-5*s);
-    c.font=`900 ${9*s}px Nunito, sans-serif`;c.fillText("TERRENO",0,6*s);
-    c.fillStyle="#ffe5a8";c.font=`900 ${10*s}px Nunito, sans-serif`;c.fillText(side==="right"?"→":"↓",boardW*.39,-boardH*.36);
+    c.fillStyle=wood;c.strokeStyle="#684126";c.lineWidth=1*s;
+    c.beginPath();c.roundRect(-boardW/2,-boardH/2,boardW,boardH,3*s);c.fill();c.stroke();
+    c.fillStyle="#fff3d6";c.textAlign="center";c.textBaseline="middle";c.font=`900 ${6*s}px Nunito, sans-serif`;c.fillText("COMPRAR",0,-3*s);
+    c.font=`900 ${7*s}px Nunito, sans-serif`;c.fillText("TERRENO",0,4*s);
+    c.fillStyle="#ffe5a8";c.font=`900 ${8*s}px Nunito, sans-serif`;c.fillText(side==="right"?"→":"↓",boardW*.39,-boardH*.36);
     c.restore();
   }
 
