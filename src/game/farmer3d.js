@@ -97,6 +97,8 @@ export class Farmer3D {
       }
     }
     this.ellipsoid(torso, overalls, [0, 0.19, 0.211], [0.285, 0.31, 0.085], 32);
+    // Cintura do macacão: une visualmente o tronco às duas pernas.
+    this.ellipsoid(torso, overalls, [0, -0.105, 0.015], [0.255, 0.155, 0.225], 28);
 
     // Peitoral, alças e bolso do macacão.
     this.ellipsoid(torso, overalls, [0, 0.405, 0.20], [0.235, 0.135, 0.075], 28);
@@ -190,9 +192,9 @@ export class Farmer3D {
     this.legs = [];
     for (const side of [-1, 1]) {
       const leg = new THREE.Group();
-      leg.position.set(side * 0.155, 0.70, 0);
+      leg.position.set(side * 0.155, 0.52, 0);
       this.root.add(leg);
-      this.capsule(leg, overalls, 0.245, 0.105, [0, -0.19, 0]);
+      this.capsule(leg, overalls, 0.48, 0.105, [0, -0.12, 0]);
       this.ellipsoid(leg, overallDark, [0, -0.325, 0.005], [0.105, 0.045, 0.11], 20);
       this.ellipsoid(leg, boot, [0, -0.405, 0.075], [0.125, 0.105, 0.19], 24);
       this.ellipsoid(leg, 0x4c3527, [0, -0.477, 0.09], [0.126, 0.027, 0.18], 20);
