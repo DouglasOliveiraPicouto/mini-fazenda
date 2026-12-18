@@ -562,7 +562,14 @@ export class FarmRenderer {
         if (d < bestD) { bestD = d; best = { col: col - left, row: row - top }; }
       }
     }
-    return best && bestD < 1.15 ? best : null;
+    // O terreno visual é maior que a área dos losangos usados como referência.
+    // Se o toque cair no gramado entre/fora dos losangos, converte a posição
+    // diretamente para a célula mais próxima em vez de cancelar a caminhada.
+    if(best && bestD < 1.15) return best;
+    const world=this.screenToGrid(x,y);
+    const col=Math.max(-left,Math.min(cols-left-1,Math.round(world.col)));
+    const row=Math.max(-top,Math.min(rows-top-1,Math.round(world.row)));
+    return {col,row};
   }
 
   plotAt(screenX,screenY){
