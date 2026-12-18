@@ -201,16 +201,26 @@ export class Farmer3D {
       this.legs.push({ group: leg, side });
     }
   }
-  render(direction = 0, frame = 0, walking = false) {
+  render(direction = 0, frame = 0, walking = false, action = null, actionFrame = 0) {
     const directions = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
     this.root.rotation.y = directions[Math.max(0, Math.min(3, direction))] || 0;
     const phase = walking ? (frame % 4) * Math.PI / 2 : 0;
     const swing = walking ? Math.sin(phase) * 0.52 : 0;
-    for (const leg of this.legs) leg.group.rotation.x = swing * leg.side;
-    for (const arm of this.arms) arm.group.rotation.x = -swing * arm.side;
-    this.torso.position.y = 1.02 + (walking ? Math.abs(Math.sin(phase * 2)) * 0.025 : 0);
-    this.torso.rotation.z = walking ? Math.sin(phase) * 0.025 : 0;
-    this.head.rotation.z = walking ? -Math.sin(phase) * 0.018 : 0;
+    const workPhase=(actionFrame%8)/8*Math.PI*2;
+    const working=!!action;
+    const reach=working?Math.sin(workPhase)*0.10:0;
+    for (const leg of this.legs) {
+      leg.group.rotation.x=working?0.12: swing*leg.side;
+      leg.group.rotation.z=working?leg.side*0.035:0;
+    }
+    for (const arm of this.arms) {
+      arm.group.rotation.x=working?(action==="plant"?-0.78+reach:-0.95+reach):-swing*arm.side;
+      arm.group.rotation.z=working?arm.side*0.10:0;
+    }
+    this.torso.position.y=working?0.91:1.02+(walking?Math.abs(Math.sin(phase*2))*0.025:0);
+    this.torso.rotation.x=working?(action==="plant"?0.28:0.38):0;
+    this.torso.rotation.z=walking?Math.sin(phase)*0.025:0;
+    this.head.rotation.z=walking?-Math.sin(phase)*0.018:0;
     this.renderer.render(this.scene, this.camera);
     return this.renderer.domElement;
   }
