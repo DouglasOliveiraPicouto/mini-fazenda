@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v154";
+const CACHE_NAME = "mini-fazenda-shell-v155";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -11,6 +11,7 @@ const APP_SHELL = [
   "./src/systems/save.js",
   "./src/systems/economy.js",
   "./src/game/farm.js",
+  "./src/game/farmer3d.js",
   "./src/game/tiles.js",
   "./src/ui/interface.js"
 ];
