@@ -385,6 +385,8 @@ const renderer=new FarmRenderer(
 );
 
 
+window.addEventListener("farm:player-moved",()=>saveGame(state));
+
 const pondActions=document.querySelector("#pondActions");
 document.querySelector("#pondRemoveBtn").addEventListener("click",()=>{
   if(!state.pond)return;
