@@ -314,57 +314,41 @@ function moveSelectedFence(){
   notify("Arraste a cerca pelo terreno e solte no novo local.");
 }
 let pendingPlantAction=null;
-function finishPlanting(){
-  const action=pendingPlantAction;
-  if(!action)return;
-  pendingPlantAction=null;
-  const plot=state.plots.find(p=>p.col===action.col&&p.row===action.row);
-  if(!plot||plot.crop){notify("Esse canteiro não está mais disponível para plantio.");return;}
-  if((state.seeds[action.seed]||0)<=0){notify("Você não tem mais essa semente no estoque.");return;}
-  state.seeds[action.seed]--;
-  plot.crop=action.seed;
-  plot.plantedAt=Date.now();
-  notify(`${CONFIG.crops[action.seed].name} plantado! 🌱`);
-  persist();
-}
-function onPlotClick(col,row){
-  const plot=state.plots.find(p=>p.col===col&&p.row===row);
-  if(!plot){notify("Esse espaço ainda não é um canteiro.");return;}
-  if(!plot.crop){
-    if(pendingPlantAction){notify("O fazendeiro já está indo plantar.");return;}
-    if(!selected){notify("Escolha uma semente na loja antes de plantar.");return;}
-    if((state.seeds[selected]||0)<=0){notify(`As sementes de ${CONFIG.crops[selected].name} acabaram. Compre mais na loja.`);return;}
-    const candidates=[];
-    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-      if(dx===0&&dy===0)continue;
-      const target={col:col+dx,row:row+dy};
-      const path=renderer.findPlayerPath(target);
-      const alreadyThere=Math.round(state.player.col)===target.col&&Math.round(state.player.row)===target.row;
-      if(path.length||alreadyThere)candidates.push({target,pathLength:path.length,alreadyThere});
-    }
-    candidates.sort((a,b)=>a.pathLength-b.pathLength);
-    const destination=candidates[0];
-    if(!destination){notify("O fazendeiro não encontrou um caminho livre até esse canteiro.");return;}
-    pendingPlantAction={col,row,seed:selected};
-    if(destination.alreadyThere){finishPlanting();return;}
-    renderer.movePlayerTo(destination.target.col,destination.target.row);
-    if(!renderer.playerMove){
-      pendingPlantAction=null;
-      notify("Não foi possível encontrar um caminho até o canteiro. Tente outro.");
-    }else{
-      notify("O fazendeiro está indo plantar…");
-    }
-    return;
-  }else{
-    const crop=CONFIG.crops[plot.crop],ready=(Date.now()-plot.plantedAt)/1000>=crop.seconds;
-    if(!ready){const left=Math.ceil(crop.seconds-(Date.now()-plot.plantedAt)/1000);notify(`Ainda está crescendo: ${left}s.`);return;}
-    state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+1;
-    addXp(state,crop.xp);notify(`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
-    plot.crop=null;plot.plantedAt=null;
-  }
-  persist();
-}
-const worldPanel=document.querySelector(".world-panel");
+ function finishPlanting(){
+   const action=pendingPlantAction;if(!action)return;pendingPlantAction=null;
+   const plot=state.plots.find(p=>p.col===action.col&&p.row===action.row);
+   if(!plot||plot.crop){notify("Esse canteiro não está mais disponível para plantio.");return;}
+   if((state.seeds[action.seed]||0)<=0){notify("Você não tem mais essa semente no estoque.");return;}
+   state.seeds[action.seed]--;plot.crop=action.seed;plot.plantedAt=Date.now();
+   notify(`${CONFIG.crops[action.seed].name} plantado! 🌱`);persist();
+ }
+ function startPlantingAtPlot(){if(pendingPlantAction)renderer.playPlantingAnimation();}
+ function onPlotClick(col,row){
+   const plot=state.plots.find(p=>p.col===col&&p.row===row);
+   if(!plot){notify("Esse espaço ainda não é um canteiro.");return;}
+   if(!plot.crop){
+     if(pendingPlantAction){notify("O fazendeiro já está indo plantar.");return;}
+     if(!selected){notify("Escolha uma semente na loja antes de plantar.");return;}
+     if((state.seeds[selected]||0)<=0){notify(`As sementes de ${CONFIG.crops[selected].name} acabaram. Compre mais na loja.`);return;}
+     const alreadyThere=Math.round(state.player.col)===col&&Math.round(state.player.row)===row;
+     const path=renderer.findPlayerPath({col,row});
+     if(!alreadyThere&&!path.length){notify("O fazendeiro não encontrou um caminho até esse canteiro.");return;}
+     pendingPlantAction={col,row,seed:selected};
+     if(alreadyThere){startPlantingAtPlot();return;}
+     renderer.movePlayerTo(col,row);
+     if(!renderer.playerMove){pendingPlantAction=null;notify("Não foi possível chegar ao canteiro. Tente outro.");}
+     else notify("O fazendeiro está indo até o canteiro…");
+     return;
+   }else{
+     const crop=CONFIG.crops[plot.crop],ready=(Date.now()-plot.plantedAt)/1000>=crop.seconds;
+     if(!ready){const left=Math.ceil(crop.seconds-(Date.now()-plot.plantedAt)/1000);notify(`Ainda está crescendo: ${left}s.`);return;}
+     state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+1;
+     addXp(state,crop.xp);notify(`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
+     plot.crop=null;plot.plantedAt=null;
+   }
+   persist();
+ }
+ const worldPanel=document.querySelector(".world-panel");
 const expandFarmBtn=document.querySelector("#expandFarmBtn");
 function setFarmExpanded(expanded){
   worldPanel.classList.toggle("farm-expanded",expanded);
@@ -419,7 +403,8 @@ const renderer=new FarmRenderer(
 );
 
 
-window.addEventListener("farm:player-moved",()=>{finishPlanting();saveGame(state);});
+window.addEventListener("farm:player-moved",()=>{if(pendingPlantAction)startPlantingAtPlot();saveGame(state);});
+ window.addEventListener("farm:planting-finished",finishPlanting);
 
 const pondActions=document.querySelector("#pondActions");
 document.querySelector("#pondRemoveBtn").addEventListener("click",()=>{
