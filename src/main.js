@@ -425,7 +425,7 @@ document.addEventListener("pointerdown",event=>{if(!devToolsPanel.hidden&&!devTo
 const renderer=new FarmRenderer(
   document.querySelector("#farmCanvas"),
   onPlotClick,
-  name=>notify(name==="house"?"Casa selecionada. Segure por um instante e arraste para mudar de lugar.":"Celeiro selecionado. Segure por um instante e arraste para mudar de lugar."),
+  name=>notify(name==="house"?"Casa selecionada. Toque nela novamente e arraste para mudar de lugar.":"Celeiro selecionado. Toque nele novamente e arraste para mudar de lugar."),
   (name,position)=>{saveGame(state);notify(name==="house"?"Casa reposicionada!":"Celeiro reposicionado!");},
   name=>notify(name==="house"?"Movendo a casa… solte no novo local.":"Movendo o celeiro… solte no novo local."),
   placeFence,
