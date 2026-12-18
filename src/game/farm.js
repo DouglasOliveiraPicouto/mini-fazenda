@@ -1767,6 +1767,7 @@ export class FarmRenderer {
 
   drawTree(c,x,y,size=1,variant=0,type="tree") {
     if(type==="palm") return this.drawPalmTree(c,x,y,size,variant);
+    if(type==="banana") return this.drawBananaTree(c,x,y,size,variant);
     const s=this.scale*size;
     const palettes=[
       {light:"#c5e98a",mid:"#70ad4c",deep:"#477d38",dark:"#2e5c30"},
@@ -1834,6 +1835,55 @@ export class FarmRenderer {
       c.strokeStyle=i%2?"rgba(210,238,157,.72)":"rgba(180,220,126,.68)";
       c.lineWidth=1.8*s;c.beginPath();c.moveTo(x+x1*s,y+y1*s);c.quadraticCurveTo(x+(x1+x2)*.5*s,y+(y1+y2)*.5*s-2*s,x+x2*s,y+y2*s);c.stroke();
     });
+    c.restore();
+  }
+
+  drawBananaTree(c,x,y,size=1,variant=0) {
+    const s=this.scale*size;
+    c.save();
+    const shadow=c.createRadialGradient(x,y+2*s,1*s,x,y+2*s,30*s);
+    shadow.addColorStop(0,"rgba(35,57,29,.28)");
+    shadow.addColorStop(1,"rgba(35,57,29,0)");
+    c.fillStyle=shadow;c.beginPath();c.ellipse(x,y+2*s,30*s,8*s,0,0,Math.PI*2);c.fill();
+
+    // Tronco baixo e robusto da bananeira.
+    const trunk=c.createLinearGradient(x-10*s,y,x+10*s,y-67*s);
+    trunk.addColorStop(0,"#668b3c");trunk.addColorStop(.45,"#a8bd62");trunk.addColorStop(1,"#d0d58a");
+    c.fillStyle=trunk;c.beginPath();
+    c.moveTo(x-10*s,y);c.quadraticCurveTo(x-5*s,y-34*s,x-8*s,y-61*s);
+    c.quadraticCurveTo(x,y-72*s,x+8*s,y-61*s);
+    c.quadraticCurveTo(x+5*s,y-30*s,x+10*s,y);c.closePath();c.fill();
+    c.strokeStyle="rgba(71,105,43,.42)";c.lineWidth=1.5*s;
+    for(let i=0;i<4;i++){const yy=y-(13+i*12)*s;c.beginPath();c.moveTo(x-7*s,yy);c.quadraticCurveTo(x,yy+2*s,x+7*s,yy);c.stroke();}
+
+    // Folhas largas e arqueadas, típicas da bananeira.
+    const leaves=[
+      {dx:-62,dy:-69,bend:-10,color:"#397d35",light:"#83bd50"},
+      {dx:-53,dy:-103,bend:-14,color:"#4c963e",light:"#a4d36a"},
+      {dx:-25,dy:-119,bend:-7,color:"#347b38",light:"#91c85a"},
+      {dx:8,dy:-126,bend:8,color:"#438c3c",light:"#b1d875"},
+      {dx:43,dy:-108,bend:13,color:"#347b36",light:"#91c75a"},
+      {dx:65,dy:-76,bend:12,color:"#286d34",light:"#83bd50"},
+      {dx:31,dy:-58,bend:7,color:"#4b9840",light:"#b2d978"}
+    ];
+    leaves.forEach((leaf,i)=>{
+      const tipX=x+leaf.dx*s,tipY=y+leaf.dy*s;
+      const midX=x+leaf.dx*.48*s,midY=y+leaf.dy*.42*s+leaf.bend*s;
+      c.fillStyle=leaf.color;c.beginPath();c.moveTo(x,y-59*s);
+      c.quadraticCurveTo(midX-9*s,midY-13*s,tipX,tipY);
+      c.quadraticCurveTo(midX+12*s,midY+15*s,x+2*s,y-55*s);c.closePath();c.fill();
+      c.strokeStyle=leaf.light;c.lineWidth=1.8*s;c.lineCap="round";
+      c.beginPath();c.moveTo(x,y-59*s);c.quadraticCurveTo(midX,midY,tipX,tipY);c.stroke();
+      if(i%2===0){c.strokeStyle="rgba(225,242,166,.38)";c.lineWidth=.8*s;c.beginPath();c.moveTo(x+3*s,y-59*s);c.lineTo(tipX,tipY);c.stroke();}
+    });
+
+    // Pequeno cacho de bananas visível sob as folhas.
+    c.fillStyle="#e6c94f";
+    for(let i=0;i<4;i++){
+      const bx=x+(i-1.5)*5*s,by=y-66*s+Math.abs(i-1.5)*2*s;
+      c.beginPath();c.moveTo(bx,by);c.quadraticCurveTo(bx+8*s,by+9*s,bx+2*s,by+17*s);
+      c.quadraticCurveTo(bx-5*s,by+14*s,bx,by);c.fill();
+    }
     c.restore();
   }
 
