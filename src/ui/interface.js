@@ -9,11 +9,7 @@ export function renderUI(state, selected, handlers) {
   const total=Object.values(sides).reduce((sum,value)=>sum+(Number(value)||0),0);
   const landCost=80+total*80;
   const landCount=document.querySelector("#landCount");if(landCount)landCount.textContent=`${7+(sides.left+sides.right)*2} × ${6+(sides.top+sides.bottom)*2}`;
-  const landPrice=document.querySelector("#landPrice");if(landPrice)landPrice.textContent=landCost;
-  document.querySelectorAll("[data-land-side]").forEach(button=>{
-    button.disabled=state.coins<landCost;
-    button.onclick=()=>handlers.buyLand(button.dataset.landSide);
-  });
+
   const fenceCount=document.querySelector("#fenceCount");
   if(fenceCount)fenceCount.textContent=state.fenceInventory||0;
   const buyFenceOne=document.querySelector("#buyFenceOne");
