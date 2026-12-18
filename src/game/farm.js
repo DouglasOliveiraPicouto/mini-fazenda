@@ -736,19 +736,17 @@ export class FarmRenderer {
         c.lineTo(p.x, p.y + this.tileH);
         c.lineTo(p.x - this.tileW / 2, p.y + this.tileH / 2);
         c.closePath();
+        // Gramado contínuo: todos os losangos recebem o mesmo tom e não
+        // exibem contornos individuais. Só os canteiros mantêm formato quadrado.
         const grass = c.createLinearGradient(p.x,p.y,p.x,p.y+this.tileH);
-        grass.addColorStop(0,(col+row)%2?"#91c979":"#98ce80");
-        grass.addColorStop(1,(col+row)%2?"#7fb767":"#86bd70");
+        grass.addColorStop(0,"#94c97d");
+        grass.addColorStop(1,"#82b96d");
         c.fillStyle = grass;
         c.fill();
 
         const plotIndex=this.state.plots.findIndex(v=>v.col+left===col&&v.row+top===row);
         const plot=plotIndex>=0?this.state.plots[plotIndex]:null;
-        // Textura leve sob os objetos: canteiros continuam limpos e legíveis.
         if(!plot) this.drawGrassTexture(c,p,col,row);
-        c.strokeStyle = "rgba(190,224,157,.72)";
-        c.lineWidth = 0.85;
-        c.stroke();
 
         if(plot && !(this.gesture?.type==="plot-drag" && this.gesture.plotIndex===plotIndex))this.drawPlot(c,p,plot);
       }
