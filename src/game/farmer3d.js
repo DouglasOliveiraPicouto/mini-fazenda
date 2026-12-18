@@ -6,7 +6,7 @@ export class Farmer3D {
     this.height = 384;
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1.18, 1.18, 1.18, -1.18, 0.1, 30);
-    this.camera.position.set(3.2, 3.15, 7.2);
+    this.camera.position.set(2.35, 3.0, 7.4);
     this.camera.lookAt(0, 1.05, 0);
     this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(1);
@@ -54,74 +54,124 @@ export class Farmer3D {
   }
 
   buildModel() {
-    const skin = 0xe9b58e;
-    const shirt = 0x4f9b55;
-    const overalls = 0x3979bd;
-    const straw = 0xd9ad62;
-    const dark = 0x4a3527;
-    const boot = 0x68452e;
+    const skin = 0xf0bd98;
+    const shirt = 0x55a85c;
+    const shirtDark = 0x347b40;
+    const overalls = 0x397fc3;
+    const overallDark = 0x285f9a;
+    const straw = 0xe1b968;
+    const strawLight = 0xf0cf83;
+    const hair = 0x68452f;
+    const boot = 0x765036;
 
-    this.ellipsoid(this.root, 0x000000, [0, 0.06, 0], [0.43, 0.07, 0.30]);
+    // Sombra suave no chão, sem a antiga mancha preta sólida.
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.34, 40),
+      new THREE.MeshBasicMaterial({ color: 0x34452d, transparent: true, opacity: 0.22, depthWrite: false })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(0, 0.012, 0);
+    shadow.scale.set(1.25, 0.72, 1);
+    this.root.add(shadow);
+
     const torso = new THREE.Group();
-    torso.position.y = 1.02;
+    torso.position.y = 0.91;
     this.root.add(torso);
     this.torso = torso;
 
-    this.ellipsoid(torso, shirt, [0, 0.27, 0], [0.34, 0.43, 0.25]);
-    this.ellipsoid(torso, overalls, [0, 0.22, 0.205], [0.29, 0.36, 0.075]);
-    // Bolso frontal, costuras e botões dão profundidade ao macacão.
-    this.ellipsoid(torso, 0x2f68a5, [0, 0.19, 0.278], [0.125, 0.105, 0.025]);
-    this.ellipsoid(torso, 0x285b91, [0, 0.19, 0.302], [0.095, 0.075, 0.012]);
+    // Corpo compacto, camisa visível nos ombros e nas mangas.
+    this.ellipsoid(torso, shirt, [0, 0.28, 0], [0.34, 0.39, 0.255], 32);
+    this.ellipsoid(torso, shirtDark, [0, -0.015, 0.015], [0.27, 0.10, 0.22], 24);
+    this.ellipsoid(torso, overalls, [0, 0.19, 0.211], [0.285, 0.31, 0.085], 32);
+
+    // Peitoral, alças e bolso do macacão.
+    this.ellipsoid(torso, overalls, [0, 0.405, 0.20], [0.235, 0.135, 0.075], 28);
     for (const side of [-1, 1]) {
-      this.ellipsoid(torso, 0xd7b66f, [side * 0.16, 0.47, 0.255], [0.035, 0.035, 0.018], 16);
-      this.ellipsoid(torso, 0x285b91, [side * 0.245, -0.02, 0.25], [0.018, 0.16, 0.018], 12);
+      const strap = this.ellipsoid(torso, overalls, [side * 0.155, 0.49, 0.19], [0.058, 0.205, 0.065], 20);
+      strap.rotation.z = side * -0.10;
+      this.ellipsoid(torso, strawLight, [side * 0.155, 0.365, 0.252], [0.025, 0.025, 0.012], 16);
     }
-    this.ellipsoid(torso, 0x397d43, [0, 0.57, 0.19], [0.16, 0.09, 0.09]);
-    this.ellipsoid(torso, overalls, [-0.16, 0.48, 0.20], [0.065, 0.24, 0.055]);
-    this.ellipsoid(torso, overalls, [0.16, 0.48, 0.20], [0.065, 0.24, 0.055]);
-    this.ellipsoid(torso, straw, [0, 0.30, 0.282], [0.045, 0.045, 0.018]);
+    this.ellipsoid(torso, overallDark, [0, 0.19, 0.294], [0.112, 0.085, 0.018], 24);
+    this.ellipsoid(torso, overalls, [0, 0.205, 0.308], [0.096, 0.067, 0.012], 24);
+    this.ellipsoid(torso, 0xe5bd72, [0, 0.12, 0.313], [0.012, 0.012, 0.008], 12);
 
     const head = new THREE.Group();
-    head.position.set(0, 0.79, 0.015);
+    head.position.set(0, 0.78, 0.025);
     torso.add(head);
     this.head = head;
-    this.ellipsoid(head, skin, [0, 0, 0], [0.255, 0.30, 0.235]);
-    this.ellipsoid(head, dark, [0, 0.12, -0.02], [0.245, 0.19, 0.22]);
-    this.ellipsoid(head, skin, [0, -0.035, 0.205], [0.075, 0.06, 0.045]);
-    this.ellipsoid(head, 0x30251f, [-0.095, 0.035, 0.216], [0.025, 0.034, 0.018], 16);
-    this.ellipsoid(head, 0x30251f, [0.095, 0.035, 0.216], [0.025, 0.034, 0.018], 16);
 
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.065, 48), this.material(straw));
+    // Cabeça maior e mais limpa, com cabelo aparecendo apenas nas laterais.
+    this.ellipsoid(head, skin, [0, 0, 0], [0.292, 0.325, 0.255], 36);
+    this.ellipsoid(head, hair, [-0.245, 0.065, -0.005], [0.065, 0.19, 0.20], 20);
+    this.ellipsoid(head, hair, [0.245, 0.065, -0.005], [0.065, 0.19, 0.20], 20);
+    this.ellipsoid(head, skin, [-0.282, -0.045, 0.005], [0.055, 0.075, 0.065], 18);
+    this.ellipsoid(head, skin, [0.282, -0.045, 0.005], [0.055, 0.075, 0.065], 18);
+
+    // Olhos expressivos, sobrancelhas, nariz pequeno e sorriso discreto.
+    for (const side of [-1, 1]) {
+      this.ellipsoid(head, 0xffffff, [side * 0.105, 0.015, 0.226], [0.047, 0.061, 0.026], 20);
+      this.ellipsoid(head, 0x493329, [side * 0.105, 0.012, 0.249], [0.023, 0.034, 0.014], 18);
+      this.ellipsoid(head, 0xffffff, [side * 0.112, 0.027, 0.261], [0.008, 0.011, 0.006], 12);
+      const brow = this.ellipsoid(head, hair, [side * 0.105, 0.102, 0.218], [0.052, 0.014, 0.018], 16);
+      brow.rotation.z = side * -0.10;
+      this.ellipsoid(head, 0xe99f91, [side * 0.18, -0.085, 0.203], [0.045, 0.026, 0.012], 16);
+    }
+    this.ellipsoid(head, skin, [0, -0.055, 0.247], [0.052, 0.045, 0.035], 18);
+    const smile = new THREE.Mesh(
+      new THREE.TorusGeometry(0.045, 0.007, 8, 24, Math.PI),
+      this.material(0x99594e)
+    );
+    smile.position.set(0, -0.145, 0.235);
+    smile.rotation.z = Math.PI;
+    head.add(smile);
+
+    // Chapéu de palha mais largo, com copa arredondada e faixa.
+    const brim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.445, 0.445, 0.065, 56),
+      this.material(strawLight)
+    );
     brim.position.y = 0.285;
+    brim.scale.z = 0.82;
     head.add(brim);
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.275, 0.25, 40), this.material(0xe3bc73));
-    crown.position.y = 0.40;
+    const crown = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.225, 0.265, 0.235, 40),
+      this.material(straw)
+    );
+    crown.position.y = 0.405;
     head.add(crown);
-    const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.278, 0.278, 0.05, 40), this.material(0x9b6535));
+    const hatBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.267, 0.267, 0.045, 40),
+      this.material(0x9b6535)
+    );
     hatBand.position.y = 0.335;
     head.add(hatBand);
 
+    // Braços articulados com mangas curtas e mãos proporcionais.
     this.arms = [];
     for (const side of [-1, 1]) {
       const arm = new THREE.Group();
-      arm.position.set(side * 0.32, 0.48, 0);
+      arm.position.set(side * 0.315, 0.48, 0);
       torso.add(arm);
-      this.capsule(arm, shirt, 0.34, 0.105, [0, -0.23, 0]);
-      this.ellipsoid(arm, skin, [0, -0.48, 0.015], [0.105, 0.12, 0.105]);
+      const sleeve = this.capsule(arm, shirt, 0.19, 0.105, [0, -0.135, 0]);
+      sleeve.rotation.z = side * -0.12;
+      this.capsule(arm, skin, 0.13, 0.072, [0, -0.34, 0.015]);
+      this.ellipsoid(arm, skin, [0, -0.425, 0.025], [0.085, 0.09, 0.085], 20);
       this.arms.push({ group: arm, side });
     }
 
+    // Pernas mais curtas, botas arredondadas com sola escura.
     this.legs = [];
     for (const side of [-1, 1]) {
       const leg = new THREE.Group();
-      leg.position.set(side * 0.16, 0.80, 0);
+      leg.position.set(side * 0.155, 0.70, 0);
       this.root.add(leg);
-      this.capsule(leg, overalls, 0.36, 0.12, [0, -0.27, 0]);
-      this.ellipsoid(leg, boot, [0, -0.53, 0.075], [0.14, 0.10, 0.22]);
+      this.capsule(leg, overalls, 0.245, 0.105, [0, -0.19, 0]);
+      this.ellipsoid(leg, overallDark, [0, -0.325, 0.005], [0.105, 0.045, 0.11], 20);
+      this.ellipsoid(leg, boot, [0, -0.405, 0.075], [0.125, 0.105, 0.19], 24);
+      this.ellipsoid(leg, 0x4c3527, [0, -0.477, 0.09], [0.126, 0.027, 0.18], 20);
       this.legs.push({ group: leg, side });
     }
   }
-
   render(direction = 0, frame = 0, walking = false) {
     const directions = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
     this.root.rotation.y = directions[Math.max(0, Math.min(3, direction))] || 0;
