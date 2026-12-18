@@ -38,6 +38,7 @@ const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0,milk:0},
+  dairyCooler:null,
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
   player:{col:0,row:4},
   // Cenário oficial compartilhado, igual para todas as contas.
@@ -59,6 +60,8 @@ if(!state.player || !Number.isFinite(Number(state.player.col)) || !Number.isFini
 state.player={col:Number(state.player.col),row:Number(state.player.row)};
 state.inventory=state.inventory&&typeof state.inventory==="object"?state.inventory:{};
 state.inventory.milk=Math.max(0,Number(state.inventory.milk)||0);
+state.dairyCooler=state.dairyCooler&&typeof state.dairyCooler==="object"?state.dairyCooler:null;
+if(state.dairyCooler){state.dairyCooler.col=Number(state.dairyCooler.col)||0;state.dairyCooler.row=Number(state.dairyCooler.row)||5;state.dairyCooler.milk=Math.max(0,Number(state.dairyCooler.milk)||0);state.dairyCooler.installed=!!state.dairyCooler.installed;}
 // Vacas antigas recebem o primeiro ciclo de produção ao atualizar o jogo.
 state.animals.forEach(animal=>{if(animal.type==="cow"&&!Number.isFinite(Number(animal.milkReadyAt)))animal.milkReadyAt=Date.now()+60000;});
 // O cenário decorativo é compartilhado: nenhum save individual pode
@@ -200,6 +203,7 @@ function sellMilk(){
   notify(`${amount} leite(s) vendido(s)! +${total} moedas. 🪙`);
 }
 function queueCowMilk(index){
+  if(state.dairyCooler?.installed){transferReadyMilk();notify("O leite está sendo armazenado automaticamente no resfriador. 🥛");return;}
   const animal=state.animals[index];
   if(!animal||animal.type!=="cow")return;
   const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now+60000;
@@ -207,6 +211,36 @@ function queueCowMilk(index){
   queueFarmAction({type:"milk",animalIndex:index,col:Math.round(animal.col)+1,row:Math.round(animal.row)});
 }
 
+function buyDairyCooler(){
+  const cost=150;
+  if(state.dairyCooler){notify("Você já possui um resfriador de leite.");return;}
+  if(state.coins<cost){notify("Moedas insuficientes para comprar o resfriador.");return;}
+  state.coins-=cost;
+  state.dairyCooler={col:0,row:5,installed:false,milk:0};
+  renderer.selectCooler(false);
+  notify("Resfriador comprado! Toque nele para selecionar e arraste até o local desejado.");
+  persist();
+  if(window.matchMedia("(max-width: 650px)").matches)setMobileView("farm");
+}
+function transferReadyMilk(){
+  const cooler=state.dairyCooler;if(!cooler?.installed)return;
+  const now=Date.now();let total=0;
+  for(const animal of state.animals){if(animal.type!=="cow")continue;const readyAt=Number(animal.milkReadyAt)||now+60000;if(now>=readyAt){const amount=Math.floor((now-readyAt)/60000)+1;total+=amount;animal.milkReadyAt=readyAt+amount*60000;}}
+  if(total){cooler.milk=(Number(cooler.milk)||0)+total;saveGame(state);}
+}
+function collectCoolerMilk(){
+  const cooler=state.dairyCooler;if(!cooler?.installed)return;
+  transferReadyMilk();const amount=Math.max(0,Math.floor(Number(cooler.milk)||0));
+  if(!amount){notify("O resfriador ainda não tem leite armazenado.");return;}
+  cooler.milk=0;state.inventory.milk=(state.inventory.milk||0)+amount;persist();notify(`${amount} ${amount===1?"leite recolhido":"leites recolhidos"} do resfriador! 🥛`);
+}
+function moveCooler(position){
+  const cooler=state.dairyCooler;if(!cooler)return;
+  const {cols,rows,left,top}=renderer.gridSize();const col=Math.round(position.col),row=Math.round(position.row);
+  const blocked=col < -left || row < -top || col>=cols-left || row>=rows-top || state.plots.some(p=>p.col===col&&p.row===row) || state.animals.some(a=>Math.round(a.col)===col&&Math.round(a.row)===row) || state.fences.some(f=>Math.round(f.col)===col&&Math.round(f.row)===row);
+  if(blocked){notify("Esse espaço está ocupado. Escolha um local livre.");return;}
+  cooler.col=col;cooler.row=row;cooler.installed=true;renderer.selectCooler(false);persist();notify("Resfriador instalado! O leite será armazenado automaticamente. 🥛");
+}
 function buyCow(){
   const cost=80;
   if(state.coins<cost){notify("Moedas insuficientes para comprar uma vaca.");return;}
@@ -476,6 +510,8 @@ const renderer=new FarmRenderer(
   ()=>{renderer.selectedPond=true;pondActions.hidden=false;pondActions.dataset.mode="selected";},
   ()=>{saveGame(state);renderer.selectedPond=false;pondActions.hidden=true;notify("Lagoa reposicionada!");},
   queueCowMilk,
+  collectCoolerMilk,
+  moveCooler,
 );
 
 
@@ -513,7 +549,7 @@ function setMobileView(view){
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
 
-function tick(){renderer.setState(state);}
+function tick(){transferReadyMilk();renderer.setState(state);}
 function persistAndDraw(){saveGame(state);tick();}
 renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});renderer.setState(state);setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
