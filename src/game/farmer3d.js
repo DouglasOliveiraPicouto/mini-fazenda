@@ -55,14 +55,14 @@ export class Farmer3D {
 
   buildModel() {
     const skin = 0xf0bd98;
-    const shirt = 0x55a85c;
-    const shirtDark = 0x347b40;
+    const shirt = 0x9f3030;
+    const shirtDark = 0x642323;
     const overalls = 0x397fc3;
     const overallDark = 0x285f9a;
-    const straw = 0xe1b968;
-    const strawLight = 0xf0cf83;
-    const hair = 0x68452f;
-    const boot = 0x765036;
+    const straw = 0xd99b45;
+    const strawLight = 0xf3c66f;
+    const hair = 0x4a2b1d;
+    const boot = 0x754323;
 
     // Sombra suave no chão, sem a antiga mancha preta sólida.
     const shadow = new THREE.Mesh(
@@ -79,9 +79,23 @@ export class Farmer3D {
     this.root.add(torso);
     this.torso = torso;
 
-    // Corpo compacto, camisa visível nos ombros e nas mangas.
+    // Camisa xadrez vermelha, com tecido aparecendo nas laterais do macacão.
     this.ellipsoid(torso, shirt, [0, 0.28, 0], [0.34, 0.39, 0.255], 32);
     this.ellipsoid(torso, shirtDark, [0, -0.015, 0.015], [0.27, 0.10, 0.22], 24);
+    const plaid = this.material(0x4f2020);
+    const plaidRed = this.material(0xc34a3e);
+    for (const x of [-0.255, -0.205, 0.205, 0.255]) {
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.57, 0.012), plaid);
+      stripe.position.set(x, 0.27, 0.238 - Math.abs(x) * 0.13);
+      torso.add(stripe);
+    }
+    for (const y of [0.08, 0.20, 0.32, 0.44]) {
+      for (const side of [-1, 1]) {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.012, 0.012), plaidRed);
+        stripe.position.set(side * 0.245, y, 0.224);
+        torso.add(stripe);
+      }
+    }
     this.ellipsoid(torso, overalls, [0, 0.19, 0.211], [0.285, 0.31, 0.085], 32);
 
     // Peitoral, alças e bolso do macacão.
@@ -125,7 +139,7 @@ export class Farmer3D {
     smile.rotation.z = Math.PI;
     head.add(smile);
 
-    // Chapéu de palha mais largo, com copa arredondada e faixa.
+    // Chapéu de palha trançada, com aba larga, copa arredondada e faixa escura.
     const brim = new THREE.Mesh(
       new THREE.CylinderGeometry(0.445, 0.445, 0.065, 56),
       this.material(strawLight)
@@ -133,12 +147,25 @@ export class Farmer3D {
     brim.position.y = 0.285;
     brim.scale.z = 0.82;
     head.add(brim);
+    for (let i = 0; i < 5; i++) {
+      const weave = new THREE.Mesh(new THREE.TorusGeometry(0.19 + i * 0.045, 0.006, 5, 48), this.material(i % 2 ? 0xc58a3c : 0xf4cf83));
+      weave.rotation.x = Math.PI / 2;
+      weave.position.y = 0.322 + i * 0.002;
+      weave.scale.z = 0.82;
+      head.add(weave);
+    }
     const crown = new THREE.Mesh(
       new THREE.CylinderGeometry(0.225, 0.265, 0.235, 40),
       this.material(straw)
     );
     crown.position.y = 0.405;
     head.add(crown);
+    for (let i = 0; i < 4; i++) {
+      const crownWeave = new THREE.Mesh(new THREE.TorusGeometry(0.205 + i * 0.012, 0.0045, 5, 40), this.material(0xf0c777));
+      crownWeave.position.y = 0.34 + i * 0.045;
+      crownWeave.scale.z = 0.95;
+      head.add(crownWeave);
+    }
     const hatBand = new THREE.Mesh(
       new THREE.CylinderGeometry(0.267, 0.267, 0.045, 40),
       this.material(0x9b6535)
