@@ -6,8 +6,6 @@ export function renderUI(state, selected, handlers) {
   document.querySelector("#xpText").textContent=`${state.xp} / ${needed}`;
   document.querySelector("#xpBar").style.width=`${Math.min(100,state.xp/needed*100)}%`;
   const sides=state.landExpansionsBySide||{left:0,right:Number(state.landExpansions)||0,top:0,bottom:0};
-  const total=Object.values(sides).reduce((sum,value)=>sum+(Number(value)||0),0);
-  const landCost=80+total*80;
   const landCount=document.querySelector("#landCount");if(landCount)landCount.textContent=`${7+(sides.left+sides.right)*2} × ${6+(sides.top+sides.bottom)*2}`;
 
   const fenceCount=document.querySelector("#fenceCount");
