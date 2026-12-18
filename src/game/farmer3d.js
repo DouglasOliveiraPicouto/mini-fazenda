@@ -188,6 +188,29 @@ export class Farmer3D {
       this.arms.push({ group: arm, side });
     }
 
+    // Balde 3D preso à mão direita: só aparece durante a ordenha.
+    this.milkBucket = new THREE.Group();
+    const bucketMetal = this.material(0xb8c4c8, 0.42);
+    const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.078, 0.17, 20, 1, true), bucketMetal);
+    bucket.position.y = -0.015;
+    this.milkBucket.add(bucket);
+    const bucketBase = new THREE.Mesh(new THREE.CircleGeometry(0.078, 20), bucketMetal);
+    bucketBase.rotation.x = -Math.PI / 2;
+    bucketBase.position.y = -0.1;
+    this.milkBucket.add(bucketBase);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.012, 8, 24, Math.PI), this.material(0x879398, 0.5));
+    handle.rotation.z = Math.PI;
+    handle.position.y = 0.065;
+    this.milkBucket.add(handle);
+    const milk = new THREE.Mesh(new THREE.CircleGeometry(0.073, 20), this.material(0xf5f3e8));
+    milk.rotation.x = -Math.PI / 2;
+    milk.position.y = 0.045;
+    this.milkBucket.add(milk);
+    const rightArm = this.arms.find(arm => arm.side === 1);
+    rightArm.group.add(this.milkBucket);
+    this.milkBucket.position.set(0, -0.49, 0.09);
+    this.milkBucket.visible = false;
+
     // Pernas mais curtas, botas arredondadas com sola escura.
     this.legs = [];
     for (const side of [-1, 1]) {
@@ -207,15 +230,17 @@ export class Farmer3D {
     const phase = walking ? (frame % 4) * Math.PI / 2 : 0;
     const swing = walking ? Math.sin(phase) * 0.52 : 0;
     const planting=action==="planting"||action==="harvesting";
-    const plantPhase=planting?Math.sin((frame%4)*Math.PI/2):0;
-    for (const leg of this.legs) leg.group.rotation.x=planting?0:swing*leg.side;
+    const milking=action==="milking";
+    const plantPhase=planting||milking?Math.sin((frame%4)*Math.PI/2):0;
+    this.milkBucket.visible=milking;
+    for (const leg of this.legs) leg.group.rotation.x=planting||milking?0:swing*leg.side;
     for (const arm of this.arms) {
-      arm.group.rotation.x=planting?-1.05+Math.max(0,plantPhase)*0.18:-swing*arm.side;
-      arm.group.rotation.z=planting?arm.side*-0.16:0;
+      arm.group.rotation.x=planting?-1.05+Math.max(0,plantPhase)*0.18:milking?(arm.side===1?-0.82+plantPhase*0.07:-0.48): -swing*arm.side;
+      arm.group.rotation.z=planting?arm.side*-0.16:milking?arm.side*-0.1:0;
     }
-    this.torso.position.y=planting?0.94:1.02+(walking?Math.abs(Math.sin(phase*2))*0.025:0);
-    this.torso.rotation.z=planting?0.16+Math.max(0,plantPhase)*0.035:(walking?Math.sin(phase)*0.025:0);
-    this.head.rotation.z=planting?-0.12:(walking?-Math.sin(phase)*0.018:0);
+    this.torso.position.y=planting?0.94:milking?0.98:1.02+(walking?Math.abs(Math.sin(phase*2))*0.025:0);
+    this.torso.rotation.z=planting?0.16+Math.max(0,plantPhase)*0.035:milking?0.09:(walking?Math.sin(phase)*0.025:0);
+    this.head.rotation.z=planting?-0.12:milking?-0.08:(walking?-Math.sin(phase)*0.018:0);
     this.renderer.render(this.scene, this.camera);
     return this.renderer.domElement;
   }
