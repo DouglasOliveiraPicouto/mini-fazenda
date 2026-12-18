@@ -105,3 +105,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - **Preservado:** modelo base, salvamento, inventário e XP.
 - **Verificações:** substituições pontuais e inspeção dos arquivos após gravação; teste no site e no dispositivo ainda necessário.
 - **Cache:** `mini-fazenda-shell-v167`.
+
+### 2026-12-17 — Ordenha com deslocamento, animação e balde 3D (cache v168)
+
+- **Objetivo:** fazer o fazendeiro caminhar até a vaca para recolher o leite, em vez de coletá-lo instantaneamente.
+- **Arquivos:** `src/main.js`, `src/game/farmer3d.js`, `src/game/farm.js`, `service-worker.js`.
+- **Implementado:** toque na vaca com leite pronto adiciona uma tarefa à mesma fila FIFO de plantio e colheita; o personagem procura uma posição livre ao lado da vaca, caminha até ela, executa a pose de ordenha e só então adiciona o leite ao estoque.
+- **Visual:** balde metálico 3D preso à mão direita, visível apenas durante a ordenha; pose e duração específicas para a atividade.
+- **Preservado:** modelo base do avatar, cenário, dados salvos, estoque e regras de produção do leite.
+- **Validação:** alterações pontuais e conferência dos arquivos após gravação; teste real no site publicado e no iPhone ainda necessário.
+- **Cache:** `mini-fazenda-shell-v168`.
