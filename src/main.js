@@ -137,16 +137,14 @@ function buySeeds(key,quantity){
   notify(`${amount} sementes de ${crop.name} compradas! 🌱`);
 }
 function buyLand(side){
-  if(!["left","right"].includes(side)){notify("A fazenda só pode ser expandida para a esquerda ou para a direita.");return;}
+  if(!["right","bottom"].includes(side)){notify("A fazenda só pode ser expandida para a direita ou para a parte de baixo.");return;}
   const total=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
   const cost=80+total*80;
   if(state.coins<cost){notify("Moedas insuficientes para comprar terreno.");return;}
   state.coins-=cost;
   state.landExpansionsBySide[side]++;
   state.landExpansions=total+1;
-  if(side==="left") state.plots.forEach(plot=>plot.col+=2);
-  if(side==="top") state.plots.forEach(plot=>plot.row+=2);
-  const labels={left:"esquerda",right:"direita",top:"parte de cima",bottom:"parte de baixo"};
+  const labels={right:"direita",bottom:"parte de baixo"};
   notify(`Terreno comprado à ${labels[side]}! 🌱`);
   persist();
 }
@@ -517,6 +515,27 @@ document.querySelector("#plotRemoveBtn").addEventListener("click",()=>{
 });
 document.querySelector("#plotCloseBtn").addEventListener("click",()=>{plotActions.hidden=true;selectedPlotPosition=null;renderer.selectedPlotIndex=null;renderer.setState(state);});
 
+let pendingLandSide=null;
+const landConfirm=document.querySelector("#landConfirm");
+const landConfirmTitle=document.querySelector("#landConfirmTitle");
+const landConfirmPrice=document.querySelector("#landConfirmPrice");
+const landConfirmBuy=document.querySelector("#landConfirmBuy");
+function showLandPurchase(side){
+  if(!["right","bottom"].includes(side))return;
+  pendingLandSide=side;
+  const total=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
+  const cost=80+total*80;
+  landConfirmTitle.textContent=`Deseja comprar terreno ${side==="right"?"à direita":"na parte de baixo"}?`;
+  landConfirmPrice.textContent=`🪙 ${cost} moedas`;
+  landConfirmBuy.disabled=state.coins<cost;
+  landConfirmBuy.textContent=state.coins<cost?"Moedas insuficientes":"Sim, comprar";
+  landConfirm.hidden=false;
+}
+landConfirmBuy.addEventListener("click",()=>{
+  const side=pendingLandSide;pendingLandSide=null;landConfirm.hidden=true;
+  if(side)buyLand(side);
+});
+document.querySelector("#landConfirmCancel").addEventListener("click",()=>{pendingLandSide=null;landConfirm.hidden=true;});
 const renderer=new FarmRenderer(
   document.querySelector("#farmCanvas"),
   showPlotActions,
@@ -537,6 +556,7 @@ const renderer=new FarmRenderer(
   queueCowMilk,
   queueCoolerCollection,
   moveCooler,
+  showLandPurchase,
 );
 
 
