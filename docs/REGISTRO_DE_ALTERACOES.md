@@ -94,3 +94,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - **Preservado:** modelo base do avatar, colheita, estoque, persistência e cenário.
 - **Validação:** substituições em trechos únicos e conferência dos arquivos após os commits; a sintaxe e o comportamento ainda precisam de teste no site publicado.
 - **Cache:** `mini-fazenda-shell-v166`.
+
+
+### 2026-12-17 — Fila sequencial de plantio e colheita (cache v167)
+
+- **Objetivo:** selecionar vários canteiros e executar tarefas na ordem dos cliques.
+- **Arquivos:** `src/main.js`, `src/game/farm.js`, `src/game/farmer3d.js`, `service-worker.js`.
+- **Implementado:** fila FIFO para plantio e colheita; bloqueio de duplicatas por canteiro; validação de estoque e maturação ao executar; caminhada e animação antes de concluir cada tarefa.
+- **Fluxo:** o jogador pode continuar tocando em canteiros enquanto o personagem trabalha; cada ação segue a ordem registrada.
+- **Preservado:** modelo base, salvamento, inventário e XP.
+- **Verificações:** substituições pontuais e inspeção dos arquivos após gravação; teste no site e no dispositivo ainda necessário.
+- **Cache:** `mini-fazenda-shell-v167`.
