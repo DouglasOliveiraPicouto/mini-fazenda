@@ -402,7 +402,7 @@ export class FarmRenderer {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     const distanceFromStart = Math.hypot(e.clientX - p.startX, e.clientY - p.startY);
-    if (distanceFromStart > 18) {
+    if (distanceFromStart > (this.gesture?.type==="land-sign"?8:18)) {
       p.moved = true;
       if(this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
     }
