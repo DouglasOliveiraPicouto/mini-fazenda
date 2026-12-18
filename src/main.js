@@ -171,9 +171,6 @@ function placePlot(col,row){
   if(state.plots.some(plot=>plot.col===col&&plot.row===row)) {notify("Já existe um canteiro nesse espaço.");return;}
   const {cols,rows,left,top}=renderer.gridSize();
   if(col < -left || row < -top || col >= cols-left || row >= rows-top){notify("Escolha um espaço dentro da fazenda.");return;}
-  const cost=20;
-  if(state.coins<cost){notify("Moedas insuficientes. O canteiro custa 20 moedas.");return;}
-  state.coins-=cost;
   state.plots.push({col,row,crop:null,plantedAt:null});
   state.plotMode=false;renderer.plotPreview=null;
   hint.textContent="Canteiro instalado! Escolha uma semente para plantar.";
