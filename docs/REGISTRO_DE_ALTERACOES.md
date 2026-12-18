@@ -239,3 +239,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A ação usa a fila de tarefas existente e respeita obstáculos e caminhos bloqueados.
 - Arquivos alterados: `src/main.js` e `service-worker.js`; cache atualizado para v185.
 - Verificações: sintaxe JavaScript e conferência dos arquivos após gravação; teste visual/funcional no site e iPhone ainda não executado.
+## v186 — Remoção das duas construções decorativas
+- Removidas a casa e o celeiro do cenário inicial compartilhado.
+- Renderização e seleção agora ignoram construções ausentes, preservando os demais elementos e sistemas da fazenda.
+- Cache atualizado para `mini-fazenda-shell-v186`.
