@@ -421,7 +421,13 @@ document.addEventListener("pointerdown",event=>{if(!devToolsPanel.hidden&&!devTo
 
 let selectedPlotPosition=null;
 const plotActions=document.querySelector("#plotActions");
-function showPlotActions(col,row){
+function showPlotActions(col,row,gesture="hold"){
+  if(gesture==="tap"){
+    plotActions.hidden=true;
+    selectedPlotPosition=null;
+    performPlotAction(col,row);
+    return;
+  }
   selectedPlotPosition={col,row};
   const plot=state.plots.find(item=>item.col===col&&item.row===row);
   if(!plot){plotActions.hidden=true;return;}
