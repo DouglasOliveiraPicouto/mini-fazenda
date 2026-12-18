@@ -39,6 +39,8 @@ export class FarmRenderer {
     this.fencePreview = null;
     this.playerMove = null;
     this.playerFrame = 0;
+    this.playerAction = null;
+    this.playerActionFrame = null;
     this.farmer3D = null;
     this.farmer3DLoading = import("./farmer3d.js")
       .then(({ Farmer3D }) => {
@@ -1983,6 +1985,19 @@ export class FarmRenderer {
     this.playerAnimationFrame=requestAnimationFrame(animate);
   }
 
+  playPlantingAnimation() {
+    if(this.playerActionFrame)cancelAnimationFrame(this.playerActionFrame);
+    this.playerAction="planting";const started=performance.now(),duration=1350;
+    const animate=now=>{
+      if(this.playerAction!=="planting")return;
+      this.playerFrame=Math.floor((now-started)/110)%4;this.draw();
+      if(now-started<duration){this.playerActionFrame=requestAnimationFrame(animate);return;}
+      this.playerAction=null;this.playerActionFrame=null;this.playerFrame=0;this.draw();
+      window.dispatchEvent(new Event("farm:planting-finished"));
+    };
+    this.playerActionFrame=requestAnimationFrame(animate);
+  }
+
   drawFarmer(c,x,y,direction,frame) {
     const s=this.scale*0.9;
     const bob=this.playerMove?Math.sin(frame*Math.PI/2)*1.4*s:0;
@@ -1995,7 +2010,7 @@ export class FarmRenderer {
     // a mesma fila de profundidade do personagem anterior são preservados.
     if(this.farmer3D){
       try {
-        const modelCanvas=this.farmer3D.render(direction,frame,!!this.playerMove);
+        const modelCanvas=this.farmer3D.render(direction,frame,!!this.playerMove,this.playerAction);
         c.drawImage(modelCanvas,-34*s,-88*s+bob,68*s,88*s);
         c.restore();
         return;
