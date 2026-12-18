@@ -1856,8 +1856,35 @@ export class FarmRenderer {
     c.strokeStyle="rgba(71,105,43,.42)";c.lineWidth=1.5*s;
     for(let i=0;i<4;i++){const yy=y-(13+i*12)*s;c.beginPath();c.moveTo(x-7*s,yy);c.quadraticCurveTo(x,yy+2*s,x+7*s,yy);c.stroke();}
 
-    // Folhas largas e arqueadas, típicas da bananeira.
+    // Folhas largas que se abrem para os lados e caem suavemente nas pontas.
     const leaves=[
+      {dx:-91,dy:-24,bend:-28,color:"#397d35",light:"#83bd50"},
+      {dx:-82,dy:-43,bend:-36,color:"#4c963e",light:"#a4d36a"},
+      {dx:-55,dy:-30,bend:-34,color:"#347b38",light:"#91c85a"},
+      {dx:-22,dy:-18,bend:-30,color:"#438c3c",light:"#b1d875"},
+      {dx:24,dy:-18,bend:-30,color:"#347b36",light:"#91c75a"},
+      {dx:61,dy:-29,bend:-35,color:"#286d34",light:"#83bd50"},
+      {dx:88,dy:-20,bend:-26,color:"#4b9840",light:"#b2d978"}
+    ];
+    leaves.forEach((leaf,i)=>{
+      const baseX=x+(i-3)*1.5*s,baseY=y-62*s;
+      const tipX=x+leaf.dx*s,tipY=y+leaf.dy*s;
+      const midX=x+leaf.dx*.52*s,midY=y-91*s+leaf.bend*s*.35;
+      c.fillStyle=leaf.color;c.beginPath();c.moveTo(baseX,baseY);
+      c.quadraticCurveTo(midX-12*s,midY-8*s,tipX,tipY);
+      c.quadraticCurveTo(midX+15*s,midY+17*s,baseX+4*s,baseY+5*s);
+      c.closePath();c.fill();
+      c.strokeStyle=leaf.light;c.lineWidth=1.8*s;c.lineCap="round";
+      c.beginPath();c.moveTo(baseX,baseY);c.quadraticCurveTo(midX,midY,tipX,tipY);c.stroke();
+      // Nervuras laterais discretas acompanham a curvatura da folha.
+      if(i%2===0){
+        c.strokeStyle="rgba(225,242,166,.34)";c.lineWidth=.8*s;
+        c.beginPath();c.moveTo(baseX+2*s,baseY+2*s);
+        c.quadraticCurveTo(midX+5*s,midY+8*s,tipX-5*s,tipY+3*s);c.stroke();
+      }
+    });
+
+
       {dx:-62,dy:-69,bend:-10,color:"#397d35",light:"#83bd50"},
       {dx:-53,dy:-103,bend:-14,color:"#4c963e",light:"#a4d36a"},
       {dx:-25,dy:-119,bend:-7,color:"#347b38",light:"#91c85a"},
