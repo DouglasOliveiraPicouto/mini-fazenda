@@ -226,3 +226,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O aviso desaparece quando o leite é recolhido; a capacidade e a pausa da produção em 50 litros permanecem inalteradas.
 - Arquivos alterados: `src/game/farm.js` e `service-worker.js`; cache atualizado para v183.
 - Verificações: conferência do desenho e dos arquivos após gravação; teste visual no site/iPhone ainda não executado.
+
+## 2026-12-17 — Seleção do resfriador (cache v184)
+- A seleção visual do resfriador é desfeita ao tocar em qualquer outro objeto ou em uma área vazia da fazenda, mantendo o padrão dos demais objetos.
+- O segundo toque no resfriador continua permitindo arrastá-lo; tocar nele também mantém a ação de recolher o leite.
+- Arquivos alterados: `src/game/farm.js` e `service-worker.js`; cache atualizado para v184.
+- Verificações: conferência dos marcadores, sintaxe JavaScript e conteúdo após gravação; teste visual no site/iPhone ainda não executado.
