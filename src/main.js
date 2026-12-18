@@ -25,7 +25,9 @@ const SHARED_SCENERY={
     {col:-3.2450983409715937,row:1.2246128769990559,size:"small",variant:0,fixed:true,sceneId:"background-tree-back-left"},
     {col:-4.243196778869174,row:3.3166535584907857,size:"small",type:"palm",variant:1,fixed:true,sceneId:"background-palm-back-left"},
     {col:-9.977878713722998,row:8.324894012829276,size:"small",variant:2,fixed:true,sceneId:"background-tree-back-center"},
-    {col:8,row:-15,size:"small",type:"palm",variant:2,fixed:true,sceneId:"background-palm-back-right"}
+    {col:8,row:-15,size:"small",type:"palm",variant:2,fixed:true,sceneId:"background-palm-back-right"},
+    {col:-0.75,row:0.25,size:"small",variant:1,fixed:true,sceneId:"replacement-tree"},
+    {col:1.145,row:-1.618,size:"small",type:"banana",variant:0,fixed:true,sceneId:"replacement-banana-tree"}
   ],
   pond:{col:-5.133714671723879,row:5.330963063039522,fixed:true},
   buildings:{}
