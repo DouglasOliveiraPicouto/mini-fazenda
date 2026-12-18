@@ -153,3 +153,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Objetivo: diminuir os espaços verdes entre canteiros vizinhos sem alterar as células, coordenadas ou lógica de plantio.
 - Cache do service worker atualizado para v174.
 - Código conferido no GitHub; teste visual no site/iPhone pendente.
+
+
+## 2026-12-17 — Selecionar objetos antes de movê-los (cache v175)
+- Padronizado o gesto de movimentação: o primeiro toque seleciona o objeto e o segundo toque, seguido de arrasto, move somente aquele objeto.
+- Aplicado a canteiros, árvores/coqueiros, lagoa e construções; animais e cercas já tinham fluxo de seleção antes do movimento e foram preservados.
+- Ao arrastar um objeto ainda não selecionado, o gesto passa a movimentar a câmera, não o objeto.
+- Mantidos os callbacks de reposicionamento, salvamento, menus de seleção e coordenadas do cenário.
+- Mensagens das construções atualizadas para orientar o novo gesto.
+- Cache do service worker atualizado para v175.
+- Verificações: alterações localizadas com marcadores únicos; conferência posterior dos arquivos no GitHub. Teste visual no site/iPhone ainda pendente.
