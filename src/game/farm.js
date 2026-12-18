@@ -1859,7 +1859,7 @@ export class FarmRenderer {
       this.playerFrame=Math.floor((now-move.started)/125)%4;
       this.draw();
       if(progress<1) requestAnimationFrame(animate);
-      else { this.state.player={...move.to}; this.playerMove=null; this.playerFrame=0; this.draw(); }
+      else { this.state.player={...move.to}; this.playerMove=null; this.playerFrame=0; this.draw(); window.dispatchEvent(new Event("farm:player-moved")); }
     };
     requestAnimationFrame(animate);
   }
@@ -1884,10 +1884,21 @@ export class FarmRenderer {
     c.fillStyle="#e4b75d"; c.fillRect(-7,-30,2,3); c.fillRect(5,-30,2,3);
     c.fillStyle="#b96a3e"; c.beginPath(); c.roundRect(-10,-43,20,16,5); c.fill();
     c.fillStyle="#e9b27c"; c.beginPath(); c.roundRect(-4,-45,8,7,3); c.fill();
+    // Mangas, braços e mãos acompanham o balanço dos passos.
+    c.strokeStyle="#b96a3e"; c.lineWidth=5.5;
+    c.beginPath(); c.moveTo(-8,-40); c.lineTo(-12-step*.35,-29); c.moveTo(8,-40); c.lineTo(12+step*.35,-29); c.stroke();
+    c.fillStyle="#efbd8c"; c.beginPath(); c.arc(-12-step*.35,-28,3.2,0,Math.PI*2); c.arc(12+step*.35,-28,3.2,0,Math.PI*2); c.fill();
+    // Alças douradas da jardineira.
+    c.strokeStyle="#8fc2e9"; c.lineWidth=2.2; c.beginPath(); c.moveTo(-6,-42); c.lineTo(-5,-29); c.moveTo(6,-42); c.lineTo(5,-29); c.stroke();
     if(!back){
       c.fillStyle="#e9b27c"; c.beginPath(); c.ellipse(0,-49,9,11,0,0,Math.PI*2); c.fill();
       c.fillStyle="#59351f"; c.beginPath(); c.arc(0,-54,9,Math.PI,Math.PI*2); c.fill();
-      if(!side){ c.fillStyle="#fff"; c.beginPath(); c.ellipse(-3,-50,2.1,2.8,0,0,Math.PI*2); c.ellipse(3,-50,2.1,2.8,0,0,Math.PI*2); c.fill(); c.fillStyle="#35271f"; c.beginPath(); c.arc(-3,-50,1,0,Math.PI*2); c.arc(3,-50,1,0,Math.PI*2); c.fill(); }
+      if(!side){
+        c.fillStyle="#f3a18b"; c.beginPath(); c.ellipse(-6,-46,2.2,1.4,0,0,Math.PI*2); c.ellipse(6,-46,2.2,1.4,0,0,Math.PI*2); c.fill();
+        c.fillStyle="#fff"; c.beginPath(); c.ellipse(-3,-50,2.1,2.8,0,0,Math.PI*2); c.ellipse(3,-50,2.1,2.8,0,0,Math.PI*2); c.fill();
+        c.fillStyle="#35271f"; c.beginPath(); c.arc(-3,-50,1,0,Math.PI*2); c.arc(3,-50,1,0,Math.PI*2); c.fill();
+        c.strokeStyle="#9b543e"; c.lineWidth=1; c.beginPath(); c.arc(0,-46,2.2,.2,Math.PI-.2); c.stroke();
+      }
       else { c.fillStyle="#35271f"; c.beginPath(); c.arc(direction===1?-5:5,-50,1.4,0,Math.PI*2); c.fill(); }
     } else { c.fillStyle="#59351f"; c.beginPath(); c.ellipse(0,-49,9,10,0,0,Math.PI*2); c.fill(); }
     // Chapéu de palha característico.
