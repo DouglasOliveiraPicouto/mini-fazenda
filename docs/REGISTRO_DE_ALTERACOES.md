@@ -43,6 +43,16 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 
 **Limitação:** a versão publicada não foi confirmada em teste no navegador/celular nesta recuperação. A verificação foi feita nos arquivos do repositório.
 
+### 2026-12-17 — Colheita com toque rápido e opções por toque longo (cache v177)
+
+- **Objetivo:** agilizar a colheita e deixar ações de gerenciamento do canteiro acessíveis por toque longo.
+- **Arquivos alterados:** `src/game/farm.js`, `src/main.js` e `service-worker.js`.
+- **Alteração localizada:** toque rápido em um canteiro agora executa diretamente a ação contextual: colheita quando a plantação está pronta, aviso de crescimento quando ainda não amadureceu, ou plantio quando o canteiro está vazio e há semente selecionada. Manter o dedo pressionado por aproximadamente 650 ms abre o menu com opções de uso e remoção.
+- **O que foi preservado:** fila de tarefas, movimento do fazendeiro, animações, seleção/arrasto do canteiro, confirmação antes de remover uma plantação e dados salvos.
+- **Cache:** atualizado para `mini-fazenda-shell-v177`.
+- **Verificações:** alterações aplicadas por marcadores únicos; verificação de sintaxe e conferência final dos arquivos pendentes.
+- **Limitação:** teste visual no site publicado e no iPhone não executado nesta etapa.
+
 ## Modelo para novos registros
 
 ### AAAA-MM-DD — Título curto
