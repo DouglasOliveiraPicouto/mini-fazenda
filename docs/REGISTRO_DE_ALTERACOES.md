@@ -54,3 +54,17 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - **Verificações executadas:**
 - **Resultado / limitações:**
 - **Commit(s):**
+
+
+### 2026-12-17 — Ajuste do reconhecimento de toque nos canteiros (cache v163)
+
+- **Objetivo:** reduzir a chance de um toque no celular ser interpretado como arrasto do canteiro, impedindo o plantio.
+- **Arquivos alterados:** `src/game/farm.js` e `service-worker.js`.
+- **Alteração localizada:** em `src/game/farm.js`, o limite de movimento que marca um toque como arrasto passou de 10 para 18 pixels em dois pontos: marcação de movimento e início do arrasto do canteiro.
+- **O que foi preservado:** lógica de plantio/colheita, seleção de sementes, estoque, dados salvos, cenário e demais limites de gestos (câmera, animais e cercas).
+- **Service worker:** cache atualizado de `mini-fazenda-shell-v162` para `mini-fazenda-shell-v163`.
+- **Verificações executadas:** confirmado que somente as duas ocorrências específicas de toque em canteiro foram alteradas; tamanho de `src/game/farm.js` permaneceu igual (92.713 caracteres); commits realizados separadamente.
+- **Resultado / limitações:** ajuste enviado para `main`; ainda depende de teste no iPhone após a atualização do site. Não foi possível confirmar o comportamento no navegador publicado nesta etapa.
+- **Commit(s):**
+  - `src/game/farm.js`: `6bf04fff960c9976047559b9859e758b71489da1`
+  - `service-worker.js`: `ab09bc27664f678c16fe8d26d2f4a0f1123647fe`
