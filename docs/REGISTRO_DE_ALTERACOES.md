@@ -253,3 +253,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 ## v189 — Correção do desenho da bananeira
 - Removido o trecho antigo duplicado das folhas e mantido o novo desenho com folhas abertas lateralmente e pontas caídas.
 - Cache atualizado para `mini-fazenda-shell-v189`.
+
+## 2026-12-17 — Expansão lateral da fazenda (cache v190)
+- A loja agora oferece somente expansão para a esquerda e para a direita; as opções de frente e fundo foram removidas.
+- A validação da compra também bloqueia chamadas para direções não permitidas, evitando expansão vertical por ações antigas ou externas.
+- Expansões verticais já existentes nos dados salvos são preservadas; elas não são apagadas nem convertidas automaticamente.
+- Cache atualizado para `mini-fazenda-shell-v190`.
+- Verificação estática dos arquivos após gravação; teste visual/funcional no site e iPhone ainda não executado.
