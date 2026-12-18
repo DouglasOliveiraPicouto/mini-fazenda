@@ -292,3 +292,17 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 
 /* Venda dos produtos armazenados */
 .inventory-row{align-items:center;gap:8px;flex-wrap:wrap}.inventory-row>span{flex:1;min-width:90px}.inventory-row>span small{display:block;color:#9aa694;font-size:9px}.crop-sell-button,.milk-sell-button{min-height:34px;padding:6px 9px;border:1px solid #d4e5c9;border-radius:9px;background:#edf6e7;color:#496d3d;font-size:10px;font-weight:900;white-space:nowrap;cursor:pointer}.crop-sell-button:disabled,.milk-sell-button:disabled{opacity:.4;cursor:not-allowed}.inventory-row>b{min-width:18px;text-align:right}
+
+/* Plaquinhas de expansão e confirmação de compra dentro da fazenda */
+.land-sign-help{margin:0;color:#82917a;font-size:11px;line-height:1.6}
+.land-confirm{position:absolute;inset:0;z-index:12;display:grid;place-items:center;padding:16px;background:#1e342d70;backdrop-filter:blur(3px)}
+.land-confirm[hidden]{display:none}
+.land-confirm-card{width:min(330px,100%);padding:22px 18px 18px;border:1px solid #e1ead9;border-radius:20px;background:#fff;box-shadow:0 14px 38px #203b2b45;text-align:center}
+.land-confirm-icon{display:block;margin-bottom:7px;font-size:30px}
+.land-confirm-card h2{margin:0;color:#3e6038;font-size:17px;font-weight:900}
+.land-confirm-card p{margin:7px 0 12px;color:#82917a;font-size:12px}
+.land-confirm-price{display:block;margin:0 0 17px;color:#648d42;font-size:19px;font-weight:900}
+.land-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.land-confirm-actions button{min-height:43px;border:1px solid #dfe9d8;border-radius:11px;background:#f6f9f2;color:#496b3d;font:900 12px Nunito,sans-serif;cursor:pointer}
+.land-confirm-actions button:last-child{border-color:#80b45e;background:#80b45e;color:#fff}
+.land-confirm-actions button:disabled{opacity:.5;cursor:not-allowed}
