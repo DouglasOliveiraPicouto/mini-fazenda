@@ -28,10 +28,7 @@ const SHARED_SCENERY={
     {col:8,row:-15,size:"small",type:"palm",variant:2,fixed:true,sceneId:"background-palm-back-right"}
   ],
   pond:{col:-5.133714671723879,row:5.330963063039522,fixed:true},
-  buildings:{
-    house:{col:-0.75,row:0.25,fixed:true},
-    barn:{col:1.145,row:-1.618,fixed:true}
-  }
+  buildings:{}
 };
 
 const initial={
@@ -71,8 +68,8 @@ state.pond=structuredClone(SHARED_SCENERY.pond);
 state.fenceMode=false;
 state.plotMode=false;
 state.fenceDirection=Math.max(0,Math.min(3,Number(state.fenceDirection)||0));
-// Casas fazem parte do cenário oficial e não variam entre jogadores.
-state.buildings=structuredClone(SHARED_SCENERY.buildings);
+// Construções decorativas removidas do cenário compartilhado.
+state.buildings={};
 const hint=document.querySelector("#hint"),toast=document.querySelector("#toast");
 let toastTimer;
 const diagnosticLog=[];
