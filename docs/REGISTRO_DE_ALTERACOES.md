@@ -298,3 +298,8 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Tamanho reduzido novamente, com área clicável proporcional; o toque continua abrindo a confirmação de compra.
 - Posições calculadas como parte do cenário compartilhado, sem alteração por saves individuais ou arrasto dos jogadores.
 - Cache atualizado para v196. Sintaxe verificada; teste visual no dispositivo não realizado.
+
+### 2026-12-17 — Placas afastadas para fora do terreno comprado (cache v197)
+- Deslocadas as duas placas para além das bordas inferiores esquerda e direita do losango de terreno, com espaço adicional entre as placas e a área comprada.
+- Mantidos tamanho, aparência de madeira, posições compartilhadas e toque para abrir a confirmação de compra.
+- Cache atualizado para v197. Sintaxe verificada; teste visual no dispositivo não realizado.
