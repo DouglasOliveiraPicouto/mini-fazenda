@@ -32,6 +32,10 @@ export function renderUI(state, selected, handlers) {
   if(cowCount) cowCount.textContent=(state.animals||[]).filter(animal=>animal.type==="cow").length;
   const buyCow=document.querySelector("#buyCow");
   if(buyCow){buyCow.disabled=state.coins<80;buyCow.onclick=handlers.buyCow;}
+  const coolerCount=document.querySelector("#coolerCount");
+  if(coolerCount)coolerCount.textContent=state.dairyCooler?(state.dairyCooler.installed?"Instalado":"Aguardando instalação"):"Não comprado";
+  const buyCooler=document.querySelector("#buyCooler");
+  if(buyCooler){buyCooler.disabled=!!state.dairyCooler||state.coins<150;buyCooler.textContent=state.dairyCooler?"Comprado":"Comprar · 🪙 150";buyCooler.onclick=handlers.buyDairyCooler;}
   const seedList=document.querySelector("#seedList");
   // Mantém um único listener no elemento permanente; os cartões podem ser
   // recriados sem perder o evento no Safari/mobile.
