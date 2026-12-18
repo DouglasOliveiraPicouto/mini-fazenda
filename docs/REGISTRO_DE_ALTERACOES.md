@@ -116,3 +116,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - **Validação:** alterações pontuais e conferência dos arquivos após gravação; teste real no site publicado e no iPhone ainda necessário.
 - **Ajuste de segurança:** a rota usa uma célula livre ao lado da vaca sem alterar as coordenadas originais do canteiro, preservando a identificação da tarefa na fila.
 - **Cache:** `mini-fazenda-shell-v169`.
+
+
+## 2026-12-17 — Gramado contínuo fora dos canteiros (cache v170)
+- Terreno não preparado agora usa um único tom de verde, sem contornos individuais entre as células.
+- Textura leve de grama permanece discreta no fundo.
+- Canteiros de terra preservam o formato quadrado, a textura e os contornos próprios.
+- Cache do service worker atualizado para v170.
+- Validação realizada por leitura do código no GitHub; teste visual no site e no iPhone ainda pendente.
