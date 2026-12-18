@@ -37,6 +37,8 @@ export class FarmRenderer {
     this.gesture = null;
     this.lastDiagnosticMoveAt = 0;
     this.fencePreview = null;
+    this.playerMove = null;
+    this.playerFrame = 0;
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
     canvas.addEventListener("pointerdown", e => this.pointerDown(e));
@@ -826,6 +828,14 @@ export class FarmRenderer {
           this.drawSceneryFlora(c,p.x+20*this.scale*size,p.y+2*this.scale,Number.isInteger(tree.variant)?tree.variant+1:1,.68);
         },"tree-preview");
       }
+    }
+
+    // Fazendeiro controlado por toque: entra na mesma fila de profundidade dos objetos.
+    if(this.state.player){
+      const p=this.tileGround(this.state.player.col+left,this.state.player.row+top);
+      const direction=this.playerMove?.direction??0;
+      const frame=this.playerMove?this.playerFrame:0;
+      addLayer(p.y,()=>this.drawFarmer(c,p.x,p.y,direction,frame),"farmer");
     }
 
     // Pequenos canteiros floridos vetoriais na borda frontal, fora do plantio.
@@ -1823,6 +1833,71 @@ export class FarmRenderer {
     c.fillText("🌷", front.x + this.tileW * 0.45, front.y + this.tileH * 1.25);
   }
 
+  movePlayerTo(col, row) {
+    if (!this.state) return;
+    const from = this.state.player || { col: 0, row: 4 };
+    if (Math.abs(from.col-col)+Math.abs(from.row-row) < 0.08) return;
+    const dx = (col-from.col) - (row-from.row);
+    const dy = (col-from.col) + (row-from.row);
+    const direction = Math.abs(dx) > Math.abs(dy)
+      ? (dx >= 0 ? 2 : 1)
+      : (dy >= 0 ? 0 : 3);
+    const distance = Math.hypot(col-from.col,row-from.row);
+    this.playerMove = {
+      from:{col:from.col,row:from.row}, to:{col,row}, direction,
+      started:performance.now(), duration:Math.max(360,distance*520)
+    };
+    const animate = now => {
+      if (!this.playerMove || !this.state) return;
+      const move=this.playerMove;
+      const progress=Math.min(1,(now-move.started)/move.duration);
+      const eased=progress*progress*(3-2*progress);
+      this.state.player={
+        col:move.from.col+(move.to.col-move.from.col)*eased,
+        row:move.from.row+(move.to.row-move.from.row)*eased
+      };
+      this.playerFrame=Math.floor((now-move.started)/125)%4;
+      this.draw();
+      if(progress<1) requestAnimationFrame(animate);
+      else { this.state.player={...move.to}; this.playerMove=null; this.playerFrame=0; this.draw(); }
+    };
+    requestAnimationFrame(animate);
+  }
+
+  drawFarmer(c,x,y,direction,frame) {
+    const s=this.scale*0.9;
+    const step=[0,1,0,-1][frame%4]*2.2*s;
+    const side=direction===1||direction===2;
+    const back=direction===3;
+    c.save(); c.translate(x,y); c.scale(s,s);
+    c.fillStyle="rgba(52,78,40,.24)"; c.beginPath(); c.ellipse(0,-1,13,4,0,0,Math.PI*2); c.fill();
+    // Botas e pernas alternam durante a caminhada.
+    c.lineCap="round"; c.lineJoin="round";
+    c.strokeStyle="#244f86"; c.lineWidth=7;
+    c.beginPath(); c.moveTo(-4,-7); c.lineTo(-5+step,-17); c.moveTo(4,-7); c.lineTo(5-step,-17); c.stroke();
+    c.strokeStyle="#70452d"; c.lineWidth=6;
+    c.beginPath(); c.moveTo(-5+step,-17); c.lineTo(-7+step,-21); c.moveTo(5-step,-17); c.lineTo(7-step,-21); c.stroke();
+    c.fillStyle="#8b5a37"; c.beginPath(); c.ellipse(-8+step,-20,5,2.5,-.15,0,Math.PI*2); c.ellipse(8-step,-20,5,2.5,.15,0,Math.PI*2); c.fill();
+    // Jardineira azul com brilho e costuras.
+    const over=c.createLinearGradient(-10,0,10,0); over.addColorStop(0,"#174b83"); over.addColorStop(.48,"#397fc0"); over.addColorStop(1,"#174b83");
+    c.fillStyle=over; c.beginPath(); c.roundRect(-9,-31,18,23,5); c.fill();
+    c.fillStyle="#e4b75d"; c.fillRect(-7,-30,2,3); c.fillRect(5,-30,2,3);
+    c.fillStyle="#b96a3e"; c.beginPath(); c.roundRect(-10,-43,20,16,5); c.fill();
+    c.fillStyle="#e9b27c"; c.beginPath(); c.roundRect(-4,-45,8,7,3); c.fill();
+    if(!back){
+      c.fillStyle="#e9b27c"; c.beginPath(); c.ellipse(0,-49,9,11,0,0,Math.PI*2); c.fill();
+      c.fillStyle="#59351f"; c.beginPath(); c.arc(0,-54,9,Math.PI,Math.PI*2); c.fill();
+      if(!side){ c.fillStyle="#fff"; c.beginPath(); c.ellipse(-3,-50,2.1,2.8,0,0,Math.PI*2); c.ellipse(3,-50,2.1,2.8,0,0,Math.PI*2); c.fill(); c.fillStyle="#35271f"; c.beginPath(); c.arc(-3,-50,1,0,Math.PI*2); c.arc(3,-50,1,0,Math.PI*2); c.fill(); }
+      else { c.fillStyle="#35271f"; c.beginPath(); c.arc(direction===1?-5:5,-50,1.4,0,Math.PI*2); c.fill(); }
+    } else { c.fillStyle="#59351f"; c.beginPath(); c.ellipse(0,-49,9,10,0,0,Math.PI*2); c.fill(); }
+    // Chapéu de palha característico.
+    c.fillStyle="#dca64d"; c.beginPath(); c.ellipse(0,-59,17,4.5,0,0,Math.PI*2); c.fill();
+    const hat=c.createLinearGradient(0,-70,0,-58); hat.addColorStop(0,"#f8d77c"); hat.addColorStop(1,"#bd8132");
+    c.fillStyle=hat; c.beginPath(); c.ellipse(0,-65,11,7,0,Math.PI,Math.PI*2); c.fill();
+    c.strokeStyle="#8b5529"; c.lineWidth=1.4; c.beginPath(); c.ellipse(0,-62,12,2.2,0,0,Math.PI*2); c.stroke();
+    c.restore();
+  }
+
   pick(x, y) {
     const tile = this.findTile(x, y);
     if (!tile) return;
@@ -1832,6 +1907,10 @@ export class FarmRenderer {
     } else if(this.state.plotMode) {
       this.plotPreview={col:tile.col,row:tile.row};
       this.onPlotPlace?.(tile.col,tile.row);
-    } else this.onPlotClick(tile.col, tile.row);
+    } else {
+      const plotIndex=this.plotAt(x,y);
+      if(plotIndex!==-1){const plot=this.state.plots[plotIndex];this.onPlotClick(plot.col,plot.row);}
+      else this.movePlayerTo(tile.col,tile.row);
+    }
   }
 }
