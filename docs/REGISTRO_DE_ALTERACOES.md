@@ -286,3 +286,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 ### 2026-12-17 — Redução adicional das placas de terreno (cache v194)
 - Placas reduzidas de 70×27 para 58×22 unidades de escala, mantendo textos e setas proporcionais.
 - Área de toque reduzida proporcionalmente para acompanhar o novo tamanho.
+
+
+### 2026-12-17 — Placas menores e reposicionáveis (cache v195)
+- Placas de compra de terreno reduzidas para 48×18 unidades de escala.
+- Agora podem ser arrastadas diretamente pelo toque; a posição personalizada de cada placa é salva no progresso local e preservada ao redimensionar a tela.
+- Área de toque reduzida e limiar de arrasto ajustado para facilitar o reposicionamento em dispositivos móveis.
