@@ -61,7 +61,7 @@ state.player={col:Number(state.player.col),row:Number(state.player.row)};
 state.inventory=state.inventory&&typeof state.inventory==="object"?state.inventory:{};
 state.inventory.milk=Math.max(0,Number(state.inventory.milk)||0);
 state.dairyCooler=state.dairyCooler&&typeof state.dairyCooler==="object"?state.dairyCooler:null;
-if(state.dairyCooler){state.dairyCooler.col=Number.isFinite(Number(state.dairyCooler.col))?Number(state.dairyCooler.col):0;state.dairyCooler.row=Number.isFinite(Number(state.dairyCooler.row))?Number(state.dairyCooler.row):5;state.dairyCooler.milk=Math.max(0,Number(state.dairyCooler.milk)||0);state.dairyCooler.installed=!!state.dairyCooler.installed;}
+if(state.dairyCooler){state.dairyCooler.col=Number.isFinite(Number(state.dairyCooler.col))?Number(state.dairyCooler.col):0;state.dairyCooler.row=Number.isFinite(Number(state.dairyCooler.row))?Number(state.dairyCooler.row):5;const savedCoolerMilk=Math.max(0,Number(state.dairyCooler.milk)||0);state.dairyCooler.milk=Math.min(50,savedCoolerMilk);if(savedCoolerMilk>50)state.inventory.milk+=savedCoolerMilk-50;state.dairyCooler.installed=!!state.dairyCooler.installed;}
 // Vacas antigas recebem o primeiro ciclo de produção ao atualizar o jogo.
 state.animals.forEach(animal=>{if(animal.type==="cow"&&!Number.isFinite(Number(animal.milkReadyAt)))animal.milkReadyAt=Date.now()+60000;});
 // O cenário decorativo é compartilhado: nenhum save individual pode
@@ -224,9 +224,12 @@ function buyDairyCooler(){
 }
 function transferReadyMilk(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
-  const now=Date.now();let total=0;
+  const now=Date.now(),capacity=50,current=Math.min(capacity,Math.max(0,Number(cooler.milk)||0));
+  if(current>=capacity){for(const animal of state.animals){if(animal.type==="cow")animal.milkReadyAt=now+60000;}return;}
+  let total=0;
   for(const animal of state.animals){if(animal.type!=="cow")continue;const readyAt=Number(animal.milkReadyAt)||now+60000;if(now>=readyAt){const amount=Math.floor((now-readyAt)/60000)+1;total+=amount;animal.milkReadyAt=readyAt+amount*60000;}}
-  if(total){cooler.milk=(Number(cooler.milk)||0)+total;saveGame(state);}
+  const stored=Math.min(total,capacity-current);
+  if(stored>0){cooler.milk=current+stored;if(cooler.milk>=capacity){for(const animal of state.animals){if(animal.type==="cow")animal.milkReadyAt=now+60000;}}saveGame(state);}
 }
 function collectCoolerMilk(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
