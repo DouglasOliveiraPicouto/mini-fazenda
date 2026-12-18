@@ -364,9 +364,9 @@ const actionQueue=[];
           queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;
           notify(action.type==="milk"?"Não foi possível chegar até essa vaca.":"Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
         }
-        if(path.length){const destination=path[path.length-1];action.col=destination.col;action.row=destination.row;}
+        const destination=path.length?path[path.length-1]:{col:action.col,row:action.row};
         if(alreadyThere){renderer.playPlantingAnimation(action.type==="milk"?"milking":action.type==="plant"?"planting":"harvesting");return;}
-   renderer.movePlayerTo(action.col,action.row);
+   renderer.movePlayerTo(destination.col,destination.row);
    if(!renderer.playerMove){queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;processFarmQueue();}
  }
  function queueFarmAction(action){
