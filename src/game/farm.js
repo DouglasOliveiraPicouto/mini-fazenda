@@ -39,6 +39,9 @@ export class FarmRenderer {
     this.fencePreview = null;
     this.playerMove = null;
     this.playerFrame = 0;
+    this.farmerSprite = new Image();
+    this.farmerSprite.onload = () => this.draw();
+    this.farmerSprite.src = "./assets/farmer-3d-sprites.webp";
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
     canvas.addEventListener("pointerdown", e => this.pointerDown(e));
@@ -1950,46 +1953,20 @@ export class FarmRenderer {
 
   drawFarmer(c,x,y,direction,frame) {
     const s=this.scale*0.9;
-    const step=[0,1,0,-1][frame%4]*2.2*s;
-    const side=direction===1||direction===2;
-    const back=direction===3;
-    c.save(); c.translate(x,y); c.scale(s,s);
-    c.fillStyle="rgba(52,78,40,.24)"; c.beginPath(); c.ellipse(0,-1,13,4,0,0,Math.PI*2); c.fill();
-    // Botas e pernas alternam durante a caminhada.
-    c.lineCap="round"; c.lineJoin="round";
-    c.strokeStyle="#244f86"; c.lineWidth=7;
-    c.beginPath(); c.moveTo(-4,-7); c.lineTo(-5+step,-17); c.moveTo(4,-7); c.lineTo(5-step,-17); c.stroke();
-    c.strokeStyle="#70452d"; c.lineWidth=6;
-    c.beginPath(); c.moveTo(-5+step,-17); c.lineTo(-7+step,-21); c.moveTo(5-step,-17); c.lineTo(7-step,-21); c.stroke();
-    c.fillStyle="#8b5a37"; c.beginPath(); c.ellipse(-8+step,-20,5,2.5,-.15,0,Math.PI*2); c.ellipse(8-step,-20,5,2.5,.15,0,Math.PI*2); c.fill();
-    // Jardineira azul com brilho e costuras.
-    const over=c.createLinearGradient(-10,0,10,0); over.addColorStop(0,"#174b83"); over.addColorStop(.48,"#397fc0"); over.addColorStop(1,"#174b83");
-    c.fillStyle=over; c.beginPath(); c.roundRect(-9,-31,18,23,5); c.fill();
-    c.fillStyle="#e4b75d"; c.fillRect(-7,-30,2,3); c.fillRect(5,-30,2,3);
-    c.fillStyle="#b96a3e"; c.beginPath(); c.roundRect(-10,-43,20,16,5); c.fill();
-    c.fillStyle="#e9b27c"; c.beginPath(); c.roundRect(-4,-45,8,7,3); c.fill();
-    // Mangas, braços e mãos acompanham o balanço dos passos.
-    c.strokeStyle="#b96a3e"; c.lineWidth=5.5;
-    c.beginPath(); c.moveTo(-8,-40); c.lineTo(-12-step*.35,-29); c.moveTo(8,-40); c.lineTo(12+step*.35,-29); c.stroke();
-    c.fillStyle="#efbd8c"; c.beginPath(); c.arc(-12-step*.35,-28,3.2,0,Math.PI*2); c.arc(12+step*.35,-28,3.2,0,Math.PI*2); c.fill();
-    // Alças douradas da jardineira.
-    c.strokeStyle="#8fc2e9"; c.lineWidth=2.2; c.beginPath(); c.moveTo(-6,-42); c.lineTo(-5,-29); c.moveTo(6,-42); c.lineTo(5,-29); c.stroke();
-    if(!back){
-      c.fillStyle="#e9b27c"; c.beginPath(); c.ellipse(0,-49,9,11,0,0,Math.PI*2); c.fill();
-      c.fillStyle="#59351f"; c.beginPath(); c.arc(0,-54,9,Math.PI,Math.PI*2); c.fill();
-      if(!side){
-        c.fillStyle="#f3a18b"; c.beginPath(); c.ellipse(-6,-46,2.2,1.4,0,0,Math.PI*2); c.ellipse(6,-46,2.2,1.4,0,0,Math.PI*2); c.fill();
-        c.fillStyle="#fff"; c.beginPath(); c.ellipse(-3,-50,2.1,2.8,0,0,Math.PI*2); c.ellipse(3,-50,2.1,2.8,0,0,Math.PI*2); c.fill();
-        c.fillStyle="#35271f"; c.beginPath(); c.arc(-3,-50,1,0,Math.PI*2); c.arc(3,-50,1,0,Math.PI*2); c.fill();
-        c.strokeStyle="#9b543e"; c.lineWidth=1; c.beginPath(); c.arc(0,-46,2.2,.2,Math.PI-.2); c.stroke();
-      }
-      else { c.fillStyle="#35271f"; c.beginPath(); c.arc(direction===1?-5:5,-50,1.4,0,Math.PI*2); c.fill(); }
-    } else { c.fillStyle="#59351f"; c.beginPath(); c.ellipse(0,-49,9,10,0,0,Math.PI*2); c.fill(); }
-    // Chapéu de palha característico.
-    c.fillStyle="#dca64d"; c.beginPath(); c.ellipse(0,-59,17,4.5,0,0,Math.PI*2); c.fill();
-    const hat=c.createLinearGradient(0,-70,0,-58); hat.addColorStop(0,"#f8d77c"); hat.addColorStop(1,"#bd8132");
-    c.fillStyle=hat; c.beginPath(); c.ellipse(0,-65,11,7,0,Math.PI,Math.PI*2); c.fill();
-    c.strokeStyle="#8b5529"; c.lineWidth=1.4; c.beginPath(); c.ellipse(0,-62,12,2.2,0,0,Math.PI*2); c.stroke();
+    c.save();
+    c.translate(x,y);
+    c.fillStyle="rgba(52,78,40,.22)";
+    c.beginPath(); c.ellipse(0,-2,17*s,5*s,0,0,Math.PI*2); c.fill();
+    if(this.farmerSprite?.complete && this.farmerSprite.naturalWidth) {
+      // Atlas 4x4: frente, perfil esquerdo, perfil direito e costas.
+      const sx=(frame%4)*128;
+      const sy=Math.max(0,Math.min(3,direction))*160;
+      c.drawImage(this.farmerSprite,sx,sy,128,160,-29*s,-76*s,58*s,76*s);
+    } else {
+      c.fillStyle="#d9ad62"; c.beginPath(); c.ellipse(0,-56*s,16*s,5*s,0,0,Math.PI*2); c.fill();
+      c.fillStyle="#3478b9"; c.beginPath(); c.roundRect(-9*s,-38*s,18*s,29*s,5*s); c.fill();
+      c.fillStyle="#e8b184"; c.beginPath(); c.arc(0,-48*s,10*s,0,Math.PI*2); c.fill();
+    }
     c.restore();
   }
 

@@ -1,9 +1,10 @@
-const CACHE_NAME = "mini-fazenda-shell-v149";
+const CACHE_NAME = "mini-fazenda-shell-v150";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./assets/farm-icon.svg",
+  "./assets/farmer-3d-sprites.webp",
   "./styles/game.css",
   "./src/main.js",
   "./src/config.js",
