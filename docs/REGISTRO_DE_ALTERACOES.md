@@ -174,6 +174,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Interface da loja atualizada para indicar preparação gratuita; cache atualizado para v176.
 - Verificações de sintaxe e conferência final dos arquivos ainda em andamento; teste visual no site/iPhone não executado nesta etapa.
 
+## 2026-12-17 — Menu de toque longo simplificado (cache v178)
+- O menu aberto ao manter o dedo pressionado sobre um canteiro agora exibe somente a ação “Remover canteiro”.
+- As opções de plantar/colher, o título e o botão de fechar ficam ocultos; o toque rápido continua executando a ação contextual diretamente.
+- Mantida a confirmação antes de remover um canteiro que tenha plantação.
+- Cache do service worker atualizado para v178. Teste visual no site/iPhone não executado nesta etapa.
+
 ## 2026-12-17 — Selecionar objetos antes de movê-los (cache v175)
 - Padronizado o gesto de movimentação: o primeiro toque seleciona o objeto e o segundo toque, seguido de arrasto, move somente aquele objeto.
 - Aplicado a canteiros, árvores/coqueiros, lagoa e construções; animais e cercas já tinham fluxo de seleção antes do movimento e foram preservados.
