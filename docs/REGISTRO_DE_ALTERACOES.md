@@ -83,3 +83,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - **Commit(s):**
   - `src/main.js`: `cc7fb15ad152dfde3d5be21c6578231c822b2c79`
   - `service-worker.js`: `d0eabcf6cb1d1e243f74736e11875dd353e1f416`
+
+
+### 2026-12-17 — Fazendeiro entra no canteiro e executa animação de plantio (cache v165)
+
+- **Objetivo:** caminhar até a própria célula do canteiro e executar uma pose de plantio antes de consumir a semente.
+- **Arquivos:** `src/main.js`, `src/game/farm.js`, `src/game/farmer3d.js` e `service-worker.js`.
+- **Alterações localizadas:** pathfinding até a célula do canteiro; animação temporizada; tronco e cabeça inclinados e braços movimentados na ação.
+- **Fluxo:** toque → caminhada até o canteiro → animação → consumo da semente e surgimento da muda.
+- **Preservado:** modelo base do avatar, colheita, estoque, persistência e cenário.
+- **Validação:** alterações de trechos únicos; sintaxe ainda requer validação no ambiente do projeto; teste no site publicado necessário.
+- **Cache:** `mini-fazenda-shell-v165`.
