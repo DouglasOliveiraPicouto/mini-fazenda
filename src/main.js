@@ -85,7 +85,7 @@ function persist(){
   saveGame(state);
   // Uma única renderização central mantém moedas, experiência, estoques,
   // compras e botões sincronizados após qualquer alteração do estado.
-  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
+  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   renderer.setState(state);
 }
 function select(key){
@@ -157,7 +157,7 @@ function togglePlotMode(){
   renderer.plotPreview=null;
   hint.textContent=state.plotMode?"PREPARAR TERRA: toque em um espaço verde livre. É grátis!":"Selecione um canteiro para plantar, colher, mover ou remover."; 
   hint.classList.toggle("fence-active",state.plotMode);
-  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
+  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   if(state.plotMode && window.matchMedia("(max-width: 650px)").matches) setMobileView("farm");
   renderer.setState(state);
   if(state.plotMode) notify("Escolha um quadradinho livre para colocar o canteiro.");
@@ -287,7 +287,7 @@ function toggleFenceMode(){
   state.fenceMode=!state.fenceMode;
   hint.textContent=state.fenceMode?"Arraste a cerca até o local desejado e solte para instalar. Toque para instalar onde ela aparece.":"Toque em um canteiro vazio para plantar.";
   hint.classList.toggle("fence-active",state.fenceMode);
-  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
+  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   // No celular, leva primeiro à fazenda e só então redesenha o canvas já visível.
   if(state.fenceMode && window.matchMedia("(max-width: 650px)").matches) setMobileView("farm");
   requestAnimationFrame(()=>{
@@ -300,7 +300,7 @@ function rotateFence(){
   state.fenceDirection=(state.fenceDirection+1)%4;
   const directions=["diagonal ↘","diagonal ↙","diagonal ↗","diagonal ↖"];
   notify(`Direção da cerca: ${directions[state.fenceDirection]}.`);
-  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
+  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   renderer.setState(state);
 }
 function placeFence(col,row,side){
@@ -544,14 +544,14 @@ function setMobileView(view){
     else button.removeAttribute("aria-current");
   });
   // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
-  if(view==="planting"||view==="warehouse") renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
+  if(view==="planting"||view==="warehouse") renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   window.scrollTo({top:0,behavior:"smooth"});
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
 
 function tick(){transferReadyMilk();renderer.setState(state);}
 function persistAndDraw(){saveGame(state);tick();}
-renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});renderer.setState(state);setInterval(persistAndDraw,1000);
+renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});renderer.setState(state);setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
