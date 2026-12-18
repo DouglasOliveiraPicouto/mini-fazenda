@@ -243,3 +243,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Removidas a casa e o celeiro do cenário inicial compartilhado.
 - Renderização e seleção agora ignoram construções ausentes, preservando os demais elementos e sistemas da fazenda.
 - Cache atualizado para `mini-fazenda-shell-v186`.
+## v187 — Árvore e bananeira no lugar das construções
+- Adicionadas uma árvore e uma bananeira decorativas nas posições anteriormente ocupadas pela casa e pelo celeiro.
+- Criada renderização própria para a bananeira, com folhas largas e cacho de bananas.
+- Cache atualizado para `mini-fazenda-shell-v187`.
