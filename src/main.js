@@ -47,8 +47,7 @@ const initial={
   plots:Array.from({length:CONFIG.startingPlots},(_,i)=>({col:2+(i%4),row:1+Math.floor(i/4),crop:null,plantedAt:null}))
 };
 let state=loadGame(initial),selected=state.selectedSeed||null;
-state.landSigns=state.landSigns&&typeof state.landSigns==="object"?state.landSigns:{};
-for(const side of ["right","bottom"]){const pos=state.landSigns[side]||{};state.landSigns[side]={x:Number.isFinite(Number(pos.x))?Number(pos.x):0,y:Number.isFinite(Number(pos.y))?Number(pos.y):0};}
+// Placas de terreno fazem parte do cenário compartilhado e têm posições fixas no renderizador.
 if(!state.landExpansionsBySide || typeof state.landExpansionsBySide!=="object"){
   state.landExpansionsBySide={left:0,right:Math.max(0,Number(state.landExpansions)||0),top:0,bottom:0};
 }
