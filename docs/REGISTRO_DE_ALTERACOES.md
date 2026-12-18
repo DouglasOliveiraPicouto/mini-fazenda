@@ -269,3 +269,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Novas expansões permitidas somente para a direita e para a parte de baixo. Dados antigos de expansões em outras direções são preservados.
 - Cache atualizado para `mini-fazenda-shell-v191`.
 - Verificação estática dos arquivos após gravação; teste visual/funcional no site e iPhone ainda não executado.
+
+## 2026-12-17 — Botão para adicionar moedas de teste (cache v192)
+- Adicionado às Ferramentas um botão para acrescentar 1.000.000 de moedas ao saldo salvo do jogador.
+- A ação usa a rotina central de persistência e atualiza imediatamente o saldo exibido.
+- O botão pode ser usado novamente durante testes; não altera moedas de outras contas.
+- Cache atualizado para `mini-fazenda-shell-v192`.
+- Sintaxe de `src/main.js` validada e arquivos refetchados após gravação; teste no site/iPhone ainda não executado.
