@@ -1953,15 +1953,15 @@ export class FarmRenderer {
 
   drawFarmer(c,x,y,direction,frame) {
     const s=this.scale*0.9;
+    const bob=this.playerMove?Math.sin(frame*Math.PI/2)*1.4*s:0;
     c.save();
     c.translate(x,y);
     c.fillStyle="rgba(52,78,40,.22)";
     c.beginPath(); c.ellipse(0,-2,17*s,5*s,0,0,Math.PI*2); c.fill();
     if(this.farmerSprite?.complete && this.farmerSprite.naturalWidth) {
-      // Atlas 4x4: frente, perfil esquerdo, perfil direito e costas.
-      const sx=(frame%4)*128;
-      const sy=Math.max(0,Math.min(3,direction))*160;
-      c.drawImage(this.farmerSprite,sx,sy,128,160,-29*s,-76*s,58*s,76*s);
+      // Quatro vistas 3D: frente, perfil esquerdo, costas e perfil direito.
+      const sx=Math.max(0,Math.min(3,direction))*64;
+      c.drawImage(this.farmerSprite,sx,0,64,80,-29*s,-76*s+bob,58*s,76*s);
     } else {
       c.fillStyle="#d9ad62"; c.beginPath(); c.ellipse(0,-56*s,16*s,5*s,0,0,Math.PI*2); c.fill();
       c.fillStyle="#3478b9"; c.beginPath(); c.roundRect(-9*s,-38*s,18*s,29*s,5*s); c.fill();
