@@ -1985,11 +1985,11 @@ export class FarmRenderer {
     this.playerAnimationFrame=requestAnimationFrame(animate);
   }
 
-  playPlantingAnimation() {
+  playPlantingAnimation(action="planting") {
     if(this.playerActionFrame)cancelAnimationFrame(this.playerActionFrame);
-    this.playerAction="planting";const started=performance.now(),duration=1350;
+    this.playerAction=action;const started=performance.now(),duration=action==="harvesting"?1050:1350;
     const animate=now=>{
-      if(this.playerAction!=="planting")return;
+      if(this.playerAction!==action)return;
       this.playerFrame=Math.floor((now-started)/110)%4;this.draw();
       if(now-started<duration){this.playerActionFrame=requestAnimationFrame(animate);return;}
       this.playerAction=null;this.playerActionFrame=null;this.playerFrame=0;this.draw();
