@@ -152,7 +152,7 @@ function togglePlotMode(){
   state.plotMode=!state.plotMode;
   state.fenceMode=false;
   renderer.plotPreview=null;
-  hint.textContent=state.plotMode?"CANTEIRO NOVO: toque em um espaço verde livre para posicionar a terra.":"Toque em um canteiro vazio para plantar.";
+  hint.textContent=state.plotMode?"PREPARAR TERRA: toque em um espaço verde livre. É grátis!":"Selecione um canteiro para plantar, colher, mover ou remover."; 
   hint.classList.toggle("fence-active",state.plotMode);
   renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   if(state.plotMode && window.matchMedia("(max-width: 650px)").matches) setMobileView("farm");
