@@ -250,3 +250,6 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 ## v188 — Folhas da bananeira curvadas para baixo
 - Ajustado o desenho da bananeira: folhas mais abertas para os lados, com pontas arqueadas para baixo, em vez de apontarem para cima.
 - Cache atualizado para `mini-fazenda-shell-v188`.
+## v189 — Correção do desenho da bananeira
+- Removido o trecho antigo duplicado das folhas e mantido o novo desenho com folhas abertas lateralmente e pontas caídas.
+- Cache atualizado para `mini-fazenda-shell-v189`.
