@@ -906,8 +906,8 @@ export class FarmRenderer {
   }
 
   drawPlot(c, p, plot) {
-    const w = this.tileW * 0.405;
-    const h = this.tileH * 0.385;
+    const w = this.tileW * 0.43;
+    const h = this.tileH * 0.41;
     const baseY = p.y + this.tileH * 0.49;
     const depth = 3 * this.scale;
     const soilY = baseY - depth;
