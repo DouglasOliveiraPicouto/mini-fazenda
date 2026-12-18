@@ -1923,19 +1923,43 @@ export class FarmRenderer {
 
   movePlayerTo(col, row) {
     if (!this.state) return;
-    const path=this.findPlayerPath({col,row});
-    if(!path.length)return;
+    const rawPath=this.findPlayerPath({col,row});
+    if(!rawPath.length)return;
+
+    // Remove pontos intermediários na mesma linha: o personagem só vira
+    // quando o caminho realmente faz uma curva, não a cada quadrícula.
+    const path=[];
+    for(const point of rawPath){
+      if(path.length>=2){
+        const a=path[path.length-2],b=path[path.length-1];
+        const oldDx=Math.sign(b.col-a.col),oldDy=Math.sign(b.row-a.row);
+        const newDx=Math.sign(point.col-b.col),newDy=Math.sign(point.row-b.row);
+        if(oldDx===newDx&&oldDy===newDy){path[path.length-1]=point;continue;}
+      }
+      path.push(point);
+    }
     if(this.playerAnimationFrame)cancelAnimationFrame(this.playerAnimationFrame);
-    this.playerMove={path,index:0,from:{...this.state.player},to:path[0],direction:0,started:performance.now(),duration:420};
+
+    const facing=(from,to)=>{
+      const dx=to.col-from.col,dy=to.row-from.row;
+      const screenDx=dx-dy,screenDy=dx+dy;
+      // Atlas: frente=0, perfil direito=1, costas=2, perfil esquerdo=3.
+      if(Math.abs(screenDx)>Math.abs(screenDy))return screenDx>=0?1:3;
+      return screenDy>=0?0:2;
+    };
+    const started=performance.now();
+    this.playerMove={path,index:0,from:{...this.state.player},to:path[0],
+      direction:facing(this.state.player,path[0]),started,duration:420,walkStarted:started};
+
     const animate=now=>{
       if(!this.playerMove||!this.state)return;
       const move=this.playerMove,from=move.from,to=move.to;
-      const progress=Math.min(1,(now-move.started)/move.duration),eased=progress*progress*(3-2*progress);
+      const progress=Math.min(1,(now-move.started)/move.duration);
+      const eased=progress*progress*(3-2*progress);
       this.state.player={col:from.col+(to.col-from.col)*eased,row:from.row+(to.row-from.row)*eased};
-      const dx=to.col-from.col,dy=to.row-from.row;
-      const screenDx=dx-dy,screenDy=dx+dy;
-      move.direction=Math.abs(screenDx)>Math.abs(screenDy)?(screenDx>=0?2:1):(screenDy>=0?0:3);
-      this.playerFrame=Math.floor((now-move.started)/115)%4;
+      // Mantém a orientação durante todo o segmento e anima os quatro quadros
+      // continuamente, sem reiniciar a passada em cada célula.
+      this.playerFrame=Math.floor((now-move.walkStarted)/125)%4;
       this.draw();
       if(progress<1){this.playerAnimationFrame=requestAnimationFrame(animate);return;}
       this.state.player={...to};
@@ -1945,6 +1969,7 @@ export class FarmRenderer {
         window.dispatchEvent(new Event("farm:player-moved"));return;
       }
       move.from={...to};move.to=move.path[move.index];move.started=now;
+      move.direction=facing(move.from,move.to);
       move.duration=Math.max(240,Math.hypot(move.to.col-move.from.col,move.to.row-move.from.row)*360);
       this.playerAnimationFrame=requestAnimationFrame(animate);
     };
