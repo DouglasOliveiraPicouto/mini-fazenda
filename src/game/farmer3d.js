@@ -206,7 +206,7 @@ export class Farmer3D {
     this.root.rotation.y = directions[Math.max(0, Math.min(3, direction))] || 0;
     const phase = walking ? (frame % 4) * Math.PI / 2 : 0;
     const swing = walking ? Math.sin(phase) * 0.52 : 0;
-    const planting=action==="planting";
+    const planting=action==="planting"||action==="harvesting";
     const plantPhase=planting?Math.sin((frame%4)*Math.PI/2):0;
     for (const leg of this.legs) leg.group.rotation.x=planting?0:swing*leg.side;
     for (const arm of this.arms) {
