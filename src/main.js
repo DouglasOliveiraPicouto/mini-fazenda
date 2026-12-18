@@ -61,7 +61,7 @@ state.player={col:Number(state.player.col),row:Number(state.player.row)};
 state.inventory=state.inventory&&typeof state.inventory==="object"?state.inventory:{};
 state.inventory.milk=Math.max(0,Number(state.inventory.milk)||0);
 state.dairyCooler=state.dairyCooler&&typeof state.dairyCooler==="object"?state.dairyCooler:null;
-if(state.dairyCooler){state.dairyCooler.col=Number(state.dairyCooler.col)||0;state.dairyCooler.row=Number(state.dairyCooler.row)||5;state.dairyCooler.milk=Math.max(0,Number(state.dairyCooler.milk)||0);state.dairyCooler.installed=!!state.dairyCooler.installed;}
+if(state.dairyCooler){state.dairyCooler.col=Number.isFinite(Number(state.dairyCooler.col))?Number(state.dairyCooler.col):0;state.dairyCooler.row=Number.isFinite(Number(state.dairyCooler.row))?Number(state.dairyCooler.row):5;state.dairyCooler.milk=Math.max(0,Number(state.dairyCooler.milk)||0);state.dairyCooler.installed=!!state.dairyCooler.installed;}
 // Vacas antigas recebem o primeiro ciclo de produção ao atualizar o jogo.
 state.animals.forEach(animal=>{if(animal.type==="cow"&&!Number.isFinite(Number(animal.milkReadyAt)))animal.milkReadyAt=Date.now()+60000;});
 // O cenário decorativo é compartilhado: nenhum save individual pode
@@ -236,8 +236,8 @@ function collectCoolerMilk(){
 }
 function moveCooler(position){
   const cooler=state.dairyCooler;if(!cooler)return;
-  const {cols,rows,left,top}=renderer.gridSize();const col=Math.round(position.col),row=Math.round(position.row);
-  const blocked=col < -left || row < -top || col>=cols-left || row>=rows-top || state.plots.some(p=>p.col===col&&p.row===row) || state.animals.some(a=>Math.round(a.col)===col&&Math.round(a.row)===row) || state.fences.some(f=>Math.round(f.col)===col&&Math.round(f.row)===row);
+  const {cols,rows,left,top}=renderer.gridSize();const gridCol=Math.round(position.col),gridRow=Math.round(position.row),col=gridCol-left,row=gridRow-top;
+  const blocked=gridCol<0||gridRow<0||gridCol>=cols||gridRow>=rows||state.plots.some(p=>p.col===col&&p.row===row)||renderer.playerCellBlocked(gridCol,gridRow,left,top);
   if(blocked){notify("Esse espaço está ocupado. Escolha um local livre.");return;}
   cooler.col=col;cooler.row=row;cooler.installed=true;renderer.selectCooler(false);persist();notify("Resfriador instalado! O leite será armazenado automaticamente. 🥛");
 }
