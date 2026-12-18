@@ -39,6 +39,13 @@ export class FarmRenderer {
     this.fencePreview = null;
     this.playerMove = null;
     this.playerFrame = 0;
+    this.farmer3D = null;
+    this.farmer3DLoading = import("./farmer3d.js")
+      .then(({ Farmer3D }) => {
+        this.farmer3D = new Farmer3D();
+        this.draw();
+      })
+      .catch(error => console.warn("Modelo 3D do fazendeiro indisponível; usando aparência anterior.", error));
     this.farmerSprite = new Image();
     this.farmerSprite.onload = () => this.draw();
     this.farmerSprite.src = "./assets/farmer-3d-sprites.webp";
@@ -1983,13 +1990,23 @@ export class FarmRenderer {
     c.translate(x,y);
     c.fillStyle="rgba(52,78,40,.22)";
     c.beginPath(); c.ellipse(0,-2,17*s,5*s,0,0,Math.PI*2); c.fill();
+
+    // O modelo 3D possui articulações reais; o mesmo ponto de contato e
+    // a mesma fila de profundidade do personagem anterior são preservados.
+    if(this.farmer3D){
+      try {
+        const modelCanvas=this.farmer3D.render(direction,frame,!!this.playerMove);
+        c.drawImage(modelCanvas,-34*s,-88*s+bob,68*s,88*s);
+        c.restore();
+        return;
+      } catch(error) {
+        console.warn("Falha ao renderizar o fazendeiro 3D; usando sprite de reserva.",error);
+      }
+    }
+
     if(this.farmerSprite?.complete && this.farmerSprite.naturalWidth) {
-      // O arquivo atual contém quatro poses direcionais em uma única linha:
-      // frente, perfil direito, costas e perfil esquerdo. Não são quadros de caminhada.
-      // Selecionar por direção evita alternar poses e parecer que o personagem gira.
       const dir=Math.max(0,Math.min(3,direction));
-      const sx=dir*64;
-      c.drawImage(this.farmerSprite,sx,0,64,80,-29*s,-76*s+bob,58*s,76*s);
+      c.drawImage(this.farmerSprite,dir*64,0,64,80,-29*s,-76*s+bob,58*s,76*s);
     } else {
       c.fillStyle="#d9ad62"; c.beginPath(); c.ellipse(0,-56*s,16*s,5*s,0,0,Math.PI*2); c.fill();
       c.fillStyle="#3478b9"; c.beginPath(); c.roundRect(-9*s,-38*s,18*s,29*s,5*s); c.fill();
