@@ -137,7 +137,7 @@ function buySeeds(key,quantity){
   notify(`${amount} sementes de ${crop.name} compradas! 🌱`);
 }
 function buyLand(side){
-  if(!["left","right","top","bottom"].includes(side)) return;
+  if(!["left","right"].includes(side)){notify("A fazenda só pode ser expandida para a esquerda ou para a direita.");return;}
   const total=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
   const cost=80+total*80;
   if(state.coins<cost){notify("Moedas insuficientes para comprar terreno.");return;}
