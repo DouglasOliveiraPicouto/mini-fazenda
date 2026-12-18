@@ -437,7 +437,7 @@ export class FarmRenderer {
         fence.row = Math.max(-2, Math.min(rows + 1, Math.round(grid.row))) - this.gridSize().top;
       }
     }
-    if (this.pointers.size === 1 && this.gesture?.type === "building") {
+    if (this.pointers.size === 1 && this.gesture?.type === "building-drag") {
       const worldX = (x - this.camera.x) / this.camera.zoom + this.gesture.offsetX;
       const worldY = (y - this.camera.y) / this.camera.zoom + this.gesture.offsetY;
       const a = (worldX - this.origin.x) * 2 / this.tileW;
