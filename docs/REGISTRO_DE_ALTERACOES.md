@@ -276,3 +276,8 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O botão pode ser usado novamente durante testes; não altera moedas de outras contas.
 - Cache atualizado para `mini-fazenda-shell-v192`.
 - Sintaxe de `src/main.js` validada e arquivos refetchados após gravação; teste no site/iPhone ainda não executado.
+
+
+### 2026-12-17 — Placas de compra de terreno menores (cache v193)
+- Reduzido em aproximadamente 15% o tamanho visual das placas de comprar terreno nas laterais da fazenda.
+- Área de toque ajustada proporcionalmente para acompanhar as placas menores.
