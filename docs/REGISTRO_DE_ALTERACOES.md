@@ -482,3 +482,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - As plantas entram na fila de profundidade: escondem o que está atrás, e o personagem fica entre as folhas do canteiro em que está. Tocar na parte alta da planta vale como tocar no canteiro; animal ou item por cima continua recebendo o toque.
 - Imagem única, `assets/plantas-sprites.webp` (0,7 MB), gravada de modelos 3D feitos no Blender, na escala dos itens. Cultura nova precisa de uma linha nessa imagem e em `ROWS`.
 - Testado em Chromium simulando iPhone, em pé e deitado: plantar, crescer, colher com toque e passando o dedo, e abrir sem internet. Com 42 canteiros plantados, cada quadro levou 72 ms, contra 69 ms antes, em um computador sem placa de vídeo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Loja nova e plantas realistas juntas (cache v219)
+- As duas mudanças em uma versão só, sem outra alteração no jogo.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, e no WebKitGTK 2.52.6 (motor do Safari): atualização a partir da v213 e da v216 com moedas, sementes e plantações mantidas, compra, plantio pela Loja e abertura sem internet. Teste em aparelho real ainda não executado.
