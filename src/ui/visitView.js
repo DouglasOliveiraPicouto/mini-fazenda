@@ -79,18 +79,20 @@ export function createVisitView({ notify, onClose }) {
 
   const say = text => setCoinText(note, text);
 
-  /** Onde quem visita aparece: um espaço livre perto da entrada, sem espantar os corvos de cara. */
+  /** Onde quem visita aparece: um espaço livre à frente dos canteiros, à vista, sem espantar os corvos de cara. */
   function enterFarm(state) {
     const { cols, rows, left, top } = renderer.gridSize();
+    const { plots } = state, middle = key => plots.length ? plots.reduce((sum, plot) => sum + plot[key], 0) / plots.length : 1;
+    const front = { col: middle("col") + 2.5, row: middle("row") + 2.5 };
     let best = null, bestScore = Infinity;
     for (let row = 0; row < Math.min(rows, top + 16); row++) for (let col = 0; col < Math.min(cols, left + 16); col++) {
       const cell = { col: col - left, row: row - top };
       if (renderer.playerCellBlocked(cell.col, cell.row, left, top)) continue;
-      const nearest = Math.min(3, ...state.plots.map(plot => Math.hypot(plot.col - cell.col, plot.row - cell.row)));
-      const score = Math.hypot(cell.col - 1, cell.row - 4) + (3 - nearest) * 3;
+      const nearest = Math.min(3, ...plots.map(plot => Math.hypot(plot.col - cell.col, plot.row - cell.row)));
+      const score = Math.hypot(cell.col - front.col, cell.row - front.row) + (3 - nearest) * 3;
       if (score < bestScore) { best = cell; bestScore = score; }
     }
-    return best || { col: 1, row: 4 };
+    return best || { col: 0, row: 4 };
   }
 
   function close() {
