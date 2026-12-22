@@ -7,9 +7,10 @@ import { Dog } from "./dog.js";
 import { Cat, CritterSprites, HenFlock } from "./critters.js";
 import { Dangers, distance } from "../systems/dangers.js";
 import { Wildlife, farScale } from "../systems/wildlife.js";
-import { fenceStock, isGate, itemCenter, itemReady, itemSize, ItemSprites, petSpots } from "./items.js";
+import { fenceStock, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots } from "./items.js";
 import { plotReady } from "../systems/economy.js";
 import { PlantSprites } from "./plants.js";
+import { Sky } from "./sky.js";
 
 const COOLER = { type: "cooler" };
 /** Quanto maior, mais à frente na tela. */
@@ -111,10 +112,11 @@ export class FarmRenderer {
     this.onDanger = null;
     this.onThreatTap = null;
     this.onCatTap = null;
-    // Devolve se é noite no jogo; enquanto não existir, o lobo vem a qualquer hora.
+    // Devolve se é noite no jogo (src/systems/weather.js).
     this.isNight = null;
     this.items = new ItemSprites(() => this.draw());
     this.plants = new PlantSprites(() => this.draw());
+    this.sky = new Sky(canvas.parentElement?.querySelector(".rain"));
     this.character = null;
     this.farmerSprite = new Image();
     this.farmerSprite.onload = () => this.draw();
@@ -1143,6 +1145,7 @@ export class FarmRenderer {
     const { cols, rows, left, top } = this.gridSize();
     this.updateCritters();
     this.dog.update(this.state.dog, this.state.player, { walking: !!this.playerMove, busy: !!(this.playerMove || this.playerAction) }, (col, row) => this.dogSpotCost(col, row), petSpots(this.state, "doghouse"));
+    this.sky.update();
     this.drawBackground(c, cols, rows);
     c.save();
     // Uma única câmera transforma toda a paisagem: o céu, as nuvens,
@@ -1159,6 +1162,8 @@ export class FarmRenderer {
       .filter(({ index }) => !(this.gesture?.type === "plot-drag" && this.gesture.plotIndex === index))
       .sort((a, b) => (a.plot.col + a.plot.row) - (b.plot.col + b.plot.row))
       .forEach(({ plot }) => this.drawPlot(c, isoToScreen(plot.col + left, plot.row + top, this.origin.x, this.origin.y, this.tileW, this.tileH), plot));
+
+    this.inScenery(c, view => this.sky.drawRipples(c, view));
 
     // Todos os elementos que ocupam o mundo compartilham uma única fila
     // de profundidade. Quanto mais ao sul (maior Y de contato com o chão),
@@ -1296,6 +1301,10 @@ export class FarmRenderer {
     // Ordem estável para elementos na mesma profundidade.
     renderQueue.sort((a,b)=>a.depth-b.depth);
     renderQueue.forEach(item=>item.draw());
+
+    // A noite e a chuva escurecem tudo até aqui. Avisos, balões e realces vêm depois e
+    // continuam claros.
+    this.drawWeatherLight(c);
 
     // O que os animais têm pronto fica por cima de tudo, para ser fácil de ver e tocar.
     (this.state.animals||[]).forEach((animal,index)=>{
@@ -1440,6 +1449,13 @@ export class FarmRenderer {
     }
     c.restore();
 
+    // Terra regada pela chuva fica escura e vai secando depois.
+    if (this.sky.wet) {
+      path();
+      c.fillStyle = `rgba(44, 22, 14, ${(0.42 * this.sky.wet).toFixed(3)})`;
+      c.fill();
+    }
+
     path();
     c.strokeStyle = "#bd8b5e";
     c.lineWidth = Math.max(0.8, 1.05 * this.scale);
@@ -1465,7 +1481,55 @@ export class FarmRenderer {
   drawPlant(c, soil, plot) {
     if (!plot.crop) return;
     this.plants.draw(c, soil.x, soil.y, this.scale, plot);
-    if (plotReady(plot)) this.plants.drawSparkles(c, soil.x, soil.y, this.scale, plot);
+    // De noite os brilhos vêm depois da camada escura, em drawWeatherLight.
+    if (plotReady(plot) && !this.sky.night) this.plants.drawSparkles(c, soil.x, soil.y, this.scale, plot);
+  }
+
+  /** Chama `draw` com o canvas em unidades de cenário, na câmera atual. */
+  inScenery(c, draw) {
+    const s = this.scale;
+    c.save();
+    c.translate(this.origin.x, this.origin.y);
+    c.scale(s, s);
+    draw(this.sceneryView());
+    c.restore();
+  }
+
+  drawWeatherLight(c) {
+    const { sky } = this, { left, top } = this.gridSize(), { x: cameraX, y: cameraY, zoom } = this.camera;
+    if (!sky.night && !sky.grey) return;
+    const lights = [];
+    if (sky.night) for (const item of [...(this.state.items || []).filter(item => item !== this.itemGhost?.item), ...(this.itemGhost ? [this.itemGhost] : [])]) {
+      const light = itemLight(item);
+      if (!light) continue;
+      const center = itemCenter(item), ground = this.tileGround(center.col + left, center.row + top);
+      const unit = this.scale * zoom, x = ground.x * zoom + cameraX, y = ground.y * zoom + cameraY;
+      lights.push({ x, y, radius: light.radius * unit, power: light.power,
+        bulbs: light.bulbs.map(([dx, dy, radius]) => ({ x: x + dx * unit, y: y + dy * unit, radius: radius * unit })) });
+    }
+    c.save();
+    const pixel = this.canvas.width / this.width;
+    c.setTransform(pixel, 0, 0, pixel, 0, 0);
+    sky.drawLight(c, this.width, this.height, lights);
+    c.restore();
+    if (!sky.night) return;
+
+    this.inScenery(c, view => {
+      sky.drawStars(c, view, this.landscape.key, pixel, g => {
+        g.drawImage(this.landscape.canvas, view.left, view.top, view.right - view.left, view.bottom - view.top);
+        // As árvores perto da fazenda ficam fora da paisagem pronta, mas também tapam o céu.
+        for (const tree of this.state.trees || []) {
+          const col = tree.col + (tree.fixed ? 0 : left), row = tree.row + (tree.fixed ? 0 : top);
+          this.drawTree(g, (col - row) * 38, (col + row) * 19 + 19, (tree.size === "small" ? 0.76 : 1.15) / this.scale, tree.variant || 0, tree.type || "tree");
+        }
+      });
+      sky.drawFireflies(c);
+    });
+    for (const plot of this.state.plots) {
+      if (!plotReady(plot) || (this.gesture?.type === "plot-drag" && this.state.plots[this.gesture.plotIndex] === plot)) continue;
+      const soil = this.plotSoil(plot.col + left, plot.row + top);
+      this.plants.drawSparkles(c, soil.x, soil.y, this.scale, plot);
+    }
   }
 
   drawHouse(c, x, y) {
@@ -1784,12 +1848,22 @@ export class FarmRenderer {
     c.save();
     c.scale(view.unit,view.unit);
     c.translate(-view.left,-view.top);
-    scenery.drawSky(c,view);
-    scenery.drawSun(c,-150,-scenery.HORIZON-90);
+    const {night,clouds}=this.sky,rain=this.sky.grey,heavy=Math.max(this.sky.rain,clouds),sun=(1-night)*(1-heavy);
+    scenery.drawSky(c,view,night,rain);
+    if(sun>0){
+      c.globalAlpha=sun;
+      // Ao entardecer o sol desce para trás dos morros.
+      scenery.drawSun(c,-150,-scenery.HORIZON-90+night*110);
+    }
+    // De noite as nuvens somem um pouco, para a lua e as estrelas aparecerem.
+    c.globalAlpha=1-night*(1-rain)*.75;
     // As nuvens passam devagar e recomeçam do outro lado.
-    for(const [start,height,size,speed] of [[-20,92,.62,2.2],[300,120,.85,1.6],[620,96,.55,2.6],[960,190,.95,1.8],[1330,104,.7,2]]){
+    for(const [start,height,size,speed] of [[-20,92,.62,2.2],[300,120,.85,1.6],[620,96,.55,2.6],[960,190,.95,1.8],[1330,104,.7,2],
+      ...(heavy?[[120,70,1.15,3],[430,150,1.3,2.4],[760,84,1.2,2.8],[1100,140,1.35,2.2],[1480,76,1.2,3.1]]:[])]){
       const x=(start+time/1000*speed+800)%1700-800;
-      scenery.drawCloud(c,x,-scenery.HORIZON-height,size);
+      // As nuvens carregadas, maiores, só chegam com o céu fechado.
+      if(size>1)c.globalAlpha=heavy;
+      scenery.drawCloud(c,x,-scenery.HORIZON-height,size,rain);
     }
     c.restore();
 

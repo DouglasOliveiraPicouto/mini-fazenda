@@ -94,6 +94,18 @@ export const CONFIG = {
     mouse: { level: 6, crops: ["carrot", "potato"], most: 2, seconds: 12 },
     wolf: { level: 7, seconds: 15, harm: "take", scareSeconds: 5 * 60 }
   },
+  /**
+   * Chuva (src/systems/weather.js). O sol segue a hora de verdade.
+   *   rainGrowth: velocidade das plantas enquanto chove
+   *   showers: pancadas inventadas para quem não usa o clima da própria cidade. A cada `every`
+   *     segundos há esta chance de uma chuva de `seconds`
+   *   drySeasonShowers: o mesmo, para cidades sem nenhuma chuva nos últimos três dias
+   */
+  weather: {
+    rainGrowth: 2,
+    showers: { every: 15 * 60, chance: 0.6, seconds: 120 },
+    drySeasonShowers: { every: 3 * 60 * 60, chance: 1, seconds: 180 }
+  },
   // Alcance do poço e do espantalho, em espaços para cada lado.
   itemReach: 2,
   /**
@@ -120,6 +132,6 @@ export const CONFIG = {
     flowers: { name: "Flores", price: 25, text: "Um jardim colorido.", decor: true, walkable: true },
     hay: { name: "Feno", price: 35, text: "Fardos empilhados.", decor: true },
     bench: { name: "Banco", level: 2, price: 45, text: "Um descanso com almofada.", decor: true },
-    lamp: { name: "Lampião", level: 4, price: 70, text: "Luz de fazenda antiga.", decor: true }
+    lamp: { name: "Lampião", level: 4, price: 70, text: "Acende sozinho e ilumina a fazenda à noite.", decor: true }
   }
 };

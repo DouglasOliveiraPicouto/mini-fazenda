@@ -1,0 +1,115 @@
+// Dia, noite, nuvens e chuva. O sol segue a hora de verdade. A chuva é a da cidade de quem
+// joga, quando a pessoa permite (src/systems/localWeather.js), ou inventada a partir do relógio.
+// Este arquivo não desenha nada; o visual fica em src/game/sky.js.
+import { CONFIG } from "../config.js";
+
+const { rainGrowth, showers, drySeasonShowers } = CONFIG.weather;
+const HOUR = 3600;
+const RAIN_FADE = 5; // segundos para a chuva inventada engrossar e para ir parando
+const RAD = Math.PI / 180;
+
+// Escolhas das ferramentas de teste. Valem até recarregar; null segue o tempo de verdade.
+const forced = { night: null, rain: null };
+/** kind: "night" ou "rain". value: true, false ou null. */
+export function forceWeather(kind, value) { forced[kind] = value; }
+
+let place = null;       // { lat, lon } aproximados
+let hours = new Map();  // hora do relógio -> { rain, clouds }, de 0 a 1
+let dry = false;        // não choveu na cidade nos últimos dias
+/** real: { place, hours } de localWeather.js, ou null para voltar ao tempo inventado. */
+export function setRealWeather(real, now = Date.now()) {
+  place = real?.place || null;
+  hours = real?.hours || new Map();
+  const current = Math.floor(now / 1000 / HOUR);
+  dry = hours.size > 0 && ![...hours].some(([hour, { rain }]) => rain && hour <= current);
+}
+
+const clamp = value => Math.max(0, Math.min(1, value));
+
+/** Altura do sol sobre o horizonte, em graus. */
+function sunHeight(now) {
+  // Sem localização, o fuso do aparelho diz onde o sol está, com a latitude do meio do Brasil.
+  const lat = place ? place.lat : -15, lon = place ? place.lon : -new Date(now).getTimezoneOffset() / 4;
+  const day = now / 86400000 - 10957.5;
+  const anomaly = (357.528 + 0.9856003 * day) * RAD;
+  const path = (280.46 + 0.9856474 * day + 1.915 * Math.sin(anomaly) + 0.02 * Math.sin(2 * anomaly)) * RAD;
+  const tilt = 23.439 * RAD;
+  const declination = Math.asin(Math.sin(tilt) * Math.sin(path));
+  const ascension = Math.atan2(Math.cos(tilt) * Math.sin(path), Math.cos(path));
+  const hourAngle = (280.46062 + 360.98564737 * day + lon) * RAD - ascension;
+  return Math.asin(Math.sin(lat * RAD) * Math.sin(declination) + Math.cos(lat * RAD) * Math.cos(declination) * Math.cos(hourAngle)) / RAD;
+}
+
+/** De 0 (dia claro) a 1 (noite fechada), passando pelo entardecer e pelo amanhecer. */
+export function darkness(now = Date.now()) {
+  if (forced.night !== null) return forced.night ? 1 : 0;
+  return clamp((3 - sunHeight(now)) / 10);
+}
+export const isNight = (now = Date.now()) => darkness(now) >= 0.5;
+
+// Sorteio fixo: o mesmo período dá sempre o mesmo resultado, de 0 a 1.
+function draw(period, salt) {
+  let t = Math.imul((period | 0) ^ salt, 0x9e3779b1);
+  t = Math.imul(t ^ (t >>> 15), 0x85ebca6b);
+  t = Math.imul(t ^ (t >>> 13), 0xc2b2ae35);
+  return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
+}
+
+/** Pancada inventada de um período, em segundos do relógio, ou null se ele fica seco. */
+function shower({ every, chance, seconds }, period) {
+  if (draw(period, 0x51ed27) >= chance) return null;
+  const start = period * every + draw(period, 0x2f6b1d) * (every - seconds);
+  return { start, end: start + seconds };
+}
+/** Onde se sabe o tempo de verdade, só uma seca longa ainda ganha pancadas do jogo. */
+const showersAt = second => !hours.has(Math.floor(second / HOUR)) ? showers : dry ? drySeasonShowers : null;
+
+/** Força da chuva, de 0 a 1. */
+export function rainLevel(now = Date.now()) {
+  if (forced.rain !== null) return forced.rain ? 1 : 0;
+  const second = now / 1000, real = hours.get(Math.floor(second / HOUR));
+  if (real?.rain) return real.rain;
+  const rule = showersAt(second), rain = rule && shower(rule, Math.floor(second / rule.every));
+  return rain ? clamp(Math.min(second - rain.start, rain.end - second) / RAIN_FADE) : 0;
+}
+export const isRaining = (now = Date.now()) => rainLevel(now) > 0;
+
+/** Quanto o céu está encoberto, de 0 a 1. */
+export function cloudiness(now = Date.now()) {
+  if (forced.rain !== null) return forced.rain ? 1 : 0;
+  return hours.get(Math.floor(now / 1000 / HOUR))?.clouds || 0;
+}
+
+/** Quantos segundos choveu entre dois momentos. */
+function rainBetween(from, to) {
+  if (forced.rain !== null) return forced.rain ? (to - from) / 1000 : 0;
+  let total = 0;
+  for (let start = from / 1000, end; start < to / 1000; start = end) {
+    const hour = Math.floor(start / HOUR);
+    end = Math.min(to / 1000, (hour + 1) * HOUR);
+    if (hours.get(hour)?.rain) { total += end - start; continue; }
+    const rule = showersAt(start);
+    if (!rule) continue;
+    for (let period = Math.floor(start / rule.every); period * rule.every < end; period++) {
+      const rain = shower(rule, period);
+      if (rain) total += Math.max(0, Math.min(end, rain.end) - Math.max(start, rain.start));
+    }
+  }
+  return total;
+}
+
+/**
+ * Rega os canteiros com a chuva que caiu desde a última vez, também com o jogo fechado.
+ * Adiantar `plantedAt` basta: fase da planta, tempo que falta e colheita saem dele.
+ */
+export function waterPlots(state, now = Date.now()) {
+  const last = state.wateredAt;
+  state.wateredAt = now;
+  // Fazenda de antes da chuva, ou relógio do aparelho atrasado: começa a contar daqui.
+  if (!Number.isFinite(last) || last >= now) return;
+  for (const plot of state.plots) {
+    if (!plot.crop) continue;
+    const from = Math.max(last, plot.plantedAt);
+    if (from < now) plot.plantedAt -= Math.round(rainBetween(from, now) * (rainGrowth - 1) * 1000);
+  }
+}
