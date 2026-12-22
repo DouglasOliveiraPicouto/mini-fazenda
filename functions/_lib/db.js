@@ -10,7 +10,19 @@ const TABLES = [
   // state: fazenda em uso, como o jogo a salva. spare: a que ficou de fora quando a pessoa escolheu entre duas.
   // device: quem gravou por último; game: versão do jogo que gravou.
   `CREATE TABLE IF NOT EXISTS farms (user_id INTEGER PRIMARY KEY, version INTEGER NOT NULL, state TEXT NOT NULL, game INTEGER NOT NULL,
-    device TEXT, saved_at INTEGER NOT NULL, spare TEXT, spare_game INTEGER, spare_saved_at INTEGER)`
+    device TEXT, saved_at INTEGER NOT NULL, spare TEXT, spare_game INTEGER, spare_saved_at INTEGER)`,
+  // Amigos (friends.js). profiles: como a fazenda aparece para eles. links: pedidos e amizades, uma linha por par.
+  "CREATE TABLE IF NOT EXISTS profiles (user_id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL UNIQUE)",
+  "CREATE TABLE IF NOT EXISTS links (id TEXT PRIMARY KEY, from_id INTEGER NOT NULL, to_id INTEGER NOT NULL, accepted INTEGER NOT NULL, at INTEGER NOT NULL)",
+  "CREATE UNIQUE INDEX IF NOT EXISTS links_pair ON links (min(from_id, to_id), max(from_id, to_id))",
+  "CREATE INDEX IF NOT EXISTS links_from ON links (from_id)",
+  "CREATE INDEX IF NOT EXISTS links_to ON links (to_id)",
+  // helps: quem espantou os corvos de quem em cada dia. tries: códigos digitados na última hora.
+  `CREATE TABLE IF NOT EXISTS helps (helper_id INTEGER NOT NULL, owner_id INTEGER NOT NULL, day INTEGER NOT NULL, at INTEGER NOT NULL,
+    token TEXT NOT NULL, rewarded INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (helper_id, owner_id, day))`,
+  "CREATE INDEX IF NOT EXISTS helps_owner ON helps (owner_id, seen)",
+  "CREATE TABLE IF NOT EXISTS tries (user_id INTEGER NOT NULL, at INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS tries_user ON tries (user_id)"
 ];
 let ready;
 
