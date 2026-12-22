@@ -681,7 +681,15 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Os textos da ajuda e dos amigos acompanham a mudança. Nas ferramentas de teste, mandar corvos de noite só avisa que eles dormem.
 - Testado com as regras simuladas por uma hora de noite e em Chromium simulando iPhone: anoitecer com corvo na plantação e com passarinho na árvore, ratinho de noite e a visita a um amigo de dia, de noite e anoitecendo no meio. A resposta do servidor na visita foi simulada. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-22 — Céu nublado da cidade (cache v249)
+### 2026-12-22 — Boi, gestação e bezerros (cache v250)
+- A pedido, a Loja vende o boi (300 moedas, nível 4). Em espaços vizinhos, contando a diagonal, e sem cerca no meio, a vaca fica prenhe. O bezerro nasce em 10 minutos, perto dela, e em mais 15 minutos vira vaca (75%) ou boi (25%). Tudo anda com o jogo fechado.
+- A vaca prenhe tem barriga e continua dando leite. Ela só fica prenhe de novo depois que o bezerro cresce, e só se ainda estiver ao lado de um boi.
+- Sem espaço livre a até 2 espaços da mãe, do mesmo lado da cerca, o nascimento espera, com um aviso e um balão de mamadeira.
+- Tocar no animal mostra quanto falta para nascer ou crescer. Nas ferramentas de teste, um botão adianta uma fase.
+- Regras em `src/game/herd.js`, valores em `CONFIG.breeding`. Bezerro (`calf`) e boi (`bull`) são tipos de `state.animals`, então já vão para a conta e para a visita de amigos. `separated` (`src/game/fences.js`) aceita outra lista de cercas. Imagens novas: `boi-sprites.webp`, `bezerro-sprites.webp` e `vaca-prenhe-sprites.webp`; `loja.webp` ganhou uma linha.
+- Testado: regras em Node (tempos, cercas, falta de espaço, horas fora, progresso salvo com erro) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador, comprar o boi, arrastar até a vaca, nascer, crescer, tocar em cada animal e reabrir o jogo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Céu nublado da cidade (cache v252)
 - Douglas viu sol no jogo com a cidade nublada. Em Cuiabá, na mesma tarde, a previsão da MET Norway dava de 16% a 36% de nuvens, e o jogo só mostrava nuvens a partir de 39%. Agora elas aparecem a partir de cerca de 20% e o dia fica cinza com pouco mais da metade do céu coberto. Falta confirmar com ele se a causa foi essa ou o serviço sem resposta.
 - O céu de agora vem do aeroporto mais próximo, até 40 km, quando há observação da última hora e meia. `functions/api/sky.js` busca a lista de aeroportos e guarda por 10 minutos; o aparelho escolhe o mais próximo, sem enviar a posição.
 - Se o Open-Meteo não responder, vale a previsão da MET Norway. Consultas em `src/systems/weatherSources.js`.

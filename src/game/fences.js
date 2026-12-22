@@ -43,9 +43,9 @@ const cornersOf = fence => {
 };
 export const lowFences = state => (state.fences || []).filter(isLow);
 
-/** Há uma cerca baixa, ou a porteira dela, na linha reta entre os dois pontos? */
-export function separated(state, a, b) {
-  return lowFences(state).some(fence => {
+/** Há uma cerca baixa, ou a porteira dela, na linha reta entre os dois pontos? `fences` troca as que contam. */
+export function separated(state, a, b, fences = lowFences(state)) {
+  return fences.some(fence => {
     const { across, along, at, from, to } = lineOf(fence);
     const before = a[across] - at, after = b[across] - at;
     if (before === after || before * after > 0) return false;
