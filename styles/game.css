@@ -408,3 +408,21 @@ html.turned .app{height:100%;padding-bottom:0;overflow-y:auto;-webkit-overflow-s
 /* Moeda própria, igual em todos os aparelhos (o emoji muda de desenho em cada um) */
 .coin{display:inline-block;flex:none;width:1.25em;height:1.25em;vertical-align:-.27em;background:url("../assets/moeda.svg") center/contain no-repeat}
 .stat .coin{width:1.5em;height:1.5em}
+/* Escolha do personagem: janela ao começar a fazenda e botões na aba Mais */
+.character-choice{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:16px;background:#1e342d70;backdrop-filter:blur(3px);outline:none}
+.character-choice[hidden]{display:none}
+.character-choice-card{width:min(380px,100%);padding:20px 16px 16px;border:1px solid #e1ead9;border-radius:22px;background:#fff;box-shadow:0 14px 38px #203b2b45;text-align:center}
+.character-choice-card h2{margin:0 0 14px;color:#3e6038;font-size:19px;font-weight:900}
+.character-choice-card p{margin:12px 0 0;color:#6f8067;font-size:13px}
+.character-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.character-option{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:8px 8px 10px;border:2px solid #e3ecdc;border-radius:17px;background:#f8fbf5;color:#3e6038;font-size:15px;cursor:pointer}
+.character-option[aria-pressed="true"]{border-color:#6fae48;background:#e9f6dd}
+.character-portrait{width:100%;max-width:150px;aspect-ratio:1;border-radius:12px;background:#cfe9f6 url("../assets/personagens.webp") calc(var(--portrait)*100%) 0/200% 100% no-repeat}
+.character-setting{margin-top:16px}
+.character-setting h3{margin:0 0 8px;color:#3e6038;font-size:14px}
+.character-setting .character-list{max-width:300px}
+.character-setting .character-portrait{max-width:96px}
+html.wide .character-choice-card{padding:12px 16px}
+html.wide .character-choice-card h2{margin-bottom:10px}
+html.wide .character-choice-card p{margin-top:8px}
+html.wide .character-choice .character-portrait{max-width:130px}

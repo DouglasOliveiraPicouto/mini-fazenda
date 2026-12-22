@@ -1,6 +1,6 @@
 import * as THREE from "../vendor/three-fazendeiro.min.js";
 
-const MODEL_URL = new URL("../../assets/fazendeiro.glb", import.meta.url).href;
+const modelUrl = file => new URL(`../../assets/${file}`, import.meta.url).href;
 
 // Metade do quadro da câmera, em unidades do modelo (o fazendeiro mede cerca de 2,1).
 const HALF_VIEW = 1.32;
@@ -17,9 +17,9 @@ export class Farmer3D {
   /** Onde ficam os pés dentro do quadro (0 = topo, 1 = base). */
   static footLine = 0.5 + (LOOK_AT_Y * Math.cos(CAMERA_TILT)) / (2 * HALF_VIEW);
 
-  static async load() {
-    const gltf = await new THREE.GLTFLoader().loadAsync(MODEL_URL);
-    return new Farmer3D(gltf);
+  /** file: modelo em assets/. Todos têm o mesmo esqueleto e os mesmos movimentos. */
+  static async load(file) {
+    return new Farmer3D(await new THREE.GLTFLoader().loadAsync(modelUrl(file)));
   }
 
   constructor(gltf) {
@@ -46,6 +46,20 @@ export class Farmer3D {
     rim.position.set(3, 3, -4);
     this.scene.add(rim);
 
+    this.setModel(gltf);
+    this.heading = 0;
+    this.lastRender = null;
+    this.addMilkBucket();
+  }
+
+  /** Troca de personagem usando a mesma cena e o mesmo contexto WebGL. */
+  async changeModel(file, stillWanted) {
+    const gltf = await new THREE.GLTFLoader().loadAsync(modelUrl(file));
+    if (stillWanted()) this.setModel(gltf);
+  }
+
+  setModel(gltf) {
+    if (this.model) this.disposeModel();
     this.model = gltf.scene;
     // Os ossos levam a malha para fora da caixa original: nunca descartar.
     this.model.traverse(node => { if (node.isMesh) node.frustumCulled = false; });
@@ -62,9 +76,20 @@ export class Farmer3D {
       this.actions[key] = action;
     }
     this.weights = { idle: 1, walk: 0, crouch: 0, wave: 0 };
-    this.heading = 0;
-    this.lastRender = null;
-    this.addMilkBucket();
+    this.hand = this.model.getObjectByName("handR");
+  }
+
+  disposeModel() {
+    this.mixer.stopAllAction();
+    this.scene.remove(this.model);
+    this.model.traverse(node => {
+      if (!node.isMesh) return;
+      node.geometry.dispose();
+      node.skeleton?.dispose();
+      node.material.map?.dispose();
+      node.material.normalMap?.dispose();
+      node.material.dispose();
+    });
   }
 
   // Balde preso à mão direita: só aparece durante a ordenha.
@@ -84,12 +109,11 @@ export class Farmer3D {
     bucket.visible = false;
     this.scene.add(bucket);
     this.milkBucket = bucket;
-    this.hand = this.model.getObjectByName("handR");
     this.handPosition = new THREE.Vector3();
   }
 
   /**
-   * Desenha o fazendeiro e devolve o canvas.
+   * Desenha o personagem e devolve o canvas.
    * heading: ângulo em radianos (0 = de frente, positivo = virado para a direita da tela).
    * move: "idle", "walk", "crouch" ou "wave". progress: de 0 a 1 em "crouch" e "wave".
    */

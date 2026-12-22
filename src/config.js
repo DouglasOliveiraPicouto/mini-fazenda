@@ -3,6 +3,12 @@ export const CONFIG = {
   startingCoins: 100,
   startingPlots: 8,
   milkSell: 8,
+  // Quem cuida da fazenda. O jogador escolhe ao começar e pode trocar na aba Mais.
+  // `portrait` é a posição do retrato em assets/personagens.webp.
+  characters: {
+    man: { name: "Fazendeiro", model: "fazendeiro.glb", sprites: "fazendeiro-sprites.webp", portrait: 0 },
+    woman: { name: "Fazendeira", model: "fazendeira.glb", sprites: "fazendeira-sprites.webp", portrait: 1 }
+  },
   // Quanto mais demorada a planta, mais ela rende por canteiro.
   crops: {
     wheat: { name: "Trigo", emoji: "🌾", price: 5, sell: 12, seconds: 18, xp: 5 },
@@ -29,7 +35,7 @@ export const CONFIG = {
    *   feed/capacity: rações que cada colheita rende e quantas cabem no cocho
    *   makes: produto, segundos para cada um e quantos cabem antes de recolher
    *   growth/bonusHarvest: efeito nos canteiros dentro do alcance
-   *   walkable: o fazendeiro passa por cima
+   *   walkable: o personagem passa por cima
    */
   items: {
     trough: { name: "Cocho", price: 60, text: "Encha com trigo ou milho: as vacas dão leite em dobro.", feed: { wheat: 3, corn: 5 }, capacity: 30 },
@@ -37,7 +43,7 @@ export const CONFIG = {
     scarecrow: { name: "Espantalho", price: 150, text: "A até 2 espaços, 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25 },
     coop: { name: "Galinheiro", price: 250, text: "Um ovo a cada 2 min. Guarda até 10.", makes: { product: "egg", seconds: 120, max: 10 } },
     beehive: { name: "Colmeia", price: 300, text: "Um pote de mel a cada 5 min. Guarda até 6.", makes: { product: "honey", seconds: 300, max: 6 } },
-    gate: { name: "Porteira", price: 25, text: "Entra no lugar de uma cerca e abre quando o fazendeiro chega perto.", edge: true },
+    gate: { name: "Porteira", price: 25, text: "Entra no lugar de uma cerca e abre quando você chega perto.", edge: true },
     flowers: { name: "Flores", price: 25, text: "Um jardim colorido.", decor: true, walkable: true },
     hay: { name: "Feno", price: 35, text: "Fardos empilhados.", decor: true },
     bench: { name: "Banco", price: 45, text: "Um descanso com almofada.", decor: true },

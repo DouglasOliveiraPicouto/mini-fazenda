@@ -6,6 +6,7 @@ import { cowCellFree, facesRight, findCowCell, milkingCell } from "./game/cow.js
 import { edgeKey, feedCows, fenceStock, fillTrough, isGate, itemOnCell, itemReady, reaches, takeProducts } from "./game/items.js";
 import { renderUI } from "./ui/interface.js";
 import { setCoinText } from "./ui/coin.js";
+import { createCharacterPicker } from "./ui/characterPicker.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
 import { applyTurn, onScreenShape, screenRect, toggleTurn } from "./ui/screen.js";
 
@@ -57,6 +58,8 @@ const initial={
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
   items:[],itemStock:{},
   player:{col:1,row:2},
+  // null: ainda não escolheu. Fazendas salvas antes da escolha também passam por aqui.
+  character:null,
   // Cenário oficial compartilhado, igual para todas as contas.
   pond:structuredClone(SHARED_SCENERY.pond),
   trees:structuredClone(SHARED_SCENERY.trees),
@@ -77,6 +80,7 @@ state.items=(Array.isArray(state.items)?state.items:[]).filter(item=>CONFIG.item
 state.itemStock=state.itemStock&&typeof state.itemStock==="object"?state.itemStock:{};
 if(!state.player || !Number.isFinite(Number(state.player.col)) || !Number.isFinite(Number(state.player.row))) state.player={col:0,row:4};
 state.player={col:Number(state.player.col),row:Number(state.player.row)};
+if(!Object.hasOwn(CONFIG.characters,state.character))state.character=null;
 state.inventory=state.inventory&&typeof state.inventory==="object"?state.inventory:{};
 state.inventory.milk=Math.max(0,Number(state.inventory.milk)||0);
 state.dairyCooler=state.dairyCooler&&typeof state.dairyCooler==="object"?state.dairyCooler:null;
@@ -450,7 +454,7 @@ function placeFence(col,row,side){
     state.fenceInventory--;
   }
   state.fenceMode=false;
-  hint.textContent=gate?"A porteira abre quando o fazendeiro chega perto.":"Cerca posicionada. Toque para selecioná-la; arraste-a para mover.";
+  hint.textContent=gate?"A porteira abre quando você chega perto.":"Cerca posicionada. Toque para selecioná-la; arraste-a para mover.";
   hint.classList.remove("fence-active");
   notify(gate?(existing?"Porteira instalada! A cerca voltou para o estoque.":"Porteira instalada!"):"Cerca instalada!");
   persist();
@@ -996,6 +1000,20 @@ const renderer=new FarmRenderer(
 );
 
 
+const characterPicker=createCharacterPicker(CONFIG.characters,pickCharacter);
+function showCharacter(){
+  characterPicker.update(state.character);
+  renderer.setCharacter(state.character||"man");
+}
+function pickCharacter(key){
+  if(key===state.character)return;
+  state.character=key;
+  saveGame(state);
+  showCharacter();
+  notify(`${CONFIG.characters[key].name} na fazenda! 👋`);
+}
+showCharacter();
+
 renderer.sweepTask=plot=>plotReady(plot)?"harvest":!plot.crop&&armedSeed?"plant":null;
 renderer.onPlotSweep=(plot,task)=>{
   if(task==="plant")plantSeed(plot);
@@ -1115,6 +1133,7 @@ function resetFarm(){
   selected=null;
   closeSeedPicker();
   persist();
+  showCharacter();
   notify("Sua fazenda recomeçou. Árvores e coqueiros preservados!");
   setMobileView("farm");
   requestAnimationFrame(()=>renderer.resetCamera());

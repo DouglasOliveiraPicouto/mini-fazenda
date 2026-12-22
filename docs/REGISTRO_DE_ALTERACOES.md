@@ -420,3 +420,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A moeda era o emoji 🪙, que cada aparelho desenha do seu jeito; no celular do Douglas aparecia escura, parecendo uma lua. Agora é a imagem dourada `assets/moeda.svg`, igual em todos os aparelhos.
 - Trocada em todos os lugares: placar, Plantio, Loja, Armazém, escolha de sementes, compra de terreno, avisos e ferramentas (`src/ui/coin.js`, classe `.coin` em `styles/game.css`). Preços e saldo não mudam.
 - Testado em Chromium simulando iPhone. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Escolha entre fazendeiro e fazendeira (cache v214)
+- Nova personagem: tranças ruivas, chapéu com margaridas, camisa xadrez rosa e macacão (`assets/fazendeira.glb`, 3,0 MB). Mesmo esqueleto, tamanho e movimentos do fazendeiro, feita no Blender.
+- Ao começar ou recomeçar uma fazenda, o jogo pergunta quem vai cuidar dela. Fazendas já salvas respondem uma vez ao abrir. Dá para trocar na aba Mais, sem mexer no progresso.
+- A escolha fica em `state.character` (`man`, `woman` ou `null`, que abre a pergunta); os personagens ficam em `CONFIG.characters`.
+- Imagem de reserva para aparelhos sem 3D (`assets/fazendeira-sprites.webp`) e retratos dos botões (`assets/personagens.webp`).
+- Textos que falavam do fazendeiro agora servem para os dois.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, e em janela de computador: fazenda nova, fazenda salva, troca, recomeço, sem internet e sem 3D. Teste no motor do Safari e em aparelho real ainda não executado.
