@@ -648,3 +648,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Correção: tocar no corpo de uma vaca que já estava selecionada não fazia nada; agora também recolhe.
 - Correção: com o lugar ao lado da vaca ocupado (outro animal, por exemplo), o personagem que já estava perto dizia não conseguir chegar e não recolhia. Vale para todas as tarefas (`playerReached` em `src/game/farm.js`).
 - Testado em Chromium simulando iPhone deitado: toque no centro, na beirada, com o dedo escorregando e duas vezes no corpo da mesma vaca. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Personagem sem travar no computador (cache v243)
+- Relato: no computador, o personagem andava aos trancos ao plantar e colher. A causa principal foi a fazenda na tela inteira (v238): cada quadro passou a ter quatro vezes mais pontos em Full HD, e um mesmo quadro chegava a ser desenhado sete vezes.
+- `draw()` agora só pede o desenho, e vários pedidos viram um por quadro. `paint()` desenha na hora e só é usado quando o tamanho do canvas muda.
+- O personagem anda em velocidade constante. Antes freava em cada espaço do caminho.
+- O desenho tem um limite de pontos (`MAX_PIXELS`) para telas 4K e Retina. Se ainda assim ficar lento com o personagem em movimento, o jogo perde um pouco de definição sozinho (`watchSpeed`) e troca a pose em 3D em quadros alternados. Computadores rápidos continuam com a definição máxima.
+- Medido em Chromium sem placa de vídeo, colhendo 12 canteiros em 1920 × 1080: de 9 para cerca de 35 quadros por segundo; antes do layout de computador eram 23. Teste em computador real ainda não executado.
