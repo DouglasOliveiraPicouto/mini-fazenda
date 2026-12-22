@@ -1113,8 +1113,9 @@ export class FarmRenderer {
 
   /** Canteiros que o poço ou o espantalho alcança. */
   drawReach(c, { type, col, row }) {
-    if (!CONFIG.items[type].growth && !CONFIG.items[type].bonusHarvest) return;
-    const { cols, rows, left, top } = this.gridSize(), reach = CONFIG.itemReach;
+    const { reach } = CONFIG.items[type];
+    if (!reach) return;
+    const { cols, rows, left, top } = this.gridSize();
     const from = { col: Math.max(0, col + left - reach), row: Math.max(0, row + top - reach) };
     const to = { col: Math.min(cols, col + left + reach + 1), row: Math.min(rows, row + top + reach + 1) };
     const corner = (a, b) => isoToScreen(a, b, this.origin.x, this.origin.y, this.tileW, this.tileH);
