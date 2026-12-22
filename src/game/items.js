@@ -27,13 +27,6 @@ const SIZE = { cooler: 1.5, factory: 2.4 };
 const BUBBLE_LIFT = { cooler: 22, factory: 74 }; // o balão acompanha a altura do item
 const CHIMNEY = { x: -2.2, y: -57 };             // boca da chaminé, antes do aumento de SIZE
 
-/** Quadro mostrado na loja; o cocho aparece cheio. */
-const shopFrame = type => type === "trough" ? 2 : FRAMES[type];
-export function shopPicture(type) {
-  if (type === "factory") return `background:url(${FACTORY_URL}) -12px -19px/168px 84px no-repeat`;
-  const frame = shopFrame(type);
-  return `--col:${frame % SHEET_COLS};--row:${Math.floor(frame / SHEET_COLS)}`;
-}
 
 /* ---------- regras ---------- */
 /** Quantos espaços o item ocupa de cada lado. */

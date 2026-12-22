@@ -460,3 +460,29 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O que ainda está bloqueado continua à vista na Loja, com o cadeado e o nível, e uma linha no alto explica como liberar.
 - Ferramentas de teste: novo botão "Subir 5 níveis", para experimentar tudo sem esperar.
 - Fábrica bem maior, a pedido: ocupa 2 × 2 espaços (`size` em `CONFIG.items`; `col` e `row` são o canto de trás). Ao comprar, o jogo sugere um lugar que não esconda canteiros, itens nem animais. Imagem refeita com definição maior.
+
+### 2026-12-22 — Loja por categorias (cache v217)
+- A Loja, que era uma lista comprida, virou cinco abas: Animais, Sementes, Produção, Enfeites e Terreno. Tocar em uma mostra todos os itens dela em cartões, com desenho, preço e quantos a fazenda já tem. As abas acompanham a rolagem.
+- Tudo sai de `src/config.js`: um animal, semente ou item novo entra sozinho na aba certa (`src/ui/shop.js`). O desenho entra em `assets/loja.webp` e na lista `PICTURES`.
+- Desenhos dos itens gravados de novo no Blender, maiores e do mesmo tamanho; cerca, canteiro e placa de terreno ganharam desenho. `animais-loja.webp` saiu.
+- Sementes também podem ser compradas na Loja; a aba Plantio saiu na v218. Terreno pode ser comprado pela Loja, além das plaquinhas.
+- Preços, níveis, regras e progresso salvo não mudaram. As ferramentas de teste continuam em Mais.
+- Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, e em janela de computador. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Sem a aba Plantio (cache v218)
+- A aba Plantio saiu, a pedido: as sementes já ficam na Loja, em Sementes. O menu volta a ter cinco botões.
+- O que só existia nela foi para o cartão da semente na Loja: com sementes guardadas, o botão Plantar mostra quantas são e leva à fazenda com ela pronta para passar o dedo.
+- Tocar em um canteiro vazio continua abrindo a escolha de sementes. Sementes guardadas não mudam.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Plantas realistas (cache v217)
+- As 11 culturas deixam de ser emojis. Cada uma tem cinco fases próprias: broto, muda, planta crescida, flor ou fruto verde e pronta para colher. O fruto aparece preso ao pé; cenoura e batata mostram a folhagem e só a parte que desponta da terra.
+- As fases começam em 0, 15%, 40%, 70% e 100% do tempo da cultura (`STAGE_STARTS` em `src/game/plants.js`). Tempos, preços e progresso salvo não mudam.
+- A palavra "PRONTO", que ficava coberta pelas plantas da frente, deu lugar a brilhos sobre a planta madura.
+- As plantas entram na fila de profundidade: escondem o que está atrás, e o personagem fica entre as folhas do canteiro em que está. Tocar na parte alta da planta vale como tocar no canteiro; animal ou item por cima continua recebendo o toque.
+- Imagem única, `assets/plantas-sprites.webp` (0,7 MB), gravada de modelos 3D feitos no Blender, na escala dos itens. Cultura nova precisa de uma linha nessa imagem e em `ROWS`.
+- Testado em Chromium simulando iPhone, em pé e deitado: plantar, crescer, colher com toque e passando o dedo, e abrir sem internet. Com 42 canteiros plantados, cada quadro levou 72 ms, contra 69 ms antes, em um computador sem placa de vídeo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Loja nova e plantas realistas juntas (cache v219)
+- As duas mudanças em uma versão só, sem outra alteração no jogo.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, e no WebKitGTK 2.52.6 (motor do Safari): atualização a partir da v213 e da v216 com moedas, sementes e plantações mantidas, compra, plantio pela Loja e abertura sem internet. Teste em aparelho real ainda não executado.

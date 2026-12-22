@@ -1,0 +1,166 @@
+// Loja: uma aba para cada tipo de compra, com todos os itens dela à vista.
+//
+// Os cartões vêm do config.js. Um animal, semente ou item novo entra sozinho na aba certa;
+// só o desenho precisa ser acrescentado em assets/loja.webp e na lista PICTURES.
+import { CONFIG } from "../config.js";
+import { formatTime } from "../systems/economy.js";
+import { isUnlocked, requiredLevel } from "../systems/levels.js";
+import { COIN } from "./coin.js";
+
+const SHEET_COLS = 5;
+/** Ordem dos desenhos em assets/loja.webp, da esquerda para a direita e de cima para baixo. */
+const PICTURES = [
+  "cow", "sheep", "pig", "dog", "trough",
+  "well", "scarecrow", "coop", "beehive", "factory",
+  "cooler", "flowers", "hay", "bench", "lamp",
+  "soil", "fence", "gate", "land"
+];
+const SEED_AMOUNTS = [1, 5, 10, 50];
+const FENCE_PRICE = 5;
+
+const itemsWhere = test => Object.keys(CONFIG.items).filter(key => test(CONFIG.items[key]));
+const CATEGORIES = {
+  animals: { name: "Animais", picture: "cow", cards: state => Object.keys(CONFIG.animals).map(key => animalCard(state, key)) },
+  seeds: { name: "Sementes", emoji: "🌾", cards: state => Object.keys(CONFIG.crops).map(key => seedCard(state, key)) },
+  produce: {
+    name: "Produção", picture: "coop",
+    cards: state => [...itemsWhere(item => !item.decor && !item.edge).map(key => itemCard(state, key)), coolerCard(state)]
+  },
+  decor: { name: "Enfeites", picture: "flowers", cards: state => itemsWhere(item => item.decor).map(key => itemCard(state, key)) },
+  land: {
+    name: "Terreno", picture: "fence",
+    cards: state => [soilCard(state), landCard(state), fenceCard(state), ...itemsWhere(item => item.edge).map(key => itemCard(state, key))]
+  }
+};
+
+let category = "animals", seedAmount = 10;
+
+/* ---------- peças dos cartões ---------- */
+function picture(name) {
+  const at = PICTURES.indexOf(name);
+  return `<span class="shop-picture" style="--col:${at % SHEET_COLS};--row:${Math.floor(at / SHEET_COLS)}" aria-hidden="true"></span>`;
+}
+const emoji = symbol => `<span class="shop-emoji" aria-hidden="true">${symbol}</span>`;
+/** `action` é o nome da ação em `handlers`; `value` é o que ela recebe. */
+function button(action, value, label, { disabled = false, kind = "buy", aria = "" } = {}) {
+  return `<button type="button" class="shop-${kind}" data-action="${action}" data-value="${value}"${aria ? ` aria-label="${aria}"` : ""}${disabled ? " disabled" : ""}>${label}</button>`;
+}
+function priceButton(state, action, value, price, aria, prefix = "") {
+  return button(action, value, `${prefix}${COIN} ${price}`, { disabled: state.coins < price, aria: `${aria} por ${price} moedas` });
+}
+const lockedLabel = (group, key) => `<span class="shop-status">🔒 Nível ${requiredLevel(group, key)}</span>`;
+const doneLabel = text => `<span class="shop-status done">✓ ${text}</span>`;
+const placeButton = (action, value, stock, name) =>
+  stock > 0 ? button(action, value, `Colocar (${stock})`, { kind: "use", aria: `Colocar na fazenda: ${name}. ${stock} em estoque` }) : "";
+/** `owned` é quantos já existem na fazenda, no canto do cartão. */
+function card({ art, name, text, owned = 0, locked = false, actions }) {
+  return `<li class="shop-card${locked ? " locked" : ""}">${owned ? `<span class="shop-owned">Tem ${owned}</span>` : ""}${art}<b>${name}</b><small>${text}</small><span class="shop-actions">${actions}</span></li>`;
+}
+
+/* ---------- cartões ---------- */
+function animalCard(state, key) {
+  const animal = CONFIG.animals[key], locked = !isUnlocked(state, "animals", key);
+  const owned = key === "dog" ? Number(!!state.dog) : state.animals.filter(({ type }) => type === key).length;
+  const done = animal.unique && owned > 0;
+  return card({
+    art: picture(key), name: animal.name, text: animal.text, locked: locked && !done, owned: done ? 0 : owned,
+    actions: done ? doneLabel("Na fazenda") : locked ? lockedLabel("animals", key) : priceButton(state, "buyAnimal", key, animal.price, `Comprar ${animal.name}`)
+  });
+}
+function seedCard(state, key) {
+  const crop = CONFIG.crops[key], locked = !isUnlocked(state, "crops", key), stock = state.seeds[key] || 0;
+  return card({
+    art: emoji(crop.emoji), name: crop.name, locked,
+    text: `Cresce em ${formatTime(crop.seconds)}<br>Vende por ${crop.sell}`,
+    actions: (stock && !locked ? button("plantSeeds", key, `Plantar (${stock})`, { kind: "use", aria: `Plantar ${crop.name}. ${stock} em estoque` }) : "") +
+      (locked ? lockedLabel("crops", key) : priceButton(state, "buySeeds", key, crop.price * seedAmount, `Comprar ${seedAmount} de ${crop.name}`))
+  });
+}
+function itemCard(state, key) {
+  const item = CONFIG.items[key], locked = !isUnlocked(state, "items", key);
+  const owned = item.edge
+    ? (state.fences || []).filter(fence => fence.kind === key).length
+    : (state.items || []).filter(({ type }) => type === key).length;
+  return card({
+    art: picture(key), name: item.name, text: item.text, locked, owned,
+    actions: placeButton("useStoredItem", key, state.itemStock?.[key] || 0, item.name) +
+      (locked ? lockedLabel("items", key) : priceButton(state, "buyItem", key, item.price, `Comprar ${item.name}`))
+  });
+}
+function coolerCard(state) {
+  const { name, price } = CONFIG.equipment.cooler, cooler = state.dairyCooler;
+  const locked = !cooler && !isUnlocked(state, "equipment", "cooler");
+  return card({
+    art: picture("cooler"), name, text: "Guarda sozinho o leite das vacas, até 50.", locked,
+    actions: cooler ? doneLabel(cooler.installed ? "Na fazenda" : "Falta instalar")
+      : locked ? lockedLabel("equipment", "cooler") : priceButton(state, "buyDairyCooler", "", price, `Comprar ${name}`)
+  });
+}
+function soilCard(state) {
+  return card({
+    art: picture("soil"), name: "Canteiro", text: "Passe o dedo no gramado e prepare quantos quiser.", owned: state.plots.length,
+    actions: button("togglePlotMode", "", state.plotMode ? "✓ Preparando" : "Grátis", { aria: "Preparar canteiros, grátis" })
+  });
+}
+function landCard(state) {
+  const { left, right, top, bottom } = state.landExpansionsBySide, price = 80 + (left + right + top + bottom) * 80;
+  return card({
+    art: picture("land"), name: "Mais terreno", text: `A fazenda tem ${7 + (left + right) * 2} × ${6 + (top + bottom) * 2} espaços. Escolha o lado.`,
+    actions: priceButton(state, "chooseLand", "right", price, "Comprar terreno à direita", "→ ") +
+      priceButton(state, "chooseLand", "bottom", price, "Comprar terreno embaixo", "↓ ")
+  });
+}
+function fenceCard(state) {
+  const stock = state.fenceInventory || 0, placing = state.fenceMode && state.fenceKind !== "gate";
+  const buy = amount => priceButton(state, "buyFences", amount, amount * FENCE_PRICE, `Comprar ${amount} ${amount === 1 ? "cerca" : "cercas"}`, `${amount} · `);
+  return card({
+    art: picture("fence"), name: "Cerca", text: "Arraste até a borda de um espaço para instalar.", owned: (state.fences || []).filter(fence => !fence.kind).length,
+    actions: (placing
+      ? button("toggleFenceMode", "", "✓ Colocando", { kind: "use" }) + button("rotateFence", "", "↻ Girar")
+      : placeButton("toggleFenceMode", "", stock, "Cerca")) + buy(1) + buy(5)
+  });
+}
+
+/* ---------- tela ---------- */
+/** Troca o conteúdo só quando ele muda, para não perder um toque nem o foco no meio do caminho. */
+function fill(element, html) {
+  if (element.shopHtml === html) return;
+  const { action, value } = element.contains(document.activeElement) ? document.activeElement.dataset : {};
+  element.innerHTML = html;
+  element.shopHtml = html;
+  if (action) element.querySelector(`[data-action="${action}"][data-value="${value}"]`)?.focus({ preventScroll: true });
+}
+
+export function renderShop(state, handlers) {
+  const root = document.querySelector("#landPanel");
+  const tabs = root.querySelector("#shopTabs"), amounts = root.querySelector("#shopAmounts"), list = root.querySelector("#shopList");
+  // Os botões são recriados a cada compra; um único toque escutado na loja vale para todos.
+  // `handlers` e `state` ficam guardados porque recomeçar a fazenda troca o estado.
+  root.shop = { state, handlers };
+  if (!root.dataset.actionsBound) {
+    root.dataset.actionsBound = "true";
+    root.addEventListener("click", event => {
+      const target = event.target instanceof Element ? event.target.closest("button[data-action]") : null;
+      if (!target) return;
+      const { action, value } = target.dataset, { state, handlers } = root.shop;
+      if (action === "category" || action === "amount") {
+        if (action === "category") category = value;
+        else seedAmount = Number(value);
+        renderShop(state, handlers);
+        if (action === "category") handlers.shopCategoryChanged();
+      } else if (action === "buySeeds") handlers.buySeeds(value, seedAmount);
+      else handlers[action](action === "buyFences" ? Number(value) : value);
+    });
+  }
+  const current = CATEGORIES[category];
+  fill(tabs, Object.entries(CATEGORIES).map(([key, { name, picture: art, emoji: symbol }]) =>
+    `<button type="button" data-action="category" data-value="${key}" aria-pressed="${key === category}">${symbol ? emoji(symbol) : picture(art)}<span>${name}</span></button>`).join(""));
+  amounts.hidden = category !== "seeds";
+  fill(amounts, `<span>Quantas por compra?</span>` + SEED_AMOUNTS.map(amount =>
+    `<button type="button" data-action="amount" data-value="${amount}" aria-pressed="${amount === seedAmount}" aria-label="${amount} por compra">${amount}</button>`).join(""));
+  list.dataset.category = category;
+  list.setAttribute("aria-label", current.name);
+  const cards = current.cards(state).join("");
+  fill(list, cards);
+  root.querySelector("#shopHelp").hidden = !cards.includes("🔒");
+}
