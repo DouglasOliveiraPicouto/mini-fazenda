@@ -520,3 +520,36 @@ html.wide .shop-tabs .shop-picture{--size:34px}
 html.wide .shop-tabs .shop-emoji{height:34px;font-size:25px;line-height:34px}
 html.wide .shop-list{grid-template-columns:repeat(4,minmax(0,1fr))}
 html.wide .shop-list[data-category="seeds"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+/* Chuva: dois desenhos repetidos que o CSS desliza por cima da fazenda, sem redesenhar o canvas.
+   Cada um anda exatamente o próprio tamanho, então a emenda não aparece. */
+.rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
+.rain[hidden]{display:none}
+.rain i{position:absolute;inset:-320px -80px 0 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='320' stroke='%23eaf6ff' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M3.6 174.2l-5.7 22.9' opacity='0.52'/%3E%3Cpath d='M3.6 -145.8l-5.7 22.9' opacity='0.52'/%3E%3Cpath d='M83.6 174.2l-5.7 22.9' opacity='0.52'/%3E%3Cpath d='M83.6 -145.8l-5.7 22.9' opacity='0.52'/%3E%3Cpath d='M18.1 21.0l-4.4 17.8' opacity='0.58'/%3E%3Cpath d='M18.1 -299.0l-4.4 17.8' opacity='0.58'/%3E%3Cpath d='M98.1 21.0l-4.4 17.8' opacity='0.58'/%3E%3Cpath d='M98.1 -299.0l-4.4 17.8' opacity='0.58'/%3E%3Cpath d='M26.6 75.0l-8.0 31.9' opacity='0.49'/%3E%3Cpath d='M26.6 -245.0l-8.0 31.9' opacity='0.49'/%3E%3Cpath d='M106.6 75.0l-8.0 31.9' opacity='0.49'/%3E%3Cpath d='M106.6 -245.0l-8.0 31.9' opacity='0.49'/%3E%3Cpath d='M42.7 152.4l-6.7 26.8' opacity='0.41'/%3E%3Cpath d='M42.7 -167.6l-6.7 26.8' opacity='0.41'/%3E%3Cpath d='M122.7 152.4l-6.7 26.8' opacity='0.41'/%3E%3Cpath d='M122.7 -167.6l-6.7 26.8' opacity='0.41'/%3E%3Cpath d='M52.5 277.8l-6.3 25.1' opacity='0.56'/%3E%3Cpath d='M52.5 -42.2l-6.3 25.1' opacity='0.56'/%3E%3Cpath d='M132.5 277.8l-6.3 25.1' opacity='0.56'/%3E%3Cpath d='M132.5 -42.2l-6.3 25.1' opacity='0.56'/%3E%3Cpath d='M64.2 20.5l-7.1 28.5' opacity='0.52'/%3E%3Cpath d='M64.2 -299.5l-7.1 28.5' opacity='0.52'/%3E%3Cpath d='M144.2 20.5l-7.1 28.5' opacity='0.52'/%3E%3Cpath d='M144.2 -299.5l-7.1 28.5' opacity='0.52'/%3E%3Cpath d='M72.7 9.9l-7.5 30.1' opacity='0.49'/%3E%3Cpath d='M72.7 -310.1l-7.5 30.1' opacity='0.49'/%3E%3Cpath d='M152.7 9.9l-7.5 30.1' opacity='0.49'/%3E%3Cpath d='M152.7 -310.1l-7.5 30.1' opacity='0.49'/%3E%3C/svg%3E");animation:rain-near .42s linear infinite;will-change:transform}
+.rain i:first-child{inset:-240px -60px 0 0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='240' stroke='%23eaf6ff' stroke-width='0.9' stroke-linecap='round'%3E%3Cpath d='M2.1 231.0l-3.6 14.6' opacity='0.37'/%3E%3Cpath d='M2.1 -9.0l-3.6 14.6' opacity='0.37'/%3E%3Cpath d='M62.1 231.0l-3.6 14.6' opacity='0.37'/%3E%3Cpath d='M62.1 -9.0l-3.6 14.6' opacity='0.37'/%3E%3Cpath d='M8.1 59.4l-6.0 24.0' opacity='0.29'/%3E%3Cpath d='M8.1 -180.6l-6.0 24.0' opacity='0.29'/%3E%3Cpath d='M68.1 59.4l-6.0 24.0' opacity='0.29'/%3E%3Cpath d='M68.1 -180.6l-6.0 24.0' opacity='0.29'/%3E%3Cpath d='M17.3 110.2l-4.5 18.1' opacity='0.34'/%3E%3Cpath d='M17.3 -129.8l-4.5 18.1' opacity='0.34'/%3E%3Cpath d='M77.3 110.2l-4.5 18.1' opacity='0.34'/%3E%3Cpath d='M77.3 -129.8l-4.5 18.1' opacity='0.34'/%3E%3Cpath d='M21.9 199.3l-3.5 14.2' opacity='0.29'/%3E%3Cpath d='M21.9 -40.7l-3.5 14.2' opacity='0.29'/%3E%3Cpath d='M81.9 199.3l-3.5 14.2' opacity='0.29'/%3E%3Cpath d='M81.9 -40.7l-3.5 14.2' opacity='0.29'/%3E%3Cpath d='M27.8 64.0l-4.4 17.6' opacity='0.4'/%3E%3Cpath d='M27.8 -176.0l-4.4 17.6' opacity='0.4'/%3E%3Cpath d='M87.8 64.0l-4.4 17.6' opacity='0.4'/%3E%3Cpath d='M87.8 -176.0l-4.4 17.6' opacity='0.4'/%3E%3Cpath d='M36.1 27.3l-4.0 16.0' opacity='0.42'/%3E%3Cpath d='M36.1 -212.7l-4.0 16.0' opacity='0.42'/%3E%3Cpath d='M96.1 27.3l-4.0 16.0' opacity='0.42'/%3E%3Cpath d='M96.1 -212.7l-4.0 16.0' opacity='0.42'/%3E%3Cpath d='M41.3 148.8l-4.3 17.3' opacity='0.36'/%3E%3Cpath d='M41.3 -91.2l-4.3 17.3' opacity='0.36'/%3E%3Cpath d='M101.3 148.8l-4.3 17.3' opacity='0.36'/%3E%3Cpath d='M101.3 -91.2l-4.3 17.3' opacity='0.36'/%3E%3Cpath d='M49.2 165.9l-4.6 18.6' opacity='0.36'/%3E%3Cpath d='M49.2 -74.1l-4.6 18.6' opacity='0.36'/%3E%3Cpath d='M109.2 165.9l-4.6 18.6' opacity='0.36'/%3E%3Cpath d='M109.2 -74.1l-4.6 18.6' opacity='0.36'/%3E%3Cpath d='M58.5 139.6l-3.7 14.7' opacity='0.26'/%3E%3Cpath d='M58.5 -100.4l-3.7 14.7' opacity='0.26'/%3E%3Cpath d='M118.5 139.6l-3.7 14.7' opacity='0.26'/%3E%3Cpath d='M118.5 -100.4l-3.7 14.7' opacity='0.26'/%3E%3C/svg%3E");animation:rain-far .46s linear infinite}
+@keyframes rain-near{to{transform:translate3d(-80px,320px,0)}}
+@keyframes rain-far{to{transform:translate3d(-60px,240px,0)}}
+@media(prefers-reduced-motion:reduce){.rain i{animation:none}}
+.dev-choice{display:flex;gap:6px}
+.dev-choice button{flex:1;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
+.dev-choice button[aria-pressed="true"]{background:#5f9140;color:#fff}
+.weather-card{text-align:left}
+.weather-card h2{text-align:center}
+.weather-now{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:#eef6e9;color:#3e6038}
+.weather-now>span{font-size:34px;line-height:1}
+.weather-now b,.weather-now small{display:block}
+.weather-now b{font-size:16px}
+.weather-now small{color:#6f8067;font-size:12px}
+.weather-card .weather-problem{padding:9px 12px;border-radius:12px;background:#fff3dc;color:#7a5520}
+.weather-buttons{display:grid;gap:8px;margin:14px 0 10px}
+.weather-buttons button{min-height:46px;border:1px solid #dfe9d8;border-radius:14px;background:#f7faf4;color:#496b3d;font-size:15px;font-weight:900;cursor:pointer}
+.weather-buttons button[hidden]{display:none}
+.weather-buttons button.primary{border-color:#5f9140;background:#5f9140;color:#fff}
+.weather-buttons button:disabled{opacity:.7}
+.weather-privacy{display:block;color:#6f8067;font-size:11px;line-height:1.45}
+.weather-privacy a{color:inherit}
+html.wide .weather-card{width:min(560px,100%);max-height:100%;overflow:auto}
+html.wide .weather-card p{margin-top:8px}
+html.wide .weather-buttons{grid-auto-flow:column;grid-auto-columns:1fr;margin:10px 0 8px}
+html.wide .weather-buttons button{min-height:42px;font-size:13px}
+#weatherBtn{padding:0;font-size:19px;line-height:1}

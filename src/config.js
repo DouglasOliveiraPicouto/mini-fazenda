@@ -77,6 +77,18 @@ export const CONFIG = {
     pig: { name: "Porco", one: "um porco", emoji: "🐖", price: 400, level: 11, text: "Acha um cogumelo a cada 4 min, até juntar 3.", waiting: "O porco acha um cogumelo em", makes: { product: "mushroom", seconds: 240, max: 3 } },
     dog: { name: "Cachorro", one: "um cachorro", emoji: "🐶", price: 300, level: 5, text: "Segue você pela fazenda e adora carinho.", unique: true }
   },
+  /**
+   * Chuva (src/systems/weather.js). O sol segue a hora de verdade.
+   *   rainGrowth: velocidade das plantas enquanto chove
+   *   showers: pancadas inventadas para quem não usa o clima da própria cidade. A cada `every`
+   *     segundos há esta chance de uma chuva de `seconds`
+   *   drySeasonShowers: o mesmo, para cidades sem nenhuma chuva nos últimos três dias
+   */
+  weather: {
+    rainGrowth: 2,
+    showers: { every: 15 * 60, chance: 0.6, seconds: 120 },
+    drySeasonShowers: { every: 3 * 60 * 60, chance: 1, seconds: 180 }
+  },
   // Alcance do poço e do espantalho, em espaços para cada lado.
   itemReach: 2,
   /**
@@ -99,6 +111,6 @@ export const CONFIG = {
     flowers: { name: "Flores", price: 25, text: "Um jardim colorido.", decor: true, walkable: true },
     hay: { name: "Feno", price: 35, text: "Fardos empilhados.", decor: true },
     bench: { name: "Banco", level: 2, price: 45, text: "Um descanso com almofada.", decor: true },
-    lamp: { name: "Lampião", level: 4, price: 70, text: "Luz de fazenda antiga.", decor: true }
+    lamp: { name: "Lampião", level: 4, price: 70, text: "Acende sozinho e ilumina a fazenda à noite.", decor: true }
   }
 };
