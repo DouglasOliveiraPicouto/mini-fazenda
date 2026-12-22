@@ -732,3 +732,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - As mudas já plantadas mantêm o prazo antigo, porque a hora em que ficam adultas (`since`) já estava guardada.
 - Tocar em uma árvore durante a chuva mostra o tempo que falta sem contar com a chuva, que dura muito menos que o crescimento.
 - Testado: regras em Node e, em Chromium simulando iPhone, Loja, plantio, muda antiga e ferramenta de teste.
+
+### 2026-12-22 — Primeiros passos (cache v258)
+- Quem começa uma fazenda vê um cartão e uma mão que aponta onde tocar, em três passos: plantar, colher e vender. Nada fica bloqueado, e o botão Pular encerra. No fim, abre o presente diário, se houver um esperando.
+- Só aparece em fazenda ainda não jogada. As outras são marcadas como concluídas ao abrir, e quem recomeça depois de concluir ou pular não vê de novo. Para rever: botão em Mais, Como jogar.
+- O andamento fica em `state.guide` (`step`, `planted`, `harvested`), continua de onde parou e vai junto para a conta. Regras e desenho em `src/ui/guide.js`; `src/main.js` avisa quando algo é plantado, colhido, vendido ou entregue.
+- Enquanto o guia está ativo, as janelas do presente e do clima da cidade não se abrem sozinhas.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: do começo ao presente. No iPhone em pé, também: fazenda antiga, rever com tudo crescendo e sem canteiros, pular, fechar e voltar, recomeçar. Teste no motor do Safari e em aparelho real ainda não executado.
