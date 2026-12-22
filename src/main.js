@@ -301,7 +301,7 @@ function buyDairyCooler(){
   state.coins-=cost;
   state.dairyCooler={col:0,row:5,installed:false,milk:0};
   renderer.selectCooler(false);
-  notify("Resfriador comprado! Toque nele para selecionar e arraste até o local desejado.");
+  notify("Resfriador comprado! Toque nele e arraste.");
   persist();
   if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
 }

@@ -395,3 +395,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Preços, tempos e efeitos ficam em `src/config.js`; regras e desenho em `src/game/items.js`; imagens em `assets/itens-sprites.webp`, gravadas de modelos 3D na escala da vaca.
 - Progresso antigo continua valendo: os campos novos (`items`, `itemStock`) começam vazios.
 - Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, com um progresso antigo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Resfriador de leite novo (cache v210)
+- Resfriador redesenhado como tanque de inox, com visor que mostra o leite, tampa, torneira, painel de frio e latão, na mesma escala da vaca e dos itens (quadros 13 a 15 de `assets/itens-sprites.webp`).
+- O leite guardado aparece em um balão, como os ovos e o mel; o número fica laranja com 50, a capacidade. Tocar no balão ou no resfriador recolhe.
+- Corrigido: com o resfriador já selecionado, o toque não recolhia o leite.
+- Corrigido: ao arrastar, o resfriador parava um espaço abaixo do dedo.
+- Tocar em um item ou no resfriador que está na frente de um canteiro não colhe mais o canteiro de trás.
+- Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari), incluindo a v209 e a atualização a partir da v208. Teste em aparelho real ainda não executado.

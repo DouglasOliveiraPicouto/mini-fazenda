@@ -388,9 +388,15 @@ export class FarmRenderer {
       this.selectedTreeIndex=null;
       // O balde pronto aparece por cima dos canteiros, então o toque nele vale primeiro.
       const milkBucketIndex=this.armedPlotIndex==null?this.milkBucketAt(point.x,point.y):-1;
+      if(this.armedPlotIndex==null&&milkBucketIndex===-1&&this.coolerBubbleAt(point.x,point.y)){this.gesture={type:"cooler-collect",pointerId:e.pointerId};return;}
       const bubbleItem=this.armedPlotIndex==null&&milkBucketIndex===-1?this.itemBubbleAt(point.x,point.y):null;
       if(bubbleItem){this.gesture={type:"item-collect",item:bubbleItem,pointerId:e.pointerId};return;}
-      const plotIndex=milkBucketIndex===-1?this.plotAt(point.x,point.y):-1;
+      let plotIndex=milkBucketIndex===-1?this.plotAt(point.x,point.y):-1;
+      // Um item ou o resfriador na frente do canteiro recebe o toque dado em cima dele.
+      if(plotIndex!==-1&&this.armedPlotIndex==null){
+        const plot=this.state.plots[plotIndex],inFront=coolerHit?this.state.dairyCooler:this.itemAt(point.x,point.y);
+        if(inFront&&inFront.col+inFront.row>plot.col+plot.row)plotIndex=-1;
+      }
       if(plotIndex!==-1){
         const plot=this.state.plots[plotIndex];
         this.selectedPlotIndex=plotIndex;
@@ -580,7 +586,8 @@ export class FarmRenderer {
     }
     if(this.gesture?.type==="cooler-drag" && this.pointers.size===1){
       const wx=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX,wy=(y-this.camera.y)/this.camera.zoom+this.gesture.offsetY;
-      const tile=this.screenToGrid(wx,wy);
+      // O ponto de apoio fica no meio da célula, meia altura abaixo do canto dela.
+      const tile=this.screenToGrid(wx,wy-this.tileH/2);
       this.coolerMovePreview={col:Math.round(tile.col),row:Math.round(tile.row)};
     }
     if(this.gesture?.type==="pond-drag" && this.pointers.size===1){
@@ -693,6 +700,8 @@ export class FarmRenderer {
         // As tarefas já foram para a fila durante o gesto.
       } else if (finishedGesture?.type === "item-placement") {
         if (!p.moved) this.moveItemGhost(p.x, p.y);
+      } else if (finishedGesture?.type === "cooler-collect") {
+        if (!p.moved) this.onCoolerTap?.();
       } else if (finishedGesture?.type === "item-collect") {
         if (!p.moved) this.onItemCollect?.(finishedGesture.item);
       } else if (finishedGesture?.type === "item-tap") {
@@ -707,7 +716,9 @@ export class FarmRenderer {
         const tree=this.state.trees?.[finishedGesture.treeIndex];
         if(tree && p.moved) this.onTreeMove?.(tree);
       } else if (finishedGesture?.type === "cooler-drag") {
-        if(this.coolerMovePreview)this.onCoolerMove?.(this.coolerMovePreview);
+        // Tocar de novo no resfriador já selecionado recolhe o leite, sem mudar de lugar.
+        if(!p.moved){if(this.state.dairyCooler?.installed)this.onCoolerTap?.();}
+        else if(this.coolerMovePreview)this.onCoolerMove?.(this.coolerMovePreview);
         this.coolerMovePreview=null;
       } else if (finishedGesture?.type === "cooler-select-pending" && !p.moved) {
         if(this.state.dairyCooler?.installed)this.onCoolerTap?.();
@@ -974,10 +985,17 @@ export class FarmRenderer {
     const cooler=this.state?.dairyCooler;if(!cooler)return {x:0,y:0};
     const {left,top}=this.gridSize();return this.tileGround(cooler.col+left,cooler.row+top);
   }
+  coolerMilk(){return Math.floor(Number(this.state?.dairyCooler?.milk)||0);}
+  coolerItem(){return {type:"cooler",milk:this.coolerMilk()};}
   coolerAt(screenX,screenY){
     const cooler=this.state?.dairyCooler;if(!cooler)return false;
-    const p=this.coolerScreenPosition(),x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
-    return Math.abs(x-p.x)<25*this.scale&&y>p.y-55*this.scale&&y<p.y+10*this.scale;
+    const {dx,dy}=this.itemOffset(cooler,screenX,screenY);
+    return this.items.hit(dx,dy,this.coolerItem());
+  }
+  coolerBubbleAt(screenX,screenY){
+    if(!this.coolerMilk())return false;
+    const {dx,dy}=this.itemOffset(this.state.dairyCooler,screenX,screenY);
+    return this.items.hitBubble(dx,dy,Math.max(17,20/(this.camera.zoom*this.scale)));
   }
 
   buildingScreenPosition(name) {
@@ -1102,7 +1120,7 @@ export class FarmRenderer {
 
     if(this.state.dairyCooler){
       const p=this.coolerMovePreview?this.tileGround(this.coolerMovePreview.col+left,this.coolerMovePreview.row+top):this.coolerScreenPosition();
-      addLayer(p.y,()=>this.drawMilkCooler(c,p.x,p.y,Number(this.state.dairyCooler.milk)||0,this.selectedCooler||!!this.coolerMovePreview), "milk-cooler");
+      addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,this.coolerItem(),{selected:this.selectedCooler||!!this.coolerMovePreview,preview:!!this.coolerMovePreview}),"milk-cooler");
     }
 
     // Itens da loja. O que está mudando de lugar aparece só na posição nova.
@@ -1174,6 +1192,10 @@ export class FarmRenderer {
       this.cows.drawBucket(c,p.x,p.y,this.scale,animal,index);
     });
 
+    if(this.coolerMilk()&&!this.coolerMovePreview){
+      const p=this.coolerScreenPosition(),milk=this.coolerMilk();
+      this.items.drawBadge(c,p.x,p.y,this.scale,"🥛",milk,milk>=50);
+    }
     for(const item of this.state.items||[]){
       if(item===ghost?.item)continue;
       const p=this.tileGround(item.col+left,item.row+top);
@@ -1341,30 +1363,6 @@ export class FarmRenderer {
       c.fillStyle = "#fff";
       c.fillText("PRONTO", p.x, p.y + this.tileH * 0.75 - depth);
     }
-  }
-
-  drawMilkCooler(c,x,y,milk,selected){
-    const s=this.scale;c.save();
-    if(milk>=50){
-      const label="RECOLHER LEITE",font=Math.max(8,Math.round(9*s));
-      c.font=`bold ${font}px Nunito`;c.textAlign="center";c.textBaseline="middle";
-      const width=Math.max(76*s,c.measureText(label).width+16*s),height=19*s,top=y-66*s;
-      c.fillStyle="#fff4c2";c.strokeStyle="#b98a24";c.lineWidth=1.2*s;
-      c.beginPath();c.roundRect(x-width/2,top,width,height,7*s);c.fill();c.stroke();
-      c.fillStyle="#765316";c.fillText(label,x,top+height/2);
-      c.fillStyle="#fff4c2";c.beginPath();c.moveTo(x-4*s,top+height);c.lineTo(x+4*s,top+height);c.lineTo(x,top+height+5*s);c.closePath();c.fill();
-    }
-    c.fillStyle="rgba(48,76,53,.18)";c.beginPath();c.ellipse(x,y+3*s,24*s,8*s,0,0,Math.PI*2);c.fill();
-    c.fillStyle=selected?"#dff2c9":"#cbd5d9";c.strokeStyle="#66777d";c.lineWidth=1.5*s;
-    c.beginPath();c.roundRect(x-17*s,y-39*s,34*s,37*s,5*s);c.fill();c.stroke();
-    const metal=c.createLinearGradient(x-16*s,0,x+16*s,0);metal.addColorStop(0,"#7e9097");metal.addColorStop(.3,"#f4f7f8");metal.addColorStop(.7,"#aebdc2");metal.addColorStop(1,"#65767d");
-    c.fillStyle=metal;c.fillRect(x-14*s,y-35*s,28*s,29*s);
-    c.fillStyle="#596d75";c.fillRect(x-19*s,y-42*s,38*s,5*s);
-    c.fillStyle="#e9f5fa";c.fillRect(x-9*s,y-30*s,18*s,12*s);
-    c.fillStyle="#3f7181";c.font=`${Math.max(7,8*s)}px Nunito`;c.textAlign="center";c.fillText(String(Math.floor(milk)),x,y-22*s);
-    c.fillStyle="#52666e";c.fillRect(x-12*s,y-2*s,5*s,5*s);c.fillRect(x+7*s,y-2*s,5*s,5*s);
-    if(selected){c.strokeStyle="#f7d65c";c.lineWidth=2*s;c.setLineDash([4*s,3*s]);c.strokeRect(x-22*s,y-47*s,44*s,51*s);}
-    c.restore();
   }
 
   drawHouse(c, x, y) {

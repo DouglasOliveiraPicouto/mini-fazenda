@@ -319,7 +319,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 
 /* Itens da loja: no celular em pé, o texto fica em cima e os botões embaixo */
 .item-shop{display:grid;gap:7px}
-.item-picture{flex:none;width:60px;height:60px;background:url("../assets/itens-sprites.webp") calc(var(--col)*-84px - 12px) calc(var(--row)*-84px - 14px)/420px 252px no-repeat}
+.item-picture{flex:none;width:60px;height:60px;background:url("../assets/itens-sprites.webp") calc(var(--col)*-84px - 12px) calc(var(--row)*-84px - 14px)/420px 336px no-repeat}
 .item-buttons{display:grid;gap:5px}
 .item-buttons .use{border-color:#6fa14e;background:#5f9140;color:#fff}
 .item-bar{flex-wrap:wrap;justify-content:flex-end;padding:10px}

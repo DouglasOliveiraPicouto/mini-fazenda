@@ -5,11 +5,11 @@ import { CONFIG } from "../config.js";
 const SHEET_URL = new URL("../../assets/itens-sprites.webp", import.meta.url).href;
 const FRAME = 320;              // pixels de cada quadro na imagem
 const SHEET_COLS = 5;
-const SHEET_ROWS = 3;
+const SHEET_ROWS = 4;
 const BOX = 104.5;              // tamanho do quadro na fazenda (uma célula tem 76)
 const FEET = { x: 0.5, y: 0.7706 }; // centro da célula, no chão, dentro do quadro
 const BUBBLE = { y: -74, radius: 15 };
-const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers: 7, hay: 8, bench: 9, lamp: 10, gate: 11 };
+const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers: 7, hay: 8, bench: 9, lamp: 10, gate: 11, cooler: 13 };
 const GATE_OPEN = 12;
 /** Tamanho da sombra dos itens que ocupam menos chão. */
 const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85 };
@@ -95,6 +95,8 @@ function gateOpen(gate, player) {
 
 /* ---------- desenho ---------- */
 function itemFrame(item) {
+  // O visor do resfriador mostra vazio, com leite ou quase cheio.
+  if (item.type === "cooler") return FRAMES.cooler + (item.milk < 1 ? 0 : item.milk < 30 ? 1 : 2);
   if (item.type !== "trough" || !item.feed) return FRAMES[item.type];
   return item.feed > CONFIG.items.trough.capacity / 2 ? 2 : 1;
 }
@@ -145,11 +147,15 @@ export class ItemSprites {
     this.drawFrame(c, gateOpen(gate, player) ? GATE_OPEN : FRAMES.gate, x, y, scale, gate.side % 2 === 1);
   }
 
-  /** Balão com o que já pode ser recolhido. */
+  /** Balão com o que já pode ser recolhido; o número fica laranja quando está cheio. */
   drawBubble(c, x, y, scale, item) {
     const amount = itemReady(item);
     if (!amount) return;
-    const { product } = CONFIG.items[item.type].makes;
+    const { product, max } = CONFIG.items[item.type].makes;
+    this.drawBadge(c, x, y, scale, CONFIG.products[product].emoji, amount, amount >= max);
+  }
+
+  drawBadge(c, x, y, scale, emoji, amount, full) {
     c.save();
     c.translate(x, y + BUBBLE.y * scale);
     c.scale(scale, scale);
@@ -157,9 +163,9 @@ export class ItemSprites {
     c.beginPath(); c.arc(0, 0, BUBBLE.radius, 0, Math.PI * 2); c.fill(); c.stroke();
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff";
     c.font = "16px serif";
-    c.fillText(CONFIG.products[product].emoji, 0, 1);
+    c.fillText(emoji, 0, 1);
     if (amount > 1) {
-      c.fillStyle = "#5f9140"; c.beginPath(); c.arc(11, -10, 7.5, 0, Math.PI * 2); c.fill();
+      c.fillStyle = full ? "#d9772b" : "#5f9140"; c.beginPath(); c.arc(11, -10, 7.5, 0, Math.PI * 2); c.fill();
       c.fillStyle = "#fff"; c.font = "900 9px Nunito, sans-serif"; c.fillText(String(amount), 11, -9.5);
     }
     c.restore();
