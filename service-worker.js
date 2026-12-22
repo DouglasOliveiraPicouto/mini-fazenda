@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v219";
+const CACHE_NAME = "mini-fazenda-shell-v220";
 const APP_SHELL = [
   "./",
   "./manifest.json",
@@ -51,10 +51,16 @@ const APP_SHELL = [
  * Baixa um arquivo do site, e não de cópias antigas guardadas pelo navegador.
  * O Safari não abre uma página que o service worker recebeu por redirecionamento
  * (o Cloudflare Pages redireciona /index.html para /), então guarda só o conteúdo.
+ * Logo depois de uma publicação, um arquivo novo pode ainda não ter chegado a todos os
+ * servidores, e o Cloudflare responde com a própria página no lugar dele. Guardar isso
+ * deixaria a tela vazia: a instalação para aqui, a versão anterior segue valendo e o
+ * navegador tenta de novo na próxima abertura.
  */
 async function download(path) {
   const response = await fetch(new Request(path, { cache: "reload" }));
   if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  const isPage = (response.headers.get("Content-Type") || "").includes("text/html");
+  if (isPage && path !== "./") throw new Error(`${path}: ainda não publicado`);
   if (!response.redirected) return response;
   return new Response(await response.blob(), { status: response.status, headers: { "Content-Type": response.headers.get("Content-Type") } });
 }

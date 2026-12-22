@@ -1256,3 +1256,4 @@ function resetFarm(){
   setMobileView("farm");
   requestAnimationFrame(()=>renderer.resetCamera());
 }
+window.gameReady=true; // index.html confere se o jogo abriu

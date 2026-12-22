@@ -486,3 +486,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 ### 2026-12-22 — Loja nova e plantas realistas juntas (cache v219)
 - As duas mudanças em uma versão só, sem outra alteração no jogo.
 - Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, e no WebKitGTK 2.52.6 (motor do Safari): atualização a partir da v213 e da v216 com moedas, sementes e plantações mantidas, compra, plantio pela Loja e abertura sem internet. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Tela vazia logo depois de publicar (cache v220)
+- Ao publicar a v219, o jogo oficial abriu com a fazenda vazia em um teste, por alguns segundos. O Cloudflare Pages responde com a página do jogo (200, `text/html`) quando um arquivo não existe. Provável causa: enquanto a publicação se espalha, o service worker guardava essa página no lugar de um arquivo novo.
+- O service worker agora recusa essa resposta; a versão anterior continua valendo até a nova chegar inteira.
+- Se mesmo assim o jogo não abrir em 4 segundos, a página apaga só os arquivos guardados e baixa tudo de novo, uma vez por sessão. O progresso não é tocado.
+- Testado em Chromium simulando iPhone, com um servidor que imita as duas falhas. Teste em aparelho real ainda não executado.
