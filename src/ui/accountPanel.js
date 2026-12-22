@@ -78,7 +78,8 @@ export function createAccountPanel({ getState, notify }) {
       $("#loginSentTo").textContent = email;
       codeForm.elements.code.value = "";
       codeForm.elements.code.focus();
-    } else if (!google) emailForm.elements.email.focus(); // com o Google à vista, o teclado não abre por cima
+    } else if (google) login.focus(); // sem abrir o teclado por cima nem destacar uma das opções
+    else emailForm.elements.email.focus();
   }
   function openLogin(step = "email") {
     // Fazenda ainda sem personagem: é a abertura do jogo, e a conta vem antes da escolha.

@@ -554,6 +554,8 @@ html.wide .shop-list[data-category="seeds"]{grid-template-columns:repeat(5,minma
 .account-dialog button.google-button[hidden]:not(.text-button),.account-dialog .login-or[hidden]{display:none}
 .account-dialog .login-or{display:flex;align-items:center;gap:10px;margin:12px 0}
 .login-or::before,.login-or::after{content:"";flex:1;height:1px;background:#dbe8d0}
-.account-checking .character-choice-card{visibility:hidden}
+/* Uma janela de cada vez: os personagens esperam a escolha da conta */
+.account-checking .character-choice-card,body:has(#loginDialog[open]) .character-choice-card{visibility:hidden}
+.account-dialog:focus{outline:none}
 .account-dialog #loginIntro[hidden]{display:none}
 #loginClose{width:100%;margin:14px 0 8px}
