@@ -45,19 +45,23 @@ export class FarmRenderer {
     this.lastDiagnosticMoveAt = 0;
     this.fencePreview = null;
     this.playerMove = null;
-    this.playerFrame = 0;
     this.playerAction = null;
     this.playerActionFrame = null;
+    this.playerHeading = 0;
+    this.playerActionProgress = 0;
+    this.greetingStarted = null;
     this.farmer3D = null;
     this.farmer3DLoading = import("./farmer3d.js")
-      .then(({ Farmer3D }) => {
-        this.farmer3D = new Farmer3D();
-        this.draw();
+      .then(async ({ Farmer3D }) => {
+        this.farmer3D = await Farmer3D.load();
+        this.farmerFootLine = Farmer3D.footLine;
+        this.greet();
+        this.startAmbientAnimation();
       })
       .catch(error => console.warn("Modelo 3D do fazendeiro indisponível; usando aparência anterior.", error));
     this.farmerSprite = new Image();
     this.farmerSprite.onload = () => this.draw();
-    this.farmerSprite.src = "./assets/farmer-3d-sprites.webp";
+    this.farmerSprite.src = "./assets/fazendeiro-sprites.webp";
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
     canvas.addEventListener("pointerdown", e => this.pointerDown(e));
@@ -941,9 +945,7 @@ export class FarmRenderer {
     // Fazendeiro controlado por toque: entra na mesma fila de profundidade dos objetos.
     if(this.state.player){
       const p=this.tileGround(this.state.player.col+left,this.state.player.row+top);
-      const direction=this.playerMove?.direction??0;
-      const frame=(this.playerMove||this.playerAction)?this.playerFrame:0;
-      addLayer(p.y,()=>this.drawFarmer(c,p.x,p.y,direction,frame),"farmer");
+      addLayer(p.y,()=>this.drawFarmer(c,p.x,p.y),"farmer");
     }
 
     // Pequenos canteiros floridos vetoriais na borda frontal, fora do plantio.
@@ -2129,7 +2131,12 @@ export class FarmRenderer {
   movePlayerTo(col, row) {
     if (!this.state) return;
     const rawPath=this.findPlayerPath({col,row});
-    if(!rawPath.length)return;
+    if(!rawPath.length){
+      // Tocar no próprio fazendeiro faz ele acenar.
+      const player=this.state.player;
+      if(player&&!this.playerMove&&!this.playerAction&&Math.round(player.col)===col&&Math.round(player.row)===row)this.greet();
+      return;
+    }
 
     // Remove pontos intermediários na mesma linha: o personagem só vira
     // quando o caminho realmente faz uma curva, não a cada quadrícula.
@@ -2145,16 +2152,16 @@ export class FarmRenderer {
     }
     if(this.playerAnimationFrame)cancelAnimationFrame(this.playerAnimationFrame);
 
+    // Ângulo do caminho na tela: 0 = de frente, positivo = para a direita.
     const facing=(from,to)=>{
       const dx=to.col-from.col,dy=to.row-from.row;
-      const screenDx=dx-dy,screenDy=dx+dy;
-      // Atlas: frente=0, perfil direito=1, costas=2, perfil esquerdo=3.
-      if(Math.abs(screenDx)>Math.abs(screenDy))return screenDx>=0?1:3;
-      return screenDy>=0?0:2;
+      return Math.atan2(dx-dy,dx+dy);
     };
+    this.greetingStarted=null;
     const started=performance.now();
     this.playerMove={path,index:0,from:{...this.state.player},to:path[0],
-      direction:facing(this.state.player,path[0]),started,duration:420,walkStarted:started};
+      started,duration:420};
+    this.playerHeading=facing(this.state.player,path[0]);
 
     const animate=now=>{
       if(!this.playerMove||!this.state)return;
@@ -2162,19 +2169,16 @@ export class FarmRenderer {
       const progress=Math.min(1,(now-move.started)/move.duration);
       const eased=progress*progress*(3-2*progress);
       this.state.player={col:from.col+(to.col-from.col)*eased,row:from.row+(to.row-from.row)*eased};
-      // Mantém a orientação durante todo o segmento e anima os quatro quadros
-      // continuamente, sem reiniciar a passada em cada célula.
-      this.playerFrame=Math.floor((now-move.walkStarted)/125)%4;
       this.draw();
       if(progress<1){this.playerAnimationFrame=requestAnimationFrame(animate);return;}
       this.state.player={...to};
       move.index++;
       if(move.index>=move.path.length){
-        this.playerMove=null;this.playerAnimationFrame=null;this.playerFrame=0;this.draw();
+        this.playerMove=null;this.playerAnimationFrame=null;this.draw();
         window.dispatchEvent(new Event("farm:player-moved"));return;
       }
       move.from={...to};move.to=move.path[move.index];move.started=now;
-      move.direction=facing(move.from,move.to);
+      this.playerHeading=facing(move.from,move.to);
       move.duration=Math.max(240,Math.hypot(move.to.col-move.from.col,move.to.row-move.from.row)*360);
       this.playerAnimationFrame=requestAnimationFrame(animate);
     };
@@ -2183,41 +2187,85 @@ export class FarmRenderer {
 
   playPlantingAnimation(action="planting") {
     if(this.playerActionFrame)cancelAnimationFrame(this.playerActionFrame);
+    this.greetingStarted=null;this.playerActionProgress=0;
     this.playerAction=action;const started=performance.now(),duration=action==="harvesting"?1050:action==="milking"?1650:1350;
     const animate=now=>{
       if(this.playerAction!==action)return;
-      this.playerFrame=Math.floor((now-started)/110)%4;this.draw();
+      this.playerActionProgress=Math.min(1,Math.max(0,(now-started)/duration));this.draw();
       if(now-started<duration){this.playerActionFrame=requestAnimationFrame(animate);return;}
-      this.playerAction=null;this.playerActionFrame=null;this.playerFrame=0;this.draw();
+      this.playerAction=null;this.playerActionFrame=null;this.draw();
       window.dispatchEvent(new Event("farm:planting-finished"));
     };
     this.playerActionFrame=requestAnimationFrame(animate);
   }
 
-  drawFarmer(c,x,y,direction,frame) {
+  /** Faz o fazendeiro virar para a tela e acenar. */
+  greet() {
+    this.playerHeading=0;
+    this.greetingStarted=performance.now();
+    this.draw();
+  }
+
+  /** Mantém a respiração e o aceno em movimento enquanto a fazenda está visível. */
+  startAmbientAnimation() {
+    if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
+    let last=0;
+    const animate=now=>{
+      requestAnimationFrame(animate);
+      // Andar e trabalhar já redesenham a fazenda a cada quadro.
+      if(this.playerMove||this.playerAction||!this.canvas.offsetParent)return;
+      if(now-last<(this.greetingStarted===null?80:32))return;
+      last=now;this.draw();
+    };
+    requestAnimationFrame(animate);
+  }
+
+  farmerPose() {
+    if(this.playerMove||this.playerAction)this.idleSince=null;
+    if(this.playerMove)return {move:"walk"};
+    if(this.playerAction)return {move:"crouch",progress:this.playerActionProgress,milking:this.playerAction==="milking"};
+    if(this.greetingStarted!==null){
+      const progress=(performance.now()-this.greetingStarted)/2900;
+      if(progress<1)return {move:"wave",progress};
+      this.greetingStarted=null;
+    }
+    // Depois de um instante parado, volta a olhar para quem está jogando.
+    this.idleSince??=performance.now();
+    if(performance.now()-this.idleSince>1500)this.playerHeading=0;
+    return {move:"idle"};
+  }
+
+  drawFarmer(c,x,y) {
     const s=this.scale*0.9;
-    const bob=this.playerMove?Math.sin(frame*Math.PI/2)*1.4*s:0;
     c.save();
     c.translate(x,y);
     c.fillStyle="rgba(52,78,40,.22)";
     c.beginPath(); c.ellipse(0,-2,17*s,5*s,0,0,Math.PI*2); c.fill();
 
-    // O modelo 3D possui articulações reais; o mesmo ponto de contato e
-    // a mesma fila de profundidade do personagem anterior são preservados.
+    // O modelo 3D tem esqueleto e movimentos próprios; o ponto de contato com o
+    // chão e a fila de profundidade são os mesmos dos outros objetos.
     if(this.farmer3D){
       try {
-        const modelCanvas=this.farmer3D.render(direction,frame,!!this.playerMove,this.playerAction);
-        c.drawImage(modelCanvas,-34*s,-88*s+bob,68*s,88*s);
+        const box=92*s;
+        // Renderiza perto do tamanho final na tela para ficar nítido e leve.
+        const pixels=box*Math.abs(c.getTransform().a);
+        const size=Math.max(128,Math.min(512,Math.ceil(pixels*1.6/32)*32));
+        const pose=this.farmerPose();
+        const modelCanvas=this.farmer3D.render({heading:this.playerHeading,size,...pose});
+        c.drawImage(modelCanvas,-box/2,-2*s-box*this.farmerFootLine,box,box);
         c.restore();
         return;
       } catch(error) {
-        console.warn("Falha ao renderizar o fazendeiro 3D; usando sprite de reserva.",error);
+        if(!this.farmer3DWarned)console.warn("Falha ao renderizar o fazendeiro 3D; usando sprite de reserva.",error);
+        this.farmer3DWarned=true;
       }
     }
 
     if(this.farmerSprite?.complete && this.farmerSprite.naturalWidth) {
-      const dir=Math.max(0,Math.min(3,direction));
-      c.drawImage(this.farmerSprite,dir*64,0,64,80,-29*s,-76*s+bob,58*s,76*s);
+      // Reserva sem 3D: frente, perfil direito, costas e perfil esquerdo.
+      const dir=((Math.round(this.playerHeading/(Math.PI/2))%4)+4)%4;
+      const side=this.farmerSprite.naturalHeight,box=92*s;
+      c.drawImage(this.farmerSprite,dir*side,0,side,side,-box/2,-2*s-box*0.849,box,box);
     } else {
       c.fillStyle="#d9ad62"; c.beginPath(); c.ellipse(0,-56*s,16*s,5*s,0,0,Math.PI*2); c.fill();
       c.fillStyle="#3478b9"; c.beginPath(); c.roundRect(-9*s,-38*s,18*s,29*s,5*s); c.fill();

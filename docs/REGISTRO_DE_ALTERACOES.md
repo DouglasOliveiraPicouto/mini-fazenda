@@ -303,3 +303,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Deslocadas as duas placas para além das bordas inferiores esquerda e direita do losango de terreno, com espaço adicional entre as placas e a área comprada.
 - Mantidos tamanho, aparência de madeira, posições compartilhadas e toque para abrir a confirmação de compra.
 - Cache atualizado para v197. Sintaxe verificada; teste visual no dispositivo não realizado.
+
+
+### 2026-12-22 — Novo fazendeiro 3D animado (cache v198)
+- Fazendeiro trocado por um modelo próprio com esqueleto: barba, chapéu de palha, camisa xadrez amarela, suspensórios vermelhos e macacão (`assets/fazendeiro.glb`).
+- Movimentos: parado (respirando), andar, abaixar (ao plantar, colher e ordenhar) e acenar (ao abrir o jogo e ao tocar nele).
+- Ele vira na direção exata do caminho e volta a olhar para a frente quando fica parado.
+- A biblioteca 3D passou a ficar dentro do projeto (`src/vendor/three-fazendeiro.min.js`), sem depender de site externo: o fazendeiro 3D também aparece sem internet depois do primeiro carregamento.
+- `src/vendor/three-fazendeiro.min.js` é gerado com esbuild a partir do three.js 0.180.0 (núcleo usado pelo fazendeiro + GLTFLoader).
+- Imagem de reserva para aparelhos sem 3D refeita com o novo personagem (`assets/fazendeiro-sprites.webp`).
+- Testado em navegador de computador simulando iPhone 13, com e sem internet; teste em aparelho real ainda não executado.
