@@ -688,3 +688,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Tocar no animal mostra quanto falta para nascer ou crescer. Nas ferramentas de teste, um botão adianta uma fase.
 - Regras em `src/game/herd.js`, valores em `CONFIG.breeding`. Bezerro (`calf`) e boi (`bull`) são tipos de `state.animals`, então já vão para a conta e para a visita de amigos. `separated` (`src/game/fences.js`) aceita outra lista de cercas. Imagens novas: `boi-sprites.webp`, `bezerro-sprites.webp` e `vaca-prenhe-sprites.webp`; `loja.webp` ganhou uma linha.
 - Testado: regras em Node (tempos, cercas, falta de espaço, horas fora, progresso salvo com erro) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador, comprar o boi, arrastar até a vaca, nascer, crescer, tocar em cada animal e reabrir o jogo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Vender animais (cache v252)
+- Tocar em uma vaca, boi, bezerro, ovelha ou porco mostra o botão Vender, com o preço, e pede confirmação. Vaca 60, boi 150, bezerro 25, ovelha 150 e porco 240 (`sell` em `CONFIG.animals`): sempre menos que na Loja, para comprar e revender não dar lucro.
+- A pergunta avisa se a vaca está prenhe (o bezerro vai junto) e se é o último animal do tipo. O leite, a lã ou os cogumelos prontos vão para o Armazém.
+- A venda não muda o lado dos outros animais nem as tarefas da fila, que contam pela posição na lista (`removeAnimal` em `src/main.js`).
+- Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos: cancelar, vaca prenhe, último boi, bezerro, e vender uma vaca com leite pronto e outras tarefas na fila. Teste no motor do Safari e em aparelho real ainda não executado.
