@@ -19,6 +19,11 @@ const MAX_PIXELS = 3_200_000; // pontos do desenho: um pouco mais que uma tela F
 // Abaixo de uns 38 quadros por segundo, em 30 quadros seguidos, o desenho perde um pouco de definição.
 const SLOW_MS = 26, SLOW_FRAMES = 30, MIN_DETAIL = 0.7;
 const POSE_MS = 55;
+// O que o dedo leva pelo terreno. Os de HELD continuam no dedo durante uma pinça; preparar a terra, não.
+const HELD = new Set(["animal-drag", "plot-drag", "fence-armed-drag", "cooler-drag", "item-placement", "fence-placement"]);
+const CARRIED = new Set([...HELD, "plot-placement"]);
+// Perto da beirada, a tela anda sozinha: largura da faixa e velocidade, em pontos por segundo.
+const EDGE = 72, EDGE_SLOW = 160, EDGE_FAST = 900;
 /** Hora do quadro atual. Um movimento que começa com performance.now() perde o primeiro quadro parado. */
 const frameTime = () => document.timeline?.currentTime ?? performance.now();
 /** Tempo para andar de um espaço ao outro, em milissegundos. */
@@ -77,6 +82,8 @@ export class FarmRenderer {
     // Faixas da tela cobertas por botões, para a fazenda nunca se esconder nelas.
     this.insets = { top: 0, bottom: 0, left: 0 };
     this.measureInsets = null;
+    // Altura, na tela, da barra que cobre o pé da fazenda enquanto algo muda de lugar.
+    this.measureBar = null;
     this.cameraReady = false;
     // Enquanto o jogador não mexe na câmera, ela acompanha o tamanho da tela.
     this.framed = false;
@@ -103,6 +110,7 @@ export class FarmRenderer {
     this.onItemCollect = null;
     this.pointers = new Map();
     this.gesture = null;
+    this.pinch = null;
     this.lastDiagnosticMoveAt = 0;
     this.fencePreview = null;
     this.playerMove = null;
@@ -325,6 +333,7 @@ export class FarmRenderer {
     this.camera.x = x - worldX * newZoom;
     this.camera.y = y - worldY * newZoom;
     this.clampCamera();
+    this.carry();
     this.draw();
   }
 
@@ -444,13 +453,14 @@ export class FarmRenderer {
     this.draw();
   }
 
-  /** Traz o item inteiro para a tela, acima de `limit`. */
+  /** Traz o item inteiro para a tela, acima de `limit` e abaixo das moedas. */
   revealItem(item, limit) {
     const { left, top } = this.gridSize(), { zoom } = this.camera, size = itemSize(item), center = itemCenter(item);
     const ground = this.tileGround(center.col + left, center.row + top), half = this.tileW * 0.55 * size * zoom;
     const x = ground.x * zoom + this.camera.x, bottom = (ground.y + this.tileH * size / 2) * zoom + this.camera.y;
     const shift = Math.max(this.insets.left + half - x, 0) || Math.min(this.width - half - x, 0);
-    const lift = Math.max(bottom - limit, 0);
+    const above = bottom - this.tileH * size * zoom - this.insets.top - 40;
+    const lift = Math.max(bottom - limit, 0) || Math.min(above, 0);
     if (!shift && !lift) return;
     this.framed = false;
     this.camera.x += shift;
@@ -495,6 +505,8 @@ export class FarmRenderer {
     const at = { x: e.clientX, y: e.clientY };
     const point = { x: at.x - rect.left, y: at.y - rect.top, startX: at.x, startY: at.y, moved: false };
     const coolerHit=!this.visiting&&this.coolerAt(point.x,point.y);
+    // Deslizar ou dar zoom não solta o que já estava escolhido para mudar de lugar.
+    if(!this.pointers.size)this.chosen={armedPlotIndex:this.armedPlotIndex,armedFenceIndex:this.armedFenceIndex,selectedFenceIndex:this.selectedFenceIndex,selectedAnimalIndex:this.selectedAnimalIndex,selectedCooler:this.selectedCooler};
     if(!coolerHit && this.selectedCooler){this.selectedCooler=false;this.draw();}
     this.pointers.set(e.pointerId, point);
     this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y});
@@ -669,21 +681,104 @@ export class FarmRenderer {
       }
     } else if (this.pointers.size === 2) {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
-      if (this.gesture?.type === "plot-placement") { this.plotPreview = null; this.onPlotStrokeEnd?.(); }
-      if (this.gesture?.type === "fence-placement") this.fencePreview = null;
-      this.gesture = null;
-      const pts = [...this.pointers.values()];
-      this.gesture = {
-        type: "pinch",
-        distance: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
-        zoom: this.camera.zoom,
-        cameraX: this.camera.x,
-        cameraY: this.camera.y,
-        midX: (pts[0].x + pts[1].x) / 2,
-        midY: (pts[0].y + pts[1].y) / 2
-      };
+      if (!HELD.has(this.gesture?.type) || !this.pointers.get(this.gesture.pointerId)?.moved) {
+        if (this.gesture?.type === "plot-placement") { this.plotPreview = null; this.onPlotStrokeEnd?.(); }
+        if (this.gesture?.type === "fence-placement") this.fencePreview = null;
+        this.gesture = { type: "pinch" };
+        this.keepChosen();
+      }
+      this.startPinch();
       for (const p of this.pointers.values()) p.moved = true;
     }
+  }
+
+  /** Volta a escolher o que estava escolhido antes do toque que virou deslize ou pinça. */
+  keepChosen() {
+    if (!this.chosen || this.visiting) return;
+    Object.assign(this, this.chosen);
+    if (this.armedPlotIndex != null) this.selectedPlotIndex = this.armedPlotIndex;
+    this.coolerMovePreview = null;
+  }
+
+  startPinch() {
+    const [a, b] = [...this.pointers.values()];
+    this.pinch = {
+      distance: Math.hypot(b.x - a.x, b.y - a.y),
+      zoom: this.camera.zoom,
+      cameraX: this.camera.x,
+      cameraY: this.camera.y,
+      midX: (a.x + b.x) / 2,
+      midY: (a.y + b.y) / 2
+    };
+  }
+
+  /** Põe o que está sendo levado sob o dedo, também quando é a tela que anda. */
+  carry() {
+    const { gesture } = this, point = this.pointers.get(gesture?.pointerId);
+    if (!point || !gesture.lifted) return;
+    const { x, y } = point;
+    if (gesture.type === "animal-drag") this.updateAnimalMovePreview(x, y);
+    else if (gesture.type === "plot-drag") this.updatePlotMovePreview(x, y);
+    else if (gesture.type === "fence-armed-drag") this.updateFenceMovePreview(x, y);
+    else if (gesture.type === "fence-placement") this.updateFencePreview(x, y);
+    else if (gesture.type === "item-placement") this.moveItemGhost(x, y, true);
+    else if (gesture.type === "cooler-drag") {
+      const worldX = (x - this.camera.x) / this.camera.zoom + gesture.offsetX, worldY = (y - this.camera.y) / this.camera.zoom + gesture.offsetY;
+      // O ponto de apoio fica no meio da célula, meia altura abaixo do canto dela.
+      const tile = this.screenToGrid(worldX, worldY - this.tileH / 2);
+      this.coolerMovePreview = this.insideLand(Math.round(tile.col), Math.round(tile.row));
+    }
+  }
+
+  /** Quanto a câmera deve andar, em `seconds`, para mostrar o terreno escondido além da beirada onde está o dedo. */
+  edgeStep({ x, y }, seconds) {
+    const { cols, rows } = this.gridSize(), { zoom } = this.camera, { left, top } = this.insets;
+    const right = this.width, bottom = Math.min(this.height - this.insets.bottom, this.measureBar?.() ?? Infinity);
+    const corner = (col, row) => isoToScreen(col, row, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const zone = Math.min(EDGE, (right - left) * 0.18, (bottom - top) * 0.18);
+    // hidden: quanto do terreno ainda falta aparecer daquele lado.
+    const step = (inside, hidden) => {
+      const depth = Math.min(1, 1 - inside / zone);
+      return depth > 0 && hidden > 0 ? Math.min(hidden, (EDGE_SLOW + (EDGE_FAST - EDGE_SLOW) * depth) * seconds) : 0;
+    };
+    return {
+      x: step(x - left, left + 12 - (corner(0, rows - 1).x - this.tileW / 2) * zoom - this.camera.x)
+        - step(right - x, (corner(cols - 1, 0).x + this.tileW / 2) * zoom + this.camera.x - right + 12),
+      y: step(y - top, top + 40 - corner(0, 0).y * zoom - this.camera.y)
+        - step(bottom - y, (corner(cols - 1, rows - 1).y + this.tileH) * zoom + this.camera.y - bottom + 40)
+    };
+  }
+
+  /** Enquanto algo é levado, a tela acompanha o dedo que chega perto da beirada. */
+  followEdge() {
+    if (this.following) return;
+    this.following = true;
+    let last = null, since = null;
+    const step = now => {
+      const { gesture } = this, point = this.pointers.get(gesture?.pointerId);
+      if (!point || !CARRIED.has(gesture.type)) { this.following = false; return; }
+      requestAnimationFrame(step);
+      const seconds = Math.min(50, now - (last ?? now)) / 1000;
+      last = now;
+      const move = gesture.lifted && point.moved && !this.pinch ? this.edgeStep(point, seconds || 0.001) : { x: 0, y: 0 };
+      if (!move.x && !move.y) { since = null; return; }
+      // Espera um instante e ganha velocidade aos poucos, para não fugir de quem só passou pela beirada.
+      since ??= now;
+      const pace = Math.max(0, Math.min(1, (now - since - 150) / 350)), { x, y } = this.camera;
+      this.camera.x += move.x * pace;
+      this.camera.y += move.y * pace;
+      this.clampCamera();
+      const shiftX = this.camera.x - x, shiftY = this.camera.y - y;
+      if (!shiftX && !shiftY) return;
+      this.framed = false;
+      if (gesture.type === "plot-placement") {
+        this.preparePath({ x: point.x + shiftX, y: point.y + shiftY }, point);
+        this.updatePlotPreview(point.x, point.y);
+      }
+      this.carry();
+      this.draw();
+    };
+    requestAnimationFrame(step);
   }
 
   pointerMove(e) {
@@ -732,19 +827,14 @@ export class FarmRenderer {
         this.gesture?.type !== "cooler-drag" &&
         this.gesture?.type !== "land-sign") {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
-      this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId };
+      if (!this.gesture?.sliding) this.keepChosen();
+      this.gesture = { type: "pan", lastX: p.x, lastY: p.y, pointerId: e.pointerId, sliding: true };
     }
     if(this.gesture?.type==="land-sign" && this.pointers.size===1){
       const side=this.gesture.side,worldX=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX,worldY=(y-this.camera.y)/this.camera.zoom+this.gesture.offsetY;
       const base=this.landSignBasePositions()[side];
       this.state.landSigns=this.state.landSigns||{};
       this.state.landSigns[side]={x:(worldX-base.x)/this.scale,y:(worldY-base.y)/this.scale};
-    }
-    if(this.gesture?.type==="cooler-drag" && this.pointers.size===1){
-      const wx=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX,wy=(y-this.camera.y)/this.camera.zoom+this.gesture.offsetY;
-      // O ponto de apoio fica no meio da célula, meia altura abaixo do canto dela.
-      const tile=this.screenToGrid(wx,wy-this.tileH/2);
-      this.coolerMovePreview={col:Math.round(tile.col),row:Math.round(tile.row)};
     }
     if(this.gesture?.type==="pond-drag" && this.pointers.size===1){
       const worldX=(x-this.camera.x)/this.camera.zoom+this.gesture.offsetX;
@@ -767,28 +857,17 @@ export class FarmRenderer {
         tree.row=grid.row-(tree.fixed?0:top);
       }
     }
-    if (this.gesture?.type === "fence-placement") {
-      this.updateFencePreview(x, y);
-    }
     if (this.gesture?.type === "plot-placement") {
       if (!this.gesture.sweeping && distanceFromStart > 10) {
-        this.gesture.sweeping = true;
+        this.gesture.sweeping = this.gesture.lifted = true;
         this.preparePath({ x: p.startX - rect.left, y: p.startY - rect.top }, p);
       }
       if (this.gesture.sweeping) this.preparePath(p, { x, y });
       this.updatePlotPreview(x, y);
     }
-    if (this.gesture?.type === "item-placement" && distanceFromStart > 10) this.moveItemGhost(x, y);
-    if(this.gesture?.type==="plot-drag" && distanceFromStart>10)this.updatePlotMovePreview(x,y);
-    if (this.gesture?.type === "fence-armed-drag") {
-      this.updateFenceMovePreview(x, y);
-    }
     if (this.gesture?.type === "animal-press-pending" && distanceFromStart > 10) {
       this.gesture.type = "animal-drag";
       this.onAnimalMove?.("start", this.state.animals[this.gesture.animalIndex]);
-      this.updateAnimalMovePreview(x, y);
-    } else if (this.gesture?.type === "animal-drag") {
-      this.updateAnimalMovePreview(x, y);
     }
     if (this.pointers.size === 1 && this.gesture?.type === "fence") {
       const worldX = (x - this.camera.x) / this.camera.zoom + this.gesture.offsetX;
@@ -811,16 +890,16 @@ export class FarmRenderer {
       const row = Math.max(-2, Math.min(rows + 1, Math.round(((b - a) / 2) * 4) / 4));
       this.state.buildings[this.gesture.building] = { col, row };
     }
-    if (this.pointers.size >= 2 && this.gesture?.type === "pinch") {
+    if (this.pointers.size >= 2 && this.pinch) {
       const pts = [...this.pointers.values()];
       const distance = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
       const midX = (pts[0].x + pts[1].x) / 2;
       const midY = (pts[0].y + pts[1].y) / 2;
-      const targetZoom = Math.max(MIN_ZOOM, Math.min(3, this.gesture.zoom * distance / Math.max(1, this.gesture.distance)));
+      const targetZoom = Math.max(MIN_ZOOM, Math.min(3, this.pinch.zoom * distance / Math.max(1, this.pinch.distance)));
       // Calcula cada movimento a partir do início do gesto para evitar deriva
       // do terreno quando os dedos se movem durante o gesto.
-      const worldX = (this.gesture.midX - this.gesture.cameraX) / this.gesture.zoom;
-      const worldY = (this.gesture.midY - this.gesture.cameraY) / this.gesture.zoom;
+      const worldX = (this.pinch.midX - this.pinch.cameraX) / this.pinch.zoom;
+      const worldY = (this.pinch.midY - this.pinch.cameraY) / this.pinch.zoom;
       this.framed = false;
       this.camera.zoom = targetZoom;
       this.camera.x = midX - worldX * targetZoom;
@@ -835,6 +914,12 @@ export class FarmRenderer {
       this.gesture.lastY = y;
     }
     this.clampCamera();
+    if (CARRIED.has(this.gesture?.type)) {
+      // As cercas aparecem já no primeiro toque; o resto espera o dedo andar um pouco.
+      if (this.gesture.pointerId === e.pointerId && (distanceFromStart > 10 || this.gesture.type.startsWith("fence") && !this.gesture.handed)) this.gesture.lifted = true;
+      this.carry();
+      this.followEdge();
+    }
     this.draw();
   }
 
@@ -849,7 +934,18 @@ export class FarmRenderer {
       if (!this.pointers.size) { this.gesture = null; this.fishing?.release(); }
       return;
     }
-    if (this.pointers.size === 1) {
+    this.pinch = null;
+    if (this.pointers.size && HELD.has(finishedGesture?.type)) {
+      // O dedo que ficou assume o objeto, que só sai do lugar quando ele andar: soltar
+      // os dois quase juntos, depois de uma pinça, não pode jogar o objeto para o lado.
+      if (finishedGesture.pointerId === e.pointerId) {
+        const [id, point] = [...this.pointers.entries()][0], rect = this.canvas.getBoundingClientRect();
+        Object.assign(finishedGesture, { pointerId: id, lifted: false, handed: true });
+        this.pointers.set(id, { ...point, startX: point.x + rect.left, startY: point.y + rect.top });
+      }
+      if (this.pointers.size > 1) this.startPinch();
+    } else if (this.pointers.size > 1) this.startPinch();
+    else if (this.pointers.size === 1) {
       const remaining = [...this.pointers.entries()][0];
       this.gesture = { type: "pan", lastX: remaining[1].x, lastY: remaining[1].y, pointerId: remaining[0] };
       remaining[1].moved = true;
@@ -1070,8 +1166,19 @@ export class FarmRenderer {
     return { col: tile.col, row: tile.row, side };
   }
 
-  moveItemGhost(screenX, screenY) {
+  /** Célula do terreno mais perto de uma posição da grade que pode ter passado da borda. */
+  insideLand(col, row) {
+    const { cols, rows } = this.gridSize();
+    return { col: Math.max(0, Math.min(cols - 1, col)), row: Math.max(0, Math.min(rows - 1, row)) };
+  }
+
+  /** `dragged`: com o dedo fora do terreno, o item acompanha pela borda. */
+  moveItemGhost(screenX, screenY, dragged = false) {
     const touched = this.cellAt(screenX, screenY), size = itemSize(this.itemGhost);
+    if (dragged) {
+      const { left, top } = this.gridSize(), edge = this.insideLand(touched.col + left, touched.row + top);
+      Object.assign(touched, { col: edge.col - left, row: edge.row - top });
+    }
     // Um item grande vale por qualquer uma das células dele, começando pela que o deixa mais perto de onde está.
     const spots = [];
     for (let row = 0; row < size; row++) for (let col = 0; col < size; col++) spots.push({ col: touched.col - col, row: touched.row - row });
