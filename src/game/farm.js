@@ -1798,9 +1798,9 @@ export class FarmRenderer {
     if(this.fishing){this.fishing.update(seconds);this.onFishingFrame?.(this.fishing);}
     // Quem está pescando não é surpreendido: uma visita só começa depois.
     if(!state.plotMode&&!state.fenceMode&&!this.itemGhost&&(!this.fishing||dangers.visit)){
-      dangers.update(state,seconds,{player:state.player,cat:state.cat,dog:state.dog,night:this.isNaturalNight?.()});
+      dangers.update(state,seconds,{player:state.player,cat:state.cat,dog:state.dog,night:this.isNaturalNight?.(),dark:this.isNight?.()});
     }
-    const wolf=dangers.actors.find(({kind})=>kind==="wolf"),mouse=dangers.actors.find(({kind})=>kind==="mouse");
+    const wolf=dangers.actors.find(({kind})=>kind==="wolf"),mouse=!dangers.visit?.harmless&&dangers.actors.find(({kind})=>kind==="mouse");
     // O cachorro deixa o lobo chegar perto do galinheiro e então parte para cima.
     const alarmed=wolf&&dangers.onLand(wolf,.6)&&(wolf.mode!=="coming"||distance(wolf,wolf.coop)<4);
     this.dog.chase(state.dog&&alarmed?wolf:null);

@@ -825,6 +825,7 @@ document.querySelector("#addTestLevelsBtn").addEventListener("click",()=>{
 document.querySelectorAll("[data-test-danger]").forEach(button=>button.addEventListener("click",()=>{
   const kind=button.dataset.testDanger;
   if(renderer.dangers.visit){notify("Espere a visita de agora terminar.");return;}
+  if(kind==="crow"&&isNight()){notify("De noite os corvos dormem. Escolha Dia em Mais, Clima.",2600);return;}
   if(!renderer.dangers.canSend(state,kind)){
     notify({crow:"Plante milho, trigo ou girassol primeiro.",mouse:"Plante cenoura ou batata primeiro.",wolf:"Primeiro ponha um galinheiro com galinhas que não estejam assustadas."}[kind],2600);
     return;
@@ -1363,7 +1364,7 @@ renderer.onItemTap=showItemActions;
 renderer.onDogTap=()=>notify("Au au! 🐶");
 renderer.onCatTap=()=>notify("Miau! 🐱");
 /* Perigos: corvos, ratinho e lobo. As regras estão em src/systems/dangers.js. */
-renderer.isNight=isNight; // de noite os pássaros dormem
+renderer.isNight=isNight; // com a fazenda escura, corvos e passarinhos dormem
 renderer.isNaturalNight=isNaturalNight; // e o lobo ataca mais, mas só na noite de verdade
 renderer.onThreatTap=()=>{
   const [threat]=renderer.dangers.threats;
@@ -1715,7 +1716,7 @@ async function resetFarm(){
   requestAnimationFrame(()=>renderer.resetCamera());
 }
 
-/* Amigos: visitar a fazenda deles e espantar os corvos. A visita nunca mexe no `state` do dono. */
+/* Amigos: visitar a fazenda deles e espantar os bichos. A visita nunca mexe no `state` do dono. */
 const friendsPanel=createFriendsPanel({
   notify,
   openLogin:()=>accountPanel.openLogin(),

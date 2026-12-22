@@ -122,7 +122,7 @@ export const CONFIG = {
   /**
    * Visita à fazenda de um amigo. O limite de ajudas por dia fica no servidor, em
    * functions/_lib/friends.js.
-   *   coins/xp: agrado de quem espanta os corvos
+   *   coins/xp: agrado de quem espanta os bichos
    *   calmSeconds: quanto tempo de jogo o dono da fazenda fica sem ataques
    */
   visits: { coins: 30, xp: 10, calmSeconds: 10 * 60 },

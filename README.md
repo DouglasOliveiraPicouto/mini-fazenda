@@ -17,7 +17,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Fábrica que transforma trigo em pão, leite em queijo e morango em geleia (receitas em `src/config.js`).
 - Vacas, ovelhas que dão lã, porcos que acham cogumelos e um cachorro que segue o personagem.
 - Galinhas compradas para o galinheiro: quanto mais galinhas, mais ovos.
-- Corvos, ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda.
+- Corvos (só de dia), ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda.
 - Casinha para o cachorro e cantinho para o gato.
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
 - Onze plantas com desenho próprio em cinco fases, do broto à colheita, com o fruto preso ao pé.
@@ -32,7 +32,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Moedas, experiência e inventário.
 - Salvamento automático no navegador (localStorage).
 - Conta opcional: Google ou código por e-mail, sem senha, para abrir a mesma fazenda em outros aparelhos.
-- Amigos, para quem tem conta: troca de códigos, visita à fazenda um do outro e ajuda para espantar os corvos, com um agrado por amigo por dia.
+- Amigos, para quem tem conta: troca de códigos, visita à fazenda um do outro e ajuda para espantar os bichos, com um agrado por amigo por dia.
 - A mesma tela no celular e no computador: a fazenda ocupa tudo, com o menu embaixo. No computador, Pedidos, Loja, Armazém e Mais abrem em janelas, uma de cada vez, que fecham no ✕, clicando fora ou com Esc.
 - Abertura com JOGAR, tela cheia e instalação como aplicativo.
 - Manifesto PWA e ícone próprio.
