@@ -3,6 +3,10 @@ import { loadGame, saveGame } from "./systems/save.js";
 import { buySeed, addXp } from "./systems/economy.js";
 import { FarmRenderer } from "./game/farm.js";
 import { renderUI } from "./ui/interface.js";
+import { createSeedPicker } from "./ui/seedPicker.js";
+
+// Celular em pé ou deitado: a fazenda ocupa a tela inteira. Igual ao game.css.
+const MOBILE_QUERY="(max-width:650px),(orientation:landscape) and (max-height:500px)";
 
 // Registra o Service Worker para instalação e cache dos arquivos do jogo.
 if ("serviceWorker" in navigator) {
@@ -45,7 +49,7 @@ const initial={
   inventory:{wheat:0,corn:0,carrot:0,milk:0},
   dairyCooler:null,
   fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],plotMode:false,
-  player:{col:0,row:4},
+  player:{col:1,row:2},
   // Cenário oficial compartilhado, igual para todas as contas.
   pond:structuredClone(SHARED_SCENERY.pond),
   trees:structuredClone(SHARED_SCENERY.trees),
@@ -93,15 +97,16 @@ function persist(){
   // compras e botões sincronizados após qualquer alteração do estado.
   renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   renderer.setState(state);
+  seedPicker.update(state,armedSeed);
 }
 function select(key){
   const crop=CONFIG.crops[key];
   selected=key;
   state.selectedSeed=key;
   hint.textContent=(state.seeds[key]||0)>0
-    ? `${crop.name} selecionado: plante quantos canteiros quiser enquanto tiver sementes.`
-    : `${crop.name} selecionado, mas o estoque acabou. Compre mais na loja para continuar.`;
-  if((state.seeds[key]||0)<=0) notify(`${crop.name}: sem sementes. Compre mais na loja.`);
+    ? `${crop.name} selecionado: toque ou passe o dedo nos canteiros.`
+    : `${crop.name} selecionado. Cada semente custa ${crop.price} moedas ao plantar.`;
+  armSeed(key);
   persist();
 }
 function refreshPurchaseDisplay(){
@@ -136,7 +141,8 @@ function buySeeds(key,quantity){
   }
   selected=key;
   state.selectedSeed=key;
-  hint.textContent=`${crop.name} selecionado: plante quantos canteiros quiser enquanto tiver sementes.`;
+  hint.textContent=`${crop.name} selecionado: toque ou passe o dedo nos canteiros.`;
+  armSeed(key);
   // Atualiza os valores visíveis imediatamente, além de persistir o estado.
   refreshPurchaseDisplay();
   persist();
@@ -156,13 +162,14 @@ function buyLand(side){
   persist();
 }
 function togglePlotMode(){
+  closeSeedPicker();
   state.plotMode=!state.plotMode;
   state.fenceMode=false;
   renderer.plotPreview=null;
   hint.textContent=state.plotMode?"PREPARAR TERRA: toque em um espaço verde livre. É grátis!":"Selecione um canteiro para plantar, colher, mover ou remover."; 
   hint.classList.toggle("fence-active",state.plotMode);
   renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
-  if(state.plotMode && window.matchMedia("(max-width: 650px)").matches) setMobileView("farm");
+  if(state.plotMode && window.matchMedia(MOBILE_QUERY).matches) setMobileView("farm");
   renderer.setState(state);
   if(state.plotMode) notify("Escolha um quadradinho livre para colocar o canteiro.");
 }
@@ -224,7 +231,7 @@ function buyDairyCooler(){
   renderer.selectCooler(false);
   notify("Resfriador comprado! Toque nele para selecionar e arraste até o local desejado.");
   persist();
-  if(window.matchMedia("(max-width: 650px)").matches)setMobileView("farm");
+  if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
 }
 function transferReadyMilk(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
@@ -310,12 +317,13 @@ function toggleFenceMode(){
   state.plotMode=false;
   renderer.plotPreview=null;
   if(state.fenceInventory<=0){notify("Compre cercas primeiro.");return;}
+  closeSeedPicker();
   state.fenceMode=!state.fenceMode;
   hint.textContent=state.fenceMode?"Arraste a cerca até o local desejado e solte para instalar. Toque para instalar onde ela aparece.":"Toque em um canteiro vazio para plantar.";
   hint.classList.toggle("fence-active",state.fenceMode);
   renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   // No celular, leva primeiro à fazenda e só então redesenha o canvas já visível.
-  if(state.fenceMode && window.matchMedia("(max-width: 650px)").matches) setMobileView("farm");
+  if(state.fenceMode && window.matchMedia(MOBILE_QUERY).matches) setMobileView("farm");
   requestAnimationFrame(()=>{
     renderer.resize();
     renderer.setState(state);
@@ -388,9 +396,12 @@ const actionQueue=[];
     }else{
       const plot=state.plots.find(p=>p.col===action.col&&p.row===action.row);
       if(plot){
-        if(action.type==="plant"&&!plot.crop&&(state.seeds[action.seed]||0)>0){
+        if(action.type==="plant"&&!plot.crop&&seedSupply(action.seed)>0){
+          const crop=CONFIG.crops[action.seed];
+          // Sem estoque, a semente é comprada na hora de plantar.
+          const bought=(state.seeds[action.seed]||0)<=0&&buySeed(state,{...crop,key:action.seed},1);
           state.seeds[action.seed]--;plot.crop=action.seed;plot.plantedAt=Date.now();
-          notify(`${CONFIG.crops[action.seed].name} plantado! 🌱`);
+          notify(`${crop.name} plantado! ${bought?`−${crop.price} 🪙`:"🌱"}`);
         }else if(action.type==="harvest"&&plot.crop){
           const crop=CONFIG.crops[plot.crop];
           if((Date.now()-plot.plantedAt)/1000>=crop.seconds){
@@ -402,6 +413,17 @@ const actionQueue=[];
       }
     }
     queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;persist();processFarmQueue();
+    if(!activeFarmAction&&!actionQueue.length)renderer.pace=1;
+    showQueuedPlots();
+ }
+ /** Quantas sementes dá para plantar agora, somando o estoque e o que as moedas compram. */
+ function seedSupply(key){return (state.seeds[key]||0)+Math.floor(state.coins/CONFIG.crops[key].price);}
+ function pendingPlants(key){return [activeFarmAction,...actionQueue].filter(action=>action?.type==="plant"&&action.seed===key).length;}
+ function showQueuedPlots(){
+   renderer.queuedPlots=new Map([activeFarmAction,...actionQueue]
+     .filter(action=>action?.type==="plant"||action?.type==="harvest")
+     .map(action=>[farmActionKey(action),action.seed||null]));
+   renderer.draw();
  }
  function processFarmQueue(){
    if(activeFarmAction||renderer.playerMove||renderer.playerActionFrame||!actionQueue.length)return;
@@ -415,7 +437,7 @@ const actionQueue=[];
           action.col=Math.round(animal.col)+1;action.row=Math.round(animal.row);
         }else if(action.type!=="cooler"){
           if(!plot){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
-          if(action.type==="plant"&&(plot.crop||(state.seeds[action.seed]||0)<=0)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
+          if(action.type==="plant"&&(plot.crop||seedSupply(action.seed)<=0)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
           if(action.type==="harvest"&&(!plot.crop||(Date.now()-plot.plantedAt)/1000<CONFIG.crops[plot.crop].seconds)){queuedFarmKeys.delete(farmActionKey(action));notify("Uma colheita da fila ainda não está pronta.");processFarmQueue();return;}
         }
         activeFarmAction=action;
@@ -433,22 +455,80 @@ const actionQueue=[];
  function queueFarmAction(action){
    const key=farmActionKey(action);if(queuedFarmKeys.has(key))return;
    queuedFarmKeys.add(key);actionQueue.push(action);
-   if(actionQueue.length>1)notify(`Tarefa adicionada à fila: ${actionQueue.length} canteiros.`);
+   // Com mais de uma tarefa, o fazendeiro aperta o passo.
+   if(activeFarmAction||actionQueue.length>1)renderer.pace=.4;
    processFarmQueue();
+   showQueuedPlots();
  }
  function performPlotAction(col,row){
    const plot=state.plots.find(p=>p.col===col&&p.row===row);
    if(!plot){notify("Esse espaço ainda não é um canteiro.");return;}
    if(!plot.crop){
-     if(!selected){notify("Escolha uma semente na loja antes de plantar.");return;}
-     if((state.seeds[selected]||0)<=0){notify(`As sementes de ${CONFIG.crops[selected].name} acabaram. Compre mais na loja.`);return;}
-     queueFarmAction({type:"plant",col,row,seed:selected});
+     if(queuedFarmKeys.has(`${col}:${row}`))return;
+     if(!armedSeed){openSeedPicker({col,row});return;}
+     plantSeed(plot);
    }else{
      const crop=CONFIG.crops[plot.crop],ready=(Date.now()-plot.plantedAt)/1000>=crop.seconds;
      if(!ready){const left=Math.ceil(crop.seconds-(Date.now()-plot.plantedAt)/1000);notify(`Ainda está crescendo: ${left}s.`);return;}
      queueFarmAction({type:"harvest",col,row});
    }
  }
+
+/* Plantio direto na fazenda: tocar em um canteiro vazio abre as sementes ali mesmo. */
+let armedSeed=null;       // semente em uso enquanto a escolha está aberta
+let pickerTarget=null;    // canteiro que abriu a escolha
+const seedPickerElement=document.querySelector("#seedPicker");
+const seedPicker=createSeedPicker(seedPickerElement,CONFIG.crops,{
+  onPick(key){
+    const target=pickerTarget&&state.plots.find(plot=>plot.col===pickerTarget.col&&plot.row===pickerTarget.row);
+    armSeed(key);
+    if(target&&!target.crop)plantSeed(target);
+  },
+  onDragStart(key){armSeed(key);seedDragPoint=null;},
+  onDragOver(clientX,clientY){
+    const rect=renderer.canvas.getBoundingClientRect(),point={x:clientX-rect.left,y:clientY-rect.top};
+    // Enquanto o dedo está sobre a escolha, os canteiros atrás dela não contam.
+    if(clientY>=seedPickerElement.getBoundingClientRect().top){seedDragPoint=null;return;}
+    renderer.sweep(seedDragPoint||point,point,"plant");
+    seedDragPoint=point;
+  },
+  onClose:()=>closeSeedPicker()
+});
+let seedDragPoint=null;
+function openSeedPicker(target){
+  pickerTarget=target;
+  hint.hidden=true;
+  seedPicker.update(state,armedSeed);
+  seedPicker.show();
+  if(!target)return;
+  renderer.selectedPlotIndex=state.plots.findIndex(plot=>plot.col===target.col&&plot.row===target.row);
+  const limit=seedPickerElement.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-8;
+  renderer.revealPlot(target,limit);
+}
+function closeSeedPicker(){
+  armedSeed=null;pickerTarget=null;
+  seedPicker.hide();
+  hint.hidden=false;
+  renderer.selectedPlotIndex=null;renderer.draw();
+}
+function armSeed(key){
+  armedSeed=key;selected=key;state.selectedSeed=key;
+  openSeedPicker(null);
+  renderer.selectedPlotIndex=null;
+}
+let lastSupplyWarning=0;
+function plantSeed(plot){
+  if(plot.crop||!armedSeed||queuedFarmKeys.has(`${plot.col}:${plot.row}`))return;
+  if(seedSupply(armedSeed)<=pendingPlants(armedSeed)){
+    // Passar o dedo por vários canteiros não repete o aviso.
+    if(Date.now()-lastSupplyWarning>1500)notify(`Faltam moedas para mais ${CONFIG.crops[armedSeed].name.toLowerCase()}. Venda no Armazém.`);
+    lastSupplyWarning=Date.now();
+    return;
+  }
+  queueFarmAction({type:"plant",col:plot.col,row:plot.row,seed:armedSeed});
+}
+function isReady(plot){return !!plot.crop&&(Date.now()-plot.plantedAt)/1000>=CONFIG.crops[plot.crop].seconds;}
+
  const worldPanel=document.querySelector(".world-panel");
 const expandFarmBtn=document.querySelector("#expandFarmBtn");
 function setFarmExpanded(expanded){
@@ -500,6 +580,7 @@ function showPlotActions(col,row,gesture="hold"){
   if(gesture==="tap"){
     plotActions.hidden=true;
     selectedPlotPosition=null;
+    renderer.selectedPlotIndex=null;
     performPlotAction(col,row);
     return;
   }
@@ -513,6 +594,13 @@ function showPlotActions(col,row,gesture="hold"){
 document.querySelector("#plotUseBtn").addEventListener("click",()=>{
   if(!selectedPlotPosition)return;
   const {col,row}=selectedPlotPosition;plotActions.hidden=true;performPlotAction(col,row);
+});
+document.querySelector("#plotMoveBtn").addEventListener("click",()=>{
+  if(!selectedPlotPosition)return;
+  const {col,row}=selectedPlotPosition;
+  renderer.armedPlotIndex=renderer.selectedPlotIndex=state.plots.findIndex(plot=>plot.col===col&&plot.row===row);
+  plotActions.hidden=true;selectedPlotPosition=null;
+  renderer.draw();notify("Agora arraste o canteiro até um espaço livre.");
 });
 document.querySelector("#plotRemoveBtn").addEventListener("click",()=>{
   if(!selectedPlotPosition)return;
@@ -573,6 +661,31 @@ const renderer=new FarmRenderer(
 );
 
 
+renderer.sweepTask=plot=>isReady(plot)?"harvest":!plot.crop&&armedSeed?"plant":null;
+renderer.onPlotSweep=(plot,task)=>{
+  if(task==="plant")plantSeed(plot);
+  else if(isReady(plot))queueFarmAction({type:"harvest",col:plot.col,row:plot.row});
+};
+renderer.onGroundTap=()=>{if(seedPicker.open)closeSeedPicker();};
+
+// No celular, moedas e navegação ficam por cima da fazenda.
+function updateInsets(){
+  const mobile=window.matchMedia(MOBILE_QUERY).matches&&!!renderer.canvas.offsetParent;
+  if(!mobile&&window.matchMedia(MOBILE_QUERY).matches)return;
+  renderer.insets=mobile
+    ? {top:document.querySelector(".stats").getBoundingClientRect().bottom,bottom:innerHeight-document.querySelector(".mobile-nav").getBoundingClientRect().top}
+    : {top:0,bottom:0};
+  renderer.resize();
+}
+updateInsets();
+window.addEventListener("resize",updateInsets);
+
+// No celular a dica aparece, dá o recado e sai da frente.
+let hintTimer;
+function showHint(){hint.classList.remove("faded");clearTimeout(hintTimer);hintTimer=setTimeout(()=>hint.classList.add("faded"),6000);}
+new MutationObserver(showHint).observe(hint,{childList:true});
+if(state.xp>0||state.level>1)hint.classList.add("faded");else showHint();
+
 window.addEventListener("farm:player-moved",()=>{if(activeFarmAction)renderer.playPlantingAnimation(activeFarmAction.type==="milk"||activeFarmAction.type==="cooler"?"milking":activeFarmAction.type==="plant"?"planting":"harvesting");saveGame(state);});
  window.addEventListener("farm:planting-finished",finishFarmAction);
 
@@ -595,6 +708,7 @@ const mobileNavItems=document.querySelectorAll(".mobile-nav-item");
 function setMobileView(view){
   document.body.classList.remove("mobile-view-farm","mobile-view-planting","mobile-view-warehouse","mobile-view-help");
   document.body.classList.add(`mobile-view-${view}`);
+  if(view!=="farm"&&seedPicker.open)closeSeedPicker();
   mobileNavItems.forEach(button=>{
     const active=button.dataset.view===view;
     button.classList.toggle("active",active);
@@ -621,7 +735,9 @@ function resetFarm(){
   state.pond=structuredClone(SHARED_SCENERY.pond);
   state.buildings=structuredClone(SHARED_SCENERY.buildings);
   selected=null;
+  closeSeedPicker();
   persist();
   notify("Sua fazenda recomeçou. Árvores e coqueiros preservados!");
   setMobileView("farm");
+  requestAnimationFrame(()=>renderer.resetCamera());
 }

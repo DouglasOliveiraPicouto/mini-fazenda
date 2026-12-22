@@ -330,3 +330,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 
 ### 2026-12-22 — Terreno plano (cache v201)
 - Removidos a borda elevada, a sombra e o filete de luz: o terreno agora é um losango plano de um único verde, no nível do campo.
+
+### 2026-12-22 — Tela cheia no celular e plantio direto na fazenda (cache v202)
+- No celular, em pé ou deitado, a fazenda ocupa a tela inteira; moedas, nível, experiência e navegação ficam por cima.
+- O jogo abre com a câmera nos canteiros, em tamanho confortável para o dedo. No celular o zoom é por pinça, e o botão ⌂ volta ao enquadramento inicial.
+- Tocar em um canteiro vazio abre a escolha de sementes ali mesmo (`src/ui/seedPicker.js`). Sem estoque, a semente é comprada na hora de plantar.
+- Passar o dedo planta ou colhe em vários canteiros; também dá para arrastar a semente até eles. Com fila, o fazendeiro trabalha mais rápido.
+- Para mudar um canteiro de lugar: segurar o dedo nele e tocar em Mover.
+- Ferramentas de teste movidas para o fim da aba Mais.
+- Corrigido o toque que abria uma janela e já apertava o botão embaixo do dedo.
+- Testado em navegador de computador simulando iPhone 13; teste em aparelho real ainda não executado.

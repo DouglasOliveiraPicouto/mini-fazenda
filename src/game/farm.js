@@ -43,6 +43,19 @@ export class FarmRenderer {
     this.camera = { x: 0, y: 0, zoom: 1 };
     this.landscape = null;
     this.sprites = new Map();
+    // Faixas da tela cobertas por botões, para a fazenda nunca se esconder nelas.
+    this.insets = { top: 0, bottom: 0 };
+    this.cameraReady = false;
+    // Canteiro liberado para mudar de lugar no próximo arrasto.
+    this.armedPlotIndex = null;
+    // Canteiros na fila do fazendeiro: "coluna:linha" -> semente ou null (colheita).
+    this.queuedPlots = new Map();
+    // Menor que 1 deixa o fazendeiro mais rápido quando há fila.
+    this.pace = 1;
+    // Passar o dedo: qual tarefa o canteiro aceita e o que fazer em cada um.
+    this.sweepTask = null;
+    this.onPlotSweep = null;
+    this.onGroundTap = null;
     this.pointers = new Map();
     this.gesture = null;
     this.lastDiagnosticMoveAt = 0;
@@ -71,6 +84,9 @@ export class FarmRenderer {
     canvas.addEventListener("pointermove", e => this.pointerMove(e));
     canvas.addEventListener("pointerup", e => this.pointerUp(e));
     canvas.addEventListener("pointercancel", e => this.pointerUp(e));
+    // Sem isto, o toque que abre uma janela ou a escolha de sementes ainda gera
+    // um clique no mesmo lugar e aperta o botão que acabou de aparecer.
+    canvas.addEventListener("touchend", e => e.preventDefault(), { passive: false });
     canvas.addEventListener("wheel", e => {
       this.reportDiagnostic("wheel",{deltaX:e.deltaX,deltaY:e.deltaY});
       e.preventDefault();
@@ -111,7 +127,7 @@ export class FarmRenderer {
     // escolhe o tamanho e a altura: sobra céu em cima e espaço para a dica embaixo.
     const mapWidth = (cols + rows - 2) * tileW / 2 + tileW + 20;
     const contentHeight = scenery.HORIZON + (cols + rows) * tileH / 2;
-    const hintSpace = 58;
+    const hintSpace = this.insets.bottom + 58;
     this.scale = Math.min(
       (this.width - 24) / mapWidth,
       (this.height * 0.77 - hintSpace) / contentHeight,
@@ -154,6 +170,10 @@ export class FarmRenderer {
       this.renderedExpansions = expansions;
       this.resize();
     } else this.draw();
+    if (!this.cameraReady && this.width > 0) {
+      this.cameraReady = true;
+      this.resetCamera();
+    }
   }
 
   gridSize() {
@@ -180,27 +200,28 @@ export class FarmRenderer {
     const entrance = isoToScreen(left, top, this.origin.x, this.origin.y, this.tileW, this.tileH);
     const s = this.scale;
     const bounds = {
-      minX: Math.min(e.x - this.tileW / 2, entrance.x - 139 * s),
-      maxX: Math.max(b.x + this.tileW / 2, entrance.x + 139 * s),
-      minY: Math.min(entrance.y - 100 * s, a.y - 23 * s),
+      minX: Math.min(e.x - this.tileW / 2, entrance.x - 275 * s),
+      maxX: Math.max(b.x + this.tileW / 2, entrance.x + 275 * s),
+      minY: Math.min(entrance.y - 200 * s, a.y - 23 * s),
       maxY: d.y + this.tileH + 3 * s
     };
     const sideMargin = 18;
+    // Folga para subir os canteiros da frente acima da escolha de sementes.
+    const pickerSpace = 170;
     // A câmera considera a tela inteira. Céu, horizonte e fazenda são
     // desenhados no mesmo espaço e podem ser explorados em conjunto.
-    const axis = (offset, min, max, viewStart, viewEnd) => {
+    const axis = (offset, min, max, viewStart, viewEnd, extra = 0) => {
       const low = viewStart - min * this.camera.zoom;
       const high = viewEnd - max * this.camera.zoom;
-      if (low > high) return Math.max(high, Math.min(low, offset));
-      return Math.max(low, Math.min(high, offset));
+      return Math.max(Math.min(low, high - extra), Math.min(Math.max(low, high), offset));
     };
     this.camera.x = axis(this.camera.x, bounds.minX, bounds.maxX, sideMargin, this.width - sideMargin);
-    this.camera.y = axis(this.camera.y, bounds.minY, bounds.maxY, 8, this.height - 8);
+    this.camera.y = axis(this.camera.y, bounds.minY, bounds.maxY, this.insets.top + 8, this.height - this.insets.bottom - 8, pickerSpace);
   }
 
   zoomAt(x, y, factor) {
     const oldZoom = this.camera.zoom;
-    const newZoom = Math.max(0.65, Math.min(2.6, oldZoom * factor));
+    const newZoom = Math.max(0.65, Math.min(3, oldZoom * factor));
     if (Math.abs(newZoom - oldZoom) < 0.001) return;
     // Mantém o ponto escolhido estável durante o zoom, mesmo na área inicial.
     const worldX = (x - this.camera.x) / oldZoom;
@@ -212,12 +233,51 @@ export class FarmRenderer {
     this.draw();
   }
 
+  /** Enquadra os canteiros em um tamanho confortável para o dedo. */
   resetCamera() {
-    this.camera.zoom = 1;
-    this.camera.x = 0;
-    this.camera.y = 0;
+    const { left, top } = this.gridSize();
+    const spots = (this.state?.plots || []).map(plot => this.tileGround(plot.col + left, plot.row + top));
+    if (!spots.length) {
+      this.camera = { x: 0, y: 0, zoom: 1 };
+    } else {
+      const xs = spots.map(spot => spot.x), ys = spots.map(spot => spot.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      // Célula com 88 pontos de largura; se os canteiros estiverem espalhados, até 64.
+      const fit = this.width * 0.94 / (maxX - minX + this.tileW);
+      const zoom = Math.max(1, 64 / this.tileW, Math.min(88 / this.tileW, fit));
+      const visible = this.height - this.insets.top - this.insets.bottom;
+      this.camera = {
+        zoom,
+        x: this.width / 2 - (minX + maxX) / 2 * zoom,
+        y: this.insets.top + visible * 0.62 - (minY + maxY) / 2 * zoom
+      };
+    }
     this.clampCamera();
     this.draw();
+  }
+
+  /** Sobe a câmera até o canteiro ficar acima de `limit` (posição na tela). */
+  revealPlot(plot, limit) {
+    const { left, top } = this.gridSize();
+    const bottomOf = ({ col, row }) => (this.tileGround(col + left, row + top).y + this.tileH / 2) * this.camera.zoom + this.camera.y;
+    const target = bottomOf(plot), front = Math.max(...this.state.plots.map(bottomOf));
+    // Mostra também os canteiros da frente, sem empurrar o escolhido para cima da tela.
+    const room = target - this.insets.top - 2 * this.tileH * this.camera.zoom;
+    const lift = Math.max(target - limit, Math.min(front - limit, room));
+    if (lift <= 0) return;
+    this.camera.y -= lift;
+    this.clampCamera();
+    this.draw();
+  }
+
+  /** Aplica a tarefa a todos os canteiros entre dois pontos da tela. */
+  sweep(from, to, task) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 8));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const plot = this.state.plots[this.plotAt(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t)];
+      if (plot) this.onPlotSweep?.(plot, task);
+    }
   }
 
   armFenceMove(index) {
@@ -265,14 +325,13 @@ export class FarmRenderer {
       this.selectedTreeIndex=null;
       const plotIndex=this.plotAt(point.x,point.y);
       if(plotIndex!==-1){
-        if(this.selectedPlotIndex===plotIndex){
-          const plot=this.state.plots?.[plotIndex];
-          this.gesture={type:"plot-drag",plotIndex,pointerId:e.pointerId,fromCol:plot?.col,fromRow:plot?.row};
-        }else{
-          this.selectedPlotIndex=plotIndex;
-          this.gesture={type:"plot-select-pending",plotIndex,pointerId:e.pointerId};
-          this.draw();
-        }
+        const plot=this.state.plots[plotIndex];
+        this.selectedPlotIndex=plotIndex;
+        this.gesture=this.armedPlotIndex===plotIndex
+          ? {type:"plot-drag",plotIndex,pointerId:e.pointerId,fromCol:plot.col,fromRow:plot.row}
+          : {type:"plot-select-pending",plotIndex,pointerId:e.pointerId,task:this.sweepTask?.(plot)||null};
+        this.armedPlotIndex=null;
+        this.draw();
         this.gesture.holdTimer=setTimeout(()=>{
           const current=this.state.plots?.[plotIndex];
           if(current && this.gesture?.pointerId===e.pointerId && !point.moved){
@@ -281,7 +340,7 @@ export class FarmRenderer {
           }
         },650);
       } else {
-      this.selectedPlotIndex=null;
+      this.selectedPlotIndex=null;this.armedPlotIndex=null;
       if(coolerHit){
         const cooler=this.state.dairyCooler;
         if(this.selectedCooler){
@@ -408,6 +467,16 @@ export class FarmRenderer {
     const now=Date.now();
     if(now-this.lastDiagnosticMoveAt>120){this.lastDiagnosticMoveAt=now;this.reportDiagnostic("pointermove",{pointerId:e.pointerId,pointerType:e.pointerType,x,y,deltaX:x-p.x,deltaY:y-p.y,distanceFromStart:Math.round(distanceFromStart)});}
 
+    // Arrastar a partir de um canteiro pronto (ou vazio, com semente escolhida)
+    // colhe ou planta em todos os canteiros por onde o dedo passa.
+    if (this.pointers.size === 1 && distanceFromStart > 10 && this.gesture?.type === "plot-select-pending" && this.gesture.task) {
+      clearTimeout(this.gesture.holdTimer);
+      this.selectedPlotIndex = null;
+      this.gesture = { type: "plot-sweep", task: this.gesture.task, pointerId: e.pointerId };
+      this.sweep({ x: p.startX - rect.left, y: p.startY - rect.top }, p, this.gesture.task);
+    }
+    if (this.gesture?.type === "plot-sweep") this.sweep(p, { x, y }, this.gesture.task);
+
     // O primeiro toque apenas seleciona. O movimento da câmera continua
     // disponível até que o jogador toque novamente no mesmo objeto.
     // Objetos já selecionados iniciam o arrasto no segundo gesto.
@@ -415,6 +484,7 @@ export class FarmRenderer {
         !this.state?.fenceMode && !this.state?.plotMode &&
         this.gesture?.type !== "fence-armed-drag" &&
         this.gesture?.type !== "plot-drag" &&
+        this.gesture?.type !== "plot-sweep" &&
         this.gesture?.type !== "animal-select-pending" &&
         this.gesture?.type !== "animal-press-pending" &&
         this.gesture?.type !== "animal-drag" &&
@@ -500,7 +570,7 @@ export class FarmRenderer {
       const distance = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
       const midX = (pts[0].x + pts[1].x) / 2;
       const midY = (pts[0].y + pts[1].y) / 2;
-      const targetZoom = Math.max(0.65, Math.min(2.6, this.gesture.zoom * distance / Math.max(1, this.gesture.distance)));
+      const targetZoom = Math.max(0.65, Math.min(3, this.gesture.zoom * distance / Math.max(1, this.gesture.distance)));
       // Calcula cada movimento a partir do início do gesto para evitar deriva
       // do terreno quando os dedos se movem durante o gesto.
       const worldX = (this.gesture.midX - this.gesture.cameraX) / this.gesture.zoom;
@@ -534,7 +604,9 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if(finishedGesture?.type==="land-sign"&&!p.moved){
+      if(finishedGesture?.type==="plot-sweep"){
+        // As tarefas já foram para a fila durante o gesto.
+      } else if(finishedGesture?.type==="land-sign"&&!p.moved){
         this.onLandSignTap?.(finishedGesture.side);
       } else if(finishedGesture?.type==="pond-drag"){
         if(this.state.pond && p.moved) this.onPondMove?.(this.state.pond);
@@ -590,7 +662,10 @@ export class FarmRenderer {
         this.onBuildingMove?.(finishedGesture.building, this.state.buildings[finishedGesture.building]);
       } else if (finishedGesture?.type === "building-select-pending" && !p.moved) {
         this.onBuildingTap?.(finishedGesture.building);
-      } else if (!p.moved) this.pick(p.x, p.y);
+      } else if (!p.moved) {
+        this.onGroundTap?.();
+        this.pick(p.x, p.y);
+      }
     }
     this.clampCamera();
     this.draw();
@@ -631,8 +706,8 @@ export class FarmRenderer {
       const plot=this.state.plots[i];
       const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
       const soilY=p.y+this.tileH*0.49-3*this.scale;
-      const dx=(x-p.x)/(this.tileW*0.44),dy=(y-soilY)/(this.tileH*0.42);
-      if(dx*dx+dy*dy<=1)return i;
+      // A célula inteira responde ao toque, sem falhas entre canteiros vizinhos.
+      if(Math.abs(x-p.x)/(this.tileW/2)+Math.abs(y-soilY)/(this.tileH/2)<=1)return i;
     }
     return -1;
   }
@@ -923,11 +998,14 @@ export class FarmRenderer {
         const {left,top}=this.gridSize();
         const p=isoToScreen(plot.col+left,plot.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
         const soilY=p.y+this.tileH*0.49-3*this.scale;
-        // O destaque acompanha a superfície elevada do canteiro.
+        // O destaque contorna a superfície elevada do canteiro.
+        const w=this.tileW*0.46,h=this.tileH*0.45;
         c.strokeStyle="#fff6a8";
         c.lineWidth=2.5*this.scale;
+        c.lineJoin="round";
         c.beginPath();
-        c.ellipse(p.x,soilY,this.tileW*0.38,this.tileH*0.30,0,0,Math.PI*2);
+        c.moveTo(p.x,soilY-h);c.lineTo(p.x+w,soilY);c.lineTo(p.x,soilY+h);c.lineTo(p.x-w,soilY);
+        c.closePath();
         c.stroke();
       }
     }
@@ -1034,6 +1112,25 @@ export class FarmRenderer {
     c.strokeStyle = "#bd8b5e";
     c.lineWidth = Math.max(0.8, 1.05 * this.scale);
     c.stroke();
+
+    // Marca na hora o canteiro que já está na fila do fazendeiro.
+    const queueKey = `${plot.col}:${plot.row}`;
+    if (this.queuedPlots.has(queueKey)) {
+      path();
+      c.fillStyle = "rgba(255, 246, 168, 0.32)";
+      c.fill();
+      const seed = CONFIG.crops[this.queuedPlots.get(queueKey)];
+      if (seed && !plot.crop) {
+        c.save();
+        c.globalAlpha *= 0.6;
+        c.font = `${15 * this.scale}px serif`;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillStyle = "#ffffff";
+        c.fillText(seed.emoji, p.x, soilY);
+        c.restore();
+      }
+    }
 
     if (!plot.crop) return;
     const crop = CONFIG.crops[plot.crop];
@@ -1673,7 +1770,7 @@ export class FarmRenderer {
     this.greetingStarted=null;
     const started=performance.now();
     this.playerMove={path,index:0,from:{...this.state.player},to:path[0],
-      started,duration:420};
+      started,duration:420*this.pace};
     this.playerHeading=facing(this.state.player,path[0]);
 
     const animate=now=>{
@@ -1692,7 +1789,7 @@ export class FarmRenderer {
       }
       move.from={...to};move.to=move.path[move.index];move.started=now;
       this.playerHeading=facing(move.from,move.to);
-      move.duration=Math.max(240,Math.hypot(move.to.col-move.from.col,move.to.row-move.from.row)*360);
+      move.duration=Math.max(240,Math.hypot(move.to.col-move.from.col,move.to.row-move.from.row)*360)*this.pace;
       this.playerAnimationFrame=requestAnimationFrame(animate);
     };
     this.playerAnimationFrame=requestAnimationFrame(animate);
@@ -1701,7 +1798,7 @@ export class FarmRenderer {
   playPlantingAnimation(action="planting") {
     if(this.playerActionFrame)cancelAnimationFrame(this.playerActionFrame);
     this.greetingStarted=null;this.playerActionProgress=0;
-    this.playerAction=action;const started=performance.now(),duration=action==="harvesting"?1050:action==="milking"?1650:1350;
+    this.playerAction=action;const started=performance.now(),duration=(action==="harvesting"?1050:action==="milking"?1650:1350)*this.pace;
     const animate=now=>{
       if(this.playerAction!==action)return;
       this.playerActionProgress=Math.min(1,Math.max(0,(now-started)/duration));this.draw();

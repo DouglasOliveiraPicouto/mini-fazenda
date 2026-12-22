@@ -31,7 +31,7 @@ body.farm-expanded-active{overflow:hidden}
 .mobile-reset{display:none}
 button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
-@media(max-width:650px){
+@media(max-width:650px),(orientation:landscape) and (max-height:500px){
   html{min-height:100%;background:#edf4e7}
   body{min-height:100vh;min-height:100dvh;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   .app{padding:0 0 14px;max-width:none}
@@ -113,13 +113,10 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   body.farm-expanded-active{padding-bottom:0}
   .toast{bottom:calc(78px + env(safe-area-inset-bottom));max-width:calc(100% - 28px);white-space:nowrap}
 }
-@media(min-width:651px){
-  .mobile-reset{display:none!important}
-}
 
 
 /* Ajuste fino da navegação inferior em celulares */
-@media(max-width:650px){
+@media(max-width:650px),(orientation:landscape) and (max-height:500px){
   .mobile-nav{
     box-sizing:border-box;
     width:100%;
@@ -248,7 +245,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .seed-card .seed-option{width:100%;min-width:0}
 .seed-buy{min-width:94px;padding:7px 9px;border:1px solid #d4e5c9;border-radius:10px;background:#edf6e7;color:#496d3d;font-size:10px;font-weight:900;cursor:pointer}
 .seed-buy:disabled{opacity:.42;cursor:not-allowed}
-@media(max-width:650px){.seed-buy{min-width:112px;font-size:11px}.seed-quantity{font-size:12px}.seed-quantity select{min-height:40px}}
+@media(max-width:650px),(orientation:landscape) and (max-height:500px){.seed-buy{min-width:112px;font-size:11px}.seed-quantity{font-size:12px}.seed-quantity select{min-height:40px}}
 
 
 /* Ação explícita para escolher sementes já compradas */
@@ -256,7 +253,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .seed-use-label{flex:0 0 auto;padding:7px 9px;border-radius:9px;background:#e8f1e2;color:#55784a;font-size:10px;font-weight:900;letter-spacing:.3px}
 .seed-option.active .seed-use-label{background:#78a95a;color:#fff}
 .seed-buy{min-width:104px}
-@media(max-width:650px){.seed-option{min-height:68px}.seed-use-label{font-size:11px;padding:8px 10px}.seed-buy{min-width:112px}}
+@media(max-width:650px),(orientation:landscape) and (max-height:500px){.seed-option{min-height:68px}.seed-use-label{font-size:11px;padding:8px 10px}.seed-buy{min-width:112px}}
 
 
 
@@ -306,3 +303,60 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .land-confirm-actions button{min-height:43px;border:1px solid #dfe9d8;border-radius:11px;background:#f6f9f2;color:#496b3d;font:900 12px Nunito,sans-serif;cursor:pointer}
 .land-confirm-actions button:last-child{border-color:#80b45e;background:#80b45e;color:#fff}
 .land-confirm-actions button:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* Escolha de sementes por cima da fazenda */
+.seed-picker{position:absolute;z-index:8;left:50%;bottom:12px;transform:translateX(-50%);width:min(380px,calc(100% - 20px));padding:10px;border:1px solid #fff;border-radius:20px;background:#fffffff2;box-shadow:0 8px 26px #203b2b40}
+.seed-picker[hidden]{display:none}
+.seed-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px 6px;color:#3e6038;font-size:13px}
+.seed-picker-close{flex:0 0 auto;width:44px;height:32px;border:0;border-radius:10px;background:#eef5e8;color:#496b3d;font-weight:900;cursor:pointer}
+.seed-picker-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seed-pick{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:84px;padding:7px 4px;border:2px solid #e3ecdc;border-radius:15px;background:#f8fbf5;color:#3e6038;cursor:grab;touch-action:none}
+.seed-pick.active{border-color:#6fae48;background:#e9f6dd}
+.seed-pick:disabled{opacity:.45;cursor:not-allowed}
+.seed-pick-emoji{font-size:28px;line-height:1.15}
+.seed-pick b{font-size:13px;line-height:1.2}
+.seed-pick small{color:#6f8067;font-size:11px;font-weight:700}
+.seed-ghost{position:fixed;left:-22px;top:-34px;z-index:2000;font-size:40px;line-height:1.1;pointer-events:none;filter:drop-shadow(0 4px 5px #203b2b55)}
+
+.hint[hidden]{display:none}
+
+/* As ferramentas de teste ficam no fim da ajuda */
+.dev-tools-wrap{margin-top:14px}
+.dev-tools-panel{position:static;width:100%;margin-top:8px;box-shadow:none}
+
+/* No celular a fazenda é a tela inteira; moedas, nível e navegação flutuam por cima */
+@media(max-width:650px),(orientation:landscape) and (max-height:500px){
+  body.mobile-view-farm{overflow:hidden;--hud:calc(62px + env(safe-area-inset-top));--dock:calc(76px + env(safe-area-inset-bottom))}
+  body.mobile-view-farm .world-panel{position:fixed;inset:0;z-index:0;min-height:0;padding:0}
+  body.mobile-view-farm .world-heading,
+  body.mobile-view-farm .world-footer,
+  body.mobile-view-farm .footer,
+  body.mobile-view-farm .brand{display:none}
+  body.mobile-view-farm .canvas-wrap{height:100%;min-height:0;border-radius:0;box-shadow:none}
+  body.mobile-view-farm .topbar{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));border:0;background:none;box-shadow:none;pointer-events:none}
+  body.mobile-view-farm .stats{flex:0 1 auto;gap:8px}
+  body.mobile-view-farm .stat{min-height:40px;padding:6px 13px;border-radius:20px;background:#fffffff0;box-shadow:0 3px 12px #203b2b30;font-size:15px}
+  body.mobile-view-farm .xp-wrap{display:block;flex:0 0 auto;min-width:0;width:86px;order:0;padding:8px 13px}
+  body.mobile-view-farm .xp-label{justify-content:center}
+  body.mobile-view-farm .xp-label span{display:none}
+  body.mobile-view-farm .xp-label b{font-size:12px}
+  .side-panel{max-width:650px;margin:auto}
+
+  .zoom-controls [data-zoom="in"],.zoom-controls [data-zoom="out"]{display:none}
+  body.mobile-view-farm .zoom-controls{top:calc(10px + env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+  body.mobile-view-farm .zoom-controls button{width:44px;height:44px;border-radius:22px}
+
+  body.mobile-view-farm .hint{bottom:var(--dock);padding:10px 16px;font-size:13px;white-space:normal;text-align:center;width:max-content;transition:opacity .4s}
+  body.mobile-view-farm .hint.faded:not(.fence-active){opacity:0}
+  body.mobile-view-farm .seed-picker{bottom:var(--dock)}
+  body.mobile-view-farm .toast{top:var(--hud);bottom:auto}
+  body.mobile-view-farm .plot-actions,
+  body.mobile-view-farm .pond-actions,
+  body.mobile-view-farm .fence-actions{top:var(--hud)}
+  .plot-actions button,.fence-actions button{min-height:44px;font-size:13px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .seed-pick{min-height:60px;flex-flow:row wrap;justify-content:center;column-gap:5px}
+  .seed-pick small{flex-basis:100%;text-align:center}
+}

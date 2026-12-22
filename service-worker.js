@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v201";
+const CACHE_NAME = "mini-fazenda-shell-v202";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -16,7 +16,8 @@ const APP_SHELL = [
   "./src/game/scenery.js",
   "./src/game/tiles.js",
   "./src/vendor/three-fazendeiro.min.js",
-  "./src/ui/interface.js"
+  "./src/ui/interface.js",
+  "./src/ui/seedPicker.js"
 ];
 
 self.addEventListener("install", event => {
