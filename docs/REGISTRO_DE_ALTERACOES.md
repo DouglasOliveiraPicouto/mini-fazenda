@@ -717,3 +717,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A pergunta avisa se a vaca está prenhe (o bezerro vai junto) e se é o último animal do tipo. O leite, a lã ou os cogumelos prontos vão para o Armazém.
 - A venda não muda o lado dos outros animais nem as tarefas da fila, que contam pela posição na lista (`removeAnimal` em `src/main.js`).
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos: cancelar, vaca prenhe, último boi, bezerro, e vender uma vaca com leite pronto e outras tarefas na fila. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Árvores levam dias para crescer (cache v256)
+- A pedido, a muda demora mais para ficar adulta, como o bezerro: maçã 1 dia, banana 1 dia e 6h, laranja 1 dia e 12h, manga 2 dias, jabuticaba 2 dias e 12h e caju 3 dias (eram de 5 a 45 minutos). O tempo entre as frutas, os preços e os níveis não mudaram.
+- As mudas já plantadas mantêm o prazo antigo, porque a hora em que ficam adultas (`since`) já estava guardada.
+- Tocar em uma árvore durante a chuva mostra o tempo que falta sem contar com a chuva, que dura muito menos que o crescimento.
+- Testado: regras em Node e, em Chromium simulando iPhone, Loja, plantio, muda antiga e ferramenta de teste.

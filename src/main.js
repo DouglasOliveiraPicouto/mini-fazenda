@@ -1156,8 +1156,8 @@ function describeItem(item){
     return `${home} · 🥚 em ${formatTime(eggSeconds(item)-(layingTime(item)/1000)%eggSeconds(item))}`;
   }
   if(isTree(item)&&growthLeft(item)){
-    const rain=isWatering(),left=growthLeft(item)/(rain?CONFIG.weather.rainGrowth:1);
-    return `${name} · adulta em ${formatTime(left)}${rain?", com a chuva 🌧️":""}`;
+    // São dias: uma chuva apressa um pouco, mas não vale para o tempo todo que falta.
+    return `${name} · adulta em ${formatTime(growthLeft(item))}${isWatering()?" · a chuva ajuda 🌧️":""}`;
   }
   if(makes){
     const ready=itemReady(item),product=CONFIG.products[makes.product];
