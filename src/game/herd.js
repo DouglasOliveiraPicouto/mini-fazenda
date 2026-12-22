@@ -1,7 +1,7 @@
 // Boi, gestação e bezerros. Os tempos e a chance ficam em CONFIG.breeding.
 //   vaca.pregnantUntil: hora do nascimento    vaca.restUntil: até quando ela não fica prenhe de novo
 //   vaca.birthWaiting: passou da hora, mas não há espaço livre perto dela
-//   bezerro.growsAt: hora em que ele vira vaca ou boi
+//   bezerro.growsAt: hora em que ele vira vaca ou boi    raised: nasceu e cresceu na fazenda
 import { CONFIG } from "../config.js";
 import { animalCellFree, tendingCell } from "./animals.js";
 import { separated } from "./fences.js";
@@ -76,6 +76,7 @@ export function followHerd(state, grid, { milkTime, now = Date.now(), random = M
   }
   for (const calf of state.animals.filter(animal => animal.type === "calf" && animal.growsAt <= now)) {
     delete calf.growsAt;
+    calf.raised = true;
     calf.type = random() < femaleChance ? "cow" : "bull";
     if (calf.type === "cow") calf.milkReadyAt = now + milkTime;
     news.push({ kind: "grown", type: calf.type });
@@ -89,6 +90,12 @@ export function followHerd(state, grid, { milkTime, now = Date.now(), random = M
     news.push({ kind: "pregnant" });
   }
   return news;
+}
+
+/** Quanto pagam por este animal. */
+export function salePrice({ type, raised }) {
+  const { sell, raisedSell } = CONFIG.animals[type];
+  return raised && raisedSell || sell;
 }
 
 /** Balão sobre a vaca: corações quando ela fica prenhe, mamadeira se falta espaço para nascer. */

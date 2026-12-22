@@ -18,6 +18,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Vacas, ovelhas que dão lã, porcos que acham cogumelos e um cachorro que segue o personagem.
 - Seis árvores frutíferas (maçã, banana, laranja, manga, jabuticaba e caju): a pessoa planta a muda, ela cresce e, adulta, dá frutas sem replantar (`tree` em `items`, em `src/config.js`; regras e desenho em `src/game/trees.js`).
 - Boi e bezerros: ao lado de um boi, a vaca fica prenhe, nasce um bezerro, e ele cresce e vira vaca ou boi (tempos e chance em `breeding`, em `src/config.js`; regras em `src/game/herd.js`).
+- Venda de vacas, bois, bezerros, ovelhas e porcos, por menos do que custam na Loja (`sell`, em `src/config.js`).
 - Galinhas compradas para o galinheiro: quanto mais galinhas, mais ovos.
 - Corvos (só de dia), ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda.
 - Casinha para o cachorro e cantinho para o gato.

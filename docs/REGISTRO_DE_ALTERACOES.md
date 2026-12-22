@@ -707,3 +707,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Cada árvore é um item com `tree` em `CONFIG.items`; `since` é a hora em que ela fica adulta. Outra árvore precisa de uma entrada ali, da fruta em `products` e de uma linha em `assets/arvores.webp` e em `ROWS` (`src/game/trees.js`). Imagens novas: `arvores.webp` e `frutas.webp` (campo `fruit`).
 - Em pé, no celular, as abas da Loja ficam em duas linhas. Nas ferramentas de teste, um botão faz as árvores crescerem e darem frutas.
 - Testado: regras em Node (crescimento, frutas, horas fora, chuva, visita e lucro das receitas) e, em Chromium simulando iPhone em pé e deitado, telas de 320 e 360 pontos e computador: comprar, plantar, colher, mover, remover, reabrir, noite, fábrica, pedidos e visita. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Vender animais (cache v255)
+- Tocar em uma vaca, boi, bezerro, ovelha ou porco mostra o botão Vender, com o preço, e pede confirmação. Vaca 60, boi 500, bezerro 100, ovelha 150 e porco 240 (`sell` em `CONFIG.animals`): sempre menos que na Loja, para comprar e revender não dar lucro.
+- A pedido, o bezerro leva 1 dia para nascer e 2 para crescer (eram 10 e 15 minutos), para comprar vaca na Loja continuar valendo a pena. Quem já estava prenhe ou crescendo mantém o prazo antigo; o novo vale a partir da próxima gestação ou nascimento.
+- Criados na fazenda desde bezerro (`raised`) valem mais: vaca 300 e boi 700 (`raisedSell`). Vale para os que crescerem a partir desta versão.
+- A pedido, o boi passou de 300 para 1.000 moedas e do nível 4 para o 8. Quem já tem um continua com ele.
+- `formatTime` mostra dias.
+- A pergunta avisa se a vaca está prenhe (o bezerro vai junto) e se é o último animal do tipo. O leite, a lã ou os cogumelos prontos vão para o Armazém.
+- A venda não muda o lado dos outros animais nem as tarefas da fila, que contam pela posição na lista (`removeAnimal` em `src/main.js`).
+- Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos: cancelar, vaca prenhe, último boi, bezerro, e vender uma vaca com leite pronto e outras tarefas na fila. Teste no motor do Safari e em aparelho real ainda não executado.

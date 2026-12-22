@@ -8,7 +8,7 @@ import { giftStatus, prepareGift, takeGift } from "./systems/dailyGift.js";
 import { FarmRenderer } from "./game/farm.js";
 import { animalCellFree, facesRight, findAnimalCell, tendingCell } from "./game/animals.js";
 import { addStock, fenceLook, styled, styleOf, styleStock } from "./game/fences.js";
-import { followHerd, prepareHerd } from "./game/herd.js";
+import { followHerd, prepareHerd, salePrice } from "./game/herd.js";
 import { edgeKey, feedCows, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, makeSeconds, reaches, takeProducts } from "./game/items.js";
 import { growthLeft, isTree } from "./game/trees.js";
 import { cleanJobs, isFactory, isWorking, startJobs, takeJobs } from "./game/factory.js";
@@ -635,6 +635,13 @@ const actionQueue=[];
    const move=action.type==="plant"?"planting":action.type==="milk"||action.type==="cooler"?"milking":"harvesting";
    renderer.playPlantingAnimation(move,action.item||state.animals[action.animalIndex]);
  }
+ /** Tira o leite pronto da vaca, com a ajuda do cocho, e guarda no Armazém. */
+ function takeMilk(cow,readyAt,now){
+   const amount=Math.floor((now-readyAt)/milkTime(state))+1,extra=feedCows(state,amount),total=amount+extra;
+   state.inventory.milk=(state.inventory.milk||0)+total;
+   cow.milkReadyAt=readyAt+amount*milkTime(state);
+   return {total,extra};
+ }
  function finishFarmAction(){
    const action=activeFarmAction;if(!action)return;
        if(action.type==="fish"){
@@ -658,10 +665,7 @@ const actionQueue=[];
       if(animal?.type==="cow"){
         const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now;
         if(now>=readyAt){
-          const amount=Math.floor((now-readyAt)/milkTime(state))+1;
-          const extra=feedCows(state,amount),total=amount+extra;
-          state.inventory.milk=(state.inventory.milk||0)+total;
-          animal.milkReadyAt=readyAt+amount*milkTime(state);
+          const {total,extra}=takeMilk(animal,readyAt,now);
           notify(total+" "+(total===1?"leite recolhido":"leites recolhidos")+"! 🥛"+(extra?` (+${extra} pelo cocho)`:""));
         }
       }
@@ -912,7 +916,7 @@ document.querySelector("#plotDoneBtn").addEventListener("click",finishPlotMode);
 document.querySelector("#plotUndoBtn").addEventListener("click",undoPlotStroke);
 
 // Tocar em um animal recolhe o que ele tem pronto e mostra o botão de girar.
-const animalActions=document.querySelector("#animalActions");
+const animalActions=document.querySelector("#animalActions"),animalSellBtn=document.querySelector("#animalSellBtn");
 let selectedAnimal=null;
 function showAnimalActions(index){
   closeSeedPicker();
@@ -933,6 +937,8 @@ function updateAnimalLabel(){
   const left=time=>formatTime(Math.max(1,Math.ceil((time-Date.now())/1000)));
   const note=birthWaiting?" prenhe · falta espaço perto dela":pregnantUntil?` prenhe · nasce em ${left(pregnantUntil)}`:growsAt?` · cresce em ${left(growsAt)}`:"";
   document.querySelector("#animalActionsLabel").textContent=`${emoji} ${name}${note}`;
+  setCoinText(animalSellBtn,`Vender · 🪙 ${salePrice(selectedAnimal)}`);
+  animalSellBtn.setAttribute("aria-label",`Vender por ${salePrice(selectedAnimal)} moedas`);
 }
 /** Gestações, nascimentos e bezerros que cresceram, também com o jogo fechado. */
 function followAnimals(){
@@ -963,6 +969,51 @@ document.querySelector("#animalTurnBtn").addEventListener("click",()=>{
   selectedAnimal.facing=facesRight(selectedAnimal,state.animals.indexOf(selectedAnimal))?"left":"right";
   persist();
 });
+/** O que a pessoa precisa saber antes de vender este animal. */
+function saleWarning({type,pregnantUntil}){
+  const last=state.animals.filter(animal=>animal.type===type).length===1;
+  if(pregnantUntil)return ` Ela está prenhe, e o bezerro vai junto.${last?" É a sua única vaca.":""}`;
+  if(!last||type==="calf")return "";
+  return {cow:" É a sua única vaca: sem ela, não tem leite.",bull:" É o seu único boi: sem ele, não nascem mais bezerros."}[type]||" É o último da fazenda.";
+}
+animalSellBtn.addEventListener("click",async()=>{
+  const animal=selectedAnimal;
+  if(!animal)return;
+  const {name}=CONFIG.animals[animal.type],sell=salePrice(animal);
+  if(!await ask(`${name}: vender por ${sell} moedas?${saleWarning(animal)}`,"Vender"))return;
+  // A fazenda continua andando enquanto a pergunta está aberta.
+  if(state.animals.includes(animal))sellAnimal(animal,name,sell);
+});
+function sellAnimal(animal,name,price){
+  const now=Date.now();
+  hideAnimalActions();
+  renderer.selectedAnimalIndex=null;
+  // O que estava pronto fica para a fazenda.
+  transferReadyMilk();
+  let kept="";
+  if(animal.type==="cow"){
+    if(animal.milkReadyAt<=now)kept=` +${takeMilk(animal,animal.milkReadyAt,now).total} 🥛`;
+  }else if(itemReady(animal))kept=` +${takeProducts(state,animal)} ${CONFIG.products[CONFIG.animals[animal.type].makes.product].emoji}`;
+  removeAnimal(animal);
+  state.coins+=price;
+  persist();
+  notify(`${name}: venda feita! +${price} 🪙${kept}`,2600);
+  processFarmQueue();
+}
+/** Tira o animal sem mudar o lado dos outros nem trocar as tarefas da fila, que contam pela posição. */
+function removeAnimal(animal){
+  const index=state.animals.indexOf(animal),tasks=[activeFarmAction,...actionQueue].filter(Boolean);
+  state.animals.forEach((other,i)=>{if(i>index)other.facing=facesRight(other,i)?"right":"left";});
+  state.animals.splice(index,1);
+  for(const task of tasks){
+    if(task.type==="milk")task.animalIndex=task.animalIndex===index?-1:task.animalIndex-(task.animalIndex>index?1:0);
+    else if(task.type==="collect"&&task.key.startsWith("animal:"))task.key=`animal:${state.animals.indexOf(task.item)}`;
+  }
+  const gone=task=>task.animalIndex===-1||task.key==="animal:-1";
+  actionQueue.splice(0,actionQueue.length,...actionQueue.filter(task=>!gone(task)));
+  queuedFarmKeys.clear();
+  for(const task of [activeFarmAction,...actionQueue])if(task)queuedFarmKeys.add(farmActionKey(task));
+}
 document.querySelector("#animalCloseBtn").addEventListener("click",()=>{hideAnimalActions();renderer.selectedAnimalIndex=null;renderer.draw();});
 
 /* Itens da loja: comprar guarda o item e já deixa escolher o lugar na fazenda. */
