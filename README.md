@@ -14,6 +14,8 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Itens para a fazenda: cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
 - Fábrica que transforma trigo em pão, leite em queijo e morango em geleia (receitas em `src/config.js`).
 - Vacas, ovelhas que dão lã, porcos que acham cogumelos e um cachorro que segue o personagem.
+- Galinhas compradas para o galinheiro: quanto mais galinhas, mais ovos.
+- Corvos, ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem.
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
 - Onze plantas com desenho próprio em cinco fases, do broto à colheita, com o fruto preso ao pé.
 - Escolha entre fazendeiro e fazendeira, com troca a qualquer momento na aba Mais.

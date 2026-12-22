@@ -13,7 +13,8 @@ const PICTURES = [
   "cow", "sheep", "pig", "dog", "trough",
   "well", "scarecrow", "coop", "beehive", "factory",
   "cooler", "flowers", "hay", "bench", "lamp",
-  "soil", "fence", "gate", "land"
+  "soil", "fence", "gate", "land", "cat",
+  "hen"
 ];
 const SEED_AMOUNTS = [1, 5, 10, 50];
 const FENCE_PRICE = 5;
@@ -60,7 +61,9 @@ function card({ art, name, text, owned = 0, locked = false, actions }) {
 /* ---------- cartões ---------- */
 function animalCard(state, key) {
   const animal = CONFIG.animals[key], locked = !isUnlocked(state, "animals", key);
-  const owned = key === "dog" ? Number(!!state.dog) : state.animals.filter(({ type }) => type === key).length;
+  const owned = animal.unique ? Number(!!state[key])
+    : key === "hen" ? state.items.reduce((sum, item) => sum + (item.hens || 0), 0)
+    : state.animals.filter(({ type }) => type === key).length;
   const done = animal.unique && owned > 0;
   return card({
     art: picture(key), name: animal.name, text: animal.text, locked: locked && !done, owned: done ? 0 : owned,

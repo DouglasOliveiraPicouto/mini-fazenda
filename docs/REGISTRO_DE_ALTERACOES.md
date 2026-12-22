@@ -486,3 +486,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 ### 2026-12-22 — Loja nova e plantas realistas juntas (cache v219)
 - As duas mudanças em uma versão só, sem outra alteração no jogo.
 - Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, e no WebKitGTK 2.52.6 (motor do Safari): atualização a partir da v213 e da v216 com moedas, sementes e plantações mantidas, compra, plantio pela Loja e abertura sem internet. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Perigos da fazenda (cache v220)
+- Visitas de corvos (milho, trigo e girassol, nível 5), ratinho (cenoura e batata, nível 6) e lobo (galinheiro com galinhas, nível 7), uma a cada 2 min 30 s a 5 min 30 s de fazenda aberta na tela. Com o jogo fechado, em outra aba ou escolhendo o lugar de algo, tudo espera. Regras em `src/systems/dangers.js` e números em `CONFIG.dangers`.
+- Prejuízo pequeno: no máximo duas plantas por visita (uma, se houver menos de quatro). O lobo deixa as galinhas 5 min sem botar; com `harm: "take"` ele também leva uma, nunca a última.
+- Tocar no bicho, ou no aviso vermelho, manda o personagem espantar, na frente das outras tarefas. Com o bicho fora da tela, o aviso fica na beirada.
+- Proteções: o espantalho afasta os corvos dos canteiros a até 2 espaços (a colheita em dobro continua), o gato (novo, 350 moedas, nível 6) corre atrás do ratinho e o cachorro corre atrás do lobo.
+- Galinheiro passa a vir vazio, por 150 moedas, com lugar para 6 galinhas de 50 moedas. Uma galinha bota um ovo a cada 4 min; com duas, a produção e o custo são os de antes. Galinheiros já comprados ganham duas galinhas, e os guardados também (`spareHens`).
+- Bichos gravados de modelos 3D feitos no Blender (`src/game/critters.js`), 0,8 MB ao todo. O galinheiro ganhou imagem sem a galinha pintada.
+- Avisos longos agora quebram em duas linhas. Uma tarefa pedida enquanto o personagem andava pelo gramado ficava parada na fila até a próxima; agora começa quando ele chega.
+- Ferramentas de teste: botões para mandar corvos, ratinho e lobo.
+- Testado em Chromium simulando iPhone, em pé, deitado e em tela de 320 pontos: ataques, espantar, proteções, prejuízo, compra de galinhas, fazenda antiga, recomeçar e movimento reduzido. No WebKitGTK 2.52.6 (motor do Safari): abrir fazenda antiga, corvos, espantar e lobo. Teste em aparelho real ainda não executado.

@@ -1,11 +1,13 @@
 // Itens da loja que ficam na fazenda: regras de cada um e desenho.
 // Os quadros são gravados a partir de modelos 3D, como os da vaca.
 import { CONFIG } from "../config.js";
+import { eggSeconds, isCoop, isScared, layingTime, setLayingTime } from "./coop.js";
 import { isFactory, isWorking, jobsDone } from "./factory.js";
 
 const SHEET_URL = new URL("../../assets/itens-sprites.webp", import.meta.url).href;
 const COOLER_URL = new URL("../../assets/resfriador.webp", import.meta.url).href;
 const FACTORY_URL = new URL("../../assets/fabrica.webp", import.meta.url).href;
+const COOP_URL = new URL("../../assets/galinheiro.webp", import.meta.url).href;
 const PRODUCTS_URL = new URL("../../assets/produtos.webp", import.meta.url).href;
 const FRAME = 320;              // pixels de cada quadro na imagem
 const SHEET_COLS = 5;
@@ -17,7 +19,7 @@ const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers:
 const GATE_OPEN = 12;
 const FACTORY_ON = 16;          // luzes acesas, enquanto produz
 /** Quadros com imagem própria, de definição maior, e a posição deles nela. */
-const OWN_IMAGE = { [FRAMES.cooler]: ["cooler", 0], [FRAMES.factory]: ["factory", 0], [FACTORY_ON]: ["factory", 1] };
+const OWN_IMAGE = { [FRAMES.coop]: ["coop", 0], [FRAMES.cooler]: ["cooler", 0], [FRAMES.factory]: ["factory", 0], [FACTORY_ON]: ["factory", 1] };
 const PRODUCT_FRAME = 256;
 const MASK_ROWS = 4;            // os quadros da folha e, na última linha, os da fábrica
 /** Tamanho da sombra dos itens que ocupam menos chão. */
@@ -55,6 +57,7 @@ export function itemReady(item, now = Date.now()) {
   if (isFactory(item)) return jobsDone(item, now).length;
   const makes = makesOf(item);
   if (!makes) return 0;
+  if (isCoop(item)) return Math.min(makes.max, Math.floor(layingTime(item, now) / (eggSeconds(item) * 1000)));
   return Math.max(0, Math.min(makes.max, Math.floor((now - item.since) / (makes.seconds * 1000))));
 }
 
@@ -64,7 +67,8 @@ export function takeProducts(state, item, now = Date.now()) {
   const amount = itemReady(item, now);
   if (!amount) return 0;
   // Cheio, o item estava parado; senão, o próximo produto continua de onde estava.
-  item.since = amount === max ? now : item.since + amount * seconds * 1000;
+  if (isCoop(item)) setLayingTime(item, amount === max ? 0 : layingTime(item, now) - amount * eggSeconds(item) * 1000, now);
+  else item.since = amount === max ? now : item.since + amount * seconds * 1000;
   state.inventory[product] = (state.inventory[product] || 0) + amount;
   return amount;
 }
@@ -147,7 +151,7 @@ export class ItemSprites {
     this.sheet.src = SHEET_URL;
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
-    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["products", PRODUCTS_URL]]) {
+    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["products", PRODUCTS_URL]]) {
       const image = this.own[name] = new Image();
       image.onload = () => { if (this.masks) this.buildMasks(); onReady(); };
       image.onerror = () => console.warn(`Não foi possível carregar a imagem: ${url}`);
@@ -214,6 +218,7 @@ export class ItemSprites {
   /** Balão com o que já pode ser recolhido; o número fica laranja quando está cheio. */
   drawBubble(c, x, y, scale, item) {
     const amount = itemReady(item);
+    if (isCoop(item) && isScared(item) && !amount) drawBadge(c, x, y + BUBBLE.y * scale, scale, { emoji: "😨" }, 1);
     if (!amount) return;
     const { makes, slots } = CONFIG.items[item.type];
     const product = makes ? makes.product : CONFIG.recipes[jobsDone(item)[0].recipe].makes;

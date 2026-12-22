@@ -8,7 +8,7 @@ const BOX = 66;               // tamanho do quadro na fazenda (uma célula tem 7
 const FEET = { x: 0.5, y: 0.805 };
 const POSE_FRAMES = 8;        // cada direção tem 8 quadros correndo e 8 sentado
 const SIT_MS = 95;
-const PET_MS = 1500;
+export const PET_MS = 1500;
 
 // Distâncias em células, velocidades em células por segundo.
 const FOLLOW_FROM = 1.15;     // mais longe que isso, ele vem atrás
@@ -16,12 +16,36 @@ const FOLLOW_UNTIL = 0.8;
 const SETTLE_MS = 500;        // tempo do personagem parado até ele escolher onde sentar
 const MIN_SPEED = 2.6;
 const MAX_SPEED = 9;
+const CHASE_SPEED = 7;
 /** Lugares ao lado e à frente do personagem, onde um não esconde o outro. */
 const SPOTS = [[0.55, -0.55], [-0.55, 0.55], [0.95, -0.15], [-0.15, 0.95], [0.9, 0.9]];
 
 const distance = (a, b) => Math.hypot(a.col - b.col, a.row - b.row);
 /** Ângulo na tela: 0 = de frente, positivo = para a direita. */
 const headingTo = (from, to) => Math.atan2((to.col - from.col) - (to.row - from.row), (to.col - from.col) + (to.row - from.row));
+
+/** Balãozinho de fala, como o latido. */
+export function drawShout(c, text, x, y) {
+  c.save();
+  c.font = "900 11px Nunito, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+  c.lineWidth = 3.5; c.strokeStyle = "#fff"; c.strokeText(text, x, y);
+  c.fillStyle = "#b4442c"; c.fillText(text, x, y);
+  c.restore();
+}
+
+/** Corações de quem ganhou carinho. progress: de 0 a 1. */
+export function drawHearts(c, progress, height = 44) {
+  c.save();
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#e5484d";
+  [[-11, 0, 11], [9, 0.12, 14], [0, 0.26, 10]].forEach(([dx, delay, size]) => {
+    const t = (progress - delay) / (1 - delay);
+    if (t <= 0) return;
+    c.globalAlpha = Math.min(1, (1 - t) * 2.5);
+    c.font = `${size}px serif`;
+    c.fillText("❤️", dx, -height - t * 24);
+  });
+  c.restore();
+}
 
 export class Dog {
   constructor(onReady) {
@@ -44,6 +68,7 @@ export class Dog {
     this.stride = 0;
     this.playerStillSince = null;
     this.pettedAt = -Infinity;
+    this.quarry = null;          // o lobo que ele está espantando
     this.lastUpdate = null;
   }
 
@@ -57,6 +82,16 @@ export class Dog {
     if (!dog || !player) return;
     const seconds = Math.min(0.1, (now - (this.lastUpdate ?? now)) / 1000);
     this.lastUpdate = now;
+
+    if (this.quarry) {
+      const left = distance(dog, this.quarry), step = Math.min(Math.max(0, left - 0.9), CHASE_SPEED * seconds);
+      if (left > 0.02) this.heading = headingTo(dog, this.quarry);
+      dog.col += (this.quarry.col - dog.col) * step / (left || 1);
+      dog.row += (this.quarry.row - dog.row) * step / (left || 1);
+      this.stride += seconds * 24;
+      this.moving = true;
+      return;
+    }
 
     const last = this.trail.at(-1);
     if (!last || distance(last, player) > 0.2) this.trail.push({ col: player.col, row: player.row });
@@ -118,6 +153,15 @@ export class Dog {
     return best;
   }
 
+  /** Corre atrás do lobo; com null, volta para perto do personagem. */
+  chase(quarry) {
+    if (quarry === this.quarry) return;
+    this.quarry = quarry;
+    this.trail.length = 0;
+    this.spot = null;
+    this.following = !quarry;
+  }
+
   pet(now = performance.now()) { this.pettedAt = now; }
 
   get ready() { return this.sheet.complete && this.sheet.naturalWidth > 0; }
@@ -144,16 +188,8 @@ export class Dog {
       c.drawImage(this.sheet, (frame % SHEET_COLS) * FRAME, Math.floor(frame / SHEET_COLS) * FRAME, FRAME, FRAME, -BOX * FEET.x, -BOX * FEET.y - hop, BOX, BOX);
       c.restore();
     }
-    if (happy) {
-      c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#e5484d";
-      [[-11, 0, 11], [9, 0.12, 14], [0, 0.26, 10]].forEach(([dx, delay, size]) => {
-        const t = (petted - delay) / (1 - delay);
-        if (t <= 0) return;
-        c.globalAlpha = Math.min(1, (1 - t) * 2.5);
-        c.font = `${size}px serif`;
-        c.fillText("❤️", dx, -44 - t * 24);
-      });
-    }
+    if (happy) drawHearts(c, petted);
+    if (this.quarry && Math.floor(now / 350) % 2 === 0) drawShout(c, "Au!", 14, -46);
     c.restore();
   }
 
