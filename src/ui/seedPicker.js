@@ -1,10 +1,13 @@
-import { screenPoint } from "./screen.js";
+import { formatTime } from "../systems/economy.js";
+import { screenPoint, screenRect } from "./screen.js";
 
 /**
  * Escolha de sementes sobre a própria fazenda.
  *
  * Tocar em uma semente chama `onPick`; arrastá-la chama `onDragStart` e depois
  * `onDragOver` com a posição do dedo, para plantar nos canteiros por onde passa.
+ * Deslizar para os lados rola a lista. A rolagem é feita aqui, e não pelo navegador,
+ * para funcionar também com a tela girada pelo jogo.
  */
 export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver, onClose }) {
   const title = root.querySelector(".seed-picker-title");
@@ -23,16 +26,40 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
   }
   root.querySelector(".seed-picker-close").addEventListener("click", onClose);
 
+  let speed = 0, lastScroll = 0, glide = 0;
+  function scrollTo(left, time) {
+    const before = list.scrollLeft;
+    list.scrollLeft = left;
+    speed = (list.scrollLeft - before) / Math.max(1, time - lastScroll);
+    lastScroll = time;
+  }
+  /** Solta a lista com o embalo do dedo. */
+  function coast() {
+    let last = performance.now();
+    const step = now => {
+      list.scrollLeft += speed * (now - last);
+      speed *= 0.95 ** ((now - last) / 16);
+      last = now;
+      if (Math.abs(speed) > 0.03) glide = requestAnimationFrame(step);
+    };
+    glide = requestAnimationFrame(step);
+  }
+  list.addEventListener("wheel", event => {
+    event.preventDefault();
+    list.scrollLeft += event.deltaY + event.deltaX;
+  }, { passive: false });
+
   function bindDrag(button, key, crop) {
-    let start = null, ghost = null, dragged = false;
+    let start = null, ghost = null, dragged = false, scrollFrom = null;
     const finish = () => {
       start = null;
+      scrollFrom = null;
       ghost?.remove();
       ghost = null;
     };
     button.addEventListener("pointerdown", event => {
       dragged = false;
-      if (button.disabled) return;
+      cancelAnimationFrame(glide);
       start = { id: event.pointerId, ...screenPoint(event) };
       button.setPointerCapture(event.pointerId);
     });
@@ -42,6 +69,13 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
       if (!ghost) {
         if (Math.hypot(x - start.x, y - start.y) < 12) return;
         dragged = true;
+        // Para os lados, rola; para cima, ou ao sair da lista, leva a semente.
+        const above = y < screenRect(root).top;
+        if (scrollFrom === null && Math.abs(x - start.x) > Math.abs(y - start.y)) scrollFrom = list.scrollLeft;
+        if (button.disabled || (scrollFrom !== null && !above)) {
+          scrollTo((scrollFrom ?? list.scrollLeft) + start.x - x, event.timeStamp);
+          return;
+        }
         ghost = document.createElement("span");
         ghost.className = "seed-ghost";
         ghost.textContent = crop.emoji;
@@ -51,7 +85,10 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
       ghost.style.transform = `translate(${x}px,${y}px)`;
       onDragOver(x, y);
     });
-    button.addEventListener("pointerup", finish);
+    button.addEventListener("pointerup", event => {
+      if (scrollFrom !== null && !ghost && event.timeStamp - lastScroll < 60) coast();
+      finish();
+    });
     button.addEventListener("pointercancel", finish);
     button.addEventListener("click", () => {
       // Soltar o dedo depois de arrastar também gera um clique.
@@ -63,6 +100,13 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
   return {
     get open() { return !root.hidden; },
     show() { root.hidden = false; },
+    /** Traz a semente para a parte visível da lista. */
+    reveal(key) {
+      const button = buttons.get(key);
+      if (!button) return;
+      const { offsetLeft: left, offsetWidth: width } = button;
+      if (left < list.scrollLeft || left + width > list.scrollLeft + list.clientWidth) list.scrollLeft = left - (list.clientWidth - width) / 2;
+    },
     hide() { root.hidden = true; },
     update(state, active) {
       title.textContent = active ? "Toque ou passe o dedo nos canteiros" : "O que você quer plantar?";
@@ -71,7 +115,7 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
         button.classList.toggle("active", key === active);
         button.setAttribute("aria-pressed", String(key === active));
         button.disabled = stock <= 0 && state.coins < crop.price;
-        button.querySelector("small").textContent = `${stock > 0 ? `Tem ${stock}` : `🪙 ${crop.price}`} · ${crop.seconds}s`;
+        button.querySelector("small").textContent = `${stock > 0 ? `Tem ${stock}` : `🪙 ${crop.price}`} · ${formatTime(crop.seconds)}`;
       }
     }
   };

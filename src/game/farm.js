@@ -3,6 +3,8 @@ import { isoToScreen } from "./tiles.js";
 import * as scenery from "./scenery.js";
 import { screenPoint, screenRect } from "../ui/screen.js";
 import { bucketOffset, CowSprites, cowCellFree } from "./cow.js";
+import { fenceStock, isGate, itemReady, ItemSprites } from "./items.js";
+import { plotReady, plotAge, plotSeconds } from "../systems/economy.js";
 
 export class FarmRenderer {
   constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove, onAnimalTap, onCoolerTap, onCoolerMove, onLandSignTap, onLandSignMove) {
@@ -64,6 +66,13 @@ export class FarmRenderer {
     // Preparar a terra: quais células aceitam canteiro e o fim de cada passada do dedo.
     this.plotCellFree = null;
     this.onPlotStrokeEnd = null;
+    // Itens da loja: o que está sendo posicionado ({type, flip, col, row, item?}), o
+    // selecionado, e quais espaços o aceitam.
+    this.itemGhost = null;
+    this.selectedItem = null;
+    this.itemCellFree = null;
+    this.onItemTap = null;
+    this.onItemCollect = null;
     this.pointers = new Map();
     this.gesture = null;
     this.lastDiagnosticMoveAt = 0;
@@ -76,6 +85,7 @@ export class FarmRenderer {
     this.greetingStarted = null;
     this.farmer3D = null;
     this.cows = new CowSprites(() => { this.draw(); this.startAmbientAnimation(); });
+    this.items = new ItemSprites(() => this.draw());
     this.farmer3DLoading = import("./farmer3d.js")
       .then(async ({ Farmer3D }) => {
         this.farmer3D = await Farmer3D.load();
@@ -359,23 +369,27 @@ export class FarmRenderer {
     this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y,expanded:this.canvas.closest(".world-panel")?.classList.contains("farm-expanded")||false});
     if (this.pointers.size === 1) {
       // Preparando a terra, uma placa no caminho do dedo não abre a compra de terreno.
-      const landSide=this.state?.plotMode?null:this.landSignAt(point.x,point.y);
+      const landSide=this.state?.plotMode||this.itemGhost?null:this.landSignAt(point.x,point.y);
       if(landSide){const worldX=(point.x-this.camera.x)/this.camera.zoom,worldY=(point.y-this.camera.y)/this.camera.zoom;const sign=this.landSignPositions()[landSide];this.gesture={type:"land-sign",side:landSide,pointerId:e.pointerId,offsetX:sign.x-worldX,offsetY:sign.y-worldY};return;}
       if (this.armedFenceIndex !== null && this.armedFenceIndex !== undefined) {
         this.gesture = { type: "fence-armed-drag", fenceIndex: this.armedFenceIndex, pointerId: e.pointerId };
         this.armedFenceIndex = null;
         this.updateFenceMovePreview(point.x, point.y);
-      } else if (this.state?.fenceMode && this.state.fenceInventory > 0) {
+      } else if (this.state?.fenceMode && fenceStock(this.state) > 0) {
         this.gesture = { type: "fence-placement", pointerId: e.pointerId };
         this.updateFencePreview(point.x, point.y);
       } else if (this.state?.plotMode) {
         // Só prepara ao arrastar ou soltar: o primeiro dedo de uma pinça não conta.
         this.gesture = { type: "plot-placement", pointerId: e.pointerId, sweeping: false };
         this.updatePlotPreview(point.x, point.y);
+      } else if (this.itemGhost) {
+        this.gesture = { type: "item-placement", pointerId: e.pointerId };
       } else {
       this.selectedTreeIndex=null;
       // O balde pronto aparece por cima dos canteiros, então o toque nele vale primeiro.
       const milkBucketIndex=this.armedPlotIndex==null?this.milkBucketAt(point.x,point.y):-1;
+      const bubbleItem=this.armedPlotIndex==null&&milkBucketIndex===-1?this.itemBubbleAt(point.x,point.y):null;
+      if(bubbleItem){this.gesture={type:"item-collect",item:bubbleItem,pointerId:e.pointerId};return;}
       const plotIndex=milkBucketIndex===-1?this.plotAt(point.x,point.y):-1;
       if(plotIndex!==-1){
         const plot=this.state.plots[plotIndex];
@@ -404,6 +418,13 @@ export class FarmRenderer {
         return;
       }
       const animalIndex = milkBucketIndex !== -1 ? milkBucketIndex : this.animalAt(point.x, point.y);
+      const item = milkBucketIndex === -1 ? this.itemAt(point.x, point.y) : null;
+      const cow = this.state.animals?.[animalIndex];
+      if (item && !(cow && cow.col + cow.row > item.col + item.row)) {
+        this.selectedAnimalIndex = null;
+        this.gesture = { type: "item-tap", item, pointerId: e.pointerId };
+        return;
+      }
       if (animalIndex !== -1) {
         if (milkBucketIndex !== -1) {
           this.selectedAnimalIndex = animalIndex;
@@ -535,7 +556,7 @@ export class FarmRenderer {
     // disponível até que o jogador toque novamente no mesmo objeto.
     // Objetos já selecionados iniciam o arrasto no segundo gesto.
     if (this.pointers.size === 1 && distanceFromStart > 10 &&
-        !this.state?.fenceMode && !this.state?.plotMode &&
+        !this.state?.fenceMode && !this.state?.plotMode && !this.itemGhost &&
         this.gesture?.type !== "fence-armed-drag" &&
         this.gesture?.type !== "plot-drag" &&
         this.gesture?.type !== "plot-sweep" &&
@@ -594,6 +615,7 @@ export class FarmRenderer {
       if (this.gesture.sweeping) this.preparePath(p, { x, y });
       this.updatePlotPreview(x, y);
     }
+    if (this.gesture?.type === "item-placement" && distanceFromStart > 10) this.moveItemGhost(x, y);
     if(this.gesture?.type==="plot-drag" && distanceFromStart>10)this.updatePlotMovePreview(x,y);
     if (this.gesture?.type === "fence-armed-drag") {
       this.updateFenceMovePreview(x, y);
@@ -669,6 +691,12 @@ export class FarmRenderer {
       this.gesture = null;
       if(finishedGesture?.type==="plot-sweep"){
         // As tarefas já foram para a fila durante o gesto.
+      } else if (finishedGesture?.type === "item-placement") {
+        if (!p.moved) this.moveItemGhost(p.x, p.y);
+      } else if (finishedGesture?.type === "item-collect") {
+        if (!p.moved) this.onItemCollect?.(finishedGesture.item);
+      } else if (finishedGesture?.type === "item-tap") {
+        if (!p.moved) this.onItemTap?.(finishedGesture.item);
       } else if(finishedGesture?.type==="land-sign"&&!p.moved){
         this.onLandSignTap?.(finishedGesture.side);
       } else if(finishedGesture?.type==="pond-drag"){
@@ -806,13 +834,13 @@ export class FarmRenderer {
   }
 
   /** Contorno dos espaços livres, para ficar claro que o dedo está preparando a terra. */
-  drawFreeCells(c) {
+  drawFreeCells(c, free) {
     const {cols,rows,left,top}=this.gridSize();
     const w=this.tileW*0.42,h=this.tileH*0.42;
     c.save();
     c.beginPath();
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-      if(!this.plotCellFree?.(col-left,row-top))continue;
+      if(!free?.(col-left,row-top))continue;
       const p=isoToScreen(col,row,this.origin.x,this.origin.y,this.tileW,this.tileH),y=p.y+this.tileH*0.49-3*this.scale;
       c.moveTo(p.x,y-h);c.lineTo(p.x+w,y);c.lineTo(p.x,y+h);c.lineTo(p.x-w,y);c.closePath();
     }
@@ -822,32 +850,86 @@ export class FarmRenderer {
   }
 
   updateFencePreview(screenX, screenY) {
-    if (!this.state?.fenceMode || this.state.fenceInventory <= 0) return;
-    const tile = this.findTile(screenX, screenY);
-    if (tile) this.fencePreview = { ...tile, side: this.state.fenceDirection || 0 };
+    if (!this.state?.fenceMode || fenceStock(this.state) <= 0) return;
+    if (this.state.fenceKind === "gate") {
+      // A porteira escolhe a borda mais perto do dedo, sem precisar girar antes.
+      this.fencePreview = this.edgeAt(screenX, screenY);
+    } else {
+      const tile = this.findTile(screenX, screenY);
+      if (tile) this.fencePreview = { ...tile, side: this.state.fenceDirection || 0 };
+    }
     this.draw();
   }
 
   updateFenceMovePreview(screenX, screenY) {
+    this.fenceMovePreview = this.edgeAt(screenX, screenY);
+    this.draw();
+  }
+
+  /** Borda de célula mais próxima do ponto da tela. */
+  edgeAt(screenX, screenY) {
     const tile = this.findTile(screenX, screenY);
-    if (!tile) {
-      this.fenceMovePreview = null;
-      this.draw();
-      return;
-    }
+    if (!tile) return null;
     const x = (screenX - this.camera.x) / this.camera.zoom;
     const y = (screenY - this.camera.y) / this.camera.zoom;
     const { left, top } = this.gridSize();
     const center = isoToScreen(tile.col + left, tile.row + top, this.origin.x, this.origin.y, this.tileW, this.tileH);
     const u = (x - center.x) / (this.tileW / 2);
     const v = (y - (center.y + this.tileH / 2)) / (this.tileH / 2);
-    let side;
-    if (u >= 0 && v < 0) side = 0;
-    else if (u >= 0 && v >= 0) side = 1;
-    else if (u < 0 && v >= 0) side = 2;
-    else side = 3;
-    this.fenceMovePreview = { col: tile.col, row: tile.row, side };
+    const side = u >= 0 ? (v < 0 ? 0 : 1) : (v >= 0 ? 2 : 3);
+    return { col: tile.col, row: tile.row, side };
+  }
+
+  moveItemGhost(screenX, screenY) {
+    const cell = this.cellAt(screenX, screenY);
+    if (this.itemCellFree?.(cell.col, cell.row)) Object.assign(this.itemGhost, cell);
     this.draw();
+  }
+
+  /** Distância do ponto da tela até o centro da célula do item, em unidades da fazenda. */
+  itemOffset(item, screenX, screenY) {
+    const { left, top } = this.gridSize(), p = this.tileGround(item.col + left, item.row + top);
+    return {
+      dx: ((screenX - this.camera.x) / this.camera.zoom - p.x) / this.scale,
+      dy: ((screenY - this.camera.y) / this.camera.zoom - p.y) / this.scale
+    };
+  }
+
+  /** Item sob o ponto da tela, começando pelo mais à frente. */
+  findItem(test) {
+    return [...(this.state?.items || [])].sort((a, b) => (b.col + b.row) - (a.col + a.row)).find(test) || null;
+  }
+
+  itemAt(screenX, screenY) {
+    return this.findItem(item => {
+      const { dx, dy } = this.itemOffset(item, screenX, screenY);
+      return this.items.hit(dx, dy, item);
+    });
+  }
+
+  itemBubbleAt(screenX, screenY) {
+    const radius = Math.max(17, 20 / (this.camera.zoom * this.scale));
+    return this.findItem(item => {
+      if (!itemReady(item)) return false;
+      const { dx, dy } = this.itemOffset(item, screenX, screenY);
+      return this.items.hitBubble(dx, dy, radius);
+    });
+  }
+
+  /** Canteiros que o poço ou o espantalho alcança. */
+  drawReach(c, { type, col, row }) {
+    if (!CONFIG.items[type].growth && !CONFIG.items[type].bonusHarvest) return;
+    const { cols, rows, left, top } = this.gridSize(), reach = CONFIG.itemReach;
+    const from = { col: Math.max(0, col + left - reach), row: Math.max(0, row + top - reach) };
+    const to = { col: Math.min(cols, col + left + reach + 1), row: Math.min(rows, row + top + reach + 1) };
+    const corner = (a, b) => isoToScreen(a, b, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    c.save();
+    c.beginPath();
+    for (const p of [corner(from.col, from.row), corner(to.col, from.row), corner(to.col, to.row), corner(from.col, to.row)]) c.lineTo(p.x, p.y);
+    c.closePath();
+    c.fillStyle = "rgba(255,246,168,.26)"; c.fill();
+    c.strokeStyle = "#fff6a8"; c.lineWidth = 2 * this.scale; c.stroke();
+    c.restore();
   }
 
   screenToGrid(worldX, worldY) {
@@ -971,7 +1053,8 @@ export class FarmRenderer {
     c.translate(this.camera.x, this.camera.y);
     c.scale(this.camera.zoom, this.camera.zoom);
 
-    if (this.state.plotMode) this.drawFreeCells(c);
+    if (this.state.plotMode) this.drawFreeCells(c, this.plotCellFree);
+    if (this.itemGhost) this.drawFreeCells(c, this.itemCellFree);
 
     // Canteiros em ordem de profundidade isométrica.
     this.state.plots
@@ -1020,6 +1103,14 @@ export class FarmRenderer {
     if(this.state.dairyCooler){
       const p=this.coolerMovePreview?this.tileGround(this.coolerMovePreview.col+left,this.coolerMovePreview.row+top):this.coolerScreenPosition();
       addLayer(p.y,()=>this.drawMilkCooler(c,p.x,p.y,Number(this.state.dairyCooler.milk)||0,this.selectedCooler||!!this.coolerMovePreview), "milk-cooler");
+    }
+
+    // Itens da loja. O que está mudando de lugar aparece só na posição nova.
+    const ghost=this.itemGhost;
+    if(ghost||this.selectedItem)this.drawReach(c,ghost||this.selectedItem);
+    for(const item of [...(this.state.items||[]).filter(item=>item!==ghost?.item),...(ghost?[ghost]:[])]){
+      const p=this.tileGround(item.col+left,item.row+top);
+      addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,item,{selected:item===this.selectedItem||item===ghost,preview:item===ghost}),"item");
     }
 
     // Lagoa decorativa no cenário. Usa coordenadas absolutas para não
@@ -1082,6 +1173,12 @@ export class FarmRenderer {
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
       this.cows.drawBucket(c,p.x,p.y,this.scale,animal,index);
     });
+
+    for(const item of this.state.items||[]){
+      if(item===ghost?.item)continue;
+      const p=this.tileGround(item.col+left,item.row+top);
+      this.items.drawBubble(c,p.x,p.y,this.scale,item);
+    }
 
     if(this.gesture?.type==="plot-drag" && this.plotMovePreview){
       const {left,top}=this.gridSize();const p=isoToScreen(this.plotMovePreview.col+left,this.plotMovePreview.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
@@ -1229,7 +1326,7 @@ export class FarmRenderer {
 
     if (!plot.crop) return;
     const crop = CONFIG.crops[plot.crop];
-    const progress = Math.min(1, (Date.now() - plot.plantedAt) / (crop.seconds * 1000));
+    const progress = plotReady(plot) ? 1 : plotAge(plot) / plotSeconds(plot);
     const stage = progress >= 1 ? 3 : progress >= 0.55 ? 2 : progress >= 0.2 ? 1 : 0;
     c.font = `${Math.round(13 + stage * 3) * this.scale}px serif`;
     c.textAlign = "center";
@@ -1397,6 +1494,16 @@ export class FarmRenderer {
 
 
   queueFencePieces(c,fence,index,addLayer) {
+    if(isGate(fence)){
+      const {center}=this.fenceScreenSegment(fence);
+      addLayer(center.y,()=>{
+        if(index===this.selectedFenceIndex){
+          c.save();c.fillStyle="rgba(255,243,166,.75)";c.beginPath();c.ellipse(center.x,center.y,30*this.scale,15*this.scale,0,0,Math.PI*2);c.fill();c.restore();
+        }
+        this.items.drawGate(c,center.x,center.y,this.scale,fence,this.state.player);
+      },"gate");
+      return;
+    }
     // Cada poste e cada trecho de madeira recebe sua própria profundidade.
     // Assim, uma cerca que atravessa a profundidade da vaca pode ficar
     // parcialmente atrás e parcialmente à frente dela.
@@ -1488,6 +1595,12 @@ export class FarmRenderer {
     c.closePath();
     c.fill();
     c.stroke();
+    const moving = this.gesture?.type === "fence-armed-drag" ? this.state.fences[this.gesture.fenceIndex] : null;
+    if (moving ? isGate(moving) : this.state.fenceKind === "gate") {
+      this.items.drawGate(c, center.x, center.y, s, fence, null);
+      c.restore();
+      return;
+    }
     c.lineCap = "round";
     c.strokeStyle = "#315f2b"; c.lineWidth = 7 * s;
     c.beginPath(); c.moveTo(a.x, a.y - 12 * s); c.lineTo(b.x, b.y - 12 * s); c.stroke();
@@ -1643,9 +1756,12 @@ export class FarmRenderer {
     for(const animal of this.state.animals||[]){
       if(Math.abs(animal.col-col)<0.62&&Math.abs(animal.row-row)<0.62)return true;
     }
+    for(const item of this.state.items||[]){
+      if(!CONFIG.items[item.type].walkable&&Math.abs(item.col-col)<0.62&&Math.abs(item.row-row)<0.62)return true;
+    }
     // Cercas instaladas impedem atravessar diretamente a célula ocupada.
     for(const fence of this.state.fences||[]){
-      if(Math.abs(fence.col-col)<0.58&&Math.abs(fence.row-row)<0.58)return true;
+      if(!isGate(fence)&&Math.abs(fence.col-col)<0.58&&Math.abs(fence.row-row)<0.58)return true;
     }
     return false;
   }
@@ -1855,7 +1971,7 @@ export class FarmRenderer {
   pick(x, y) {
     const tile = this.findTile(x, y);
     if (!tile) return;
-    if (this.state.fenceMode && this.state.fenceInventory > 0) {
+    if (this.state.fenceMode && fenceStock(this.state) > 0) {
       this.fencePreview = { ...tile, side: this.state.fenceDirection || 0 };
       this.draw();
     } else if(this.state.plotMode) {

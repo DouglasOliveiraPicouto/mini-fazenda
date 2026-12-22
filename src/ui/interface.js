@@ -1,4 +1,25 @@
 import { CONFIG } from "../config.js";
+import { shopPicture } from "../game/items.js";
+import { formatTime } from "../systems/economy.js";
+
+const priceButton=(attributes,label,disabled)=>`<button type="button" ${attributes} ${disabled?"disabled":""}>${label}</button>`;
+/** Itens da loja: os que ajudam a produzir e os enfeites, em listas separadas. */
+function renderItemShop(state,handlers){
+  for(const list of document.querySelectorAll("[data-item-shop]")){
+    if(!list.dataset.actionsBound){
+      list.addEventListener("click",event=>{
+        const button=event.target instanceof Element?event.target.closest("button"):null;
+        if(button?.dataset.buyItem)handlers.buyItem(button.dataset.buyItem);
+        else if(button?.dataset.useItem)handlers.useStoredItem(button.dataset.useItem);
+      });
+      list.dataset.actionsBound="true";
+    }
+    list.innerHTML=Object.entries(CONFIG.items).filter(([,item])=>!!item.decor===(list.dataset.itemShop==="decor")).map(([type,item])=>{
+      const stock=state.itemStock?.[type]||0;
+      return `<div class="animal-shop-item"><span class="item-picture" style="${shopPicture(type)}" aria-hidden="true"></span><span class="animal-shop-info"><b>${item.name}</b><small>${item.text}</small></span><span class="item-buttons">${stock?priceButton(`class="use" data-use-item="${type}"`,`Colocar (${stock})`):""}${priceButton(`data-buy-item="${type}" aria-label="Comprar ${item.name} por ${item.price} moedas"`,`🪙 ${item.price}`,state.coins<item.price)}</span></div>`;
+    }).join("");
+  }
+}
 export function renderUI(state, selected, handlers) {
   document.querySelector("#coins").textContent=state.coins;
   document.querySelector("#level").textContent=state.level;
@@ -8,6 +29,7 @@ export function renderUI(state, selected, handlers) {
   const sides=state.landExpansionsBySide||{left:0,right:Number(state.landExpansions)||0,top:0,bottom:0};
   const landCount=document.querySelector("#landCount");if(landCount)landCount.textContent=`${7+(sides.left+sides.right)*2} × ${6+(sides.top+sides.bottom)*2}`;
 
+  renderItemShop(state,handlers);
   const fenceCount=document.querySelector("#fenceCount");
   if(fenceCount)fenceCount.textContent=state.fenceInventory||0;
   const buyFenceOne=document.querySelector("#buyFenceOne");
@@ -15,7 +37,7 @@ export function renderUI(state, selected, handlers) {
   const buyFenceFive=document.querySelector("#buyFenceFive");
   if(buyFenceFive){buyFenceFive.disabled=state.coins<25;buyFenceFive.onclick=()=>handlers.buyFences(5);}
   const fenceMode=document.querySelector("#fenceMode");
-  if(fenceMode){fenceMode.disabled=(state.fenceInventory||0)<=0;fenceMode.classList.toggle("active",!!state.fenceMode);fenceMode.textContent=state.fenceMode?"✓ Posicionando cerca":"＋ Posicionar cerca";fenceMode.onclick=handlers.toggleFenceMode;}
+  if(fenceMode){fenceMode.disabled=(state.fenceInventory||0)<=0;const placing=state.fenceMode&&state.fenceKind!=="gate";fenceMode.classList.toggle("active",placing);fenceMode.textContent=placing?"✓ Posicionando cerca":"＋ Posicionar cerca";fenceMode.onclick=handlers.toggleFenceMode;}
   const rotateFence=document.querySelector("#rotateFence");
   if(rotateFence){rotateFence.disabled=!state.fenceMode;rotateFence.onclick=handlers.rotateFence;}
 
@@ -67,10 +89,10 @@ export function renderUI(state, selected, handlers) {
     const selectButton=document.createElement("button");
     selectButton.type="button";
     selectButton.className=`seed-option ${selected===key?"active":""}`;selectButton.dataset.seedKey=key;
-    selectButton.innerHTML=`<span class="seed-emoji">${crop.emoji}</span><span class="seed-info"><b>${crop.name}</b><small>Estoque: ${count} sementes · ${crop.seconds}s para crescer</small></span><span class="seed-use-label">${selected===key?"EM USO":"USAR"}</span>`;
+    selectButton.innerHTML=`<span class="seed-emoji">${crop.emoji}</span><span class="seed-info"><b>${crop.name}</b><small>Estoque: ${count}<br>Pronto em ${formatTime(crop.seconds)}</small></span><span class="seed-use-label">${selected===key?"EM USO":"USAR"}</span>`;
     const buyButton=document.createElement("button");
     buyButton.type="button";buyButton.className="seed-buy";
-    buyButton.textContent=`Comprar ${quantity} · 🪙 ${crop.price*quantity}`;
+    buyButton.innerHTML=`Comprar ${quantity}<br>🪙 ${crop.price*quantity}`;
     buyButton.disabled=state.coins<crop.price*quantity;
     buyButton.dataset.buySeedKey=key;
     buyButton.dataset.quantity=String(quantity);
@@ -83,6 +105,7 @@ export function renderUI(state, selected, handlers) {
       if(!button || !inventory.contains(button) || button.disabled)return;
       if(button.dataset.action==="sell-milk")handlers.sellMilk();
       else if(button.dataset.action.startsWith("sell-crop-"))handlers.sellCrop(button.dataset.action.slice("sell-crop-".length));
+      else if(button.dataset.action.startsWith("sell-product-"))handlers.sellProduct(button.dataset.action.slice("sell-product-".length));
     });
     inventory.dataset.actionsBound="true";
   }
@@ -97,4 +120,10 @@ export function renderUI(state, selected, handlers) {
   const milkRow=document.createElement("div");milkRow.className="inventory-row milk-inventory-row";
   milkRow.innerHTML=`<span>🥛 Leite <small>(${CONFIG.milkSell} moedas/un.)</small></span><b>${milkCount}</b><button class="milk-sell-button" data-action="sell-milk" type="button" ${milkCount===0?"disabled":""}>Vender tudo · 🪙 ${milkTotal}</button>`;
   inventory.append(milkRow);
+  for(const [key,product] of Object.entries(CONFIG.products)){
+    const count=state.inventory[key]||0;
+    const row=document.createElement("div");row.className="inventory-row";
+    row.innerHTML=`<span>${product.emoji} ${product.name} <small>${product.sell} moedas/un.</small></span><b>${count}</b><button class="crop-sell-button" data-action="sell-product-${key}" type="button" ${count===0?"disabled":""}>Vender · 🪙 ${count*product.sell}</button>`;
+    inventory.append(row);
+  }
 }

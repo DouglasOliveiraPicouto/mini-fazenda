@@ -385,3 +385,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Não prepara mais em cima do resfriador de leite.
 - Girar a vaca: tocar nela mostra o botão Girar, que troca o lado para onde ela olha. O lado fica salvo em `animal.facing`; sem escolha, vale a alternância anterior. O balde, o toque e o lugar da ordenha acompanham.
 - Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão. No WebKitGTK 2.52.6: abertura, giro da tela, atualização a partir da v207 e sem internet. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Mais sementes e itens na loja (cache v209)
+- Oito sementes novas: batata, tomate, morango, girassol, berinjela, melancia, abacaxi e uva, de 2 minutos a 4 horas. As mais demoradas rendem mais por canteiro. A escolha no canteiro rola para os lados.
+- Nova aba Loja no menu; canteiros, cercas, animais e equipamentos saíram da aba Mais.
+- Itens com função: cocho (leite em dobro enquanto houver ração de trigo ou milho), poço (20% mais rápido, decidido ao plantar e salvo em `plot.seconds`), espantalho (1 em 4 colheitas em dobro), galinheiro (ovos), colmeia (mel) e porteira (entra no lugar de uma cerca e deixa o fazendeiro passar).
+- Enfeites: flores, feno, banco e lampião.
+- Comprar já abre a escolha do lugar na fazenda, com Girar e Colocar. Tocar no item permite mover ou guardar; cercas também podem ser guardadas.
+- Preços, tempos e efeitos ficam em `src/config.js`; regras e desenho em `src/game/items.js`; imagens em `assets/itens-sprites.webp`, gravadas de modelos 3D na escala da vaca.
+- Progresso antigo continua valendo: os campos novos (`items`, `itemStock`) começam vazios.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, com um progresso antigo. Teste no motor do Safari e em aparelho real ainda não executado.

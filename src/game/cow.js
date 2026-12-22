@@ -106,12 +106,13 @@ export class CowSprites {
   }
 }
 
-/** A vaca cabe na célula? Precisa estar no terreno, sem canteiro, resfriador ou outra vaca. */
+/** A vaca cabe na célula? Precisa estar no terreno, sem canteiro, resfriador, item ou outra vaca. */
 export function cowCellFree(state, grid, col, row, self = null) {
   if (col < -grid.left || row < -grid.top || col >= grid.cols - grid.left || row >= grid.rows - grid.top) return false;
   const here = item => Math.round(item.col) === col && Math.round(item.row) === row;
   if ((state.plots || []).some(here)) return false;
   if (state.dairyCooler && here(state.dairyCooler)) return false;
+  if ((state.items || []).some(here)) return false;
   return !(state.animals || []).some(animal => animal !== self && here(animal));
 }
 
