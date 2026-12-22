@@ -28,7 +28,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Lago com pesca, à esquerda da fazenda: seis peixes para vender no Armazém e entregar nos pedidos (`src/systems/fishing.js`, `src/game/lake.js`).
 - Níveis que liberam sementes e itens novos.
 - Dia e noite pela hora de verdade, com lampiões que acendem, e chuva que faz as plantas crescerem duas vezes mais rápido.
-- Clima da cidade de quem joga, opcional: pede a localização, envia só a região aproximada ao [Open-Meteo](https://open-meteo.com) (dados CC BY 4.0, grátis para uso não comercial). Sem ela, a chuva é inventada pelo jogo.
+- Clima da cidade de quem joga, opcional: pede a localização, envia só a região aproximada ao [Open-Meteo](https://open-meteo.com) (dados CC BY 4.0, grátis para uso não comercial). Se ele falhar, consulta a [MET Norway](https://www.met.no/en) (CC BY 4.0). O céu de agora vem do aeroporto mais próximo (METAR da NOAA, por `functions/api/sky.js`), e o nome da cidade, do [GeoNames](https://www.geonames.org) (CC BY 4.0). Sem localização, a chuva é inventada pelo jogo.
 - Moedas, experiência e inventário.
 - Salvamento automático no navegador (localStorage).
 - Conta opcional: Google ou código por e-mail, sem senha, para abrir a mesma fazenda em outros aparelhos.

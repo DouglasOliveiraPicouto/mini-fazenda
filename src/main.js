@@ -1638,9 +1638,9 @@ const weatherPanel=createWeatherPanel(localWeather,{current:weatherNow,isForced,
 function weatherNow(){
   const night=isNight(),clouds=cloudiness();
   if(isRaining())return {icon:"🌧️",text:night?"Noite de chuva":"Chovendo"};
-  if(clouds>.6)return {icon:"☁️",text:night?"Noite nublada":"Nublado"};
+  if(clouds>.85)return {icon:"☁️",text:night?"Noite nublada":"Nublado"};
   if(night)return {icon:"🌙",text:"Noite na fazenda"};
-  return clouds>.15?{icon:"⛅",text:"Sol entre nuvens"}:{icon:"☀️",text:"Dia bonito"};
+  return clouds>.15?{icon:"⛅",text:"Parcialmente nublado"}:{icon:"☀️",text:"Dia bonito"};
 }
 /** Conta a chuva nas plantas e avisa quando anoitece, amanhece ou começa a chover. */
 function followWeather(){
@@ -1651,7 +1651,7 @@ function followWeather(){
     weatherBtn.textContent=icon;
     weatherBtn.setAttribute("aria-label",label);
   }
-  weatherNote.textContent=isForced()?`${text}, escolhido por você`:localWeather.on?"Igual ao da sua cidade":"Dia, noite, sol ou chuva";
+  weatherNote.textContent=isForced()?`${text}, escolhido por você`:localWeather.known?"Igual ao da sua cidade":localWeather.on?"Sem notícias da sua cidade agora":"Dia, noite, sol ou chuva";
   weatherPanel.update();
   if(!weatherSettled||(lastWeather?.night===night&&lastWeather.rain===rain))return;
   const before=lastWeather;

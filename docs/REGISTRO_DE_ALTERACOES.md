@@ -673,3 +673,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Etapas e valores em `CONFIG.items` (`stages`); outra construção precisa só de uma entrada ali, dos quadros e de uma linha em `src/game/items.js`. Regras em `src/game/buildings.js`, janela em `src/ui/buildPanel.js`.
 - Ferramentas de teste: ganhar o material das obras e terminar a etapa em andamento. Imagens novas: `casa.webp` e `celeiro.webp`; `produtos.webp` e `loja.webp` cresceram.
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, e no computador: comprar, as três etapas, etapa terminada com o jogo fechado, mover a obra, cozinhar, recolher, celeiro com os animais e noite. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Céu nublado da cidade (cache v248)
+- Douglas viu sol no jogo com a cidade nublada. Em Cuiabá, na mesma tarde, a previsão da MET Norway dava de 16% a 36% de nuvens, e o jogo só mostrava nuvens a partir de 39%. Agora elas aparecem a partir de cerca de 20% e o dia fica cinza com pouco mais da metade do céu coberto. Falta confirmar com ele se a causa foi essa ou o serviço sem resposta.
+- O céu de agora vem do aeroporto mais próximo, até 40 km, quando há observação da última hora e meia. `functions/api/sky.js` busca a lista de aeroportos e guarda por 10 minutos; o aparelho escolhe o mais próximo, sem enviar a posição.
+- Se o Open-Meteo não responder, vale a previsão da MET Norway. Consultas em `src/systems/weatherSources.js`.
+- A janela do clima mostra a cidade, a hora e a origem do dado. Quando ninguém responde, ela e a aba Mais dizem isso; antes, Mais escrevia "Igual ao da sua cidade" mesmo sem resposta.
+- Nome da cidade tirado de uma lista do próprio jogo (`src/systems/cities.js`, GeoNames).
+- O clima guardado no aparelho é buscado de novo na primeira abertura.
+- Testado em Chromium simulando iPhone, com respostas reais da MET Norway e dos aeroportos gravadas e o Open-Meteo simulado: aeroporto perto, só previsão, reserva e ninguém respondendo.
