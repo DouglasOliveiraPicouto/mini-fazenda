@@ -2488,21 +2488,28 @@ export class FarmRenderer {
   }
 
   /** Mostra outro personagem (veja CONFIG.characters). Ele acena assim que aparece. */
-  async setCharacter(key) {
-    if(key===this.character)return;
+  async setCharacter(key,look) {
+    this.look=look;
+    if(key===this.character){
+      await this.farmer3D?.dress(look);
+      this.draw();
+      return;
+    }
     this.character=key;
-    const {model,sprites}=CONFIG.characters[key];
+    const {sprites}=CONFIG.characters[key];
     const stillWanted=()=>this.character===key;
     this.farmerSprite.src=`./assets/${sprites}`;
     try {
       const {Farmer3D}=await import("./farmer3d.js");
-      if(this.farmer3D)await this.farmer3D.changeModel(model,stillWanted);
+      if(this.farmer3D)await this.farmer3D.changeModel(CONFIG.characters[key],look,stillWanted);
       else {
-        const farmer3D=await Farmer3D.load(model);
+        const farmer3D=await Farmer3D.load(CONFIG.characters[key],look);
         // Outra escolha feita durante o carregamento cuida do próprio modelo.
         if(!stillWanted())return;
         this.farmer3D=farmer3D;
         this.farmerFootLine=Farmer3D.footLine;
+        // A roupa pode ter mudado durante o carregamento.
+        if(this.look!==look)await farmer3D.dress(this.look);
       }
       if(!stillWanted())return;
       this.greet();
@@ -2513,6 +2520,10 @@ export class FarmRenderer {
       this.farmer3D=null;
       this.draw();
     }
+  }
+  /** Foto do personagem com outra roupa, para o provador da Loja, ou null se não houver 3D. */
+  async portrait(look,heading,size) {
+    return this.farmer3D?this.farmer3D.portrait(look,heading,size):null;
   }
   /** Faz o fazendeiro virar para a tela e acenar. */
   greet() {

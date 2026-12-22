@@ -22,6 +22,8 @@ import { chooseFish, FishingSession, keepFish, prepareLake, refreshLake } from "
 import { CAST, LAKE_SPOT } from "./game/lake.js";
 import { COIN, setCoinText } from "./ui/coin.js";
 import { createCharacterPicker } from "./ui/characterPicker.js";
+import { skinSwatches } from "./ui/dresser.js";
+import { buyClothes, lookOf, owns, prepareWardrobe, setSkin, wear } from "./systems/wardrobe.js";
 import { createAccountPanel } from "./ui/accountPanel.js";
 import { createOrdersPanel } from "./ui/ordersPanel.js";
 import { createGiftPanel } from "./ui/giftPanel.js";
@@ -80,7 +82,7 @@ const SHARED_SCENERY={
   buildings:{}
 };
 
-const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem};
+const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem,buyClothes:buyPiece,wearClothes,setSkin:pickSkin,farmer:()=>renderer};
 
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
@@ -95,6 +97,8 @@ const initial={
   player:{col:1,row:2},
   // null: ainda não escolheu. Fazendas salvas antes da escolha também passam por aqui.
   character:null,
+  // Roupas compradas e o que cada personagem veste (src/systems/wardrobe.js).
+  wardrobe:null,
   // null: fazenda de antes dos níveis; prepareLevels guarda aqui o que ela já usava.
   unlocked:null,
   orders:[],dailyOrder:null,
@@ -127,6 +131,7 @@ state.itemStock=state.itemStock&&typeof state.itemStock==="object"?state.itemSto
 if(!state.player || !Number.isFinite(Number(state.player.col)) || !Number.isFinite(Number(state.player.row))) state.player={col:0,row:4};
 state.player={col:Number(state.player.col),row:Number(state.player.row)};
 if(!Object.hasOwn(CONFIG.characters,state.character))state.character=null;
+prepareWardrobe(state);
 state.inventory=state.inventory&&typeof state.inventory==="object"?state.inventory:{};
 state.inventory.milk=Math.max(0,Number(state.inventory.milk)||0);
 state.dairyCooler=state.dairyCooler&&typeof state.dairyCooler==="object"?state.dairyCooler:null;
@@ -1307,8 +1312,35 @@ const renderer=new FarmRenderer(
 const characterPicker=createCharacterPicker(CONFIG.characters,pickCharacter);
 function showCharacter(){
   characterPicker.update(state.character);
-  renderer.setCharacter(state.character||"man");
+  document.querySelector("#moreSkins").innerHTML=skinSwatches(state);
+  // Uma cópia: trocar de roupa é sempre um visual novo para o desenho.
+  renderer.setCharacter(state.character||"man",{...lookOf(state)});
 }
+/* Roupas da Loja e cor de pele. */
+function buyPiece(key){
+  if(owns(state,key)||lockedByLevel("clothes",key))return;
+  const {name,price}=CONFIG.clothes[key];
+  if(!buyClothes(state,key)){notify(`Faltam ${price-state.coins} moedas para comprar: ${name}.`);return;}
+  persist();
+  showCharacter();
+  notify(`${name}: comprado e já no corpo! 👋`);
+}
+function wearClothes(key){
+  if(!wear(state,key))return;
+  persist();
+  showCharacter();
+}
+function pickSkin(key){
+  if(!setSkin(state,key))return;
+  persist();
+  showCharacter();
+}
+document.querySelector("#moreSkins").addEventListener("click",event=>{
+  const swatch=event.target.closest("button[data-value]");
+  if(!swatch)return;
+  pickSkin(swatch.dataset.value);
+  document.querySelector(`#moreSkins [data-value="${swatch.dataset.value}"]`).focus({preventScroll:true});
+});
 function pickCharacter(key){
   if(key===state.character)return;
   state.character=key;
@@ -1744,6 +1776,7 @@ async function resetFarm(){
   // Reiniciar afeta somente o progresso individual; o cenário oficial permanece igual.
   localStorage.removeItem("mini-fazenda-save-v1");
   state=structuredClone(initial);
+  prepareWardrobe(state);
   state.trees=structuredClone(SHARED_SCENERY.trees);
   state.pond=structuredClone(SHARED_SCENERY.pond);
   state.buildings=structuredClone(SHARED_SCENERY.buildings);

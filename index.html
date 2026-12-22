@@ -69,9 +69,17 @@
         <section class="panel-card" id="ordersPanel"><div class="panel-title"><span>📋</span><div><h2>Pedidos dos vizinhos</h2><p>Pagam mais que a venda no Armazém</p></div><button class="panel-close" type="button" aria-label="Fechar">✕</button></div><div class="order-list" id="orderList"></div>
           <div class="level-next" id="levelNext"></div>
           <details class="level-all"><summary>Ver todos os níveis</summary><ol id="levelList"></ol></details></section>
-        <section class="panel-card" id="landPanel"><div class="panel-title"><span>🛒</span><div><h2>Loja</h2><p>Animais, sementes, itens e terreno</p></div><button class="panel-close" type="button" aria-label="Fechar">✕</button></div>
+        <section class="panel-card" id="landPanel"><div class="panel-title"><span>🛒</span><div><h2>Loja</h2><p>Animais, sementes, itens, terreno e roupas</p></div><button class="panel-close" type="button" aria-label="Fechar">✕</button></div>
           <div class="shop-tabs" id="shopTabs" role="group" aria-label="Tipos de compra"></div>
           <div class="shop-amounts" id="shopAmounts" role="group" aria-label="Sementes por compra" hidden></div>
+          <div class="dresser" id="dresser" hidden>
+            <canvas id="dresserCanvas" width="420" height="420" tabindex="0" role="img" aria-label="Seu personagem. Arraste ou use as setas para girar."></canvas>
+            <div class="dresser-side">
+              <p id="dresserNote" aria-live="polite"></p>
+              <b>Cor da pele</b><div class="skin-list" id="shopSkins" role="group" aria-label="Cor da pele"></div>
+            </div>
+            <div class="dresser-slots" id="dresserSlots" role="group" aria-label="Tipo de peça"></div>
+          </div>
           <ul class="shop-list" id="shopList"></ul>
           <p class="shop-help" id="shopHelp" hidden>O que está com 🔒 libera quando você sobe de nível, colhendo e entregando pedidos.</p>
         </section>
@@ -109,6 +117,8 @@
             </div></details>
             <details class="more-item"><summary><span class="more-icon" aria-hidden="true">🧑‍🌾</span><span class="more-name"><b>Personagem</b><small id="characterNote"></small></span></summary><div class="more-body">
               <div class="character-list" data-character-list role="group" aria-label="Personagem"></div>
+              <h3>Cor da pele</h3><div class="skin-list" id="moreSkins" role="group" aria-label="Cor da pele"></div>
+              <p>Chapéus, roupas e botas ficam na Loja, na aba Roupas.</p>
             </div></details>
             <details class="more-item" id="moreInstall" hidden><summary><span class="more-icon" aria-hidden="true">📲</span><span class="more-name"><b>Instalar o jogo</b><small>Um ícone, como os outros aplicativos</small></span></summary><div class="more-body more-install">
               <p>O jogo ganha um ícone e abre direto na fazenda, sem as barras do navegador.</p>

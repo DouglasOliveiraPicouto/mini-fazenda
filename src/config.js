@@ -6,8 +6,41 @@ export const CONFIG = {
   // Quem cuida da fazenda. O jogador escolhe ao começar e pode trocar na aba Mais.
   // `portrait` é a posição do retrato em assets/personagens.webp.
   characters: {
-    man: { name: "Fazendeiro", model: "fazendeiro.glb", sprites: "fazendeiro-sprites.webp", portrait: 0 },
-    woman: { name: "Fazendeira", model: "fazendeira.glb", sprites: "fazendeira-sprites.webp", portrait: 1 }
+    man: { name: "Fazendeiro", model: "fazendeiro.glb", clothes: "fazendeiro-roupas.glb", sprites: "fazendeiro-sprites.webp", portrait: 0 },
+    woman: { name: "Fazendeira", model: "fazendeira.glb", clothes: "fazendeira-roupas.glb", sprites: "fazendeira-sprites.webp", portrait: 1 }
+  },
+  // Cores de pele, grátis (src/systems/wardrobe.js).
+  skins: {
+    porcelain: { name: "bem clara", color: "#ffdcc2" },
+    fair: { name: "clara", color: "#f8caa6" },
+    peach: { name: "pêssego", color: "#f2bc96" },
+    honey: { name: "mel", color: "#dca274" },
+    tan: { name: "morena clara", color: "#c4875a" },
+    brown: { name: "morena", color: "#9f673f" },
+    dark: { name: "negra", color: "#7d4f33" },
+    deep: { name: "negra escura", color: "#5f3d2a" }
+  },
+  /**
+   * Chapéus, roupas e botas (src/systems/wardrobe.js), na ordem da Loja. Uma compra serve para os
+   * dois personagens. Sem `price`, a pessoa já tem.
+   *   piece: nome da peça nos modelos em 3D; picture: coluna em assets/roupas.webp
+   */
+  clothes: {
+    strawhat: { slot: "hat", name: "Chapéu de palha", text: "O de sempre.", piece: "straw", picture: 0 },
+    nohat: { slot: "hat", name: "Sem chapéu", text: "Cabelo ao vento.", piece: "none", picture: 1 },
+    cap: { slot: "hat", name: "Boné", emoji: "🧢", price: 90, text: "Com um broto na frente.", piece: "cap", picture: 2 },
+    beanie: { slot: "hat", name: "Gorro de lã", emoji: "🧶", level: 2, price: 140, text: "Listrado, com pompom.", piece: "beanie", picture: 3 },
+    partyhat: { slot: "hat", name: "Chapéu de festa junina", emoji: "👒", level: 5, price: 220, text: "Palha desfiada e bandeirinhas.", piece: "party", picture: 4 },
+    cowboyhat: { slot: "hat", name: "Chapéu de boiadeiro", emoji: "🤠", level: 7, price: 350, text: "Aba larga e fivela dourada.", piece: "cowboy", picture: 5 },
+    overalls: { slot: "outfit", name: "Jardineira azul", text: "A de sempre.", piece: "overalls", picture: 6 },
+    greenoveralls: { slot: "outfit", name: "Jardineira verde", emoji: "👕", level: 2, price: 180, text: "Com camisa xadrez clara.", piece: "green", picture: 7 },
+    raincoat: { slot: "outfit", name: "Capa de chuva", emoji: "🧥", level: 4, price: 300, text: "Amarela, com capuz.", piece: "rain", picture: 8 },
+    partyclothes: { slot: "outfit", name: "Roupa de festa junina", emoji: "👗", level: 6, price: 450, text: "Colorida, para dançar quadrilha.", piece: "party", picture: 9 },
+    cowboyclothes: { slot: "outfit", name: "Roupa de boiadeiro", emoji: "👖", level: 8, price: 700, text: "Colete, lenço e cinto de fivela.", piece: "cowboy", picture: 10 },
+    leatherboots: { slot: "boots", name: "Botina de couro", text: "A de sempre.", piece: "leather", picture: 11 },
+    rubberboots: { slot: "boots", name: "Galocha", emoji: "🥾", level: 2, price: 120, text: "Para pisar na lama.", piece: "rubber", picture: 12 },
+    sneakers: { slot: "boots", name: "Tênis", emoji: "👟", level: 4, price: 200, text: "De lona, com biqueira branca.", piece: "sneaker", picture: 13 },
+    cowboyboots: { slot: "boots", name: "Bota de boiadeiro", emoji: "👢", level: 8, price: 380, text: "Bico fino e bordado.", piece: "cowboy", picture: 14 }
   },
   // `level`: nível que libera a compra. Vale para qualquer grupo deste arquivo; sem ele, vale o
   // nível 1. A lista do que cada nível libera é montada a partir daqui (src/systems/levels.js).

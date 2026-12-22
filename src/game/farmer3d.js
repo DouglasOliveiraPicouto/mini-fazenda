@@ -1,4 +1,5 @@
 import * as THREE from "../vendor/three-fazendeiro.min.js";
+import { CONFIG } from "../config.js";
 
 const modelUrl = file => new URL(`../../assets/${file}`, import.meta.url).href;
 
@@ -10,6 +11,14 @@ const CAMERA_TILT = 20 * Math.PI / 180;
 // Movimentos gravados no arquivo do modelo.
 const CLIPS = { idle: "Parado", walk: "Andar", crouch: "Abaixar", wave: "Acenar" };
 const WALK_SPEED = 1.35;
+// Peças do modelo: nome de cada lugar no arquivo e a de reserva, que vem com o personagem.
+const PIECES = { hat: ["chapeu", "straw"], outfit: ["roupa", "overalls"], boots: ["bota", "leather"] };
+const SKIN_BASE = "#f2bc96"; // cor da pele pintada na textura
+/** "#rrggbb" em luz linear, como as cores entram nos materiais. */
+const linear = hex => [1, 3, 5].map(at => {
+  const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+});
 const BLEND_MS = 140;
 const TURN_MS = 90;
 
@@ -17,12 +26,14 @@ export class Farmer3D {
   /** Onde ficam os pés dentro do quadro (0 = topo, 1 = base). */
   static footLine = 0.5 + (LOOK_AT_Y * Math.cos(CAMERA_TILT)) / (2 * HALF_VIEW);
 
-  /** file: modelo em assets/. Todos têm o mesmo esqueleto e os mesmos movimentos. */
-  static async load(file) {
-    return new Farmer3D(await new THREE.GLTFLoader().loadAsync(modelUrl(file)));
+  /** character: um de CONFIG.characters. Todos têm o mesmo esqueleto e os mesmos movimentos. look: veja dress. */
+  static async load(character, look) {
+    const farmer = new Farmer3D(await new THREE.GLTFLoader().loadAsync(modelUrl(character.model)), character);
+    await farmer.dress(look);
+    return farmer;
   }
 
-  constructor(gltf) {
+  constructor(gltf, character) {
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-HALF_VIEW, HALF_VIEW, HALF_VIEW, -HALF_VIEW, 0.1, 30);
     this.camera.position.set(0, LOOK_AT_Y + Math.sin(CAMERA_TILT) * 8, Math.cos(CAMERA_TILT) * 8);
@@ -46,7 +57,7 @@ export class Farmer3D {
     rim.position.set(3, 3, -4);
     this.scene.add(rim);
 
-    this.setModel(gltf);
+    this.setModel(gltf, character);
     this.heading = 0;
     this.lastRender = null;
     this.addMilkBucket();
@@ -55,17 +66,95 @@ export class Farmer3D {
   }
 
   /** Troca de personagem usando a mesma cena e o mesmo contexto WebGL. */
-  async changeModel(file, stillWanted) {
-    const gltf = await new THREE.GLTFLoader().loadAsync(modelUrl(file));
-    if (stillWanted()) this.setModel(gltf);
+  async changeModel(character, look, stillWanted) {
+    const gltf = await new THREE.GLTFLoader().loadAsync(modelUrl(character.model));
+    if (!stillWanted()) return;
+    this.setModel(gltf, character);
+    await this.dress(look);
   }
 
-  setModel(gltf) {
+  /** look: { skin, hat, outfit, boots }, chaves de CONFIG.skins e CONFIG.clothes. */
+  async dress(look) {
+    this.look = look;
+    this.show(look);
+    // Enquanto as peças da loja carregam, aparecem as de sempre.
+    if (await this.fetchClothes(look)) this.show(this.look);
+  }
+
+  /** Carrega as peças da loja só quando uma delas é usada. Devolve true se chegaram agora. */
+  async fetchClothes(look) {
+    if (Object.keys(PIECES).every(slot => this.meshes[this.pieceName(slot, look)])) return false;
+    const { model } = this;
+    this.clothesLoading ??= new THREE.GLTFLoader().loadAsync(modelUrl(this.clothesFile));
+    const loading = this.clothesLoading;
+    try {
+      const { scene } = await loading;
+      if (model !== this.model) return false;
+      if (this.clothesReady) return true;
+      this.clothesReady = true;
+      const parent = this.meshes.pele.parent, found = [];
+      scene.traverse(node => { if (node.isMesh) found.push(node); });
+      for (const mesh of found) {
+        // Os ossos são os do personagem: a peça acompanha os movimentos dele.
+        mesh.skeleton.bones = mesh.skeleton.bones.map(bone => this.model.getObjectByName(bone.name));
+        this.addMesh(mesh);
+        mesh.visible = false;
+        parent.add(mesh);
+      }
+      return true;
+    } catch (error) {
+      console.warn("Roupas indisponíveis agora; usando as de sempre.", error);
+      if (this.clothesLoading === loading) this.clothesLoading = null;
+      return false;
+    }
+  }
+
+  pieceName(slot, look) {
+    const [prefix, start] = PIECES[slot];
+    return prefix + (CONFIG.clothes[look?.[slot]]?.piece || start);
+  }
+
+  addMesh(mesh) {
+    // Os ossos levam a malha para fora da caixa original: nunca descartar.
+    mesh.frustumCulled = false;
+    this.meshes[mesh.name] = mesh;
+  }
+
+  show(look) {
+    const visible = new Set(["pele", "corpo"]);
+    for (const slot of Object.keys(PIECES)) {
+      const name = this.pieceName(slot, look);
+      visible.add(this.meshes[name] ? name : PIECES[slot].join(""));
+    }
+    for (const [name, mesh] of Object.entries(this.meshes)) mesh.visible = visible.has(name);
+    const color = linear(CONFIG.skins[look?.skin]?.color || SKIN_BASE), base = linear(SKIN_BASE);
+    this.meshes.pele.material.color.setRGB(...color.map((value, i) => value / base[i]));
+  }
+
+  /** Uma foto com outra roupa, sem mexer no personagem da fazenda. O canvas vale até o próximo desenho. */
+  async portrait(look, heading, size) {
+    await this.fetchClothes(look);
+    const kept = { heading: this.heading, lastRender: this.lastRender, weights: { ...this.weights }, grip: this.grip };
+    this.show(look);
+    this.lastRender = null;
+    try { return this.render({ heading, size }); }
+    finally {
+      Object.assign(this, kept);
+      this.show(this.look);
+    }
+  }
+
+  setModel(gltf, { clothes }) {
     if (this.model) this.disposeModel();
     this.model = gltf.scene;
     this.posed = null;
-    // Os ossos levam a malha para fora da caixa original: nunca descartar.
-    this.model.traverse(node => { if (node.isMesh) node.frustumCulled = false; });
+    this.clothesFile = clothes;
+    this.clothesLoading = null;
+    this.clothesReady = false;
+    this.meshes = {};
+    this.model.traverse(node => { if (node.isMesh) this.addMesh(node); });
+    // Só a pele muda de cor; o resto do personagem divide a mesma textura.
+    this.meshes.pele.material = this.meshes.pele.material.clone();
     this.scene.add(this.model);
 
     this.mixer = new THREE.AnimationMixer(this.model);
