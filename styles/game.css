@@ -426,3 +426,49 @@ html.wide .character-choice-card{padding:12px 16px}
 html.wide .character-choice-card h2{margin-bottom:10px}
 html.wide .character-choice-card p{margin-top:8px}
 html.wide .character-choice .character-portrait{max-width:130px}
+
+/* Produtos com desenho próprio (assets/produtos.webp) */
+.product-picture{display:inline-block;flex:none;width:1.7em;height:1.7em;vertical-align:-.5em;background:url("../assets/produtos.webp") calc(var(--at)*50%) 0/300% 100% no-repeat}
+
+/* Fábrica: fila de produção e receitas por cima da fazenda */
+.factory-panel{position:absolute;z-index:8;left:50%;bottom:12px;transform:translateX(-50%);display:grid;gap:9px;width:min(400px,calc(100% - 20px));padding:10px;border:1px solid #fff;border-radius:20px;background:#fffffff5;box-shadow:0 8px 26px #203b2b40}
+.factory-panel[hidden],.factory-panel button[hidden]{display:none}
+.factory-head{display:flex;align-items:center;gap:8px;padding-left:6px;color:#3e6038}
+.factory-head strong{font-size:15px}
+.factory-head span{flex:1;color:#6f8067;font-size:12px;font-weight:700}
+.factory-panel button{min-height:44px;padding:6px 10px;border:1px solid #dfe9d8;border-radius:13px;background:#f4f8ef;color:#496b3d;font-size:13px;font-weight:900;cursor:pointer}
+.factory-panel button.primary{flex:1;border-color:#6fa14e;background:#5f9140;color:#fff}
+.factory-panel button:disabled{opacity:.42;cursor:not-allowed}
+.factory-head button{width:44px;min-height:36px}
+.factory-queue{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:0;padding:0;list-style:none}
+.job{position:relative;display:grid;place-items:center;aspect-ratio:1;max-height:44px;overflow:hidden;border:2px dashed #d5e2cb;border-radius:11px}
+.job .product-picture{width:82%;height:auto;aspect-ratio:1}
+.job.waiting{border-style:solid;border-color:#e3ecdc;background:#f8fbf5}
+.job.waiting .product-picture{opacity:.4}
+.job.working{border-style:solid;border-color:#e2b04a;background:linear-gradient(to top,#fbe3a8 var(--done),#fdf7e6 var(--done))}
+.job.done{border-style:solid;border-color:#6fae48;background:#dff2cf}
+.factory-recipes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:min(300px,45vh);overflow-y:auto;touch-action:pan-x pan-y}
+.recipe{display:grid;justify-items:center;gap:2px;padding:8px 6px 6px;border:1px solid #e3ecdc;border-radius:15px;background:#f8fbf5;color:#3e6038;text-align:center}
+.recipe .product-picture{width:52px;height:52px}
+.recipe b{font-size:14px;line-height:1.2}
+.recipe small{color:#6f8067;font-size:12px;font-weight:700}
+.recipe .recipe-needs b{font-size:inherit}
+.recipe-needs .missing{color:#b4472f}
+.recipe-buttons{display:grid;grid-template-columns:1fr auto;gap:4px;width:100%;margin-top:5px}
+.recipe-buttons button{min-width:0;padding:4px 6px;font-size:12px}
+.recipe-buttons button:first-child{border-color:#6fa14e;background:#5f9140;color:#fff}
+.factory-foot{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:650px),(orientation:landscape) and (max-height:500px){body.mobile-view-farm .factory-panel{bottom:var(--dock)}}
+/* Deitado: a fila e os botões ficam em uma coluna, ao lado das receitas */
+html.wide body.mobile-view-farm .factory-panel{left:calc(50% + var(--side) / 2);grid-template-columns:186px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:7px 10px;width:min(620px,calc(100% - var(--side) - 20px));padding:8px}
+html.wide .factory-recipes{grid-column:2;grid-row:1/4;max-height:190px}
+html.wide .factory-head{padding-left:4px;flex-wrap:wrap;gap:0 6px}
+html.wide .factory-head span{order:3;flex:1 1 100%}
+html.wide .factory-head strong{flex:1}
+html.wide .factory-queue{grid-template-columns:repeat(4,1fr);gap:4px}
+html.wide .job{max-height:34px;aspect-ratio:auto;height:34px}
+html.wide .job .product-picture{width:28px}
+html.wide .factory-foot{flex-wrap:wrap;gap:5px;align-self:end}
+html.wide .factory-foot .primary{flex:1 1 100%}
+html.wide .factory-foot button{flex:1;min-height:40px;padding:4px}
+html.wide .recipe .product-picture{width:44px;height:44px}

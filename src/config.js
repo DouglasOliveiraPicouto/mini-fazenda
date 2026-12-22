@@ -23,10 +23,25 @@ export const CONFIG = {
     pineapple: { name: "Abacaxi", emoji: "🍍", price: 160, sell: 510, seconds: 2 * 60 * 60, xp: 120 },
     grape: { name: "Uva", emoji: "🍇", price: 220, sell: 740, seconds: 4 * 60 * 60, xp: 170 }
   },
-  // Produzidos por itens da fazenda (veja `makes`, abaixo).
+  // Produzidos por itens da fazenda (veja `makes`, abaixo) ou pela fábrica (veja `recipes`).
+  // `picture` é a posição em assets/produtos.webp; sem ela, aparece o emoji.
   products: {
     egg: { name: "Ovo", plural: "ovos", emoji: "🥚", sell: 20 },
-    honey: { name: "Mel", plural: "potes de mel", emoji: "🍯", sell: 60 }
+    honey: { name: "Mel", plural: "potes de mel", emoji: "🍯", sell: 60 },
+    bread: { name: "Pão", plural: "pães", emoji: "🍞", sell: 60, picture: 1 },
+    cheese: { name: "Queijo", plural: "queijos", emoji: "🧀", sell: 45, picture: 0 },
+    jam: { name: "Geleia", plural: "potes de geleia", emoji: "🫙", sell: 330, picture: 2 }
+  },
+  /**
+   * Receitas da fábrica. Para criar outra, basta uma linha aqui e o produto em `products`.
+   *   at: item da loja que faz a receita
+   *   needs: ingredientes tirados do Armazém (plantas, "milk" ou qualquer produto)
+   *   makes: produto que sai, um por vez
+   */
+  recipes: {
+    bread: { at: "factory", needs: { wheat: 3 }, makes: "bread", seconds: 60, xp: 6 },
+    cheese: { at: "factory", needs: { milk: 3 }, makes: "cheese", seconds: 2 * 60, xp: 8 },
+    jam: { at: "factory", needs: { strawberry: 2 }, makes: "jam", seconds: 5 * 60, xp: 25 }
   },
   // Alcance do poço e do espantalho, em espaços para cada lado.
   itemReach: 2,
@@ -34,6 +49,7 @@ export const CONFIG = {
    * Itens da loja. Cada um ocupa um espaço da fazenda; a porteira fica na borda, como as cercas.
    *   feed/capacity: rações que cada colheita rende e quantas cabem no cocho
    *   makes: produto, segundos para cada um e quantos cabem antes de recolher
+   *   slots: quantas receitas cabem na fila da fábrica, contando as prontas
    *   growth/bonusHarvest: efeito nos canteiros dentro do alcance
    *   walkable: o personagem passa por cima
    */
@@ -43,6 +59,7 @@ export const CONFIG = {
     scarecrow: { name: "Espantalho", price: 150, text: "A até 2 espaços, 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25 },
     coop: { name: "Galinheiro", price: 250, text: "Um ovo a cada 2 min. Guarda até 10.", makes: { product: "egg", seconds: 120, max: 10 } },
     beehive: { name: "Colmeia", price: 300, text: "Um pote de mel a cada 5 min. Guarda até 6.", makes: { product: "honey", seconds: 300, max: 6 } },
+    factory: { name: "Fábrica", price: 500, text: "Faz pão, queijo e geleia, que valem mais na venda.", slots: 8 },
     gate: { name: "Porteira", price: 25, text: "Entra no lugar de uma cerca e abre quando você chega perto.", edge: true },
     flowers: { name: "Flores", price: 25, text: "Um jardim colorido.", decor: true, walkable: true },
     hay: { name: "Feno", price: 35, text: "Fardos empilhados.", decor: true },

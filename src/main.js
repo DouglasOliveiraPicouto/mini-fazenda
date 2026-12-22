@@ -4,7 +4,9 @@ import { addXp, buySeed, formatTime, plotAge, plotReady, plotSeconds } from "./s
 import { FarmRenderer } from "./game/farm.js";
 import { cowCellFree, facesRight, findCowCell, milkingCell } from "./game/cow.js";
 import { edgeKey, feedCows, fenceStock, fillTrough, isGate, itemOnCell, itemReady, reaches, takeProducts } from "./game/items.js";
+import { cleanJobs, isFactory, isWorking, startJobs, takeJobs } from "./game/factory.js";
 import { renderUI } from "./ui/interface.js";
+import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { setCoinText } from "./ui/coin.js";
 import { createCharacterPicker } from "./ui/characterPicker.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
@@ -77,6 +79,7 @@ state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=Array.isArray(state.animals)?state.animals:[];
 state.items=(Array.isArray(state.items)?state.items:[]).filter(item=>CONFIG.items[item?.type]);
+state.items.filter(isFactory).forEach(cleanJobs);
 state.itemStock=state.itemStock&&typeof state.itemStock==="object"?state.itemStock:{};
 if(!state.player || !Number.isFinite(Number(state.player.col)) || !Number.isFinite(Number(state.player.row))) state.player={col:0,row:4};
 state.player={col:Number(state.player.col),row:Number(state.player.row)};
@@ -112,6 +115,7 @@ function persist(){
   renderUI(state,selected,uiHandlers);
   renderer.setState(state);
   seedPicker.update(state,armedSeed);
+  if(factoryPanel.open)factoryPanel.update(state,selectedItem);
 }
 function select(key){
   const crop=CONFIG.crops[key];
@@ -525,6 +529,8 @@ const actionQueue=[];
    const action=activeFarmAction;if(!action)return;
        if(action.type==="cooler"){
       collectCoolerMilk();
+    }else if(action.type==="collect"&&isFactory(action.item)){
+      if(state.items.includes(action.item))collectFactory(action.item);
     }else if(action.type==="collect"){
       const amount=state.items.includes(action.item)?takeProducts(state,action.item):0;
       if(amount){
@@ -879,6 +885,7 @@ function confirmItemPlacement(){
     const item={type,col,row,flip};
     if(type==="trough")item.feed=0;
     if(CONFIG.items[type].makes)item.since=Date.now();
+    if(isFactory(item))item.jobs=[];
     state.items.push(item);
     state.itemStock[type]--;
   }
@@ -903,6 +910,7 @@ function showItemActions(item){
   if(itemReady(item))collectItem(item);
   closeSeedPicker();
   selectedItem=renderer.selectedItem=item;
+  if(isFactory(item)){openFactory(item);return;}
   document.querySelector("#itemActionsLabel").textContent=describeItem(item);
   document.querySelector("#itemFillBtn").hidden=item.type!=="trough";
   itemActions.hidden=false;
@@ -910,9 +918,10 @@ function showItemActions(item){
   renderer.draw();
 }
 function hideItemActions(){
-  if(itemActions.hidden)return;
+  if(itemActions.hidden&&!factoryPanel.open)return;
   selectedItem=renderer.selectedItem=null;
   itemActions.hidden=true;
+  factoryPanel.hide();
   hint.hidden=false;
   renderer.draw();
 }
@@ -921,7 +930,7 @@ function collectItem(item){
   if(!cell){notify(`Não foi possível chegar até ${CONFIG.items[item.type].name}.`);return;}
   queueFarmAction({type:"collect",key:`item:${item.col}:${item.row}`,item,...cell});
 }
-document.addEventListener("pointerdown",event=>{if(!itemActions.contains(event.target))hideItemActions();});
+document.addEventListener("pointerdown",event=>{if(!itemActions.contains(event.target)&&!factoryPanelElement.contains(event.target))hideItemActions();});
 document.querySelector("#itemPlaceBtn").addEventListener("click",confirmItemPlacement);
 document.querySelector("#itemPlaceCancelBtn").addEventListener("click",cancelItemPlacement);
 document.querySelector("#itemFlipBtn").addEventListener("click",()=>{
@@ -929,10 +938,11 @@ document.querySelector("#itemFlipBtn").addEventListener("click",()=>{
   renderer.itemGhost.flip=!renderer.itemGhost.flip;
   renderer.draw();
 });
-document.querySelector("#itemMoveBtn").addEventListener("click",()=>{
+function moveSelectedItem(){
   const item=selectedItem;
   if(item)startItemPlacement({type:item.type,flip:!!item.flip,item});
-});
+}
+document.querySelector("#itemMoveBtn").addEventListener("click",moveSelectedItem);
 document.querySelector("#itemFillBtn").addEventListener("click",()=>{
   if(!selectedItem)return;
   const {feed,capacity}=CONFIG.items.trough;
@@ -941,18 +951,49 @@ document.querySelector("#itemFillBtn").addEventListener("click",()=>{
   else notify(capacity-selectedItem.feed<Math.min(...Object.values(feed))?"O cocho já está cheio.":"Colha trigo 🌾 ou milho 🌽 para encher o cocho.");
   document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
 });
-document.querySelector("#itemStoreBtn").addEventListener("click",()=>{
+function storeSelectedItem(){
   const item=selectedItem;
   if(!item)return;
   if(itemReady(item)){notify("Recolha o que está pronto antes de guardar.");return;}
+  if(isFactory(item)&&isWorking(item)){notify("A fábrica ainda está trabalhando.");return;}
   if(item.feed>0){notify("Ainda tem ração no cocho. Espere as vacas comerem.");return;}
   state.items.splice(state.items.indexOf(item),1);
   state.itemStock[item.type]=(state.itemStock[item.type]||0)+1;
   hideItemActions();
   persist();
   notify(`${CONFIG.items[item.type].name}: guardado na Loja.`);
-});
+}
+document.querySelector("#itemStoreBtn").addEventListener("click",storeSelectedItem);
 document.querySelector("#itemActionsCloseBtn").addEventListener("click",hideItemActions);
+
+/* Fábrica: tocar nela recolhe o que ficou pronto e abre as receitas. */
+const factoryPanelElement=document.querySelector("#factoryPanel");
+const factoryPanel=createFactoryPanel(factoryPanelElement,{
+  onMake(key,wanted){
+    if(!selectedItem)return;
+    const amount=startJobs(state,selectedItem,key,wanted);
+    if(!amount)return;
+    persist();
+    factoryPanel.update(state,selectedItem);
+  },
+  onCollect(){if(selectedItem)collectItem(selectedItem);},
+  onMove:moveSelectedItem,
+  onStore:storeSelectedItem,
+  onClose:hideItemActions
+});
+function openFactory(item){
+  itemActions.hidden=true;
+  hint.hidden=true;
+  factoryPanel.show(item);
+  factoryPanel.update(state,item);
+  renderer.revealItem(item,screenRect(factoryPanelElement).top-screenRect(renderer.canvas).top-8);
+  renderer.draw();
+}
+function collectFactory(item){
+  const {made,xp}=takeJobs(state,item);
+  const parts=Object.entries(made).map(([key,amount])=>`${amount} ${amount===1?CONFIG.products[key].name.toLowerCase():CONFIG.products[key].plural}`);
+  if(parts.length)notify(`+${parts.join(", ")} no Armazém! +${xp} XP`);
+}
 
 let pendingLandSide=null;
 const landConfirm=document.querySelector("#landConfirm");
@@ -1113,7 +1154,7 @@ function setMobileView(view){
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
 
-function tick(){transferReadyMilk();renderer.setState(state);}
+function tick(){transferReadyMilk();renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
 function persistAndDraw(){saveGame(state);tick();}
 renderUI(state,selected,uiHandlers);renderer.setState(state);settleCows();setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);

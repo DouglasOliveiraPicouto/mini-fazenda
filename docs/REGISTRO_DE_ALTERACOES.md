@@ -428,3 +428,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagem de reserva para aparelhos sem 3D (`assets/fazendeira-sprites.webp`) e retratos dos botões (`assets/personagens.webp`).
 - Textos que falavam do fazendeiro agora servem para os dois.
 - Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, e em janela de computador: fazenda nova, fazenda salva, troca, recomeço, sem internet e sem 3D. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Fábrica de pão, queijo e geleia (cache v215)
+- Novo item da loja, a Fábrica (500 moedas): 3 trigos viram pão (1 min, vende por 60), 3 leites viram queijo (2 min, 45) e 2 morangos viram geleia (5 min, 330). Os ingredientes sozinhos valeriam 36, 24 e 220.
+- Tocar nela recolhe o que ficou pronto e abre as receitas. A fila tem 8 lugares, contando os prontos, e continua com o jogo fechado: cada pedido guarda a hora em que termina (`item.jobs`).
+- Receitas em `CONFIG.recipes`; uma receita nova é uma linha ali e o produto em `CONFIG.products`. Regras em `src/game/factory.js` e janela em `src/ui/factoryPanel.js`.
+- Visual realista, como o resfriador: tijolo aparente, telha colonial, tacho de inox. Com a produção ligada, as janelas acendem e a chaminé solta fumaça (`assets/fabrica.webp`). Produtos em `assets/produtos.webp`.
+- Progresso antigo continua valendo; fábrica e produtos só aparecem no progresso depois de comprados ou feitos.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, e em janela de computador; no WebKitGTK 2.52.6 (motor do Safari), a atualização a partir da v212 com o progresso mantido, a compra, a abertura sem internet e a produção. Teste em aparelho real ainda não executado.

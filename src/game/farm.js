@@ -322,6 +322,19 @@ export class FarmRenderer {
     this.draw();
   }
 
+  /** Traz o item inteiro para a tela, acima de `limit`. */
+  revealItem(item, limit) {
+    this.revealPlot(item, limit);
+    const { left, top } = this.gridSize(), half = this.tileW * 0.75 * this.camera.zoom;
+    const x = this.tileGround(item.col + left, item.row + top).x * this.camera.zoom + this.camera.x;
+    const shift = Math.max(this.insets.left + half - x, 0) || Math.min(this.width - half - x, 0);
+    if (!shift) return;
+    this.framed = false;
+    this.camera.x += shift;
+    this.clampCamera();
+    this.draw();
+  }
+
   /** Aplica a tarefa a todos os canteiros entre dois pontos da tela. */
   sweep(from, to, task) {
     const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 8));
@@ -917,7 +930,7 @@ export class FarmRenderer {
     return this.findItem(item => {
       if (!itemReady(item)) return false;
       const { dx, dy } = this.itemOffset(item, screenX, screenY);
-      return this.items.hitBubble(dx, dy, radius);
+      return this.items.hitBubble(dx, dy, radius, item.type);
     });
   }
 

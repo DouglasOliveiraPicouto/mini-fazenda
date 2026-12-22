@@ -11,6 +11,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Fazenda isométrica desenhada em Canvas.
 - Onze sementes, de 18 segundos a 4 horas para crescer.
 - Loja com cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
+- Fábrica que transforma trigo em pão, leite em queijo e morango em geleia (receitas em `src/config.js`).
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
 - Escolha entre fazendeiro e fazendeira, com troca a qualquer momento na aba Mais.
 - Moedas, experiência, níveis e inventário.

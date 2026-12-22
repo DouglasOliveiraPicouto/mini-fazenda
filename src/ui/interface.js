@@ -2,6 +2,7 @@ import { CONFIG } from "../config.js";
 import { shopPicture } from "../game/items.js";
 import { formatTime } from "../systems/economy.js";
 import { COIN, setCoinText } from "./coin.js";
+import { productPicture } from "./productPicture.js";
 
 const priceButton=(attributes,label,disabled)=>`<button type="button" ${attributes} ${disabled?"disabled":""}>${label}</button>`;
 /** Itens da loja: os que ajudam a produzir e os enfeites, em listas separadas. */
@@ -124,7 +125,7 @@ export function renderUI(state, selected, handlers) {
   for(const [key,product] of Object.entries(CONFIG.products)){
     const count=state.inventory[key]||0;
     const row=document.createElement("div");row.className="inventory-row";
-    row.innerHTML=`<span>${product.emoji} ${product.name} <small>${product.sell} moedas/un.</small></span><b>${count}</b><button class="crop-sell-button" data-action="sell-product-${key}" type="button" ${count===0?"disabled":""}>Vender · ${COIN} ${count*product.sell}</button>`;
+    row.innerHTML=`<span>${productPicture(key)} ${product.name} <small>${product.sell} moedas/un.</small></span><b>${count}</b><button class="crop-sell-button" data-action="sell-product-${key}" type="button" ${count===0?"disabled":""}>Vender · ${COIN} ${count*product.sell}</button>`;
     inventory.append(row);
   }
 }
