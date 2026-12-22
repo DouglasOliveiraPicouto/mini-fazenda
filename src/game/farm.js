@@ -12,6 +12,7 @@ import { edgeKey, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprite
 import { plotReady } from "../systems/economy.js";
 import { PlantSprites } from "./plants.js";
 import { Sky } from "./sky.js";
+import { CAST, inLake, Lake, PIER, pierLift } from "./lake.js";
 
 const COOLER = { type: "cooler" };
 const MIN_ZOOM = 0.65;
@@ -124,6 +125,13 @@ export class FarmRenderer {
     this.fences = new FenceSprites(() => this.draw());
     this.plants = new PlantSprites(() => this.draw());
     this.sky = new Sky(canvas.parentElement?.querySelector(".rain"));
+    this.lake = new Lake(() => this.draw());
+    // Pescaria em andamento (src/systems/fishing.js): enquanto dura, a tela inteira puxa a linha.
+    this.fishing = null;
+    this.onLakeTap = null;
+    this.onFishingFrame = null;
+    // Câmera no lago: devolve a parte livre da tela, {left, top, right, bottom}.
+    this.lakeView = null;
     this.character = null;
     this.farmerSprite = new Image();
     this.farmerSprite.onload = () => this.draw();
@@ -210,6 +218,7 @@ export class FarmRenderer {
       this.camera.y = this.height / 2 - (this.origin.y + localY * this.scale) * zoom;
     }
 
+    if (this.lakeView) return this.frameLake(this.lakeView);
     // O iPhone muda o tamanho da tela em etapas ao virar ou esconder as barras.
     if (this.framed) return this.resetCamera();
     this.clampCamera();
@@ -247,6 +256,7 @@ export class FarmRenderer {
 
   /** `pickerSpace`: folga para subir os canteiros da frente acima da escolha de sementes ou da janela da fábrica. */
   clampCamera(pickerSpace = this.selectedItem && itemSize(this.selectedItem) > 1 ? 420 : 170) {
+    if (this.lakeView) return;
     const { cols, rows, left, top } = this.gridSize();
     const a = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
     const b = isoToScreen(cols - 1, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
@@ -255,7 +265,7 @@ export class FarmRenderer {
     const entrance = isoToScreen(left, top, this.origin.x, this.origin.y, this.tileW, this.tileH);
     const s = this.scale;
     const bounds = {
-      minX: Math.min(e.x - this.tileW / 2, entrance.x - 275 * s),
+      minX: Math.min(e.x - this.tileW / 2, entrance.x - 400 * s),
       maxX: Math.max(b.x + this.tileW / 2, entrance.x + 275 * s),
       minY: Math.min(entrance.y - 200 * s, a.y - 23 * s),
       maxY: d.y + this.tileH + 3 * s
@@ -317,6 +327,59 @@ export class FarmRenderer {
     this.framed = true;
     this.clampCamera();
     this.draw();
+  }
+
+  /**
+   * Mostra o píer e a água onde a boia cai na parte livre da tela. `free()` devolve essa parte e
+   * continua valendo se a tela mudar de forma, até leaveLake.
+   */
+  frameLake(free) {
+    this.lakeView = free;
+    this.framed = false;
+    const { left, top, right, bottom } = free(), { x, y } = this.lakeCenter(), s = this.scale;
+    // Do lampião e da vara, em cima, até um pouco de água embaixo.
+    const area = { left: x + (CAST.x - 44) * s, right: x + 78 * s, top: y - 78 * s, bottom: y + 48 * s };
+    const zoom = Math.max(MIN_ZOOM, Math.min(3, (right - left) / (area.right - area.left), (bottom - top) / (area.bottom - area.top)));
+    this.camera = { zoom, x: (left + right) / 2 - (area.left + area.right) / 2 * zoom, y: (top + bottom) / 2 - (area.top + area.bottom) / 2 * zoom };
+    this.draw();
+  }
+
+  leaveLake() {
+    if (!this.lakeView) return;
+    this.lakeView = null;
+    this.glide(() => this.resetCamera());
+  }
+
+  /** Leva a câmera aos poucos até onde `place` a coloca. */
+  glide(place, duration = 650) {
+    const from = { ...this.camera };
+    place();
+    if (this.lake.still) return;
+    const to = { ...this.camera }, { framed, lakeView } = this, started = performance.now(), run = this.gliding = {};
+    const step = now => {
+      // Outro movimento, um dedo na tela ou uma mudança de forma vale mais.
+      if (this.gliding !== run || this.lakeView !== lakeView || this.framed !== framed) return;
+      const t = Math.max(0, Math.min(1, (now - started) / duration)), ease = t * t * (3 - 2 * t), zoom = from.zoom * (to.zoom / from.zoom) ** ease;
+      // O ponto do meio da tela anda em linha reta, e o zoom muda em volta dele.
+      const middle = camera => ({ x: (this.width / 2 - camera.x) / camera.zoom, y: (this.height / 2 - camera.y) / camera.zoom });
+      const a = middle(from), b = middle(to);
+      this.camera = t === 1 ? { ...to } : { zoom, x: this.width / 2 - (a.x + (b.x - a.x) * ease) * zoom, y: this.height / 2 - (a.y + (b.y - a.y) * ease) * zoom };
+      this.draw();
+      if (t < 1) requestAnimationFrame(step);
+    };
+    this.camera = { ...from };
+    requestAnimationFrame(step);
+  }
+
+  /** Centro do lago, antes da câmera. */
+  lakeCenter() {
+    const { pond } = this.state, { left, top } = this.gridSize();
+    return this.tileGround(pond.col + (pond.fixed ? 0 : left), pond.row + (pond.fixed ? 0 : top));
+  }
+  lakeAt(screenX, screenY) {
+    if (!this.state?.pond || !this.onLakeTap) return false;
+    const { x, y } = this.lakeCenter();
+    return inLake(((screenX - this.camera.x) / this.camera.zoom - x) / this.scale, ((screenY - this.camera.y) / this.camera.zoom - y) / this.scale);
   }
 
   /** Mostra o terreno inteiro acima de `limit` (posição na tela), para preparar a terra. */
@@ -406,6 +469,8 @@ export class FarmRenderer {
     if(!coolerHit && this.selectedCooler){this.selectedCooler=false;this.draw();}
     this.pointers.set(e.pointerId, point);
     this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y,expanded:this.canvas.closest(".world-panel")?.classList.contains("farm-expanded")||false});
+    this.gliding = null;
+    if (this.fishing) { this.gesture = { type: "fishing", pointerId: e.pointerId }; this.fishing.press(); return; }
     if (this.visiting && this.pointers.size === 1) {
       const type = this.threatAt(point.x, point.y) ? "threat-tap"
         : this.dogAt(point.x, point.y, this.itemAt(point.x, point.y)) ? "dog-tap"
@@ -565,6 +630,7 @@ export class FarmRenderer {
             }
           }else{
             this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+            if (this.lakeAt(point.x, point.y)) this.gesture.lake = true;
           }
           }
         }
@@ -592,7 +658,7 @@ export class FarmRenderer {
   }
 
   pointerMove(e) {
-    if (!this.pointers.has(e.pointerId)) return;
+    if (!this.pointers.has(e.pointerId) || this.gesture?.type === "fishing") return;
     const rect = screenRect(this.canvas);
     const p = this.pointers.get(e.pointerId);
     const at = screenPoint(e);
@@ -748,6 +814,10 @@ export class FarmRenderer {
     const finishedGesture = this.gesture;
     this.reportDiagnostic("pointerup",{pointerId:e.pointerId,pointerType:e.pointerType,moved:p.moved,finishedGesture:finishedGesture?.type||null,x:p.x,y:p.y});
     this.pointers.delete(e.pointerId);
+    if (finishedGesture?.type === "fishing") {
+      if (!this.pointers.size) { this.gesture = null; this.fishing?.release(); }
+      return;
+    }
     if (this.pointers.size === 1) {
       const remaining = [...this.pointers.entries()][0];
       this.gesture = { type: "pan", lastX: remaining[1].x, lastY: remaining[1].y, pointerId: remaining[0] };
@@ -836,6 +906,8 @@ export class FarmRenderer {
         this.onBuildingMove?.(finishedGesture.building, this.state.buildings[finishedGesture.building]);
       } else if (finishedGesture?.type === "building-select-pending" && !p.moved) {
         this.onBuildingTap?.(finishedGesture.building);
+      } else if (finishedGesture?.lake && !p.moved) {
+        this.onLakeTap();
       } else if (!p.moved) {
         this.onGroundTap?.();
         this.pick(p.x, p.y);
@@ -1149,7 +1221,7 @@ export class FarmRenderer {
     const c = this.ctx;
     const { cols, rows, left, top } = this.gridSize();
     this.updateCritters();
-    this.dog.update(this.state.dog, this.state.player, { walking: !!this.playerMove, busy: !!(this.playerMove || this.playerAction) }, (col, row) => this.dogSpotCost(col, row), petSpots(this.state, "doghouse"));
+    this.dog.update(this.state.dog, this.dryPlayer(), { walking: !!this.playerMove, busy: !!(this.playerMove || this.playerAction) }, (col, row) => this.dogSpotCost(col, row), petSpots(this.state, "doghouse"));
     this.sky.update();
     this.drawBackground(c, cols, rows);
     c.save();
@@ -1169,6 +1241,9 @@ export class FarmRenderer {
       .forEach(({ plot }) => this.drawPlot(c, isoToScreen(plot.col + left, plot.row + top, this.origin.x, this.origin.y, this.tileW, this.tileH), plot));
 
     this.inScenery(c, view => this.sky.drawRipples(c, view));
+
+    // O lago é chão: fica atrás de tudo o que está de pé.
+    if (this.state.pond) this.atLake(c, () => this.lake.draw(c, { stock: this.state.lake?.fish ?? null, rain: this.sky.rain, night: this.sky.night, session: this.fishing }));
 
     // Todos os elementos que ocupam o mundo compartilham uma única fila
     // de profundidade. Quanto mais ao sul (maior Y de contato com o chão),
@@ -1227,19 +1302,6 @@ export class FarmRenderer {
       addLayer(this.tileGround(col,row).y+0.01,()=>this.drawPlant(c,this.plotSoil(col,row),plot),"plant");
     });
 
-    // Lagoa decorativa no cenário. Usa coordenadas absolutas para não
-    // acompanhar as expansões do terreno nem ocupar canteiros de plantio.
-    if(this.state.pond && this.gesture?.type!=="pond-drag"){
-      const pond=this.state.pond;
-      const p=this.tileGround(pond.col+(pond.fixed?0:left),pond.row+(pond.fixed?0:top));
-      addLayer(p.y,()=>this.drawPond(c,p.x,p.y,this.selectedPond),"pond");
-    }
-    if(this.gesture?.type==="pond-drag" && this.state.pond){
-      const pond=this.state.pond;
-      const p=this.tileGround(pond.col+(pond.fixed?0:left),pond.row+(pond.fixed?0:top));
-      addLayer(p.y,()=>this.drawPond(c,p.x,p.y,true,true),"pond-preview");
-    }
-
     // Árvores decorativas posicionadas manualmente pelo jogador.
     (this.state.trees||[]).forEach((tree,index)=>{
       if(this.gesture?.type==="tree-drag" && this.gesture.treeIndex===index) return;
@@ -1274,7 +1336,10 @@ export class FarmRenderer {
     // Fazendeiro controlado por toque: entra na mesma fila de profundidade dos objetos.
     if(this.state.player){
       const p=this.tileGround(this.state.player.col+left,this.state.player.row+top);
-      addLayer(p.y,()=>this.drawFarmer(c,p.x,p.y,this.playerMove?hopLift(this.state,this.state.player):0),"farmer");
+      addLayer(p.y,()=>{
+        this.drawFarmer(c,p.x,p.y-pierLift(this.state.player.col+left)*this.scale,this.playerMove?hopLift(this.state,this.state.player):0);
+        if(this.fishing&&this.state.pond)this.atLake(c,()=>this.lake.drawTackle(c,this.fishing,this.rodHand));
+      },"farmer");
     }
 
     if(this.state.dog){
@@ -1311,6 +1376,8 @@ export class FarmRenderer {
     // A noite e a chuva escurecem tudo até aqui. Avisos, balões e realces vêm depois e
     // continuam claros.
     this.drawWeatherLight(c);
+
+    if(this.fishing?.phase==="bite")this.atLake(c,()=>this.lake.drawBite(c,this.fishing.bobber));
 
     // O que os animais têm pronto fica por cima de tudo, para ser fácil de ver e tocar.
     // Em visita não aparece, porque só o dono recolhe.
@@ -1512,9 +1579,14 @@ export class FarmRenderer {
       const light = itemLight(item);
       if (!light) continue;
       const center = itemCenter(item), ground = this.tileGround(center.col + left, center.row + top);
-      const unit = this.scale * zoom, x = ground.x * zoom + cameraX, y = ground.y * zoom + cameraY;
+      const x = ground.x * zoom + cameraX, y = ground.y * zoom + cameraY;
       lights.push({ x, y, radius: light.radius * unit, power: light.power,
         bulbs: light.bulbs.map(([dx, dy, radius]) => ({ x: x + dx * unit, y: y + dy * unit, radius: radius * unit })) });
+    }
+    const unit = this.scale * zoom, lake = this.state.pond && this.lakeCenter();
+    if (sky.night && lake) {
+      const { x, y, radius, power, bulbs } = Lake.light, at = { x: (lake.x + x * this.scale) * zoom + cameraX, y: (lake.y + y * this.scale) * zoom + cameraY };
+      lights.push({ ...at, radius: radius * unit, power, bulbs: bulbs.map(([dx, dy, size]) => ({ x: at.x + dx * unit, y: at.y + dy * unit, radius: size * unit })) });
     }
     c.save();
     const pixel = this.canvas.width / this.width;
@@ -1534,6 +1606,7 @@ export class FarmRenderer {
       });
       sky.drawFireflies(c);
     });
+    if (lake) this.atLake(c, () => this.lake.drawNight(c, sky.night, sky.grey, this.fishing, sky.halo));
     for (const plot of this.state.plots) {
       if (!plotReady(plot) || (this.gesture?.type === "plot-drag" && this.state.plots[this.gesture.plotIndex] === plot)) continue;
       const soil = this.plotSoil(plot.col + left, plot.row + top);
@@ -1630,7 +1703,9 @@ export class FarmRenderer {
     if(!seconds||!this.canvas.offsetParent)return;
     const {state,dangers}=this,spotCost=(col,row)=>this.dogSpotCost(col,row);
     this.wildlife.update(seconds,{trees:(state.trees||[]).filter(tree=>tree.fixed),pond:state.pond?.fixed?state.pond:null,view:this.sceneryView(),widest:this.width/(this.scale*MIN_ZOOM),night:this.isNight?.(),busy:!!dangers.visit});
-    if(!state.plotMode&&!state.fenceMode&&!this.itemGhost){
+    if(this.fishing){this.fishing.update(seconds);this.onFishingFrame?.(this.fishing);}
+    // Quem está pescando não é surpreendido: uma visita só começa depois.
+    if(!state.plotMode&&!state.fenceMode&&!this.itemGhost&&(!this.fishing||dangers.visit)){
       dangers.update(state,seconds,{player:state.player,cat:state.cat,dog:state.dog,night:this.isNaturalNight?.()});
     }
     const wolf=dangers.actors.find(({kind})=>kind==="wolf"),mouse=dangers.actors.find(({kind})=>kind==="mouse");
@@ -1957,19 +2032,12 @@ export class FarmRenderer {
     return dx*dx+dy*dy<=1.25;
   }
 
-  drawPond(c,x,y,selected=false,preview=false){
-    const s=this.scale;
+  /** Chama `draw` com o canvas em unidades de cenário, no centro do lago. */
+  atLake(c,draw) {
+    const {x,y}=this.lakeCenter();
     c.save();
-    if(preview)c.globalAlpha=0.78;
-    this.drawSprite(c,"pond",x,y,1,{width:200,height:116,below:52},g=>scenery.drawPond(g));
-    c.save();
-    c.translate(x,y);c.scale(s,s);
-    scenery.drawPondRipples(c,performance.now());
-    c.restore();
-    if(selected){
-      c.strokeStyle="#fff4ad";c.lineWidth=2.5*s;c.setLineDash([5*s,4*s]);
-      c.beginPath();c.ellipse(x,y,87*s,43*s,-.06,0,Math.PI*2);c.stroke();c.setLineDash([]);
-    }
+    c.translate(x,y);c.scale(this.scale,this.scale);
+    draw();
     c.restore();
   }
 
@@ -2033,9 +2101,49 @@ export class FarmRenderer {
     return false;
   }
 
+  /** Ponta do píer, em espaços da fazenda. Fica fora do terreno. */
+  pierTip() {
+    const {left,top}=this.gridSize();
+    return {col:PIER.tip-left,row:PIER.row-top};
+  }
+  onPier() { const {left}=this.gridSize(); return this.state.player.col<-left-.5; }
+  /** O personagem ou, se ele está no píer, a beirada do terreno mais perto: é até onde o cachorro vai. */
+  dryPlayer() {
+    const {player}=this.state;
+    return player&&this.onPier()?{...player,col:-this.gridSize().left}:player;
+  }
+
+  /** Caminho até um espaço da fazenda ou até a ponta do píer, de onde quer que ele esteja. */
   findPlayerPath(destination) {
+    const {player}=this.state,tip=this.pierTip(),toPier=destination.col===tip.col&&destination.row===tip.row;
+    if(!player||(!toPier&&!this.onPier()))return this.findLandPath(destination);
+    if(toPier&&this.onPier())return Math.hypot(player.col-tip.col,player.row-tip.row)<.05?[]:[tip];
+    const {rows,left,top}=this.gridSize(),shore={col:PIER.shore-left,row:tip.row};
+    const beside=row=>({col:-left-.95,row}),out=row=>row===tip.row?[shore,tip]:[beside(row),shore,tip];
+    // Sai pela beirada do terreno mais perto do píer que esteja livre; uma porteira também serve.
+    const edges=Array.from({length:rows},(_,row)=>({col:-left,row:row-top})).sort((a,b)=>Math.abs(a.row-tip.row)-Math.abs(b.row-tip.row))
+      .filter(({col,row})=>!this.playerCellBlocked(col,row,left,top)&&!(this.state.fences||[]).some(fence=>!isGate(fence)&&!isLow(fence)&&edgeKey(fence)===edgeKey({col,row,side:3})));
+    if(toPier){
+      const here={col:Math.round(player.col),row:Math.round(player.row)};
+      for(const edge of edges){
+        if(edge.col===here.col&&edge.row===here.row)return out(edge.row);
+        const path=this.findLandPath(edge),last=path[path.length-1];
+        if(last&&last.col===edge.col&&last.row===edge.row)return [...path,...out(edge.row)];
+      }
+      // Tudo cercado e sem porteira: pula a cerca, para o lago nunca ficar fora de alcance.
+      return out(here.row);
+    }
+    const back=edge=>[...out(edge.row).slice(0,-1).reverse(),edge];
+    for(const edge of edges){
+      const path=this.findLandPath(destination,edge);
+      if(path.length||(edge.col===destination.col&&edge.row===destination.row))return [...back(edge),...path];
+    }
+    const {cols}=this.gridSize(),col=Math.max(-left,Math.min(cols-left-1,destination.col)),row=Math.max(-top,Math.min(rows-top-1,destination.row));
+    return this.playerCellBlocked(col,row,left,top)?[]:[shore,{col,row}];
+  }
+
+  findLandPath(destination,start=this.state.player||{col:0,row:4}) {
     const {cols,rows,left,top}=this.gridSize();
-    const start=this.state.player||{col:0,row:4};
     const to={col:Math.max(-left,Math.min(cols-left-1,Math.round(destination.col))),
       row:Math.max(-top,Math.min(rows-top-1,Math.round(destination.row)))};
     const key=(p)=>`${p.col},${p.row}`;
@@ -2209,8 +2317,8 @@ export class FarmRenderer {
       requestAnimationFrame(animate);
       // Andar e trabalhar já redesenham a fazenda a cada quadro.
       if(this.playerMove||this.playerAction||!this.canvas.offsetParent)return;
-      if(still&&!this.dangers.visit)return;
-      if(now-last<(this.dangers.visit||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.wildlife.guest?.moving||this.hens.shown?.some(hen=>hen.moving)?32:this.greetingStarted===null?80:32))return;
+      if(still&&!this.dangers.visit&&!this.fishing)return;
+      if(now-last<(this.dangers.visit||this.fishing||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.wildlife.guest?.moving||this.hens.shown?.some(hen=>hen.moving)?32:this.greetingStarted===null?80:32))return;
       last=now;this.draw();
     };
     requestAnimationFrame(animate);
@@ -2225,10 +2333,22 @@ export class FarmRenderer {
       if(progress<1)return {move:"wave",progress};
       this.greetingStarted=null;
     }
+    if(this.fishing){
+      // De lado, para a vara e a linha aparecerem inteiras; com o peixe na mão, mostra para quem joga.
+      const {phase,tension}=this.fishing;
+      this.playerHeading=phase==="caught"?-Math.PI/5:-Math.PI*.42;
+      return {move:"idle",rod:phase==="reel"?.35+tension*.65:phase==="caught"?.8:.2};
+    }
     // Depois de um instante parado, volta a olhar para quem está jogando.
     this.idleSince??=performance.now();
     if(performance.now()-this.idleSince>1500)this.playerHeading=0;
     return {move:"idle"};
+  }
+
+  /** Mão que segura a vara, em unidades de cenário, do centro do lago. */
+  placeRodHand(x,y) {
+    const lake=this.lakeCenter();
+    this.rodHand={x:(x-lake.x)/this.scale,y:(y-lake.y)/this.scale};
   }
 
   /** lift: altura do pulo sobre uma cerca baixa. A sombra fica no chão. */
@@ -2251,6 +2371,7 @@ export class FarmRenderer {
         const pose=this.farmerPose();
         const modelCanvas=this.farmer3D.render({heading:this.playerHeading,size,...pose});
         c.drawImage(modelCanvas,-box/2,-2*s-box*this.farmerFootLine,box,box);
+        if(pose.rod!==undefined)this.placeRodHand(x-box/2+this.farmer3D.grip.x*box,y-2*s-box*this.farmerFootLine+this.farmer3D.grip.y*box);
         c.restore();
         return;
       } catch(error) {
@@ -2259,6 +2380,7 @@ export class FarmRenderer {
       }
     }
 
+    if(this.fishing)this.placeRodHand(x-9*s,y-32*s);
     if(this.farmerSprite?.complete && this.farmerSprite.naturalWidth) {
       // Reserva sem 3D: frente, perfil direito, costas e perfil esquerdo.
       const dir=((Math.round(this.playerHeading/(Math.PI/2))%4)+4)%4;

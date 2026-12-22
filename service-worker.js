@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v236";
+const CACHE_NAME = "mini-fazenda-shell-v237";
 const APP_SHELL = [
   "./",
   "./manifest.json",
@@ -31,6 +31,9 @@ const APP_SHELL = [
   "./assets/fabrica.webp",
   "./assets/produtos.webp",
   "./assets/plantas-sprites.webp",
+  "./assets/lago.webp",
+  "./assets/agua.webp",
+  "./assets/peixes.webp",
   "./styles/game.css",
   "./src/main.js",
   "./src/config.js",
@@ -43,6 +46,7 @@ const APP_SHELL = [
   "./src/systems/orders.js",
   "./src/systems/dangers.js",
   "./src/systems/wildlife.js",
+  "./src/systems/fishing.js",
   "./src/systems/visit.js",
   "./src/systems/weather.js",
   "./src/systems/localWeather.js",
@@ -56,6 +60,7 @@ const APP_SHELL = [
   "./src/game/fences.js",
   "./src/game/factory.js",
   "./src/game/farmer3d.js",
+  "./src/game/lake.js",
   "./src/game/scenery.js",
   "./src/game/sky.js",
   "./src/game/tiles.js",
@@ -67,6 +72,7 @@ const APP_SHELL = [
   "./src/ui/giftPicture.js",
   "./src/ui/interface.js",
   "./src/ui/factoryPanel.js",
+  "./src/ui/fishingPanel.js",
   "./src/ui/friendsPanel.js",
   "./src/ui/moreMenu.js",
   "./src/ui/productPicture.js",

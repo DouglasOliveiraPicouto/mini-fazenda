@@ -24,6 +24,7 @@ function canProduce(state, key) {
 
 /** Plantas demoradas são pedidas em menor quantidade. */
 function mostWanted(key) {
+  if (CONFIG.fishing.fish[key]) return 3;
   const seconds = CONFIG.crops[key]?.seconds;
   if (!seconds) return 5;
   return seconds <= 120 ? 10 : seconds <= 900 ? 6 : 3;

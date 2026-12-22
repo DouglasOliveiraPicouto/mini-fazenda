@@ -99,7 +99,7 @@ export function cloudiness(now = Date.now()) {
 }
 
 /** Quantos segundos choveu de verdade, na cidade ou no jogo, entre dois momentos. */
-function rainBetween(from, to) {
+export function rainBetween(from, to) {
   let total = 0;
   for (let start = from / 1000, end; start < to / 1000; start = end) {
     const hour = Math.floor(start / HOUR);

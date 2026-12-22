@@ -6,7 +6,7 @@
 // As posições são em espaços, contados do canto de trás da fazenda: não mudam quando o
 // terreno cresce. A mata fica onde coluna + linha é negativo.
 const COL = 38, ROW = 19;         // meia célula, em unidades de cenário
-const POND = { x: 100, y: 46 };   // volta que se dá na lagoa
+const POND = { x: 150, y: 70 };   // volta que se dá na lagoa
 const EDGE = { left: -300, right: 340 };
 const MARGIN = 50;               // folga além da beirada da tela, para o bicho inteiro sumir
 const PATH = -18;                 // por onde andam os que chegam, à frente das árvores do fundo
