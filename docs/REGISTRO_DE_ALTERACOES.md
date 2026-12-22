@@ -340,3 +340,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Ferramentas de teste movidas para o fim da aba Mais.
 - Corrigido o toque que abria uma janela e já apertava o botão embaixo do dedo.
 - Testado em navegador de computador simulando iPhone 13; teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Vaca nova, maior e com movimentos (cache v203)
+- Vaca redesenhada a partir de um modelo 3D próprio, no estilo do fazendeiro: manchas marrons, focinho rosa, chifres, coleira vermelha e sino. Fica cerca de três vezes maior que a anterior.
+- Movimentos: respira, pisca, mexe a orelha, balança o rabo e abaixa a cabeça para pastar. Cada vaca está em um momento diferente, e elas se alternam olhando para a esquerda e para a direita.
+- Os quadros ficam prontos em `assets/vaca-sprites.webp`; desenho, movimentos e posição ficam em `src/game/cow.js`.
+- Balde de leite pronto redesenhado, flutuando sobre o lombo. O toque nele vale antes do canteiro que estiver atrás.
+- O fazendeiro ordenha ao lado do corpo da vaca e olha para ela.
+- Corrigido: a partir da 5ª, as vacas nasciam fora do terreno. Agora cada uma nasce em um espaço livre, longe das outras quando possível; sem espaço, a compra não é cobrada.
+- Vacas já salvas fora do terreno, ou em cima de canteiros, vão para um espaço livre. As que nunca saíram do lugar de nascimento são espalhadas uma única vez.
+- Vacas e canteiros não podem mais ocupar o mesmo espaço.
+- Testado em navegador de computador simulando iPhone 13, com e sem internet; teste em aparelho real ainda não executado.

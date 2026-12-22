@@ -1,6 +1,7 @@
 import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 import * as scenery from "./scenery.js";
+import { bucketOffset, CowSprites, cowCellFree } from "./cow.js";
 
 export class FarmRenderer {
   constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove, onAnimalTap, onCoolerTap, onCoolerMove, onLandSignTap, onLandSignMove) {
@@ -67,6 +68,7 @@ export class FarmRenderer {
     this.playerActionProgress = 0;
     this.greetingStarted = null;
     this.farmer3D = null;
+    this.cows = new CowSprites(() => { this.draw(); this.startAmbientAnimation(); });
     this.farmer3DLoading = import("./farmer3d.js")
       .then(async ({ Farmer3D }) => {
         this.farmer3D = await Farmer3D.load();
@@ -323,7 +325,9 @@ export class FarmRenderer {
         this.updatePlotPreview(point.x, point.y);
       } else {
       this.selectedTreeIndex=null;
-      const plotIndex=this.plotAt(point.x,point.y);
+      // O balde pronto aparece por cima dos canteiros, então o toque nele vale primeiro.
+      const milkBucketIndex=this.armedPlotIndex==null?this.milkBucketAt(point.x,point.y):-1;
+      const plotIndex=milkBucketIndex===-1?this.plotAt(point.x,point.y):-1;
       if(plotIndex!==-1){
         const plot=this.state.plots[plotIndex];
         this.selectedPlotIndex=plotIndex;
@@ -350,7 +354,6 @@ export class FarmRenderer {
         }else{this.selectedCooler=true;this.gesture={type:"cooler-select-pending",pointerId:e.pointerId};this.draw();}
         return;
       }
-      const milkBucketIndex = this.milkBucketAt(point.x, point.y);
       const animalIndex = milkBucketIndex !== -1 ? milkBucketIndex : this.animalAt(point.x, point.y);
       if (animalIndex !== -1) {
         if (milkBucketIndex !== -1) {
@@ -623,9 +626,10 @@ export class FarmRenderer {
       } else if (finishedGesture?.type === "animal-drag") {
         const animal = this.state.animals?.[finishedGesture.animalIndex];
         if (animal && p.moved && this.animalMovePreview) {
-          animal.col = this.animalMovePreview.col;
-          animal.row = this.animalMovePreview.row;
-          this.onAnimalMove?.("finish", animal);
+          const { col, row } = this.animalMovePreview;
+          const free = cowCellFree(this.state, this.gridSize(), col, row, animal);
+          if (free) { animal.col = col; animal.row = row; }
+          this.onAnimalMove?.(free ? "finish" : "blocked", animal);
         }
         this.animalMovePreview = null;
       } else if ((finishedGesture?.type === "animal-select-pending" || finishedGesture?.type === "animal-milk-tap") && !p.moved) {
@@ -906,27 +910,12 @@ export class FarmRenderer {
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
       addLayer(p.y,()=>{
-        this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex);
-        if(Number(animal.milkReadyAt)>0 && Date.now()>=Number(animal.milkReadyAt)){
-          // Balde metálico cheio de leite: indicador visual para tocar e recolher.
-          const s=this.scale,x=p.x+15*s,y=p.y-35*s;
-          c.save();c.translate(x,y);
-          c.lineWidth=1.7*s;c.lineCap="round";c.lineJoin="round";
-          c.strokeStyle="#8b6a42";c.beginPath();c.arc(0,-2*s,9*s,Math.PI*1.08,Math.PI*1.92);c.stroke();
-          const body=c.createLinearGradient(-7*s,0,8*s,0);
-          body.addColorStop(0,"#77858b");body.addColorStop(.28,"#e6edf0");body.addColorStop(.62,"#9eabb0");body.addColorStop(1,"#59676e");
-          c.fillStyle=body;c.strokeStyle="#536168";
-          c.beginPath();c.moveTo(-8*s,-5*s);c.lineTo(-6*s,8*s);c.quadraticCurveTo(0,11*s,6*s,8*s);c.lineTo(8*s,-5*s);c.closePath();c.fill();c.stroke();
-          c.fillStyle="#fffef5";c.beginPath();c.ellipse(0,-5*s,7.5*s,2.8*s,0,0,Math.PI*2);c.fill();
-          c.strokeStyle="#d5e0e4";c.lineWidth=1.2*s;c.beginPath();c.ellipse(0,-5*s,8*s,3*s,0,0,Math.PI*2);c.stroke();
-          c.strokeStyle="#c5d0d4";c.lineWidth=1*s;c.beginPath();c.moveTo(-5*s,-1*s);c.lineTo(-4*s,6*s);c.stroke();
-          c.restore();
-        }
+        this.cows.draw(c,p.x,p.y,this.scale,index,{selected:index===this.selectedAnimalIndex});
       },"cow");
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
-      const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top);
-      addLayer(p.y,()=>this.drawCow(c,p.x,p.y,true,true),"cow-preview");
+      const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top),index=this.gesture.animalIndex;
+      addLayer(p.y,()=>this.cows.draw(c,p.x,p.y,this.scale,index,{selected:true,preview:true}),"cow-preview");
     }
 
     if(this.state.dairyCooler){
@@ -987,6 +976,13 @@ export class FarmRenderer {
     // Ordem estável para elementos na mesma profundidade.
     renderQueue.sort((a,b)=>a.depth-b.depth);
     renderQueue.forEach(item=>item.draw());
+
+    // Leite pronto: o balde fica por cima de tudo, para ser fácil de ver e tocar.
+    (this.state.animals||[]).forEach((animal,index)=>{
+      if(!this.milkReady(animal) || (this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index)) return;
+      const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
+      this.cows.drawBucket(c,p.x,p.y,this.scale,index);
+    });
 
     if(this.gesture?.type==="plot-drag" && this.plotMovePreview){
       const {left,top}=this.gridSize();const p=isoToScreen(this.plotMovePreview.col+left,this.plotMovePreview.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
@@ -1257,154 +1253,25 @@ export class FarmRenderer {
     c.stroke();
   }
 
-  drawAnimals(c) {
-    const animals=this.state.animals||[];
-    animals.forEach((animal,index)=>{
-      if(animal.type!=="cow") return;
-      if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
-      const {left,top}=this.gridSize();
-      const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      this.drawCow(c,p.x,p.y,index===this.selectedAnimalIndex);
-    });
-    if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
-      const {left,top}=this.gridSize();
-      const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top);
-      this.drawCow(c,p.x,p.y,true,true);
-    }
-  }
-
-  drawCow(c,x,y,selected=false,preview=false) {
-    const s=this.scale;
-    c.save();
-    if(preview) c.globalAlpha=0.78;
-
-    if(selected) {
-      c.save();
-      c.strokeStyle="rgba(255,240,190,0.24)";
-      c.lineWidth=0.75/Math.max(s,0.001);
-      c.beginPath();
-      c.ellipse(x,y,14*s,9*s,0,0,Math.PI*2);
-      c.stroke();
-      c.restore();
-    }
-
-    // Mantém o ponto de apoio exatamente no centro do quadradinho.
-    const cowScale=s*0.72;
-    c.translate(x,y-13*cowScale);
-    c.scale(cowScale,cowScale);
-    c.lineJoin="round";
-    c.lineCap="round";
-
-    c.fillStyle="#456b3b55";
-    c.beginPath();
-    c.ellipse(0,13,13,4.5,0,0,Math.PI*2);
-    c.fill();
-
-    // Cauda com volume e ponta escura.
-    c.strokeStyle="#e5dfd1";c.lineWidth=2.7;
-    c.beginPath();c.moveTo(-11,1);c.quadraticCurveTo(-17,5,-14,10);c.stroke();
-    c.strokeStyle="#51443a";c.lineWidth=2;
-    c.beginPath();c.moveTo(-14,8);c.lineTo(-14,11);c.stroke();
-
-    // Pernas separadas, com sombra suave e cascos definidos.
-    for(const dx of [-9,7]){
-      for(const offset of [-1,2]){
-        c.fillStyle="#d8d2c5";
-        c.beginPath();c.roundRect(dx+offset-1.5,5,3.2,7.5,1.2);c.fill();
-        c.fillStyle="#f3f0e7";
-        c.beginPath();c.roundRect(dx+offset-1.8,4.5,2.5,7,1);c.fill();
-        c.fillStyle="#51443a";
-        c.beginPath();c.roundRect(dx+offset-1.8,10.5,3.2,2.8,0.7);c.fill();
-      }
-    }
-
-    // Corpo menos geométrico, com luz no dorso e sombra na parte inferior.
-    const bodyGradient=c.createLinearGradient(-2,-9,3,10);
-    bodyGradient.addColorStop(0,"#fffef8");
-    bodyGradient.addColorStop(0.48,"#f0eee5");
-    bodyGradient.addColorStop(1,"#c9c5b9");
-    c.fillStyle=bodyGradient;
-    c.strokeStyle="#b7b2a6";c.lineWidth=0.65;
-    c.beginPath();
-    c.moveTo(-12,-1);
-    c.quadraticCurveTo(-12,-8,-5,-9);
-    c.quadraticCurveTo(5,-11,11,-5);
-    c.quadraticCurveTo(14,0,10,6);
-    c.quadraticCurveTo(4,10,-6,8);
-    c.quadraticCurveTo(-13,6,-12,-1);
-    c.closePath();c.fill();c.stroke();
-
-    // Manchas irregulares, integradas à pelagem em vez de círculos perfeitos.
-    c.save();
-    c.beginPath();
-    c.moveTo(-12,-1);c.quadraticCurveTo(-12,-8,-5,-9);
-    c.quadraticCurveTo(5,-11,11,-5);c.quadraticCurveTo(14,0,10,6);
-    c.quadraticCurveTo(4,10,-6,8);c.quadraticCurveTo(-13,6,-12,-1);
-    c.closePath();c.clip();
-    c.fillStyle="#51443a";
-    c.beginPath();
-    c.moveTo(-12,-8);c.quadraticCurveTo(-7,-11,-4,-7);
-    c.quadraticCurveTo(-3,-3,-8,0);c.quadraticCurveTo(-13,1,-14,-3);c.closePath();c.fill();
-    c.beginPath();
-    c.moveTo(3,1);c.quadraticCurveTo(7,-3,11,0);
-    c.quadraticCurveTo(13,4,8,7);c.quadraticCurveTo(3,8,1,5);c.closePath();c.fill();
-    c.restore();
-
-    // Pescoço e cabeça com transição suave para o corpo.
-    const headGradient=c.createLinearGradient(-5,-19,5,-5);
-    headGradient.addColorStop(0,"#fffef8");
-    headGradient.addColorStop(0.65,"#eeeae0");
-    headGradient.addColorStop(1,"#c9c3b7");
-    c.fillStyle=headGradient;c.strokeStyle="#b7b2a6";c.lineWidth=0.65;
-    c.beginPath();
-    c.moveTo(-4,-8);c.quadraticCurveTo(-6,-14,-3,-18);
-    c.quadraticCurveTo(1,-21,5,-17);
-    c.quadraticCurveTo(9,-13,6,-7);
-    c.quadraticCurveTo(2,-4,-4,-8);c.closePath();c.fill();c.stroke();
-
-    // Orelhas com interior rosado e chifres discretos.
-    c.fillStyle="#eee9df";
-    c.beginPath();
-    c.ellipse(-7,-14,4.2,1.8,-0.35,0,Math.PI*2);
-    c.ellipse(8,-14,4.2,1.8,0.35,0,Math.PI*2);c.fill();
-    c.fillStyle="#d99f98";
-    c.beginPath();
-    c.ellipse(-7,-14,2.8,0.9,-0.35,0,Math.PI*2);
-    c.ellipse(8,-14,2.8,0.9,0.35,0,Math.PI*2);c.fill();
-    c.strokeStyle="#d8c49a";c.lineWidth=1.5;
-    c.beginPath();c.moveTo(-3,-18);c.quadraticCurveTo(-5,-21,-6,-19);
-    c.moveTo(3,-18);c.quadraticCurveTo(5,-21,6,-19);c.stroke();
-
-    // Focinho com volume, narinas e olhos pequenos.
-    const muzzle=c.createLinearGradient(0,-10,0,-3);
-    muzzle.addColorStop(0,"#f3c2b8");muzzle.addColorStop(1,"#cf8f87");
-    c.fillStyle=muzzle;
-    c.beginPath();c.ellipse(1,-7,4.6,3.1,0.08,0,Math.PI*2);c.fill();
-    c.fillStyle="#8e5c58";
-    c.beginPath();c.ellipse(-0.7,-7.4,0.65,0.85,0,0,Math.PI*2);
-    c.ellipse(2.5,-7.4,0.65,0.85,0,0,Math.PI*2);c.fill();
-    c.fillStyle="#40362f";
-    c.beginPath();c.arc(-1.8,-13,0.8,0,Math.PI*2);c.arc(3.3,-13,0.8,0,Math.PI*2);c.fill();
-
-    c.restore();
+  milkReady(animal) {
+    const readyAt=Number(animal.milkReadyAt)||0;
+    return animal.type==="cow" && readyAt>0 && Date.now()>=readyAt;
   }
 
   milkBucketAt(screenX,screenY) {
     const x=(screenX-this.camera.x)/this.camera.zoom;
     const y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();
-    const now=Date.now();
     const animals=this.state?.animals||[];
     for(let index=animals.length-1;index>=0;index--){
       const animal=animals[index];
-      if(animal.type!=="cow") continue;
-      const readyAt=Number(animal.milkReadyAt)||0;
-      if(readyAt<=0||now<readyAt) continue;
+      if(!this.milkReady(animal)) continue;
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      const centerX=p.x+15*this.scale;
-      const centerY=p.y-35*this.scale;
-      const radius=Math.max(14*this.scale,18/this.camera.zoom);
-      if(Math.abs(x-centerX)<=radius&&Math.abs(y-centerY)<=radius*1.25)return index;
+      const offset=bucketOffset(index);
+      const centerX=p.x+offset.x*this.scale;
+      const centerY=p.y+offset.y*this.scale;
+      const radius=Math.max(17*this.scale,18/this.camera.zoom);
+      if(Math.abs(x-centerX)<=radius&&Math.abs(y-centerY)<=radius)return index;
     }
     return -1;
   }
@@ -1413,23 +1280,13 @@ export class FarmRenderer {
     const x=(screenX-this.camera.x)/this.camera.zoom;
     const y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();
-    const cowScale=this.scale*0.72;
     const animals=this.state?.animals||[];
-    // Testa a silhueta efetivamente desenhada, não uma área grande ao redor
-    // do quadradinho. O toque fora da vaca não deve selecioná-la.
-    for(let index=animals.length-1;index>=0;index--){
-      const animal=animals[index];
-      if(animal.type!=="cow") continue;
+    // Testa a silhueta efetivamente desenhada, começando pela vaca mais à frente.
+    const order=animals.map((animal,index)=>({animal,index})).filter(({animal})=>animal.type==="cow")
+      .sort((a,b)=>(b.animal.col+b.animal.row)-(a.animal.col+a.animal.row)||b.index-a.index);
+    for(const {animal,index} of order){
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      const localX=(x-p.x)/cowScale;
-      const localY=(y-(p.y-13*cowScale))/cowScale;
-      const inEllipse=(cx,cy,rx,ry)=>((localX-cx)/rx)**2+((localY-cy)/ry)**2<=1;
-      const body=inEllipse(0,1,13,10);
-      const head=inEllipse(0,-10,7.5,7);
-      const ears=inEllipse(-8,-11,4,2.4)||inEllipse(8,-11,4,2.4);
-      const legs=localX>=-11.5&&localX<=10.5&&localY>=5&&localY<=13.5;
-      const tail=inEllipse(-14,8,2.5,3);
-      if(body||head||ears||legs||tail) return index;
+      if(this.cows.hit((x-p.x)/this.scale,(y-p.y)/this.scale,index)) return index;
     }
     return -1;
   }
@@ -1795,9 +1652,14 @@ export class FarmRenderer {
     this.playerAnimationFrame=requestAnimationFrame(animate);
   }
 
-  playPlantingAnimation(action="planting") {
+  /** target: célula do que está sendo cuidado, para o fazendeiro olhar para ela. */
+  playPlantingAnimation(action="planting",target=null) {
     if(this.playerActionFrame)cancelAnimationFrame(this.playerActionFrame);
     this.greetingStarted=null;this.playerActionProgress=0;
+    if(target){
+      const dx=Math.round(target.col)-this.state.player.col,dy=Math.round(target.row)-this.state.player.row;
+      if(dx||dy)this.playerHeading=Math.atan2(dx-dy,dx+dy);
+    }
     this.playerAction=action;const started=performance.now(),duration=(action==="harvesting"?1050:action==="milking"?1650:1350)*this.pace;
     const animate=now=>{
       if(this.playerAction!==action)return;
@@ -1818,6 +1680,8 @@ export class FarmRenderer {
 
   /** Mantém a respiração e o aceno em movimento enquanto a fazenda está visível. */
   startAmbientAnimation() {
+    if(this.ambientStarted)return;
+    this.ambientStarted=true;
     if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
     let last=0;
     const animate=now=>{
