@@ -30,6 +30,10 @@ export function formatTime(seconds) {
   if (seconds < 60) return `${Math.max(1, Math.ceil(seconds))}s`;
   const minutes = Math.ceil(seconds / 60);
   if (minutes < 60) return `${minutes} min`;
+  if (minutes >= 24 * 60) {
+    const hours = Math.ceil(minutes / 60), days = Math.floor(hours / 24);
+    return `${days} ${days === 1 ? "dia" : "dias"}${hours % 24 ? ` e ${hours % 24}h` : ""}`;
+  }
   const rest = minutes % 60;
   return `${Math.floor(minutes / 60)}h${rest ? ` ${rest}min` : ""}`;
 }

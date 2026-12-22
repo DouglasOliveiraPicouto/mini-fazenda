@@ -689,8 +689,31 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Regras em `src/game/herd.js`, valores em `CONFIG.breeding`. Bezerro (`calf`) e boi (`bull`) são tipos de `state.animals`, então já vão para a conta e para a visita de amigos. `separated` (`src/game/fences.js`) aceita outra lista de cercas. Imagens novas: `boi-sprites.webp`, `bezerro-sprites.webp` e `vaca-prenhe-sprites.webp`; `loja.webp` ganhou uma linha.
 - Testado: regras em Node (tempos, cercas, falta de espaço, horas fora, progresso salvo com erro) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador, comprar o boi, arrastar até a vaca, nascer, crescer, tocar em cada animal e reabrir o jogo. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-22 — Vender animais (cache v252)
-- Tocar em uma vaca, boi, bezerro, ovelha ou porco mostra o botão Vender, com o preço, e pede confirmação. Vaca 60, boi 150, bezerro 25, ovelha 150 e porco 240 (`sell` em `CONFIG.animals`): sempre menos que na Loja, para comprar e revender não dar lucro.
+### 2026-12-22 — Céu nublado da cidade (cache v253)
+- Douglas viu sol no jogo com a cidade nublada. Em Cuiabá, na mesma tarde, a previsão da MET Norway dava de 16% a 36% de nuvens, e o jogo só mostrava nuvens a partir de 39%. Agora elas aparecem a partir de cerca de 20% e o dia fica cinza com pouco mais da metade do céu coberto. Falta confirmar com ele se a causa foi essa ou o serviço sem resposta.
+- O céu de agora vem do aeroporto mais próximo, até 40 km, quando há observação da última hora e meia. `functions/api/sky.js` busca a lista de aeroportos e guarda por 10 minutos; o aparelho escolhe o mais próximo, sem enviar a posição.
+- Se o Open-Meteo não responder, vale a previsão da MET Norway. Consultas em `src/systems/weatherSources.js`.
+- A janela do clima mostra a cidade, a hora e a origem do dado. Quando ninguém responde, ela e a aba Mais dizem isso; antes, Mais escrevia "Igual ao da sua cidade" mesmo sem resposta.
+- Nome da cidade tirado de uma lista do próprio jogo (`src/systems/cities.js`, GeoNames).
+- O clima guardado no aparelho é buscado de novo na primeira abertura.
+- Testado em Chromium simulando iPhone, com respostas reais da MET Norway e dos aeroportos gravadas e o Open-Meteo simulado: aeroporto perto, só previsão, reserva e ninguém respondendo.
+
+### 2026-12-22 — Árvores frutíferas (cache v254)
+- A pedido, a Loja ganhou a aba Árvores, com seis mudas: maçã (nível 2, 120 moedas, 5 min para crescer), banana (3, 180, 8 min), laranja (5, 280, 12 min), manga (7, 420, 20 min), jabuticaba (9, 650, 30 min) e caju (11, 900, 45 min). Maçã e manga foram pedidas; as outras são sugestões.
+- A muda vira arvorezinha, árvore jovem e adulta em flor. Adulta, dá uma fruta a cada 3 a 10 minutos, até juntar de 5 a 8, sem replantar. Anda com o jogo fechado, e a chuva apressa o crescimento.
+- As frutas vão para o Armazém e entram nos pedidos. Receitas novas: sucos de laranja, manga e caju, geleia de jabuticaba e bananada, na fábrica, e torta de maçã, na cozinha da casa.
+- A árvore ocupa um espaço, muda de lugar como os outros itens e pode ser removida, com uma pergunta antes; não volta para a Loja.
+- A copa fica meio transparente quando esconde o personagem e enquanto a pessoa escolhe um lugar no terreno. O toque em um canteiro coberto pela copa vale para o canteiro, a não ser que a árvore tenha frutas e o canteiro não esteja pronto.
+- Cada árvore é um item com `tree` em `CONFIG.items`; `since` é a hora em que ela fica adulta. Outra árvore precisa de uma entrada ali, da fruta em `products` e de uma linha em `assets/arvores.webp` e em `ROWS` (`src/game/trees.js`). Imagens novas: `arvores.webp` e `frutas.webp` (campo `fruit`).
+- Em pé, no celular, as abas da Loja ficam em duas linhas. Nas ferramentas de teste, um botão faz as árvores crescerem e darem frutas.
+- Testado: regras em Node (crescimento, frutas, horas fora, chuva, visita e lucro das receitas) e, em Chromium simulando iPhone em pé e deitado, telas de 320 e 360 pontos e computador: comprar, plantar, colher, mover, remover, reabrir, noite, fábrica, pedidos e visita. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Vender animais (cache v255)
+- Tocar em uma vaca, boi, bezerro, ovelha ou porco mostra o botão Vender, com o preço, e pede confirmação. Vaca 60, boi 500, bezerro 100, ovelha 150 e porco 240 (`sell` em `CONFIG.animals`): sempre menos que na Loja, para comprar e revender não dar lucro.
+- A pedido, o bezerro leva 1 dia para nascer e 2 para crescer (eram 10 e 15 minutos), para comprar vaca na Loja continuar valendo a pena. Quem já estava prenhe ou crescendo mantém o prazo antigo; o novo vale a partir da próxima gestação ou nascimento.
+- Criados na fazenda desde bezerro (`raised`) valem mais: vaca 300 e boi 700 (`raisedSell`). Vale para os que crescerem a partir desta versão.
+- A pedido, o boi passou de 300 para 1.000 moedas e do nível 4 para o 8. Quem já tem um continua com ele.
+- `formatTime` mostra dias.
 - A pergunta avisa se a vaca está prenhe (o bezerro vai junto) e se é o último animal do tipo. O leite, a lã ou os cogumelos prontos vão para o Armazém.
 - A venda não muda o lado dos outros animais nem as tarefas da fila, que contam pela posição na lista (`removeAnimal` em `src/main.js`).
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos: cancelar, vaca prenhe, último boi, bezerro, e vender uma vaca com leite pronto e outras tarefas na fila. Teste no motor do Safari e em aparelho real ainda não executado.

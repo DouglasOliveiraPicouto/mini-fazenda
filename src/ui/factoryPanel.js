@@ -23,7 +23,7 @@ export function createFactoryPanel(root, { onMake, onCollect, onMove, onStore, o
     recipes.innerHTML = recipesFor(type).map(([key, recipe]) => {
       const product = CONFIG.products[recipe.makes];
       const needs = Object.entries(recipe.needs).map(([part, amount]) =>
-        `<span data-need="${part}"><b></b> ${ingredient(part).emoji}</span>`).join(" ");
+        `<span data-need="${part}"><b></b> ${CONFIG.products[part] ? productPicture(part) : ingredient(part).emoji}</span>`).join(" ");
       return `<div class="recipe" data-recipe="${key}">${productPicture(recipe.makes)}<b>${product.name}</b>
         <small class="recipe-needs">${needs}</small><small class="recipe-time">${formatTime(recipe.seconds)} · ${COIN} ${product.sell}</small>
         <span class="recipe-buttons"><button type="button" data-make="${key}" aria-label="Fazer 1 ${product.name}">Fazer</button><button type="button" data-make="${key}" data-amount="max" aria-label="Fazer o máximo de ${product.name}">Máx.</button></span></div>`;

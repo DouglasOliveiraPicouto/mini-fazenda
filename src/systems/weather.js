@@ -2,6 +2,7 @@
 // joga, quando a pessoa permite (src/systems/localWeather.js), ou inventada a partir do relógio.
 // Este arquivo não desenha nada; o visual fica em src/game/sky.js.
 import { CONFIG } from "../config.js";
+import { isTree } from "../game/trees.js";
 
 const { rainGrowth, showers, drySeasonShowers } = CONFIG.weather;
 const HOUR = 3600;
@@ -128,5 +129,9 @@ export function waterPlots(state, now = Date.now()) {
     if (!plot.crop) continue;
     const from = Math.max(last, plot.plantedAt);
     if (from < now) plot.plantedAt -= Math.round(rainBetween(from, now) * (rainGrowth - 1) * 1000);
+  }
+  // As árvores aproveitam a chuva até ficarem adultas.
+  for (const item of state.items) {
+    if (isTree(item) && item.since > last) item.since -= Math.round(rainBetween(last, Math.min(now, item.since)) * (rainGrowth - 1) * 1000);
   }
 }
