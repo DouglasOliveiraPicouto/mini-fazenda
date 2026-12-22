@@ -76,7 +76,7 @@ export class Wildlife {
       if (busy || (this.wait -= seconds) > 0) return;
       const kinds = Object.keys(CHANCES).filter(kind => kind !== this.last && !(night && flies(kind)));
       this.show(pick(kinds.flatMap(kind => Array(CHANCES[kind]).fill(kind))));
-    } else if (guest.rest > 0) {
+    } else if (guest.rest > 0 && !(night && flies(guest.kind))) { // anoiteceu: o pássaro deixa o galho
       guest.rest -= seconds;
       guest.moving = false;
     } else if (guest.stops.length) {

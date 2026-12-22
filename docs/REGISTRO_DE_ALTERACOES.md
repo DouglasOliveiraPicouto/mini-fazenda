@@ -673,3 +673,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Etapas e valores em `CONFIG.items` (`stages`); outra construção precisa só de uma entrada ali, dos quadros e de uma linha em `src/game/items.js`. Regras em `src/game/buildings.js`, janela em `src/ui/buildPanel.js`.
 - Ferramentas de teste: ganhar o material das obras e terminar a etapa em andamento. Imagens novas: `casa.webp` e `celeiro.webp`; `produtos.webp` e `loja.webp` cresceram.
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, e no computador: comprar, as três etapas, etapa terminada com o jogo fechado, mover a obra, cozinhar, recolher, celeiro com os animais e noite. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Corvos e passarinhos só de dia (cache v248)
+- A pedido, com a fazenda escura os corvos não atacam mais a plantação nem os passarinhos atravessam o céu. Se anoitecer com algum deles por ali, vai embora voando. O ratinho e o lobo continuam vindo de noite.
+- Vale a noite que aparece na tela, inclusive quando a pessoa escolhe Noite em Mais, Clima. A frequência maior do lobo continua seguindo a noite de verdade.
+- Na fazenda de um amigo, de noite aparece um ratinho no lugar dos corvos, para o agrado do dia não depender da hora. Só quem visita o espanta: o gato e o cachorro de lá não. Se anoitecer durante a visita, os corvos vão embora e o ratinho vem.
+- Os textos da ajuda e dos amigos acompanham a mudança. Nas ferramentas de teste, mandar corvos de noite só avisa que eles dormem.
+- Testado com as regras simuladas por uma hora de noite e em Chromium simulando iPhone: anoitecer com corvo na plantação e com passarinho na árvore, ratinho de noite e a visita a um amigo de dia, de noite e anoitecendo no meio. A resposta do servidor na visita foi simulada. Teste no motor do Safari e em aparelho real ainda não executado.

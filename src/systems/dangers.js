@@ -56,14 +56,16 @@ export class Dangers {
 
   /**
    * seconds: tempo desde o último quadro.  player, cat, dog: posições, ou null.
-   * night: já é noite no jogo? Sem relógio (undefined), o lobo vem a qualquer hora.
+   * night: é noite de verdade? Sem relógio (undefined), o lobo vem a qualquer hora.
+   * dark: a fazenda aparece escura? Os corvos dormem, e os que estavam nela vão embora.
    */
-  update(state, seconds, { player, cat, dog, night }) {
+  update(state, seconds, { player, cat, dog, night, dark }) {
+    if (dark && this.visit?.kind === "crow") this.threats.forEach(actor => this.leave(actor));
     if (!this.visit) {
       if (this.calm) return;
       state.dangerWait = Number.isFinite(state.dangerWait) ? state.dangerWait - seconds : this.nextWait();
       if (state.dangerWait > 0) return;
-      const options = KINDS.filter(kind => state.level >= CONFIG.dangers[kind].level && this.canSend(state, kind));
+      const options = KINDS.filter(kind => state.level >= CONFIG.dangers[kind].level && this.canSend(state, kind) && !(dark && kind === "crow"));
       // O lobo prefere a noite, mas de dia também aparece às vezes: há quem só jogue de dia.
       const weighted = options.flatMap(kind => Array(kind !== "wolf" || night === undefined ? 2 : night ? 5 : 1).fill(kind));
       if (weighted.length) this.send(state, pick(weighted), player);
@@ -106,22 +108,24 @@ export class Dangers {
   }
 
   /**
-   * Corvos na fazenda de um amigo: bicam a terra até alguém espantar e não comem nada.
-   * Preferem os canteiros plantados. Devolve quantos vieram.
+   * Bichos na fazenda de um amigo: corvos de dia ou, com ela escura (`dark`), um ratinho. Ficam
+   * nos canteiros, de preferência plantados, até alguém espantar, e não comem nada.
+   * Devolve quem veio, ou null.
    */
-  sendHarmless(state, player) {
-    if (this.visit) return 0;
+  sendHarmless(state, player, dark = false) {
+    if (this.visit) return null;
+    const kind = dark ? "mouse" : "crow";
     const planted = state.plots.filter(plot => plot.crop), plots = planted.length ? planted : state.plots;
     const far = plot => Math.random() * 2 + (player && distance(player, plot) < 2.5 ? 5 : 0);
-    const targets = plots.map(plot => ({ plot, score: far(plot) })).sort((a, b) => a.score - b.score).slice(0, 3);
-    if (!targets.length) return 0;
-    this.visit = { kind: "crow", actors: [], warned: false, eaten: {}, harmless: true };
+    const targets = plots.map(plot => ({ plot, score: far(plot) })).sort((a, b) => a.score - b.score).slice(0, dark ? 1 : 3);
+    if (!targets.length) return null;
+    this.visit = { kind, actors: [], warned: false, eaten: {}, harmless: true };
     targets.forEach(({ plot }, index) => {
-      const actor = this.newActor("crow", { plot, index, spot: this.besidePlot(plot, index) });
+      const actor = this.newActor(kind, { plot, index, spot: this.besidePlot(plot, index) });
       actor.delay = 0.8 + index * 0.7;
       this.visit.actors.push(actor);
     });
-    return targets.length;
+    return kind;
   }
 
   /** Uma ou duas plantas vizinhas, de preferência já crescidas e longe do personagem. */
@@ -175,10 +179,10 @@ export class Dangers {
     // Alguém por perto põe o bicho para correr.
     const near = (who, reach) => who && distance(who, actor) < reach && actor.z < 1.2 && this.onLand(actor, 0.8);
     // Vindo da mata, o lobo cruza a fazenda: só o personagem perto do galinheiro o assusta.
-    // Na fazenda de um amigo, os corvos pousam antes de fugir: quem visita é que vai até eles.
+    // Na fazenda de um amigo, os bichos chegam ao canteiro antes de fugir: quem visita é que vai até eles.
     const passing = actor.mode === "coming" && (this.visit.harmless || actor.kind === "wolf" && distance(actor, actor.spot) > 2.5);
     if (!passing && near(player, PLAYER_REACH)) return this.scare(actor, "player");
-    if (actor.kind === "mouse" && near(cat, CAT_REACH)) return this.scare(actor, "cat");
+    if (actor.kind === "mouse" && !this.visit.harmless && near(cat, CAT_REACH)) return this.scare(actor, "cat");
     if (actor.kind === "wolf" && near(dog, DOG_REACH)) return this.scare(actor, "dog");
 
     if (actor.mode === "coming") {
