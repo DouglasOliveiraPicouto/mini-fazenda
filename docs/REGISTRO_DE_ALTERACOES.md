@@ -688,3 +688,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Tocar no animal mostra quanto falta para nascer ou crescer. Nas ferramentas de teste, um botão adianta uma fase.
 - Regras em `src/game/herd.js`, valores em `CONFIG.breeding`. Bezerro (`calf`) e boi (`bull`) são tipos de `state.animals`, então já vão para a conta e para a visita de amigos. `separated` (`src/game/fences.js`) aceita outra lista de cercas. Imagens novas: `boi-sprites.webp`, `bezerro-sprites.webp` e `vaca-prenhe-sprites.webp`; `loja.webp` ganhou uma linha.
 - Testado: regras em Node (tempos, cercas, falta de espaço, horas fora, progresso salvo com erro) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador, comprar o boi, arrastar até a vaca, nascer, crescer, tocar em cada animal e reabrir o jogo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Árvores frutíferas (cache v252)
+- A pedido, a Loja ganhou a aba Árvores, com seis mudas: maçã (nível 2, 120 moedas, 5 min para crescer), banana (3, 180, 8 min), laranja (5, 280, 12 min), manga (7, 420, 20 min), jabuticaba (9, 650, 30 min) e caju (11, 900, 45 min). Maçã e manga foram pedidas; as outras são sugestões.
+- A muda vira arvorezinha, árvore jovem e adulta em flor. Adulta, dá uma fruta a cada 3 a 10 minutos, até juntar de 5 a 8, sem replantar. Anda com o jogo fechado, e a chuva apressa o crescimento.
+- As frutas vão para o Armazém e entram nos pedidos. Receitas novas: sucos de laranja, manga e caju, geleia de jabuticaba e bananada, na fábrica, e torta de maçã, na cozinha da casa.
+- A árvore ocupa um espaço, muda de lugar como os outros itens e pode ser removida, com uma pergunta antes; não volta para a Loja.
+- A copa fica meio transparente quando esconde o personagem e enquanto a pessoa escolhe um lugar no terreno. O toque em um canteiro coberto pela copa vale para o canteiro, a não ser que a árvore tenha frutas e o canteiro não esteja pronto.
+- Cada árvore é um item com `tree` em `CONFIG.items`; `since` é a hora em que ela fica adulta. Outra árvore precisa de uma entrada ali, da fruta em `products` e de uma linha em `assets/arvores.webp` e em `ROWS` (`src/game/trees.js`). Imagens novas: `arvores.webp` e `frutas.webp` (campo `fruit`).
+- Em pé, no celular, as abas da Loja ficam em duas linhas. Nas ferramentas de teste, um botão faz as árvores crescerem e darem frutas.
+- Testado: regras em Node (crescimento, frutas, horas fora, chuva, visita e lucro das receitas) e, em Chromium simulando iPhone em pé e deitado, telas de 320 e 360 pontos e computador: comprar, plantar, colher, mover, remover, reabrir, noite, fábrica, pedidos e visita. Teste no motor do Safari e em aparelho real ainda não executado.

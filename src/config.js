@@ -26,7 +26,7 @@ export const CONFIG = {
     grape: { name: "Uva", level: 15, emoji: "🍇", price: 220, sell: 740, seconds: 4 * 60 * 60, xp: 170 }
   },
   // Produzidos por itens da fazenda (veja `makes`, abaixo) ou pela fábrica (veja `recipes`).
-  // `picture` é a posição em assets/produtos.webp; sem ela, aparece o emoji.
+  // `picture` é a posição em assets/produtos.webp e `fruit`, em assets/frutas.webp; sem elas, aparece o emoji.
   products: {
     egg: { name: "Ovo", plural: "ovos", emoji: "🥚", sell: 20 },
     honey: { name: "Mel", plural: "potes de mel", emoji: "🍯", sell: 60 },
@@ -39,6 +39,19 @@ export const CONFIG = {
     fishstew: { name: "Peixada", plural: "peixadas", emoji: "🍲", sell: 310, picture: 5 },
     wool: { name: "Lã", plural: "novelos de lã", emoji: "🧶", sell: 35 },
     mushroom: { name: "Cogumelo", plural: "cogumelos", emoji: "🍄", sell: 50 },
+    // Frutas das árvores (veja `tree` em `items`) e o que se faz com elas.
+    apple: { name: "Maçã", plural: "maçãs", emoji: "🍎", sell: 20, fruit: 0 },
+    banana: { name: "Banana", plural: "bananas", emoji: "🍌", sell: 18, fruit: 1 },
+    orange: { name: "Laranja", plural: "laranjas", emoji: "🍊", sell: 30, fruit: 2 },
+    mango: { name: "Manga", plural: "mangas", emoji: "🥭", sell: 55, fruit: 3 },
+    jabuticaba: { name: "Jabuticaba", plural: "jabuticabas", emoji: "🫐", sell: 45, fruit: 4 },
+    cashew: { name: "Caju", plural: "cajus", emoji: "🌰", sell: 110, fruit: 5 },
+    orangejuice: { name: "Suco de laranja", plural: "sucos de laranja", emoji: "🧃", sell: 145, fruit: 6 },
+    mangojuice: { name: "Suco de manga", plural: "sucos de manga", emoji: "🧃", sell: 175, fruit: 7 },
+    cashewjuice: { name: "Suco de caju", plural: "sucos de caju", emoji: "🧃", sell: 335, fruit: 8 },
+    jabuticabajam: { name: "Geleia de jabuticaba", plural: "geleias de jabuticaba", emoji: "🫙", sell: 280, fruit: 9 },
+    bananada: { name: "Bananada", plural: "bananadas", emoji: "🍬", sell: 115, fruit: 10 },
+    applepie: { name: "Torta de maçã", plural: "tortas de maçã", emoji: "🥧", sell: 200, fruit: 11 },
     // Peixes do lago (veja `fishing`). `fish` é a posição em assets/peixes.webp.
     lambari: { name: "Lambari", plural: "lambaris", emoji: "🐟", sell: 10, fish: 0 },
     tilapia: { name: "Tilápia", plural: "tilápias", emoji: "🐟", sell: 22, fish: 1 },
@@ -57,9 +70,15 @@ export const CONFIG = {
     bread: { at: "factory", needs: { wheat: 3 }, makes: "bread", seconds: 60, xp: 6 },
     cheese: { at: "factory", needs: { milk: 3 }, makes: "cheese", seconds: 2 * 60, xp: 8 },
     jam: { at: "factory", needs: { strawberry: 2 }, makes: "jam", seconds: 5 * 60, xp: 25 },
+    bananada: { at: "factory", needs: { banana: 4 }, makes: "bananada", seconds: 2 * 60, xp: 9 },
+    orangejuice: { at: "factory", needs: { orange: 3 }, makes: "orangejuice", seconds: 2 * 60, xp: 11 },
+    mangojuice: { at: "factory", needs: { mango: 2 }, makes: "mangojuice", seconds: 3 * 60, xp: 14 },
+    jabuticabajam: { at: "factory", needs: { jabuticaba: 4 }, makes: "jabuticabajam", seconds: 5 * 60, xp: 22 },
+    cashewjuice: { at: "factory", needs: { cashew: 2 }, makes: "cashewjuice", seconds: 5 * 60, xp: 26 },
     cheesebread: { at: "house", needs: { cheese: 1, egg: 1 }, makes: "cheesebread", seconds: 2 * 60, xp: 10 },
     carrotcake: { at: "house", needs: { carrot: 3, egg: 2, milk: 2 }, makes: "carrotcake", seconds: 4 * 60, xp: 22 },
-    fishstew: { at: "house", needs: { tilapia: 2, tomato: 2 }, makes: "fishstew", seconds: 6 * 60, xp: 28 }
+    fishstew: { at: "house", needs: { tilapia: 2, tomato: 2 }, makes: "fishstew", seconds: 6 * 60, xp: 28 },
+    applepie: { at: "house", needs: { apple: 4, wheat: 2, egg: 1 }, makes: "applepie", seconds: 4 * 60, xp: 17 }
   },
   equipment: {
     cooler: { name: "Resfriador de leite", level: 4, emoji: "🥛", price: 150 }
@@ -195,6 +214,8 @@ export const CONFIG = {
    *   stages: construção erguida por etapas (src/game/buildings.js). `price` compra o terreno da
    *     obra; cada etapa pede moedas e produtos do Armazém e leva `seconds` para subir. O que a
    *     construção faz só vale depois da última
+   *   tree: árvore frutífera (src/game/trees.js). `growth`: segundos da muda até ficar adulta; só
+   *     então `makes` começa a contar. `makes.xp` é a experiência de cada fruta
    *   animalPace: com o celeiro pronto, o tempo de produção das vacas, ovelhas e porcos
    */
   items: {
@@ -209,19 +230,25 @@ export const CONFIG = {
     },
     house: {
       name: "Casa", level: 5, price: 300, size: 2, unique: true, slots: 8,
-      text: "A cozinha faz pão de queijo, bolo de cenoura e peixada.",
+      text: "A cozinha faz pão de queijo, bolo de cenoura, torta de maçã e peixada.",
       stages: [
         { name: "Alicerce", coins: 200, needs: { carrot: 15 }, seconds: 2 * 60, xp: 40 },
         { name: "Paredes", coins: 400, needs: { tomato: 10, bread: 4 }, seconds: 5 * 60, xp: 70 },
         { name: "Telhado", coins: 700, needs: { strawberry: 8, egg: 6 }, seconds: 12 * 60, xp: 130 }
       ]
     },
-    factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo e geleia, que valem mais na venda. Ocupa 2 × 2 espaços.", slots: 8, size: 2 },
+    factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo, geleias, sucos e bananada, que valem mais na venda. Ocupa 2 × 2 espaços.", slots: 8, size: 2 },
     trough: { name: "Cocho", level: 2, price: 60, text: "Encha com trigo ou milho: as vacas dão leite em dobro.", feed: { wheat: 3, corn: 5 }, capacity: 30 },
     well: { name: "Poço", level: 6, price: 200, text: "Plantas a até 2 espaços crescem 20% mais rápido.", growth: 0.8, reach: 2 },
     scarecrow: { name: "Espantalho", level: 5, price: 150, text: "Afasta os corvos a até 3 espaços, e 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25, reach: 3 },
     coop: { name: "Galinheiro", level: 3, price: 150, text: "Vem vazio e abriga até 6 galinhas. Guarda até 10 ovos.", hens: 6, makes: { product: "egg", seconds: 240, max: 10 } },
     beehive: { name: "Colmeia", level: 7, price: 300, text: "Um pote de mel a cada 5 min. Guarda até 6.", makes: { product: "honey", seconds: 300, max: 6 } },
+    appletree: { name: "Pé de maçã", emoji: "🍎", level: 2, price: 120, tree: { growth: 5 * 60 }, makes: { product: "apple", seconds: 3 * 60, max: 5, xp: 3 } },
+    bananatree: { name: "Bananeira", emoji: "🍌", level: 3, price: 180, tree: { growth: 8 * 60 }, makes: { product: "banana", seconds: 3 * 60, max: 8, xp: 3 } },
+    orangetree: { name: "Pé de laranja", emoji: "🍊", level: 5, price: 280, tree: { growth: 12 * 60 }, makes: { product: "orange", seconds: 4 * 60, max: 6, xp: 5 } },
+    mangotree: { name: "Pé de manga", emoji: "🥭", level: 7, price: 420, tree: { growth: 20 * 60 }, makes: { product: "mango", seconds: 6 * 60, max: 6, xp: 8 } },
+    jabuticabatree: { name: "Jabuticabeira", level: 9, price: 650, tree: { growth: 30 * 60 }, makes: { product: "jabuticaba", seconds: 5 * 60, max: 8, xp: 7 } },
+    cashewtree: { name: "Cajueiro", level: 11, price: 900, tree: { growth: 45 * 60 }, makes: { product: "cashew", seconds: 10 * 60, max: 6, xp: 15 } },
     gate: { name: "Porteira", price: 25, text: "Combina com qualquer cerca e abre quando você chega perto.", edge: true },
     doghouse: { name: "Casinha do cachorro", level: 5, price: 180, text: "Ele descansa no tapete quando você fica parado.", pet: "dog" },
     catbed: { name: "Cantinho do gato", level: 6, price: 160, text: "Um cesto com almofada para as sonecas dele.", pet: "cat" },
