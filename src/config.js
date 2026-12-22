@@ -85,14 +85,14 @@ export const CONFIG = {
    *   level: nível em que começam, o mesmo da proteção contra cada um
    *   crops/most: o que atacam e quantas plantas, no máximo, por visita
    *   seconds: tempo para espantar antes do prejuízo
-   *   harm: "scare" assusta as galinhas, que ficam `scareSeconds` sem botar;
-   *         "take" também leva uma embora, mas nunca a última
+   *   harm: "take" leva uma galinha embora, mas nunca a última, e as outras ficam
+   *         `scareSeconds` sem botar; "scare" só assusta
    */
   dangers: {
     every: [150, 330],
     crow: { level: 5, crops: ["wheat", "corn", "sunflower"], most: 2, seconds: 14 },
     mouse: { level: 6, crops: ["carrot", "potato"], most: 2, seconds: 12 },
-    wolf: { level: 7, seconds: 15, harm: "scare", scareSeconds: 5 * 60 }
+    wolf: { level: 7, seconds: 15, harm: "take", scareSeconds: 5 * 60 }
   },
   // Alcance do poço e do espantalho, em espaços para cada lado.
   itemReach: 2,

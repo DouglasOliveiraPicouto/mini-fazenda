@@ -68,6 +68,21 @@ export class CritterSprites {
     c.restore();
   }
 
+  /** O lobo com uma galinha na boca. */
+  drawThief(c, x, y, scale, actor, now = performance.now()) {
+    const wolf = { ...actor, moving: true }, side = Math.sin(actor.heading), front = Math.cos(actor.heading);
+    const hen = () => this.draw(c, "hen", x + side * 34 * scale, y + front * 15 * scale, scale, { heading: actor.heading + Math.PI / 2, moving: true, stride: now / 90, z: 0.5, fade: actor.fade, brown: actor.carrying.brown }, now);
+    // De costas, o corpo do lobo fica na frente da galinha.
+    if (front < -0.1) hen();
+    this.draw(c, "wolf", x, y, scale, wolf, now);
+    if (front >= -0.1) hen();
+    if (actor.fade === 1 && Math.floor(now / 350) % 2 === 0) {
+      c.save(); c.translate(x, y); c.scale(scale, scale);
+      drawShout(c, "Có có!", side * 34, front * 15 - 52);
+      c.restore();
+    }
+  }
+
   /** Aviso sobre o bicho: o anel enche até a hora do prejuízo. x, y: centro. */
   drawAlert(c, x, y, scale, actor, now = performance.now()) {
     const { radius } = ALERT, pulse = this.still ? 1 : 1 + 0.07 * Math.sin(now / 130);

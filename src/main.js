@@ -1221,7 +1221,7 @@ renderer.onDanger=(name,data)=>{
   if(name==="hens"){
     persist();
     const minutes=Math.round(CONFIG.dangers.wolf.scareSeconds/60);
-    notify(`${data.taken?"O lobo levou uma galinha, e as outras":"O lobo assustou as galinhas, e elas"} ficam ${minutes} min sem botar. Um cachorro protege. 🐺`,4200);
+    notify(`${data.taken?"O lobo levou uma galinha! As outras":"O lobo assustou as galinhas, e elas"} ficam ${minutes} min sem botar. Um cachorro protege. 🐺`,4200);
     return;
   }
   const news=DANGER_NEWS[data.kind];

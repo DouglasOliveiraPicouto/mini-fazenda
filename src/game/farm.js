@@ -1279,7 +1279,7 @@ export class FarmRenderer {
     for(const actor of this.dangers.actors){
       if(actor.delay>0)continue;
       const p=this.tileGround(actor.col+left,actor.row+top);
-      addLayer(p.y,()=>this.critters.draw(c,actor.kind,p.x,p.y,this.scale,{...actor,moving:actor.mode!=="busy",phase:actor.index*3}),actor.kind);
+      addLayer(p.y,()=>actor.carrying?this.critters.drawThief(c,p.x,p.y,this.scale,actor):this.critters.draw(c,actor.kind,p.x,p.y,this.scale,{...actor,moving:actor.mode!=="busy",phase:actor.index*3}),actor.kind);
     }
 
     // Ordem estável para elementos na mesma profundidade.

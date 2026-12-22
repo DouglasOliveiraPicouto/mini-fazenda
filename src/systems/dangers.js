@@ -14,6 +14,7 @@ const pick = list => list[Math.floor(Math.random() * list.length)];
 const PLAYER_REACH = 1.7, CAT_REACH = 0.8, DOG_REACH = 1.5;
 /** Velocidades em espaços por segundo. */
 const SPEED = { crow: 4.2, mouse: 3.4, wolf: 2.6 }, FLEE = { crow: 6, mouse: 6.5, wolf: 5.6 };
+const CARRYING = 3;               // com a galinha na boca, o lobo corre menos e dá para ver
 const FLIGHT = 3.4;               // altura de voo dos corvos, em espaços
 const FAR = { crow: 9, mouse: 1.5, wolf: 3.5 }; // de quão longe da fazenda cada um vem
 /** Lugar do corvo e do ratinho no canteiro: na frente da planta, um de cada lado. */
@@ -139,7 +140,7 @@ export class Dangers {
     actor.time = (actor.time || 0) + seconds;
     if (actor.delay > 0) { actor.delay -= seconds; return; }
     if (actor.mode === "leaving") {
-      const left = this.walk(actor, actor.exit, FLEE[actor.kind] * seconds);
+      const left = this.walk(actor, actor.exit, (actor.carrying ? CARRYING : FLEE[actor.kind]) * seconds);
       if (actor.kind === "crow") actor.z = Math.min(FLIGHT, actor.z + 3.2 * seconds);
       actor.fade = Math.min(1, left / 1.2);
       if (left < 0.05) actor.gone = true;
@@ -170,6 +171,8 @@ export class Dangers {
     if (actor.coop) {
       const { harm } = CONFIG.dangers.wolf;
       const taken = harm === "take" && loseHen(actor.coop);
+      // A que sai é a última da fila do galinheiro (HenFlock); as caipiras são uma em cada três.
+      if (taken) actor.carrying = { brown: hensIn(actor.coop) % 3 === 1 };
       scareHens(actor.coop, CONFIG.dangers.wolf.scareSeconds);
       this.tell("hens", { taken });
       return this.leave(actor);

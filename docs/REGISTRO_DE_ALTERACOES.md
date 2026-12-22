@@ -497,3 +497,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Avisos longos agora quebram em duas linhas. Uma tarefa pedida enquanto o personagem andava pelo gramado ficava parada na fila até a próxima; agora começa quando ele chega.
 - Ferramentas de teste: botões para mandar corvos, ratinho e lobo.
 - Testado em Chromium simulando iPhone, em pé, deitado e em tela de 320 pontos: ataques, espantar, proteções, prejuízo, compra de galinhas, fazenda antiga, recomeçar e movimento reduzido. No WebKitGTK 2.52.6 (motor do Safari): abrir fazenda antiga, corvos, espantar e lobo. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — O lobo leva uma galinha (cache v221)
+- A pedido, o lobo que não é espantado a tempo sai correndo com uma galinha na boca, e as outras ficam 5 min sem botar. Ele nunca leva a última: com uma só, apenas assusta. `CONFIG.dangers.wolf.harm` volta para `"scare"` se for preciso.
+- Testado em Chromium simulando iPhone: levar uma galinha, não levar a última e a contagem no galinheiro. Teste em aparelho real ainda não executado.
