@@ -1,8 +1,11 @@
-// Cenário da fazenda: céu, morros, campo, terreno, árvores e lagoa.
+// Cenário da fazenda: céu, morros, campo, terreno e árvores. O lago fica em src/game/lake.js.
 //
 // Tudo é desenhado em "unidades de cenário": a origem (0,0) é a ponta de trás
 // do terreno e uma célula mede 76×38. Assim a composição é a mesma em qualquer
 // tela, e a câmera só precisa mover e ampliar o conjunto.
+
+import { inLake, LAKE_SPOT } from "./lake.js";
+import { toScene } from "../systems/wildlife.js";
 
 const TAU = Math.PI * 2;
 
@@ -538,130 +541,26 @@ export function drawTree(c, x, y, size, variant, type) {
  */
 export function forest(view, place) {
   const items = [];
-  // O meio já tem as árvores e a lagoa da fazenda.
+  // O meio já tem as árvores e o lago da fazenda.
   const outside = x => x < -330 || x > 370;
+  const lake = toScene(LAKE_SPOT), onLake = (x, y) => inLake(x - lake.x, y - lake.y, 1.3);
   for (const [y, spacing, size] of [[-97, 56, 0.6], [-66, 74, 0.72], [-30, 92, 0.8]]) {
     repeat(view, spacing, 90, (x, random) => {
       const px = x + (random() - 0.5) * spacing * 0.55, py = y + (random() - 0.5) * 18;
       const kind = random(), variant = Math.floor(random() * 3), gap = random();
-      if (!outside(px) || gap < 0.1) return;
+      if (!outside(px) || gap < 0.1 || onLake(px, py)) return;
       items.push({ x: px, y: py, size: size * (0.92 + random() * 0.2), variant, type: kind < 0.2 ? "palm" : "tree" });
     });
   }
   repeat(view, 48, 30, (x, random) => {
-    const px = x + random() * 30;
-    if (outside(px)) items.push({ x: px, y: -14 + random() * 18, size: 0.8, variant: Math.floor(random() * 3), type: "bush" });
+    const px = x + random() * 30, py = -14 + random() * 18;
+    if (outside(px) && !onLake(px, py)) items.push({ x: px, y: py, size: 0.8, variant: Math.floor(random() * 3), type: "bush" });
   });
   for (const row of [70, 150, 240]) {
     repeat(view, 210, 60, (x, random) => {
       const px = x + random() * 140, py = row + random() * 50;
-      if (py < Math.abs(px) / 2 - 60) items.push({ x: px, y: py, size: 0.9, variant: Math.floor(random() * 3), type: "bush" });
+      if (py < Math.abs(px) / 2 - 60 && !onLake(px, py)) items.push({ x: px, y: py, size: 0.9, variant: Math.floor(random() * 3), type: "bush" });
     });
   }
   items.sort((a, b) => a.y - b.y).forEach(place);
-}
-
-// ---------------------------------------------------------------- Lagoa
-
-const POND_SHAPE = [
-  [-66, -4], [-54, -21], [-26, -26], [2, -31], [34, -27], [62, -15],
-  [68, 5], [48, 22], [16, 25], [-14, 30], [-48, 22]
-];
-
-function pondPath(c, grow) {
-  const points = POND_SHAPE.map(([x, y]) => {
-    const length = Math.hypot(x, y * 2);
-    return [x + x / length * grow, y + y * 2 / length * grow * 0.55];
-  });
-  const middle = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  c.beginPath();
-  c.moveTo(...middle(points[points.length - 1], points[0]));
-  points.forEach((point, i) => c.quadraticCurveTo(...point, ...middle(point, points[(i + 1) % points.length])));
-  c.closePath();
-}
-
-export function drawPond(c) {
-  pondPath(c, 19);
-  c.fillStyle = "rgba(58,117,49,.45)";
-  c.fill();
-  pondPath(c, 14);
-  c.fillStyle = "#e6cb93";
-  c.fill();
-  pondPath(c, 6);
-  c.fillStyle = "#c9a368";
-  c.fill();
-
-  // O barranco escuro atrás e a água um pouco abaixo dão profundidade.
-  pondPath(c, 1);
-  c.fillStyle = "#2f7f95";
-  c.fill();
-  c.save();
-  pondPath(c, 1);
-  c.clip();
-  c.translate(0, 4);
-  pondPath(c, 1);
-  c.fillStyle = verticalGradient(c, -30, 30, "#5cc3d6", "#46b1cd", "#2f94b8");
-  c.fill();
-  const shine = c.createRadialGradient(-20, -10, 2, -20, -10, 46);
-  shine.addColorStop(0, "rgba(215,250,248,.6)");
-  shine.addColorStop(1, "rgba(215,250,248,0)");
-  c.fillStyle = shine;
-  c.fillRect(-90, -45, 180, 90);
-  c.restore();
-
-  for (const [x, y, r] of [[-37, 13, 7], [-25, 18, 5], [39, 9, 6.5]]) {
-    c.fillStyle = "rgba(20,84,103,.3)";
-    c.beginPath();
-    c.ellipse(x + 1, y + 1.8, r, r * 0.55, 0, 0, TAU);
-    c.fill();
-    c.fillStyle = "#63b355";
-    c.beginPath();
-    c.moveTo(x, y);
-    c.ellipse(x, y, r, r * 0.55, 0, 0.3, TAU - 0.35);
-    c.closePath();
-    c.fill();
-  }
-  ellipse(c, -37, 11, 3.4, 2.2, "#ff9fc0");
-  ellipse(c, -37, 9.8, 2, 1.8, "#ffd3e0");
-
-  for (const [x, y, r, tone] of [[-76, 5, 6.5, 0], [-69, 13, 4.5, 1], [-20, 37, 5.5, 1], [-10, 39, 4, 0], [72, 11, 6.5, 0],
-    [63, 21, 5, 1], [47, -29, 5, 0], [-46, -28, 4.5, 1]]) {
-    ellipse(c, x + 1, y + 2, r * 1.1, r * 0.6, "rgba(60,62,36,.25)");
-    ellipse(c, x, y, r, r * 0.72, tone ? "#a3a394" : "#b7b6a7");
-    ellipse(c, x - r * 0.25, y - r * 0.25, r * 0.55, r * 0.32, "#dcdccf");
-  }
-
-  // Taboas na margem de trás.
-  c.lineCap = "round";
-  for (const [x, y, height, bend] of [[-62, -17, 27, -4], [-56, -20, 34, 0], [-50, -21, 25, 4], [56, -21, 30, -1], [63, -16, 24, 4]]) {
-    c.strokeStyle = "#4f9647";
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(x, y);
-    c.quadraticCurveTo(x, y - height * 0.6, x + bend, y - height);
-    c.stroke();
-    c.strokeStyle = "#8a5730";
-    c.lineWidth = 4;
-    c.beginPath();
-    c.moveTo(x + bend, y - height + 1);
-    c.lineTo(x + bend, y - height + 8);
-    c.stroke();
-  }
-  drawBush(c, -80, -7, 0, 0.75);
-  drawBush(c, 80, 0, 1, 0.7);
-}
-
-/** Reflexos que deslizam devagar sobre a água. */
-export function drawPondRipples(c, time) {
-  c.lineCap = "round";
-  c.lineWidth = 1.8;
-  [[-30, -9], [16, -13], [22, 4], [-8, 14]].forEach(([x, y], i) => {
-    const phase = time / 1700 + i * 1.6;
-    c.strokeStyle = `rgba(240,255,253,${(0.42 + 0.26 * Math.sin(phase)).toFixed(3)})`;
-    const px = x + Math.sin(phase * 0.6) * 4, half = 8 + Math.sin(phase) * 2.5;
-    c.beginPath();
-    c.moveTo(px - half, y);
-    c.quadraticCurveTo(px, y - 2.6, px + half, y);
-    c.stroke();
-  });
 }

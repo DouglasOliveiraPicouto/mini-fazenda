@@ -34,7 +34,14 @@ export const CONFIG = {
     cheese: { name: "Queijo", plural: "queijos", emoji: "🧀", sell: 45, picture: 0 },
     jam: { name: "Geleia", plural: "potes de geleia", emoji: "🫙", sell: 330, picture: 2 },
     wool: { name: "Lã", plural: "novelos de lã", emoji: "🧶", sell: 35 },
-    mushroom: { name: "Cogumelo", plural: "cogumelos", emoji: "🍄", sell: 50 }
+    mushroom: { name: "Cogumelo", plural: "cogumelos", emoji: "🍄", sell: 50 },
+    // Peixes do lago (veja `fishing`). `fish` é a posição em assets/peixes.webp.
+    lambari: { name: "Lambari", plural: "lambaris", emoji: "🐟", sell: 10, fish: 0 },
+    tilapia: { name: "Tilápia", plural: "tilápias", emoji: "🐟", sell: 22, fish: 1 },
+    tucunare: { name: "Tucunaré", plural: "tucunarés", level: 4, emoji: "🐠", sell: 60, fish: 2 },
+    pintado: { name: "Pintado", plural: "pintados", level: 6, emoji: "🐟", sell: 90, fish: 3 },
+    dourado: { name: "Dourado", plural: "dourados", level: 8, emoji: "🐠", sell: 140, fish: 4 },
+    pirarucu: { name: "Pirarucu", plural: "pirarucus", level: 12, emoji: "🐟", sell: 400, fish: 5 }
   },
   /**
    * Receitas da fábrica. Para criar outra, basta uma linha aqui e o produto em `products`.
@@ -105,6 +112,25 @@ export const CONFIG = {
     rainGrowth: 2,
     showers: { every: 15 * 60, chance: 0.6, seconds: 120 },
     drySeasonShowers: { every: 3 * 60 * 60, chance: 1, seconds: 180 }
+  },
+  /**
+   * Pesca no lago (src/systems/fishing.js). Pescar é grátis; o que limita é o número de peixes.
+   *   capacity/every: quantos cabem no lago e segundos para voltar um; na chuva, rainGrowth vezes mais rápido
+   *   wait/rainWait: segundos até morder, e quanto disso sobra na chuva   bite: tempo para fisgar
+   *   fish: cada um é um produto de `products`, que tem o preço e o nível
+   *     when: quando ele mais aparece ("day", "night" ou "rain"); fora disso, a chance cai para `offTime`
+   *     pull: segundos puxando até sair   strength: de 0 a 1; acima de 0,2 dá arrancadas   kilos: tamanho
+   */
+  fishing: {
+    capacity: 12, every: 90, rainGrowth: 2, wait: [2.6, 6.5], rainWait: 0.6, bite: 2.2, offTime: 0.12,
+    fish: {
+      lambari: { chance: 40, pull: 1.2, strength: 0.1, kilos: [0.03, 0.12], xp: 4 },
+      tilapia: { chance: 32, pull: 2, strength: 0.25, kilos: [0.4, 2.5], xp: 8 },
+      tucunare: { chance: 24, when: "day", pull: 2.8, strength: 0.45, kilos: [1, 7], xp: 16 },
+      pintado: { chance: 30, when: "night", pull: 3.4, strength: 0.5, kilos: [4, 35], xp: 22 },
+      dourado: { chance: 32, when: "rain", pull: 3.8, strength: 0.65, kilos: [2, 18], xp: 32 },
+      pirarucu: { chance: 4, pull: 3.8, strength: 0.8, kilos: [40, 160], xp: 80 }
+    }
   },
   // Alcance do poço e do espantalho, em espaços para cada lado.
   itemReach: 2,

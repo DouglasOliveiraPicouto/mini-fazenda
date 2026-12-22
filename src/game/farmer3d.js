@@ -50,6 +50,8 @@ export class Farmer3D {
     this.heading = 0;
     this.lastRender = null;
     this.addMilkBucket();
+    /** Onde estão as mãos dentro do quadro, de 0 a 1, com a vara de pesca. */
+    this.grip = { x: 0.5, y: 0.6 };
   }
 
   /** Troca de personagem usando a mesma cena e o mesmo contexto WebGL. */
@@ -61,6 +63,7 @@ export class Farmer3D {
   setModel(gltf) {
     if (this.model) this.disposeModel();
     this.model = gltf.scene;
+    this.posed = null;
     // Os ossos levam a malha para fora da caixa original: nunca descartar.
     this.model.traverse(node => { if (node.isMesh) node.frustumCulled = false; });
     this.scene.add(this.model);
@@ -77,6 +80,7 @@ export class Farmer3D {
     }
     this.weights = { idle: 1, walk: 0, crouch: 0, wave: 0 };
     this.hand = this.model.getObjectByName("handR");
+    this.arms = ["L", "R"].map(side => ["upper_arm", "forearm", "hand"].map(name => this.model.getObjectByName(name + side)));
   }
 
   disposeModel() {
@@ -112,12 +116,38 @@ export class Farmer3D {
     this.handPosition = new THREE.Vector3();
   }
 
+  /** Gira um osso, pelo caminho mais curto, até ele apontar para `direction` (no mundo). */
+  aim(bone, child, direction) {
+    this.model.updateMatrixWorld(true);
+    const from = bone.getWorldPosition(new THREE.Vector3()), now = child.getWorldPosition(new THREE.Vector3()).sub(from).normalize();
+    const parent = bone.parent.getWorldQuaternion(bone.quaternion.clone()), turn = bone.quaternion.clone().setFromUnitVectors(now, direction.normalize());
+    // mundo = pai × osso; o giro é no mundo, então passa para o espaço do pai.
+    bone.quaternion.premultiply(parent).premultiply(turn).premultiply(parent.invert());
+  }
+
+  /** As duas mãos à frente, segurando a vara. pull: de 0, baixa, a 1, puxando com força. */
+  holdRod(pull) {
+    const ahead = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading)), side = new THREE.Vector3(ahead.z, 0, -ahead.x);
+    const direction = (forward, up, inward) => ahead.clone().multiplyScalar(forward).add(side.clone().multiplyScalar(inward)).add(new THREE.Vector3(0, up, 0));
+    this.posed = this.arms.flat().filter(Boolean).map(bone => [bone, bone.quaternion.clone()]);
+    this.arms.forEach(([upper, fore, hand], index) => {
+      if (!upper || !fore || !hand) return;
+      const inward = index ? 1 : -1; // o braço direito vai para o lado esquerdo, e vice-versa
+      this.aim(upper, fore, direction(0.55 - pull * 0.35 + index * 0.1, -0.8, inward * 0.1));
+      this.aim(fore, hand, direction(0.9, 0.12 + pull * 0.4, inward * (index ? 0.45 : 0.25)));
+    });
+    this.model.updateMatrixWorld(true);
+    const at = this.arms[0][2].getWorldPosition(new THREE.Vector3()).project(this.camera);
+    this.grip = { x: (at.x + 1) / 2, y: (1 - at.y) / 2 };
+  }
+
   /**
    * Desenha o personagem e devolve o canvas.
    * heading: ângulo em radianos (0 = de frente, positivo = virado para a direita da tela).
    * move: "idle", "walk", "crouch" ou "wave". progress: de 0 a 1 em "crouch" e "wave".
+   * rod: segurando a vara de pesca, com que força puxa, de 0 a 1.
    */
-  render({ heading = 0, move = "idle", progress = 0, milking = false, now = performance.now(), size = 256 } = {}) {
+  render({ heading = 0, move = "idle", progress = 0, milking = false, rod, now = performance.now(), size = 256 } = {}) {
     if (this.contextLost) throw new Error("Contexto WebGL perdido.");
     if (size !== this.size) {
       this.size = size;
@@ -145,7 +175,11 @@ export class Farmer3D {
       else if (key === move) action.time = Math.min(0.999, Math.max(0, progress)) * duration;
       action.setEffectiveWeight(this.weights[key] / total);
     }
+    // Desfaz a pose da vara: o movimento gravado só regrava os ossos que mudam.
+    this.posed?.forEach(([bone, rest]) => bone.quaternion.copy(rest));
+    this.posed = null;
     this.mixer.update(0);
+    if (rod !== undefined) this.holdRod(rod);
 
     this.milkBucket.visible = milking && !!this.hand;
     if (this.milkBucket.visible) {

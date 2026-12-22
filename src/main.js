@@ -12,6 +12,9 @@ import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime,
 import { cloudiness, forcedWeather, forceWeather, isForced, isNaturalNight, isNight, isRaining, isWatering, setRealWeather, waterPlots } from "./systems/weather.js";
 import { renderUI } from "./ui/interface.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
+import { createFishingPanel } from "./ui/fishingPanel.js";
+import { chooseFish, FishingSession, keepFish, prepareLake, refreshLake } from "./systems/fishing.js";
+import { CAST, LAKE_SPOT } from "./game/lake.js";
 import { setCoinText } from "./ui/coin.js";
 import { createCharacterPicker } from "./ui/characterPicker.js";
 import { createAccountPanel } from "./ui/accountPanel.js";
@@ -46,9 +49,10 @@ const SHARED_SCENERY={
     {col:2.053,row:-3.368,size:"small",variant:2,fixed:true},
     {col:1.684,row:-5.211,size:"small",type:"palm",variant:1,fixed:true},
     {col:4.289,row:-2.974,size:"small",variant:1,fixed:true},
-    {col:-2.5,row:4.553,size:"small",variant:1,fixed:true},
-    {col:-5.632,row:3.053,size:"small",variant:2,fixed:true},
-    {col:-5.132,row:5.184,size:"small",type:"palm",variant:2,fixed:true},
+    // Estas três ficam em volta do lago.
+    {col:-3.21,row:6.95,size:"small",variant:1,fixed:true},
+    {col:-6.75,row:2.9,size:"small",variant:2,fixed:true},
+    {col:-5.6,row:5.65,size:"small",type:"palm",variant:2,fixed:true},
     {col:-7.789,row:4.053,size:"small",variant:0,fixed:true},
     {col:3.447,row:-5.5,size:"small",variant:0,fixed:true},
     {col:5.842,row:-4.737,size:"small",type:"palm",variant:2,fixed:true},
@@ -56,7 +60,7 @@ const SHARED_SCENERY={
     {col:-6.289,row:7.395,size:"small",variant:1,fixed:true},
     {col:7.0,row:-6.947,size:"small",variant:1,fixed:true}
   ],
-  pond:{col:-2.947,row:1.526,fixed:true},
+  pond:LAKE_SPOT,
   buildings:{}
 };
 
@@ -78,6 +82,8 @@ const initial={
   // null: fazenda de antes dos níveis; prepareLevels guarda aqui o que ela já usava.
   unlocked:null,
   orders:[],dailyOrder:null,
+  // Peixes no lago e o maior de cada tipo (src/systems/fishing.js).
+  lake:null,
   // Até quando a chuva já foi contada nas plantas (src/systems/weather.js).
   wateredAt:null,
   // Cenário oficial compartilhado, igual para todas as contas.
@@ -116,6 +122,7 @@ state.pond=structuredClone(SHARED_SCENERY.pond);
 prepareLevels(state);
 prepareCoops(state);
 prepareOrders(state);
+prepareLake(state);
 state.fenceMode=false;
 state.fenceKind="fence";
 state.plotMode=false;
@@ -425,6 +432,11 @@ function settleFactories(){
     state.itemStock[item.type]=(state.itemStock[item.type]||0)+1;
   }
 }
+/** Quem fechou o jogo pescando volta na beirada do terreno. */
+function settlePlayer(){
+  if(insideFarm(Math.round(state.player.col),Math.round(state.player.row)))return;
+  state.player={...renderer.dryPlayer(),row:Math.round(state.player.row)};
+}
 /** Animais salvos fora do terreno ou em cima de algo vão para um espaço livre. */
 function settleAnimals(){
   const grid=renderer.gridSize();
@@ -535,7 +547,6 @@ function showFenceActions(index){
 function hideFenceActions(){
   fenceActions.hidden=true;
   selectedFenceIndex=null;
-  pendingFenceTarget=null;
   renderer.selectFence(null);
   renderer.armFenceMove(null);
 }
@@ -543,7 +554,6 @@ function moveSelectedFence(){
   if(selectedFenceIndex===null)return;
   const index=selectedFenceIndex;
   fenceActions.hidden=true;
-  pendingFenceTarget=null;
   renderer.armFenceMove(index);
   hint.textContent="MUDANDO CERCA: arraste pelo terreno. A prévia acompanha seu dedo e muda de lado automaticamente. Solte para confirmar.";
   hint.classList.add("fence-active");
@@ -552,18 +562,21 @@ function moveSelectedFence(){
 const actionQueue=[];
  let activeFarmAction=null;
  const queuedFarmKeys=new Set();
- function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.type==="cooler"||action.type==="shoo"?action.type:action.type==="collect"?action.key:action.col+":"+action.row;}
+ function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.type==="cooler"||action.type==="shoo"||action.type==="fish"?action.type:action.type==="collect"?action.key:action.col+":"+action.row;}
  const stillOnFarm=thing=>state.items.includes(thing)||state.animals.includes(thing);
  const catalog=thing=>CONFIG.items[thing.type]||CONFIG.animals[thing.type];
  const isPlotAction=action=>action.type==="plant"||action.type==="harvest";
  function animateFarmAction(action){
    if(action.type==="shoo"){renderer.dangers.shoo();renderer.greet();finishFarmAction();return;}
+   if(action.type==="fish"){startFishing();return;}
    const move=action.type==="plant"?"planting":action.type==="milk"||action.type==="cooler"?"milking":"harvesting";
    renderer.playPlantingAnimation(move,action.item||state.animals[action.animalIndex]);
  }
  function finishFarmAction(){
    const action=activeFarmAction;if(!action)return;
-       if(action.type==="cooler"){
+       if(action.type==="fish"){
+      // Os peixes já foram para o Armazém, um a um.
+    }else if(action.type==="cooler"){
       collectCoolerMilk();
     }else if(action.type==="collect"&&isFactory(action.item)){
       if(state.items.includes(action.item))collectFactory(action.item);
@@ -628,6 +641,8 @@ const actionQueue=[];
         const plot=!isPlotAction(action)?null:state.plots.find(p=>p.col===action.col&&p.row===action.row);
         if(action.type==="shoo"){
           if(!renderer.dangers.threats.length){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
+        }else if(action.type==="fish"){
+          if(!lakeTrip){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
         }else if(action.type==="cooler"){
           if(!state.dairyCooler?.installed||Math.max(0,Number(state.dairyCooler.milk)||0)<=0){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
         }else if(action.type==="collect"){
@@ -643,11 +658,11 @@ const actionQueue=[];
           if(action.type==="harvest"&&!plotReady(plot)){queuedFarmKeys.delete(farmActionKey(action));notify("Uma colheita da fila ainda não está pronta.");processFarmQueue();return;}
         }
         activeFarmAction=action;
-        const alreadyThere=Math.round(state.player.col)===action.col&&Math.round(state.player.row)===action.row;
+        const alreadyThere=action.type==="fish"?Math.hypot(state.player.col-action.col,state.player.row-action.row)<.05:Math.round(state.player.col)===action.col&&Math.round(state.player.row)===action.row;
         const path=renderer.findPlayerPath({col:action.col,row:action.row});
         if(!alreadyThere&&!path.length){
           queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;
-          notify(action.type==="shoo"?"Não há caminho livre até lá.":action.type==="milk"?"Não foi possível chegar até essa vaca.":action.type==="cooler"?"Não foi possível chegar até o resfriador.":action.type==="collect"?`Não foi possível chegar até ${catalog(action.item).name}.`:"Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
+          notify(action.type==="shoo"||action.type==="fish"?"Não há caminho livre até lá.":action.type==="milk"?"Não foi possível chegar até essa vaca.":action.type==="cooler"?"Não foi possível chegar até o resfriador.":action.type==="collect"?`Não foi possível chegar até ${catalog(action.item).name}.`:"Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
         }
         const destination=path.length?path[path.length-1]:{col:action.col,row:action.row};
         if(alreadyThere){animateFarmAction(action);return;}
@@ -1237,6 +1252,79 @@ renderer.onDanger=(name,data)=>{
   notify(news.eaten(data),4200);
 };
 renderer.onItemCollect=collectItem;
+
+/* Pesca: tocar no lago leva o personagem até a ponta do píer e abre a pescaria. As regras estão
+   em src/systems/fishing.js. */
+let lakeTrip=false;       // a caminho do lago ou pescando
+const fishingPanelElement=document.querySelector("#fishingPanel");
+const fishingConditions=()=>({night:isNaturalNight(),rain:isWatering()});
+const fishingPanel=createFishingPanel(fishingPanelElement,{
+  onPress:()=>renderer.fishing?.press(),
+  onRelease:()=>renderer.fishing?.release(),
+  onClose:()=>stopFishing()
+});
+/** Parte da tela que sobra para o lago: acima do painel ou, com o celular deitado, ao lado dele. */
+function lakeWindow(){
+  const canvas=screenRect(renderer.canvas),panel=screenRect(fishingPanelElement),{top,left}=renderer.insets;
+  const beside=document.documentElement.classList.contains("wide");
+  return {left:left+6,top:top+8,right:beside&&panel.width?panel.left-canvas.left-8:renderer.width-6,bottom:beside||!panel.height?renderer.height-8:panel.top-canvas.top-8};
+}
+function goFishing(){
+  if(lakeTrip)return;
+  if(renderer.dangers.visit){notify("Primeiro cuide do bicho que está na fazenda!");return;}
+  finishPlotMode();cancelItemPlacement();cancelGatePlacement();closeSeedPicker();hideAnimalActions();hideItemActions();hideFenceActions();
+  if(state.fenceMode)toggleFenceMode();
+  lakeTrip=true;
+  const spot=renderer.pierTip();
+  hint.hidden=true;
+  // O painel já aparece no caminho: a câmera sabe onde parar e nada muda de lugar na chegada.
+  fishingPanel.show();
+  showFishing(new FishingSession({cast:CAST,conditions:fishingConditions,canCast:()=>false,pick:()=>null}));
+  renderer.glide(()=>renderer.frameLake(lakeWindow));
+  queueFarmAction({type:"fish",...spot});
+  // Sem caminho, ou com outra tarefa antes: a fila cuida do resto.
+  if(!activeFarmAction&&!queuedFarmKeys.has("fish"))stopFishing();
+}
+function showFishing(session){
+  const {night,rain}=fishingConditions();
+  fishingPanel.update(state,session,{night,raining:rain});
+}
+function startFishing(){
+  if(!lakeTrip){finishFarmAction();return;}
+  const session=renderer.fishing=new FishingSession({
+    cast:CAST,conditions:fishingConditions,
+    canCast:()=>state.lake.fish>0,
+    pick:()=>chooseFish(state,fishingConditions()),
+    onCatch(key,kilos){
+      const result=keepFish(state,key,kilos);
+      queueMicrotask(persist);
+      return result;
+    },
+    onPhase(phase){
+      if(renderer.fishing!==session)return;
+      if(phase==="bite")navigator.vibrate?.(70);
+      showFishing(session);
+    }
+  });
+  renderer.onFishingFrame=fishingPanel.frame;
+  showFishing(session);
+}
+function stopFishing(){
+  if(!lakeTrip)return;
+  lakeTrip=false;
+  renderer.fishing=null;
+  fishingPanel.hide();
+  hint.hidden=false;
+  renderer.leaveLake();
+  if(activeFarmAction?.type==="fish"&&!renderer.playerMove)finishFarmAction();
+}
+renderer.onLakeTap=goFishing;
+document.querySelector("#fishBtn").addEventListener("click",()=>lakeTrip?stopFishing():goFishing());
+document.querySelector("#fillLakeBtn").addEventListener("click",()=>{
+  Object.assign(state.lake,{fish:CONFIG.fishing.capacity,since:Date.now()});
+  persist();
+  notify("Lago cheio de peixes! 🎣");
+});
 renderer.onPlotStrokeEnd=finishPlotStroke;
 renderer.onGroundTap=()=>{if(seedPicker.open)closeSeedPicker();};
 
@@ -1313,6 +1401,7 @@ function setMobileView(view){
     hideAnimalActions();
     hideItemActions();
     cancelGatePlacement();
+    stopFishing();
   }
   mobileNavItems.forEach(button=>{
     const active=button.dataset.view===view;
@@ -1354,7 +1443,7 @@ function weatherNow(){
 /** Conta a chuva nas plantas e avisa quando anoitece, amanhece ou começa a chover. */
 function followWeather(){
   localWeather.refresh();
-  if(weatherSettled)waterPlots(state);
+  if(weatherSettled){waterPlots(state);refreshLake(state);}
   const night=isNight(),rain=isRaining(),{icon,text}=weatherNow(),label=`${icon} ${text}`;
   if(weatherLabel.textContent!==label){
     weatherLabel.textContent=label;
@@ -1392,9 +1481,9 @@ document.querySelectorAll("[data-weather]").forEach(group=>{
   show();
 });
 
-function tick(){followWeather();transferReadyMilk();refreshOrders(state);ordersPanel.update(state);renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
+function tick(){followWeather();transferReadyMilk();refreshOrders(state);ordersPanel.update(state);renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
 function persistAndDraw(){saveGame(state);tick();}
-followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();setInterval(persistAndDraw,1000);
+followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
@@ -1403,6 +1492,7 @@ function resetFarm(){
   cancelItemPlacement();
   hideAnimalActions();
   hideItemActions();
+  stopFishing();
   // Reiniciar afeta somente o progresso individual; o cenário oficial permanece igual.
   localStorage.removeItem("mini-fazenda-save-v1");
   state=structuredClone(initial);
@@ -1413,6 +1503,7 @@ function resetFarm(){
   prepareCoops(state);
   renderer.dangers.reset();
   prepareOrders(state);
+  prepareLake(state);
   ordersPanel.restart(state);
   selected=null;
   closeSeedPicker();
