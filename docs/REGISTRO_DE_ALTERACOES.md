@@ -313,3 +313,41 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - `src/vendor/three-fazendeiro.min.js` é gerado com esbuild a partir do three.js 0.180.0 (núcleo usado pelo fazendeiro + GLTFLoader).
 - Imagem de reserva para aparelhos sem 3D refeita com o novo personagem (`assets/fazendeiro-sprites.webp`).
 - Testado em navegador de computador simulando iPhone 13, com e sem internet; teste em aparelho real ainda não executado.
+
+
+### 2026-12-22 — Cenário redesenhado (cache v199)
+- Céu, sol, nuvens, morros, campo, árvores, coqueiros, bananeira e lagoa redesenhados em `src/game/scenery.js`.
+- O terreno virou um degrau de grama lisa (sem textura, como definido na v171), com a terra aparecendo na frente e um caminho em volta que acompanha as expansões.
+- A fazenda aparece maior e inteira na tela inicial do celular, sem ficar atrás da dica; o horizonte agora tem distância fixa do terreno em qualquer tela.
+- Árvores e lagoa reposicionadas em volta do terreno, fora da área de expansão. A lagoa aparece na tela inicial do celular.
+- Canteiros com sulcos arados na direção do terreno; formato e tamanho mantidos.
+- Nuvens e água se movem devagar. O fundo e as peças ficam guardados prontos, para a tela continuar leve.
+- Testado em navegador de computador simulando iPhone 13; teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Terreno sem estradinha em volta (cache v200)
+- Removido o caminho de terra que contornava o terreno; a grama do campo agora encosta no terreno.
+- Mantida a estradinha que chega pela frente da fazenda.
+
+### 2026-12-22 — Terreno plano (cache v201)
+- Removidos a borda elevada, a sombra e o filete de luz: o terreno agora é um losango plano de um único verde, no nível do campo.
+
+### 2026-12-22 — Tela cheia no celular e plantio direto na fazenda (cache v202)
+- No celular, em pé ou deitado, a fazenda ocupa a tela inteira; moedas, nível, experiência e navegação ficam por cima.
+- O jogo abre com a câmera nos canteiros, em tamanho confortável para o dedo. No celular o zoom é por pinça, e o botão ⌂ volta ao enquadramento inicial.
+- Tocar em um canteiro vazio abre a escolha de sementes ali mesmo (`src/ui/seedPicker.js`). Sem estoque, a semente é comprada na hora de plantar.
+- Passar o dedo planta ou colhe em vários canteiros; também dá para arrastar a semente até eles. Com fila, o fazendeiro trabalha mais rápido.
+- Para mudar um canteiro de lugar: segurar o dedo nele e tocar em Mover.
+- Ferramentas de teste movidas para o fim da aba Mais.
+- Corrigido o toque que abria uma janela e já apertava o botão embaixo do dedo.
+- Testado em navegador de computador simulando iPhone 13; teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Vaca nova, maior e com movimentos (cache v203)
+- Vaca redesenhada a partir de um modelo 3D próprio, no estilo do fazendeiro: manchas marrons, focinho rosa, chifres, coleira vermelha e sino. Fica cerca de três vezes maior que a anterior.
+- Movimentos: respira, pisca, mexe a orelha, balança o rabo e abaixa a cabeça para pastar. Cada vaca está em um momento diferente, e elas se alternam olhando para a esquerda e para a direita.
+- Os quadros ficam prontos em `assets/vaca-sprites.webp`; desenho, movimentos e posição ficam em `src/game/cow.js`.
+- Balde de leite pronto redesenhado, flutuando sobre o lombo. O toque nele vale antes do canteiro que estiver atrás.
+- O fazendeiro ordenha ao lado do corpo da vaca e olha para ela.
+- Corrigido: a partir da 5ª, as vacas nasciam fora do terreno. Agora cada uma nasce em um espaço livre, longe das outras quando possível; sem espaço, a compra não é cobrada.
+- Vacas já salvas fora do terreno, ou em cima de canteiros, vão para um espaço livre. As que nunca saíram do lugar de nascimento são espalhadas uma única vez.
+- Vacas e canteiros não podem mais ocupar o mesmo espaço.
+- Testado em navegador de computador simulando iPhone 13, com e sem internet; teste em aparelho real ainda não executado.
