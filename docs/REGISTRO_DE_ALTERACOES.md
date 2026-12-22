@@ -628,3 +628,6 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A partir desta versão, uma atualização não recarrega o jogo no meio da partida: troca na abertura ou quando a pessoa sai.
 - Ícones em PNG, porque o iPhone não aceita SVG, e imagens para a janela de instalação.
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, Android e computador, com o serviço de contas no computador: abertura, tela cheia, Esc, instalar, entrar e sair da conta, recomeçar, virar o aparelho, plantar, atualizar a partir da v238 e abrir sem internet. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Baixar a versão nova por inteiro (cache v240)
+- Nos primeiros minutos da publicação da v239, alguns servidores do Cloudflare ainda entregavam arquivos antigos, como o estilo, junto com a página nova. A instalação só reconhece arquivos que ainda não existem, não os que estão velhos, e podia guardar a mistura. Esta versão tem o mesmo conteúdo e faz todos baixarem de novo.
