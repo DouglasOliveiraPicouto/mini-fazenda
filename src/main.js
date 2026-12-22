@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { loadGame, saveGame } from "./systems/save.js";
+import { createCloud } from "./systems/cloud.js";
 import { addXp, buySeed, formatTime, plotAge, plotReady, plotSeconds, xpToNext } from "./systems/economy.js";
 import { isUnlocked, prepareLevels, requiredLevel } from "./systems/levels.js";
 import { deliverOrder, dismissOrder, prepareOrders, refreshOrders } from "./systems/orders.js";
@@ -13,6 +14,7 @@ import { renderUI } from "./ui/interface.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { setCoinText } from "./ui/coin.js";
 import { createCharacterPicker } from "./ui/characterPicker.js";
+import { createAccountPanel } from "./ui/accountPanel.js";
 import { createOrdersPanel } from "./ui/ordersPanel.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
 import { createLocalWeather } from "./systems/localWeather.js";
@@ -1393,7 +1395,7 @@ followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactor
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
-  if(!confirm("Tem certeza de que deseja recomeçar? Todo o progresso salvo será perdido, mas suas árvores e coqueiros permanecerão na fazenda."))return;
+  if(!confirm(`Tem certeza de que deseja recomeçar? Todo o progresso salvo ${cloud.view.phase==="in"?"neste aparelho e na sua conta ":""}será perdido, mas suas árvores e coqueiros permanecerão na fazenda.`))return;
   finishPlotMode();
   cancelItemPlacement();
   hideAnimalActions();
@@ -1417,4 +1419,9 @@ function resetFarm(){
   setMobileView("farm");
   requestAnimationFrame(()=>renderer.resetCamera());
 }
+
+// Conta opcional, para abrir a mesma fazenda em outros aparelhos.
+const accountPanel=createAccountPanel({getState:()=>state,notify});
+const cloud=createCloud({getState:()=>state,startingCoins:CONFIG.startingCoins,onChange:accountPanel.update});
+accountPanel.start(cloud);
 window.gameReady=true; // index.html confere se o jogo abriu

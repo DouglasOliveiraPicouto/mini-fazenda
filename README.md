@@ -26,6 +26,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Clima da cidade de quem joga, opcional: pede a localização, envia só a região aproximada ao [Open-Meteo](https://open-meteo.com) (dados CC BY 4.0, grátis para uso não comercial). Sem ela, a chuva é inventada pelo jogo.
 - Moedas, experiência e inventário.
 - Salvamento automático no navegador (localStorage).
+- Conta opcional: Google ou código por e-mail, sem senha, para abrir a mesma fazenda em outros aparelhos.
 - Interface responsiva para desktop e celular.
 - Manifesto PWA e ícone próprio.
 - Service Worker com cache dos arquivos essenciais para abrir o jogo offline após o primeiro carregamento.
@@ -35,8 +36,27 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - **Android:** abra pelo navegador compatível e use a opção Instalar aplicativo ou Adicionar à tela inicial.
 - **Computador:** use a opção de instalação exibida pelo navegador, quando disponível.
 
+## Conta e fazenda na nuvem
+O jogo funciona sem conta. Quem entra tem uma cópia da fazenda guardada na internet.
+- `functions/`: serviço no Cloudflare Pages Functions, com o banco D1. As tabelas são criadas sozinhas.
+- `src/systems/cloud.js`: quando enviar, receber ou perguntar entre duas fazendas. `src/ui/accountPanel.js`: as telas.
+- A fazenda é guardada inteira, sem lista de campos: o que for novo em `state` já vai junto.
+
+No projeto do Cloudflare Pages, em cada ambiente (Preview e Production):
+
+| Nome | Tipo | Valor |
+|---|---|---|
+| `DB` | D1 database | banco do ambiente; use um para teste e outro para produção |
+| `GMAIL_USER` | variável | Gmail que envia os códigos |
+| `GMAIL_SENHA` | segredo | senha de app desse Gmail |
+
+| `GOOGLE_ID` | variável | ID do cliente OAuth ("Aplicativo da Web") do Google Cloud |
+| `GOOGLE_SEGREDO` | segredo | chave secreta desse cliente |
+
+No cliente do Google, o URI de redirecionamento é o endereço do site seguido de `/api/google/callback`, um para cada endereço usado. Cada forma de entrar aparece quando está configurada. Mudanças nesses valores só valem a partir da publicação seguinte. Sem `DB` ou sem nenhuma delas, a parte da conta não aparece. Para testar no computador, crie `.dev.vars` com `CODIGO_NO_TERMINAL=1` (o código aparece no terminal; nunca use na publicação) e rode `npx wrangler pages dev . --d1 DB --compatibility-date 2026-12-01`.
+
 ## Limitações desta versão
-O progresso fica salvo somente no navegador/dispositivo atual. O modo offline armazena os arquivos do jogo, mas não sincroniza o progresso entre dispositivos. Ainda não há cadastro, nuvem ou multiplayer.
+Sem conta, o progresso fica só no navegador atual. No iPhone, o Safari e o jogo instalado na Tela de Início guardam dados separados: é preciso entrar em cada um. Ainda não há multiplayer.
 
 ## Publicação
 O projeto pode continuar hospedado gratuitamente no Cloudflare Pages, com publicação automática a partir do GitHub.

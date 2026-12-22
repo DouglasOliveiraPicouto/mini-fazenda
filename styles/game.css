@@ -553,3 +553,46 @@ html.wide .weather-card p{margin-top:8px}
 html.wide .weather-buttons{grid-auto-flow:column;grid-auto-columns:1fr;margin:10px 0 8px}
 html.wide .weather-buttons button{min-height:42px;font-size:13px}
 #weatherBtn{padding:0;font-size:19px;line-height:1}
+
+/* Conta: parte na aba Mais, janela de entrada e escolha entre duas fazendas */
+.account-panel{margin-top:16px;padding:14px;border:1px solid #dbe8d0;border-radius:16px;background:#f5faf0}
+.account-panel[hidden],.account-enter[hidden],.account-dialog form[hidden]{display:none}
+.account-panel h3{margin:0 0 8px;color:#3e6038;font-size:14px}
+.account-panel p{margin:0 0 10px;color:#61735a;font-size:13px;line-height:1.4}
+.account-panel .account-email{margin-bottom:4px;color:#3e6038;font-weight:800;overflow-wrap:anywhere}
+.account-panel button:not(.text-button),.account-dialog button:not(.text-button),.account-enter{min-height:44px;padding:8px 16px;border:1px solid #cfe0c2;border-radius:12px;background:#fff;color:#3e6038;font-size:14px;font-weight:800;cursor:pointer}
+.account-panel button.primary:not(.text-button),.account-dialog button.primary:not(.text-button){border-color:#4f8135;background:#4f8135;color:#fff}
+.account-spare button{display:block;margin-top:8px}
+.account-links{display:flex;flex-wrap:wrap;gap:4px 18px}
+.account-links button,.account-dialog .text-button{min-height:44px;font-size:13px}
+.account-enter{width:100%;margin-top:14px}
+.account-dialog{width:min(380px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px 16px 10px;border:1px solid #e1ead9;border-radius:22px;background:#fff;color:#314b35;box-shadow:0 14px 38px #203b2b45;text-align:center;overflow:auto}
+.account-dialog::backdrop{background:#1e342d70}
+.account-dialog h2{margin:0 0 10px;color:#3e6038;font-size:19px;font-weight:900}
+.account-dialog p{margin:0 0 12px;color:#61735a;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.account-dialog form{display:grid;gap:10px}
+.account-dialog form p{margin:0}
+.account-dialog small{color:#61735a;font-size:12px}
+.account-dialog input{width:100%;min-height:48px;padding:8px 12px;border:2px solid #cfe0c2;border-radius:12px;background:#f8fbf5;color:#314b35;font:700 17px Nunito,system-ui,sans-serif;text-align:center}
+.account-dialog input.code{font-size:26px;letter-spacing:6px}
+.account-dialog button:disabled{opacity:.55;cursor:default}
+.account-dialog .account-message{margin:10px 0 0;color:#a8412f;font-weight:700}
+.account-message:empty{display:none}
+.rival-farms{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.rival-farms>div{display:flex;flex-direction:column;min-width:0;padding:10px 8px;border:2px solid #e3ecdc;border-radius:17px;background:#f8fbf5}
+.rival-farms h3{margin:0 0 8px;color:#3e6038;font-size:14px}
+.rival-info{display:grid;flex:1;gap:4px;align-content:start;margin-bottom:10px;font-size:13px}
+.account-dialog .rival-farms button{padding:8px 4px}
+.account-dialog button.google-button:not(.text-button){display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;border-color:#747775;color:#1f1f1f;font-weight:700}
+.account-dialog button.google-button[hidden]:not(.text-button),.account-dialog .login-or[hidden]{display:none}
+.account-dialog .login-or{display:flex;align-items:center;gap:10px;margin:12px 0}
+.login-or::before,.login-or::after{content:"";flex:1;height:1px;background:#dbe8d0}
+/* Uma janela de cada vez: os personagens esperam a escolha da conta */
+.account-checking .character-choice-card,body:has(.account-dialog[open]) .character-choice-card{visibility:hidden}
+.account-dialog:focus{outline:none}
+.account-dialog .login-again{padding:8px 10px;border-radius:12px;background:#f0f7e9}
+.account-dialog #loginIntro[hidden]{display:none}
+#loginClose{width:100%;margin:14px 0 8px}
+.account-dialog a,.account-privacy{color:#4f8135;font-weight:700}
+.account-privacy{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-size:13px}
+#loginPrivacy{display:block;margin-bottom:8px}

@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v224";
+const CACHE_NAME = "mini-fazenda-shell-v229";
 const APP_SHELL = [
   "./",
   "./manifest.json",
@@ -31,6 +31,7 @@ const APP_SHELL = [
   "./src/main.js",
   "./src/config.js",
   "./src/systems/save.js",
+  "./src/systems/cloud.js",
   "./src/systems/economy.js",
   "./src/systems/levels.js",
   "./src/systems/orders.js",
@@ -51,6 +52,7 @@ const APP_SHELL = [
   "./src/game/sky.js",
   "./src/game/tiles.js",
   "./src/vendor/three-fazendeiro.min.js",
+  "./src/ui/accountPanel.js",
   "./src/ui/coin.js",
   "./src/ui/characterPicker.js",
   "./src/ui/interface.js",
@@ -108,6 +110,10 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  // A conta fala sempre com a internet: uma resposta guardada mostraria a fazenda antiga.
+  if (url.pathname.startsWith("/api/")) return;
+  // Outras páginas do site, como a de privacidade: não são o jogo.
+  if (request.mode === "navigate" && !["/", "/index.html"].includes(url.pathname)) return;
 
   // Página, estilos e código saem sempre do mesmo cache. Buscar só a página na
   // rede misturava a tela nova com o estilo antigo na primeira abertura após uma
