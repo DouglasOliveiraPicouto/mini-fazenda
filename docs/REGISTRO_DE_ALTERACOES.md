@@ -545,3 +545,8 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Uma versão antiga do jogo não grava por cima de uma fazenda de versão mais nova: pede para atualizar.
 - Serviço em `functions/` (Cloudflare Pages Functions e D1), com e-mail pelo Gmail do jogo. Precisa das configurações descritas no README; sem elas, nada muda na tela.
 - Testado em Chromium com dois aparelhos simulados e o serviço rodando no computador: entrar, receber, disputa entre duas fazendas, resposta perdida, sem internet, trocar, sair e apagar a conta; atualização a partir da v219. O envio pelo Gmail e a entrada com Google foram testados só contra servidores de imitação. Teste com Gmail, Google, Cloudflare e aparelho real ainda não executado.
+
+### 2026-12-22 — Bichos atravessam a tela inteira (cache v230)
+- Relato: com o zoom aberto, o passarinho surgia e sumia no meio da tela. A entrada e a saída eram calculadas pela tela do momento em que ele aparecia; mudando o zoom durante o voo, ficavam no meio.
+- Agora todos entram por um lado e saem pelo outro, por cima ou por dentro da mata. Os pássaros partem de além do que cabe na tela com o zoom todo aberto, e quem ainda estiver à vista no fim do caminho continua até sair. Vale também para os ataques. Lobo e ratinho, que surgiam aos poucos no fundo da mata, passam a entrar e sair pelos lados.
+- Testado em Chromium simulando iPhone, em pé e deitado, abrindo e fechando o zoom durante a passagem e a fuga: ninguém surgiu nem sumiu dentro da tela. Teste em aparelho real ainda não executado.

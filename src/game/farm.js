@@ -13,6 +13,7 @@ import { PlantSprites } from "./plants.js";
 import { Sky } from "./sky.js";
 
 const COOLER = { type: "cooler" };
+const MIN_ZOOM = 0.65;
 /** Quanto maior, mais à frente na tela. */
 const itemDepth = item => { const { col, row } = itemCenter(item); return col + row; };
 
@@ -280,7 +281,7 @@ export class FarmRenderer {
 
   zoomAt(x, y, factor) {
     const oldZoom = this.camera.zoom;
-    const newZoom = Math.max(0.65, Math.min(3, oldZoom * factor));
+    const newZoom = Math.max(MIN_ZOOM, Math.min(3, oldZoom * factor));
     if (Math.abs(newZoom - oldZoom) < 0.001) return;
     // Mantém o ponto escolhido estável durante o zoom, mesmo na área inicial.
     const worldX = (x - this.camera.x) / oldZoom;
@@ -711,7 +712,7 @@ export class FarmRenderer {
       const distance = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
       const midX = (pts[0].x + pts[1].x) / 2;
       const midY = (pts[0].y + pts[1].y) / 2;
-      const targetZoom = Math.max(0.65, Math.min(3, this.gesture.zoom * distance / Math.max(1, this.gesture.distance)));
+      const targetZoom = Math.max(MIN_ZOOM, Math.min(3, this.gesture.zoom * distance / Math.max(1, this.gesture.distance)));
       // Calcula cada movimento a partir do início do gesto para evitar deriva
       // do terreno quando os dedos se movem durante o gesto.
       const worldX = (this.gesture.midX - this.gesture.cameraX) / this.gesture.zoom;
@@ -1620,7 +1621,7 @@ export class FarmRenderer {
     this.crittersAt=now;
     if(!seconds||!this.canvas.offsetParent)return;
     const {state,dangers}=this,spotCost=(col,row)=>this.dogSpotCost(col,row);
-    this.wildlife.update(seconds,{trees:(state.trees||[]).filter(tree=>tree.fixed),pond:state.pond?.fixed?state.pond:null,view:this.sceneryView(),night:this.isNight?.(),busy:!!dangers.visit});
+    this.wildlife.update(seconds,{trees:(state.trees||[]).filter(tree=>tree.fixed),pond:state.pond?.fixed?state.pond:null,view:this.sceneryView(),widest:this.width/(this.scale*MIN_ZOOM),night:this.isNight?.(),busy:!!dangers.visit});
     if(!state.plotMode&&!state.fenceMode&&!this.itemGhost){
       dangers.update(state,seconds,{player:state.player,cat:state.cat,dog:state.dog,night:this.isNight?.()});
     }
