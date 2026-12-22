@@ -169,8 +169,6 @@ export const CONFIG = {
     hedge: { name: "Cerca viva", price: 10, text: "Folhagem aparada, com flores.", picture: 2, low: true },
     stone: { name: "Mureta de pedra", price: 12, text: "Pedras empilhadas, como em sítio antigo.", picture: 3, low: true }
   },
-  // Alcance do poço e do espantalho, em espaços para cada lado.
-  itemReach: 2,
   /**
    * Itens da loja. Cada um ocupa um espaço da fazenda; a porteira fica na borda, como as cercas.
    *   feed/capacity: rações que cada colheita rende e quantas cabem no cocho
@@ -179,6 +177,7 @@ export const CONFIG = {
    *   size: espaços de cada lado; `col` e `row` do item são os do canto de trás
    *   slots: quantas receitas cabem na fila da fábrica, contando as prontas
    *   growth/bonusHarvest: efeito nos canteiros dentro do alcance
+   *   reach: alcance desse efeito, em espaços para cada lado
    *   pet: é do cachorro ou do gato, e aparece na aba Animais
    *   rare: só vem no presente do sétimo dia; não tem preço
    *   walkable: o personagem passa por cima
@@ -209,8 +208,8 @@ export const CONFIG = {
     },
     factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo e geleia, que valem mais na venda. Ocupa 2 × 2 espaços.", slots: 8, size: 2 },
     trough: { name: "Cocho", level: 2, price: 60, text: "Encha com trigo ou milho: as vacas dão leite em dobro.", feed: { wheat: 3, corn: 5 }, capacity: 30 },
-    well: { name: "Poço", level: 6, price: 200, text: "Plantas a até 2 espaços crescem 20% mais rápido.", growth: 0.8 },
-    scarecrow: { name: "Espantalho", level: 5, price: 150, text: "Afasta os corvos a até 2 espaços, e 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25 },
+    well: { name: "Poço", level: 6, price: 200, text: "Plantas a até 2 espaços crescem 20% mais rápido.", growth: 0.8, reach: 2 },
+    scarecrow: { name: "Espantalho", level: 5, price: 150, text: "Afasta os corvos a até 3 espaços, e 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25, reach: 3 },
     coop: { name: "Galinheiro", level: 3, price: 150, text: "Vem vazio e abriga até 6 galinhas. Guarda até 10 ovos.", hens: 6, makes: { product: "egg", seconds: 240, max: 10 } },
     beehive: { name: "Colmeia", level: 7, price: 300, text: "Um pote de mel a cada 5 min. Guarda até 6.", makes: { product: "honey", seconds: 300, max: 6 } },
     gate: { name: "Porteira", price: 25, text: "Combina com qualquer cerca e abre quando você chega perto.", edge: true },

@@ -656,12 +656,20 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O desenho tem um limite de pontos (`MAX_PIXELS`) para telas 4K e Retina. Se ainda assim ficar lento com o personagem em movimento, o jogo perde um pouco de definição sozinho (`watchSpeed`) e troca a pose em 3D em quadros alternados. Computadores rápidos continuam com a definição máxima.
 - Medido em Chromium sem placa de vídeo, colhendo 12 canteiros em 1920 × 1080: de 9 para cerca de 35 quadros por segundo; antes do layout de computador eram 23. Teste em computador real ainda não executado.
 
-### 2026-12-22 — Casa e celeiro construídos por etapas (cache v245)
+### 2026-12-22 — Jogo não falha mais à noite com lampião ou fábrica (cache v245)
+- Correção: à noite, com um lampião na fazenda ou com a fábrica trabalhando, cada desenho parava no meio com erro: a fazenda não aparecia, e a página podia acabar fechando. Em `drawWeatherLight` (`src/game/farm.js`), `unit` era usado nas luzes dos itens antes de ser declarado. O defeito veio com o lago.
+- Testado em Chromium, comparando com a v243: noite, noite de chuva, dia e dia de chuva, com lampião, com a fábrica trabalhando e parada, e sem nenhum dos dois. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Espantalho cobre uma área maior (cache v246)
+- A pedido, o espantalho alcança 3 espaços para cada lado (eram 2): de 24 para 48 canteiros em volta dele. Vale para afastar os corvos e para a colheita em dobro, inclusive nos espantalhos que já estão na fazenda. O preço continua 150.
+- O alcance agora é de cada item (`reach` em `CONFIG.items`), no lugar de `itemReach`. O poço continua com 2.
+- Testado em Chromium, comparando com a v243: canteiros cobertos, área destacada ao tocar no espantalho e um corvo mandado a um canteiro a 3 espaços, que antes comia a planta e agora foge. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Casa e celeiro construídos por etapas (cache v247)
 - A pedido, a Loja ganhou a aba Construir, com a casa (nível 5) e o celeiro (nível 4). A compra marca o lugar da obra, de 2 × 2 espaços; cada uma das três etapas pede moedas e produtos do Armazém, leva alguns minutos e muda o desenho. A obra segue com o jogo fechado.
 - Celeiro pronto: vacas, ovelhas e porcos produzem 25% mais rápido. Casa pronta: cozinha com pão de queijo, bolo de cenoura e peixada, na mesma janela da fábrica. Uma de cada por fazenda.
 - Podem mudar de lugar a qualquer momento, mas não voltam para a Loja, para não perder as etapas.
 - Um balão na obra mostra 🔨 enquanto ela trabalha e 🧱 quando já dá para fazer a próxima etapa.
 - Etapas e valores em `CONFIG.items` (`stages`); outra construção precisa só de uma entrada ali, dos quadros e de uma linha em `src/game/items.js`. Regras em `src/game/buildings.js`, janela em `src/ui/buildPanel.js`.
 - Ferramentas de teste: ganhar o material das obras e terminar a etapa em andamento. Imagens novas: `casa.webp` e `celeiro.webp`; `produtos.webp` e `loja.webp` cresceram.
-- Correção: à noite, um lampião colocado na fazenda derrubava a página, desde a v237. Em `drawWeatherLight` (`src/game/farm.js`), `unit` era usado antes de existir.
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, e no computador: comprar, as três etapas, etapa terminada com o jogo fechado, mover a obra, cozinhar, recolher, celeiro com os animais e noite. Teste no motor do Safari e em aparelho real ainda não executado.
