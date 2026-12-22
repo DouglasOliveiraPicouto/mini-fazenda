@@ -30,9 +30,6 @@ import { createVisitView } from "./ui/visitView.js";
 import { createMoreMenu } from "./ui/moreMenu.js";
 import { applyTurn, onScreenShape, screenRect, toggleTurn } from "./ui/screen.js";
 
-// Celular em pé ou deitado: a fazenda ocupa a tela inteira. Igual ao game.css.
-const MOBILE_QUERY="(max-width:650px),(orientation:landscape) and (max-height:500px)";
-
 // Registra o Service Worker para instalação e cache dos arquivos do jogo.
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -171,7 +168,7 @@ function plantSeeds(key){
     ? `${crop.name} selecionado: toque ou passe o dedo nos canteiros.`
     : `${crop.name} selecionado. Cada semente custa ${crop.price} moedas ao plantar.`;
   persist();
-  if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
+  setMobileView("farm");
   armSeed(key);
   seedPicker.reveal(key);
 }
@@ -228,7 +225,7 @@ function togglePlotMode(){
   hideAnimalActions();
   finishFences();
   setPlotMode(!state.plotMode);
-  if(state.plotMode && window.matchMedia(MOBILE_QUERY).matches) setMobileView("farm");
+  if(state.plotMode)setMobileView("farm");
   persist();
   renderer.resize();
   if(state.plotMode)renderer.frameLand(screenRect(plotBar).top-screenRect(renderer.canvas).top-6);
@@ -346,7 +343,7 @@ function buyDairyCooler(){
   renderer.selectCooler(false);
   notify("Resfriador comprado! Toque nele e arraste.");
   persist();
-  if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
+  setMobileView("farm");
 }
 function transferReadyMilk(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
@@ -498,7 +495,7 @@ function startFences(kind){
   hideFenceActions();
   state.fenceMode=true;state.fenceKind=kind;
   placedFences=[];
-  if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
+  setMobileView("farm");
   hint.hidden=true;
   showFenceBar();
   persist();
@@ -794,20 +791,6 @@ function plantSeed(plot){
   queueFarmAction({type:"plant",col:plot.col,row:plot.row,seed:armedSeed});
 }
 
- const worldPanel=document.querySelector(".world-panel");
-const expandFarmBtn=document.querySelector("#expandFarmBtn");
-function setFarmExpanded(expanded){
-  worldPanel.classList.toggle("farm-expanded",expanded);
-  document.body.classList.toggle("farm-expanded-active",expanded);
-  expandFarmBtn.textContent=expanded?"✕ Voltar":"⛶ Expandir";
-  expandFarmBtn.setAttribute("aria-label",expanded?"Voltar à página":"Expandir fazenda");
-  expandFarmBtn.setAttribute("aria-expanded",String(expanded));
-  // Aguarda o painel expandido concluir o layout antes de recalcular o canvas.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>renderer.resize()));
-}
-expandFarmBtn.addEventListener("click",()=>{
-  setFarmExpanded(!worldPanel.classList.contains("farm-expanded"));
-});
 const moreMenu=createMoreMenu();
 document.querySelector("#addTestCoinsBtn").addEventListener("click",()=>{
   state.coins+=1000000;
@@ -825,7 +808,7 @@ document.querySelectorAll("[data-test-danger]").forEach(button=>button.addEventL
     notify({crow:"Plante milho, trigo ou girassol primeiro.",mouse:"Plante cenoura ou batata primeiro.",wolf:"Primeiro ponha um galinheiro com galinhas que não estejam assustadas."}[kind],2600);
     return;
   }
-  if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
+  setMobileView("farm");
   renderer.dangers.send(state,kind,state.player);
 }));
 async function copyDiagnosticText(value){
@@ -840,7 +823,7 @@ document.querySelector("#copySceneBtn").addEventListener("click",async()=>{
 document.querySelector("#copyDiagnosticBtn").addEventListener("click",async()=>{
   const description=window.prompt("O que não funcionou? (opcional)","");
   const rect=renderer.canvas.getBoundingClientRect();
-  const report={format:"mini-fazenda-diagnostic-v1",createdAt:new Date().toISOString(),description:description||"",environment:{userAgent:navigator.userAgent,language:navigator.language,online:navigator.onLine,viewport:{width:innerWidth,height:innerHeight,devicePixelRatio},screen:{width:screen.width,height:screen.height},expanded:worldPanel.classList.contains("farm-expanded")},game:{camera:{...renderer.camera},canvas:{width:rect.width,height:rect.height},pointerCount:renderer.pointers.size,gesture:renderer.gesture?.type||null,modes:{fence:!!state.fenceMode,plot:!!state.plotMode},selected:{plot:renderer.selectedPlotIndex??null,animal:renderer.selectedAnimalIndex??null,fence:renderer.selectedFenceIndex??null,tree:renderer.selectedTreeIndex??null,pond:!!renderer.selectedPond}},recentEvents:diagnosticLog.slice(-120)};
+  const report={format:"mini-fazenda-diagnostic-v1",createdAt:new Date().toISOString(),description:description||"",environment:{userAgent:navigator.userAgent,language:navigator.language,online:navigator.onLine,viewport:{width:innerWidth,height:innerHeight,devicePixelRatio},screen:{width:screen.width,height:screen.height}},game:{camera:{...renderer.camera},canvas:{width:rect.width,height:rect.height},pointerCount:renderer.pointers.size,gesture:renderer.gesture?.type||null,modes:{fence:!!state.fenceMode,plot:!!state.plotMode},selected:{plot:renderer.selectedPlotIndex??null,animal:renderer.selectedAnimalIndex??null,fence:renderer.selectedFenceIndex??null,tree:renderer.selectedTreeIndex??null,pond:!!renderer.selectedPond}},recentEvents:diagnosticLog.slice(-120)};
   try{await copyDiagnosticText(JSON.stringify(report,null,2));notify("Relatório copiado. Cole aqui para eu analisar.");}catch(error){notify(error.message);}
 });
 
@@ -983,7 +966,7 @@ function startItemPlacement({type,flip,item=null}){
   hideAnimalActions();
   hideItemActions();
   finishFences();
-  if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
+  setMobileView("farm");
   itemPlaceBar.hidden=false;
   hint.hidden=true;
   document.querySelector("#itemPlaceLabel").textContent=`${CONFIG.items[type].name}: toque no lugar`;
@@ -1175,7 +1158,7 @@ function showLandPurchase(side){
 }
 /** A Loja mostra a pergunta na própria fazenda, com o terreno à vista. */
 function chooseLand(side){
-  if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
+  setMobileView("farm");
   showLandPurchase(side);
 }
 landConfirmBuy.addEventListener("click",()=>{
@@ -1404,10 +1387,9 @@ document.querySelector("#fillLakeBtn").addEventListener("click",()=>{
 renderer.onPlotStrokeEnd=finishPlotStroke;
 renderer.onGroundTap=()=>{if(seedPicker.open)closeSeedPicker();};
 
-// No celular, moedas e navegação ficam por cima da fazenda. Tudo é medido em relação ao
+// Moedas e navegação ficam por cima da fazenda. Tudo é medido em relação ao
 // próprio desenho: durante a abertura, a altura informada pela janela pode vir errada.
 renderer.measureInsets=canvas=>{
-  if(!window.matchMedia(MOBILE_QUERY).matches)return {top:0,bottom:0,left:0};
   const stats=screenRect(document.querySelector(".stats")),nav=screenRect(document.querySelector(".mobile-nav"));
   const wide=document.documentElement.classList.contains("wide");
   return {
@@ -1489,18 +1471,48 @@ function setMobileView(view){
   // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
   if(view!=="farm") renderUI(state,uiHandlers);
   window.scrollTo({top:0,behavior:"smooth"});
-  document.querySelector(".app").scrollTo({top:0});
+  scrollPanelsToTop();
+}
+/** Cada tela rola em um lugar: a página, .app (celular girado pelo jogo) ou a janela (computador). */
+function scrollPanelsToTop(){
+  document.querySelectorAll(".app,.panel-card").forEach(element=>element.scrollTo({top:0}));
 }
 /** Outra aba da Loja começa do primeiro item. */
 function shopCategoryChanged(){
-  if(!window.matchMedia(MOBILE_QUERY).matches)return;
   window.scrollTo({top:0});
-  document.querySelector(".app").scrollTo({top:0});
+  scrollPanelsToTop();
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
 
+// No computador cada parte é uma janela por cima da fazenda: fecha no ✕, clicando fora dela ou com Esc.
+const sidePanel=document.querySelector(".side-panel");
+sidePanel.addEventListener("click",event=>{
+  if(event.target===sidePanel||event.target.closest(".panel-close"))setMobileView("farm");
+});
+/** Esc fecha uma coisa de cada vez, a que está mais na frente. */
+function closeFront(){
+  if(visitView.open)document.querySelector("#visitBack").click();
+  else if(!document.body.classList.contains("mobile-view-farm"))setMobileView("farm");
+  else if(!landConfirm.hidden)document.querySelector("#landConfirmCancel").click();
+  else if(lakeTrip)stopFishing();
+  else if(renderer.itemGhost)cancelItemPlacement();
+  else if(state.fenceMode)finishFences();
+  else if(state.plotMode)finishPlotMode();
+  else if(seedPicker.open)closeSeedPicker();
+  else{
+    if(!plotActions.hidden)document.querySelector("#plotCloseBtn").click();
+    if(!fenceActions.hidden)hideFenceActions();
+    hideAnimalActions();
+    hideItemActions();
+  }
+}
+// Na captura, para chegar antes das janelas que já tratam o Esc sozinhas (conta, presente e clima).
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&!document.querySelector("dialog[open],.character-choice:not([hidden])"))closeFront();
+},true);
+
 /* Clima: o da cidade de quem joga, com permissão, ou o do jogo. */
-const weatherLabel=document.querySelector(".weather"),weatherBtn=document.querySelector("#weatherBtn"),weatherNote=document.querySelector("#weatherNote");
+const weatherBtn=document.querySelector("#weatherBtn"),weatherNote=document.querySelector("#weatherNote");
 let lastWeather=null;
 // A chuva que caiu com o jogo fechado espera um instante pelas notícias da cidade.
 let weatherSettled=false;
@@ -1520,11 +1532,10 @@ function weatherNow(){
 function followWeather(){
   localWeather.refresh();
   if(weatherSettled){waterPlots(state);refreshLake(state);}
-  const night=isNight(),rain=isRaining(),{icon,text}=weatherNow(),label=`${icon} ${text}`;
-  if(weatherLabel.textContent!==label){
-    weatherLabel.textContent=label;
+  const night=isNight(),rain=isRaining(),{icon,text}=weatherNow(),label=`Clima: ${text}`;
+  if(weatherBtn.getAttribute("aria-label")!==label){
     weatherBtn.textContent=icon;
-    weatherBtn.setAttribute("aria-label",`Clima: ${text}`);
+    weatherBtn.setAttribute("aria-label",label);
   }
   weatherNote.textContent=isForced()?`${text}, escolhido por você`:localWeather.on?"Igual ao da sua cidade":"Dia, noite, sol ou chuva";
   weatherPanel.update();
@@ -1561,7 +1572,6 @@ function tick(){followWeather();transferReadyMilk();refreshOrders(state);ordersP
 function persistAndDraw(){saveGame(state);tick();}
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
-document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
   if(!confirm(`Tem certeza de que deseja recomeçar? Todo o progresso salvo ${cloud.view.phase==="in"?"neste aparelho e na sua conta ":""}será perdido, mas suas árvores e coqueiros permanecerão na fazenda.`))return;
   finishPlotMode();

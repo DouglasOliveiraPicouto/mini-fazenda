@@ -305,6 +305,11 @@ export class FarmRenderer {
     this.draw();
   }
 
+  /** Largura de uma célula na tela: 88 pontos no celular, maior no computador para a fazenda não sumir no campo. */
+  comfortCell() {
+    return 88 * Math.max(1, Math.min(2.25, this.width / 1000, this.height / 640));
+  }
+
   /** Enquadra os canteiros em um tamanho confortável para o dedo. */
   resetCamera() {
     const { left, top } = this.gridSize();
@@ -316,8 +321,9 @@ export class FarmRenderer {
       const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
       // Célula com 88 pontos de largura; se os canteiros estiverem espalhados, até 64.
       const fit = (this.width - this.insets.left) * 0.94 / (maxX - minX + this.tileW);
-      const zoom = Math.max(1, 64 / this.tileW, Math.min(88 / this.tileW, fit));
       const visible = this.height - this.insets.top - this.insets.bottom;
+      const fitHeight = visible * 0.6 / (maxY - minY + this.tileH);
+      const zoom = Math.max(1, 64 / this.tileW, Math.min(88 / this.tileW, fit), Math.min(this.comfortCell() / this.tileW, fit, fitHeight));
       this.camera = {
         zoom,
         x: (this.insets.left + this.width) / 2 - (minX + maxX) / 2 * zoom,
@@ -388,7 +394,7 @@ export class FarmRenderer {
     const half = (cols + rows) / 2, room = limit - this.insets.top - 12;
     const fit = Math.min((this.width - this.insets.left) * 0.97 / (half * this.tileW), room / (half * this.tileH));
     // Um terreno muito grande não encolhe a ponto de errar o espaço com o dedo.
-    const zoom = Math.max(48 / this.tileW, Math.min(88 / this.tileW, fit));
+    const zoom = Math.max(48 / this.tileW, Math.min(this.comfortCell() / this.tileW, fit));
     const middle = isoToScreen((cols - 1) / 2, (rows - 1) / 2, this.origin.x, this.origin.y, this.tileW, this.tileH);
     this.framed = false;
     this.camera = {
@@ -468,7 +474,7 @@ export class FarmRenderer {
     const coolerHit=!this.visiting&&this.coolerAt(point.x,point.y);
     if(!coolerHit && this.selectedCooler){this.selectedCooler=false;this.draw();}
     this.pointers.set(e.pointerId, point);
-    this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y,expanded:this.canvas.closest(".world-panel")?.classList.contains("farm-expanded")||false});
+    this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y});
     this.gliding = null;
     if (this.fishing) { this.gesture = { type: "fishing", pointerId: e.pointerId }; this.fishing.press(); return; }
     if (this.visiting && this.pointers.size === 1) {

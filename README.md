@@ -32,7 +32,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Salvamento automático no navegador (localStorage).
 - Conta opcional: Google ou código por e-mail, sem senha, para abrir a mesma fazenda em outros aparelhos.
 - Amigos, para quem tem conta: troca de códigos, visita à fazenda um do outro e ajuda para espantar os corvos, com um agrado por amigo por dia.
-- Interface responsiva para desktop e celular.
+- A mesma tela no celular e no computador: a fazenda ocupa tudo, com o menu embaixo. No computador, Pedidos, Loja, Armazém e Mais abrem em janelas, uma de cada vez, que fecham no ✕, clicando fora ou com Esc.
 - Manifesto PWA e ícone próprio.
 - Service Worker com cache dos arquivos essenciais para abrir o jogo offline após o primeiro carregamento.
 
