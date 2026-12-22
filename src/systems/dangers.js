@@ -34,6 +34,7 @@ export class Dangers {
     this.blocked = blocked;
     this.tell = (name, data) => queueMicrotask(() => onEvent(name, data));
     this.visit = null;            // { kind, actors, warned }
+    this.calm = false;            // na fazenda de um amigo, ninguém ataca por conta própria
   }
 
   get actors() { return this.visit?.actors || []; }
@@ -59,6 +60,7 @@ export class Dangers {
    */
   update(state, seconds, { player, cat, dog, night }) {
     if (!this.visit) {
+      if (this.calm) return;
       state.dangerWait = Number.isFinite(state.dangerWait) ? state.dangerWait - seconds : this.nextWait();
       if (state.dangerWait > 0) return;
       const options = KINDS.filter(kind => state.level >= CONFIG.dangers[kind].level && this.canSend(state, kind));
@@ -101,6 +103,25 @@ export class Dangers {
       });
     }
     return true;
+  }
+
+  /**
+   * Corvos na fazenda de um amigo: bicam a terra até alguém espantar e não comem nada.
+   * Preferem os canteiros plantados. Devolve quantos vieram.
+   */
+  sendHarmless(state, player) {
+    if (this.visit) return 0;
+    const planted = state.plots.filter(plot => plot.crop), plots = planted.length ? planted : state.plots;
+    const far = plot => Math.random() * 2 + (player && distance(player, plot) < 2.5 ? 5 : 0);
+    const targets = plots.map(plot => ({ plot, score: far(plot) })).sort((a, b) => a.score - b.score).slice(0, 3);
+    if (!targets.length) return 0;
+    this.visit = { kind: "crow", actors: [], warned: false, eaten: {}, harmless: true };
+    targets.forEach(({ plot }, index) => {
+      const actor = this.newActor("crow", { plot, index, spot: this.besidePlot(plot, index) });
+      actor.delay = 0.8 + index * 0.7;
+      this.visit.actors.push(actor);
+    });
+    return targets.length;
   }
 
   /** Uma ou duas plantas vizinhas, de preferência já crescidas e longe do personagem. */
@@ -154,7 +175,8 @@ export class Dangers {
     // Alguém por perto põe o bicho para correr.
     const near = (who, reach) => who && distance(who, actor) < reach && actor.z < 1.2 && this.onLand(actor, 0.8);
     // Vindo da mata, o lobo cruza a fazenda: só o personagem perto do galinheiro o assusta.
-    const passing = actor.kind === "wolf" && actor.mode === "coming" && distance(actor, actor.spot) > 2.5;
+    // Na fazenda de um amigo, os corvos pousam antes de fugir: quem visita é que vai até eles.
+    const passing = actor.mode === "coming" && (this.visit.harmless || actor.kind === "wolf" && distance(actor, actor.spot) > 2.5);
     if (!passing && near(player, PLAYER_REACH)) return this.scare(actor, "player");
     if (actor.kind === "mouse" && near(cat, CAT_REACH)) return this.scare(actor, "cat");
     if (actor.kind === "wolf" && near(dog, DOG_REACH)) return this.scare(actor, "dog");
@@ -166,6 +188,7 @@ export class Dangers {
       if (left < 0.02) { actor.mode = "busy"; actor.z = 0; actor.heading = this.restHeading(actor); }
       return;
     }
+    if (this.visit.harmless) return;
     // Colhida ou removida antes da hora, a planta deixa de interessar.
     if (actor.plot && (!actor.plot.crop || !state.plots.includes(actor.plot))) return this.nextPlant(state, actor);
     if (actor.coop && !state.items.includes(actor.coop)) return this.leave(actor);

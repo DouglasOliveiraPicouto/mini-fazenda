@@ -55,6 +55,8 @@ export class FarmRenderer {
     this.armedFenceIndex = null;
     this.selectedFenceIndex = null;
     this.state = null;
+    // Fazenda de um amigo (src/ui/visitView.js): dá para olhar, andar e espantar, e nada mais.
+    this.visiting = false;
     this.renderedExpansions = null;
     this.camera = { x: 0, y: 0, zoom: 1 };
     this.landscape = null;
@@ -465,13 +467,18 @@ export class FarmRenderer {
     const rect = screenRect(this.canvas);
     const at = screenPoint(e);
     const point = { x: at.x - rect.left, y: at.y - rect.top, startX: at.x, startY: at.y, moved: false };
-    const coolerHit=this.coolerAt(point.x,point.y);
+    const coolerHit=!this.visiting&&this.coolerAt(point.x,point.y);
     if(!coolerHit && this.selectedCooler){this.selectedCooler=false;this.draw();}
     this.pointers.set(e.pointerId, point);
     this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y,expanded:this.canvas.closest(".world-panel")?.classList.contains("farm-expanded")||false});
     this.gliding = null;
     if (this.fishing) { this.gesture = { type: "fishing", pointerId: e.pointerId }; this.fishing.press(); return; }
-    if (this.pointers.size === 1) {
+    if (this.visiting && this.pointers.size === 1) {
+      const type = this.threatAt(point.x, point.y) ? "threat-tap"
+        : this.dogAt(point.x, point.y, this.itemAt(point.x, point.y)) ? "dog-tap"
+        : this.petAt("cat", point.x, point.y, this.itemAt(point.x, point.y)) ? "cat-tap" : "pan";
+      this.gesture = { type, lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+    } else if (this.pointers.size === 1) {
       // Preparando a terra, uma placa no caminho do dedo não abre a compra de terreno.
       const landSide=this.state?.plotMode||this.itemGhost?null:this.landSignAt(point.x,point.y);
       if(landSide){const worldX=(point.x-this.camera.x)/this.camera.zoom,worldY=(point.y-this.camera.y)/this.camera.zoom;const sign=this.landSignPositions()[landSide];this.gesture={type:"land-sign",side:landSide,pointerId:e.pointerId,offsetX:sign.x-worldX,offsetY:sign.y-worldY};return;}
@@ -1376,19 +1383,20 @@ export class FarmRenderer {
     if(this.fishing?.phase==="bite")this.atLake(c,()=>this.lake.drawBite(c,this.fishing.bobber));
 
     // O que os animais têm pronto fica por cima de tudo, para ser fácil de ver e tocar.
-    (this.state.animals||[]).forEach((animal,index)=>{
+    // Em visita não aparece, porque só o dono recolhe.
+    if(!this.visiting)(this.state.animals||[]).forEach((animal,index)=>{
       if(!animalReady(animal) || (this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index)) return;
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
       if(animal.type==="cow")this.animals.drawBucket(c,p.x,p.y,this.scale,animal,index);
       else this.animals.drawProducts(c,p.x,p.y,this.scale,animal,index);
     });
 
-    if(this.coolerMilk()&&!this.coolerMovePreview){
+    if(this.coolerMilk()&&!this.coolerMovePreview&&!this.visiting){
       const p=this.coolerScreenPosition(),milk=this.coolerMilk();
       this.items.drawCoolerBubble(c,p.x,p.y,this.scale,milk,milk>=50);
     }
     for(const item of this.state.items||[]){
-      if(item===ghost?.item)continue;
+      if(item===ghost?.item||this.visiting)continue;
       const center=itemCenter(item),p=this.tileGround(center.col+left,center.row+top);
       this.items.drawBubble(c,p.x,p.y,this.scale,item);
     }
@@ -1426,9 +1434,11 @@ export class FarmRenderer {
     }
 
     // Plaquinhas de compra ficam nas bordas externas e acompanham a expansão.
-    const landSigns=this.landSignPositions();
-    this.drawLandSign(c,"right",landSigns.right.x,landSigns.right.y);
-    this.drawLandSign(c,"bottom",landSigns.bottom.x,landSigns.bottom.y);
+    if(!this.visiting){
+      const landSigns=this.landSignPositions();
+      this.drawLandSign(c,"right",landSigns.right.x,landSigns.right.y);
+      this.drawLandSign(c,"bottom",landSigns.bottom.x,landSigns.bottom.y);
+    }
 
     // Realces de interação são desenhados por último, sem interferir
     // na ordem física dos elementos da fazenda.
@@ -2204,7 +2214,7 @@ export class FarmRenderer {
       move.index++;
       if(move.index>=move.path.length){
         this.playerMove=null;this.playerAnimationFrame=null;this.draw();
-        window.dispatchEvent(new Event("farm:player-moved"));return;
+        window.dispatchEvent(new CustomEvent("farm:player-moved",{detail:this}));return;
       }
       move.from={...to};move.to=move.path[move.index];move.started=now;
       this.playerHeading=facing(move.from,move.to);

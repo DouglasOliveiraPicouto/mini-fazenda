@@ -659,6 +659,39 @@ html.wide .fishing-meters{grid-row:3;align-content:center}
 html.wide .fishing-button{grid-row:4}
 html.wide .fishing-catch{flex-direction:column;text-align:center;gap:4px}
 
+/* Amigos: lista em Mais e a visita na tela inteira (src/ui/friendsPanel.js e visitView.js) */
+.friends-panel [hidden]{display:none}
+.friends-panel form{display:grid;gap:8px;margin:0 0 14px;color:#3e6038;font-size:14px}
+.friends-panel form p{margin:0}
+.friends-panel input{width:100%;min-width:0;min-height:46px;padding:8px 12px;border:2px solid #cfe0c2;border-radius:12px;background:#f8fbf5;color:#314b35;font:700 16px Nunito,system-ui,sans-serif}
+.friend-add{display:flex;gap:8px}
+.friend-add input{text-transform:uppercase;letter-spacing:1px}
+.friend-add input::placeholder{color:#8b9a83;font-weight:600}
+.friend-list{display:grid;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.friend-list:empty{display:none}
+.friend-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 8px 8px 12px;border:1px solid #e0ead9;border-radius:14px;background:#f8fbf5}
+.friend-list li>div{flex:1 1 110px;min-width:0}
+.friend-list b,.friend-list small{display:block;overflow-wrap:anywhere}
+.friend-list b{color:#3e6038;font-size:15px}
+.friend-list small{color:#61735a;font-size:12px;line-height:1.35}
+.friend-list[data-friends="requests"] li{border-color:#e0b13c;background:#fff8e2}
+.account-panel .friend-list button{padding:8px 12px}
+.friend-code{display:grid;justify-items:center;gap:6px;margin:0 0 14px;padding:12px;border-radius:14px;background:#f0f7e9;color:#61735a;font-size:13px}
+.friend-code b{color:#3e6038;font-size:24px;letter-spacing:2px;user-select:all;-webkit-user-select:all}
+.friends-panel .account-message{margin:10px 0 0;color:#a8412f;font-weight:700}
+
+.visit{position:fixed;inset:0;z-index:1100;overflow:hidden;background:#cce8ef}
+.visit[hidden]{display:none}
+.visit canvas{width:100%;height:100%;min-height:0;-webkit-user-select:none;user-select:none}
+.visit-bar{position:absolute;left:max(12px,var(--safe-left));right:max(12px,var(--safe-right));top:calc(10px + var(--safe-top));display:flex;align-items:center;gap:10px;pointer-events:none}
+.visit-bar button{flex:none;min-height:44px;padding:8px 16px;border:0;border-radius:22px;background:#4f8135;color:#fff;font-size:15px;font-weight:900;box-shadow:0 3px 12px #203b2b40;cursor:pointer;pointer-events:auto}
+.visit-bar div{min-width:0;padding:5px 16px;border-radius:20px;background:#fffffff0;color:#3e6038;box-shadow:0 3px 12px #203b2b30}
+.visit-bar b,.visit-bar small{display:block;line-height:1.25}
+.visit-bar b{overflow:hidden;font-size:15px;text-overflow:ellipsis;white-space:nowrap}
+.visit-bar small{color:#66785d;font-size:12px;font-weight:800}
+.visit-note{position:absolute;left:50%;bottom:calc(14px + var(--safe-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);margin:0;padding:11px 18px;border-radius:22px;background:#fffffff2;color:#3e6038;font-size:14px;font-weight:800;line-height:1.35;text-align:center;text-wrap:balance;box-shadow:0 3px 12px #203b2b30;pointer-events:none}
+body:has(.visit:not([hidden])) .toast{z-index:1150;top:calc(68px + var(--safe-top));bottom:auto}
+
 /* Presente diário (src/ui/giftPanel.js) */
 .gift-picture{display:block;width:100%;aspect-ratio:1;background:url("../assets/presentes.webp") calc(var(--at)*20%) 0/600% 100% no-repeat}
 #giftBtn{position:relative;display:grid;place-items:center;padding:0}

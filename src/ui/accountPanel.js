@@ -178,6 +178,7 @@ export function createAccountPanel({ getState, notify }) {
 
   return {
     update,
+    openLogin: () => openLogin(),
     /** Liga a tela à conta. */
     async start(nextCloud) {
       cloud = nextCloud;

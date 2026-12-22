@@ -45,6 +45,7 @@ const APP_SHELL = [
   "./src/systems/dangers.js",
   "./src/systems/wildlife.js",
   "./src/systems/fishing.js",
+  "./src/systems/visit.js",
   "./src/systems/weather.js",
   "./src/systems/localWeather.js",
   "./src/game/farm.js",
@@ -69,12 +70,14 @@ const APP_SHELL = [
   "./src/ui/interface.js",
   "./src/ui/factoryPanel.js",
   "./src/ui/fishingPanel.js",
+  "./src/ui/friendsPanel.js",
   "./src/ui/moreMenu.js",
   "./src/ui/productPicture.js",
   "./src/ui/ordersPanel.js",
   "./src/ui/screen.js",
   "./src/ui/seedPicker.js",
   "./src/ui/shop.js",
+  "./src/ui/visitView.js",
   "./src/ui/weatherPanel.js"
 ];
 

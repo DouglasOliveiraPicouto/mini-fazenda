@@ -113,6 +113,13 @@ export const CONFIG = {
     wolf: { level: 7, seconds: 15, harm: "take", scareSeconds: 5 * 60 }
   },
   /**
+   * Visita à fazenda de um amigo. O limite de ajudas por dia fica no servidor, em
+   * functions/_lib/friends.js.
+   *   coins/xp: agrado de quem espanta os corvos
+   *   calmSeconds: quanto tempo de jogo o dono da fazenda fica sem ataques
+   */
+  visits: { coins: 30, xp: 10, calmSeconds: 10 * 60 },
+  /**
    * Chuva (src/systems/weather.js). O sol segue a hora de verdade.
    *   rainGrowth: velocidade das plantas enquanto chove
    *   showers: pancadas inventadas para quem não usa o clima da própria cidade. A cada `every`

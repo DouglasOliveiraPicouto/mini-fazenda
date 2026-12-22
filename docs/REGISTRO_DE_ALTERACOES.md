@@ -578,6 +578,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagens novas: `enfeites-raros.webp` e `presentes.webp`.
 - Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, com o serviço de contas rodando no computador: oito dias seguidos com falta no meio, data adiantada e atrasada, sem internet, dois aparelhos na mesma conta, toque duplo, virada do dia com o jogo aberto, colocar o enfeite e recomeçar. Teste no motor do Safari e em aparelho real ainda não executado.
 
+### 2026-12-22 — Visitar a fazenda de um amigo (cache v235)
+- Em Mais, "Amigos", para quem tem conta: a pessoa dá um nome à fazenda, recebe um código de 8 letras e números e troca com quem conhece. A visita só abre depois que o pedido é aceito. Qualquer um dos dois desfaz a amizade, e o código pode ser trocado.
+- A visita mostra a última cópia guardada na conta do amigo, em tela inteira, com o personagem de quem visita. Ela usa um desenho e uma cópia separados: não dá para colher, gastar nem mudar nada, nem na fazenda do amigo nem na própria.
+- Até três corvos pousam nos canteiros do amigo e só bicam, sem comer. Espantar rende 30 moedas e 10 XP, uma vez por amigo por dia e no máximo cinco por dia, limite contado no servidor. O dono recebe um aviso e fica 10 minutos de jogo sem ataques. Valores em `CONFIG.visits`; limites em `functions/_lib/friends.js`.
+- O e-mail, a conta Google, as moedas, o Armazém, as sementes e os pedidos nunca saem do servidor para um amigo. A página de privacidade explica o que passa a ser visto.
+- As tabelas novas do banco (`profiles`, `links`, `helps` e `tries`) são criadas sozinhas. Nenhuma configuração nova na Cloudflare.
+- Testado com o serviço e o banco rodando no computador: pedidos, aceitar, recusar, pedidos cruzados, quem não é amigo, limite por dia, resposta perdida, troca de código, muitas tentativas e apagar a conta. Em Chromium simulando iPhone em pé, deitado e girado pelo botão, com duas contas: do código até o aviso da ajuda, fazenda vazia, canteiro cercado e fazenda com dados estragados. Teste no motor do Safari, na Cloudflare e em aparelho real ainda não executado.
+
 ### 2026-12-22 — Lago com pesca (cache v236)
 - A pedido, um lago com píer à esquerda da fazenda, no lugar da poça antiga. Fica fora do terreno e do lado para onde ele não cresce, então não ocupa espaço de quem joga. Três árvores do cenário compartilhado mudaram de lugar para abrir espaço; `state.pond` agora guarda só o ponto do lago (`LAKE_SPOT`).
 - Toque no lago ou no botão da vara: o personagem vai até o píer, e a câmera se aproxima. Um toque joga a linha, outro fisga; segurar puxa, e soltar quando o botão fica vermelho evita que a linha arrebente. Sair da pesca, trocar de aba ou mandar outra tarefa traz o personagem de volta.
@@ -588,4 +596,4 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Nenhuma visita perigosa começa durante a pesca, e o presente diário não abre por cima dela.
 - Corrigido: Fechar e Guardar da cerca paravam com erro por uma variável que não existia (`pendingFenceTarget`).
 - Ferramentas de teste: "Encher o lago de peixes". Imagens novas: `lago.webp`, `agua.webp` e `peixes.webp`.
-- Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, e no computador: pescar os seis peixes, chuva e noite, lago vazio, vender, entregar, reabrir o jogo durante a pesca, terreno cercado com e sem porteira e interromper a caminhada. Teste no motor do Safari e em aparelho real ainda não executado.
+- Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, e no computador: pescar os seis peixes, chuva e noite, lago vazio, vender, entregar, reabrir o jogo durante a pesca, terreno cercado com e sem porteira, interromper a caminhada, visitar um amigo e abrir sem internet. Teste no motor do Safari e em aparelho real ainda não executado.
