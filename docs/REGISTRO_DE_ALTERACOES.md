@@ -545,3 +545,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Uma versão antiga do jogo não grava por cima de uma fazenda de versão mais nova: pede para atualizar.
 - Serviço em `functions/` (Cloudflare Pages Functions e D1), com e-mail pelo Gmail do jogo. Precisa das configurações descritas no README; sem elas, nada muda na tela.
 - Testado em Chromium com dois aparelhos simulados e o serviço rodando no computador: entrar, receber, disputa entre duas fazendas, resposta perdida, sem internet, trocar, sair e apagar a conta; atualização a partir da v219. O envio pelo Gmail e a entrada com Google foram testados só contra servidores de imitação. Teste com Gmail, Google, Cloudflare e aparelho real ainda não executado.
+
+### 2026-12-22 — Chuva das ferramentas só para ver (cache v230)
+- A pedido, a chuva escolhida em Mais > Ferramentas não acelera mais as plantas. O bônus vale só para a chuva da cidade ou a automática do jogo, que continuam contando mesmo com "Sem chuva" escolhido.
+- `isRaining()` diz o que se vê; `isWatering()`, se as plantas estão crescendo mais rápido. Um aviso nas ferramentas e na janela do clima explica a diferença.

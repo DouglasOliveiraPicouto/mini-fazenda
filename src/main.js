@@ -9,7 +9,7 @@ import { animalCellFree, facesRight, findAnimalCell, tendingCell } from "./game/
 import { edgeKey, feedCows, fenceStock, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, reaches, takeProducts } from "./game/items.js";
 import { cleanJobs, isFactory, isWorking, startJobs, takeJobs } from "./game/factory.js";
 import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime, prepareCoops } from "./game/coop.js";
-import { cloudiness, forceWeather, isNight, isRaining, setRealWeather, waterPlots } from "./systems/weather.js";
+import { cloudiness, forceWeather, isForced, isNight, isRaining, isWatering, setRealWeather, waterPlots } from "./systems/weather.js";
 import { renderUI } from "./ui/interface.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { setCoinText } from "./ui/coin.js";
@@ -671,7 +671,7 @@ const actionQueue=[];
      if(!armedSeed){openSeedPicker({col,row});return;}
      plantSeed(plot);
    }else{
-     if(!plotReady(plot)){notify(`${CONFIG.crops[plot.crop].name}: pronto em ${formatTime((plotSeconds(plot)-plotAge(plot))/(isRaining()?CONFIG.weather.rainGrowth:1))}${isRaining()?", se a chuva continuar. 🌧️":"."}`);return;}
+     if(!plotReady(plot)){notify(`${CONFIG.crops[plot.crop].name}: pronto em ${formatTime((plotSeconds(plot)-plotAge(plot))/(isWatering()?CONFIG.weather.rainGrowth:1))}${isWatering()?", se a chuva continuar. 🌧️":"."}`);return;}
      queueFarmAction({type:"harvest",col,row});
    }
  }
@@ -1344,7 +1344,7 @@ const localWeather=createLocalWeather(real=>{
   if(weatherSettled)waterPlots(state);
   setRealWeather(real);
 });
-const weatherPanel=createWeatherPanel(localWeather,{current:weatherNow,onChange:followWeather});
+const weatherPanel=createWeatherPanel(localWeather,{current:weatherNow,isForced,onChange:followWeather});
 function weatherNow(){
   const night=isNight(),clouds=cloudiness();
   if(isRaining())return {icon:"🌧️",text:night?"Noite de chuva":"Chovendo"};
@@ -1367,7 +1367,7 @@ function followWeather(){
   const before=lastWeather;
   lastWeather={night,rain};
   // Ao abrir o jogo só a chuva é novidade: ela muda o tempo das plantas.
-  if(rain&&!before?.rain)notify("Está chovendo! As plantas crescem mais rápido. 🌧️");
+  if(rain&&!before?.rain)notify(isWatering()?"Está chovendo! As plantas crescem mais rápido. 🌧️":"Chuva só para ver: as plantas não crescem mais rápido. 🌧️");
   else if(before&&night!==before.night)notify(night?(state.items.some(item=>item.type==="lamp")?"Anoiteceu. Os lampiões acenderam! 🌙":"Anoiteceu na fazenda. 🌙"):"Bom dia! O sol nasceu na fazenda. ☀️");
 }
 Promise.resolve(localWeather.refresh()).finally(()=>{
@@ -1382,8 +1382,6 @@ const WEATHER_CHOICES={auto:null,on:true,off:false};
 document.querySelectorAll("[data-weather]").forEach(group=>group.addEventListener("click",event=>{
   const button=event.target instanceof Element?event.target.closest("button[data-choice]"):null;
   if(!button)return;
-  // O que já choveu até agora conta antes de mudar o tempo.
-  if(weatherSettled)waterPlots(state);
   forceWeather(group.dataset.weather,WEATHER_CHOICES[button.dataset.choice]);
   group.querySelectorAll("button").forEach(other=>other.setAttribute("aria-pressed",String(other===button)));
   followWeather();

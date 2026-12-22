@@ -8,10 +8,13 @@ const HOUR = 3600;
 const RAIN_FADE = 5; // segundos para a chuva inventada engrossar e para ir parando
 const RAD = Math.PI / 180;
 
-// Escolhas das ferramentas de teste. Valem até recarregar; null segue o tempo de verdade.
+// Escolhas das ferramentas de teste: mudam só o que se vê, nunca o crescimento das plantas.
+// Valem até recarregar; null segue o tempo de verdade.
 const forced = { night: null, rain: null };
 /** kind: "night" ou "rain". value: true, false ou null. */
 export function forceWeather(kind, value) { forced[kind] = value; }
+/** O tempo na tela foi escolhido nas ferramentas de teste? */
+export const isForced = () => forced.night !== null || forced.rain !== null;
 
 let place = null;       // { lat, lon } aproximados
 let hours = new Map();  // hora do relógio -> { rain, clouds }, de 0 a 1
@@ -64,15 +67,18 @@ function shower({ every, chance, seconds }, period) {
 /** Onde se sabe o tempo de verdade, só uma seca longa ainda ganha pancadas do jogo. */
 const showersAt = second => !hours.has(Math.floor(second / HOUR)) ? showers : dry ? drySeasonShowers : null;
 
-/** Força da chuva, de 0 a 1. */
-export function rainLevel(now = Date.now()) {
-  if (forced.rain !== null) return forced.rain ? 1 : 0;
+/** Força da chuva da cidade ou do jogo, de 0 a 1, sem contar a escolhida nas ferramentas. */
+function naturalRain(now) {
   const second = now / 1000, real = hours.get(Math.floor(second / HOUR));
   if (real?.rain) return real.rain;
   const rule = showersAt(second), rain = rule && shower(rule, Math.floor(second / rule.every));
   return rain ? clamp(Math.min(second - rain.start, rain.end - second) / RAIN_FADE) : 0;
 }
+/** Força da chuva na tela, de 0 a 1. */
+export const rainLevel = (now = Date.now()) => forced.rain === null ? naturalRain(now) : forced.rain ? 1 : 0;
 export const isRaining = (now = Date.now()) => rainLevel(now) > 0;
+/** Esta chuva faz as plantas crescerem? A escolhida nas ferramentas é só para ver. */
+export const isWatering = (now = Date.now()) => naturalRain(now) > 0;
 
 /** Quanto o céu está encoberto, de 0 a 1. */
 export function cloudiness(now = Date.now()) {
@@ -80,9 +86,8 @@ export function cloudiness(now = Date.now()) {
   return hours.get(Math.floor(now / 1000 / HOUR))?.clouds || 0;
 }
 
-/** Quantos segundos choveu entre dois momentos. */
+/** Quantos segundos choveu de verdade, na cidade ou no jogo, entre dois momentos. */
 function rainBetween(from, to) {
-  if (forced.rain !== null) return forced.rain ? (to - from) / 1000 : 0;
   let total = 0;
   for (let start = from / 1000, end; start < to / 1000; start = end) {
     const hour = Math.floor(start / HOUR);
