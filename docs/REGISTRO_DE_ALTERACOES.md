@@ -408,3 +408,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Resfriador refeito, a pedido, com aparência realista: tanque aberto a granel em inox escovado, tampa em duas metades, motor do agitador, quadro de comando, registro de saída e unidade condensadora ao lado (quadro 13 de `assets/itens-sprites.webp`).
 - Proporções de tanques de 500 a 1.000 litros, tiradas de fichas técnicas. Balão do leite, toque e arrasto não mudaram.
 - Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari). Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Resfriador maior (cache v212)
+- Resfriador 50% maior, a pedido (`SIZE` em `src/game/items.js`). Ele continua ocupando uma célula, agora de ponta a ponta; posição e leite de fazendas salvas não mudam.
+- Imagem própria com o dobro da definição, `assets/resfriador.webp`; o quadro 13 da folha segue na loja e como reserva.
+- Sombra, seleção, área de toque e balão acompanham o tamanho novo.
+- Vaca ou item na frente do resfriador, e o balde pronto por cima dele, recebem o toque.
+- Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari). Teste em aparelho real ainda não executado.

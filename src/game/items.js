@@ -3,6 +3,7 @@
 import { CONFIG } from "../config.js";
 
 const SHEET_URL = new URL("../../assets/itens-sprites.webp", import.meta.url).href;
+const COOLER_URL = new URL("../../assets/resfriador.webp", import.meta.url).href;
 const FRAME = 320;              // pixels de cada quadro na imagem
 const SHEET_COLS = 5;
 const SHEET_ROWS = 3;
@@ -13,6 +14,9 @@ const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers:
 const GATE_OPEN = 12;
 /** Tamanho da sombra dos itens que ocupam menos chão. */
 const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85 };
+/** Itens desenhados maiores que o quadro. O resfriador ocupa a célula de ponta a ponta. */
+const SIZE = { cooler: 1.5 };
+const COOLER_BUBBLE_LIFT = 22; // o balão acompanha a altura do resfriador
 
 /** Quadro mostrado na loja; o cocho aparece cheio. */
 const shopFrame = type => type === "trough" ? 2 : FRAMES[type];
@@ -106,6 +110,11 @@ export class ItemSprites {
     this.sheet.onload = () => { this.buildMasks(); onReady(); };
     this.sheet.onerror = () => console.warn("Não foi possível carregar a imagem dos itens.");
     this.sheet.src = SHEET_URL;
+    // Imagem própria, com o dobro da definição; até ela chegar vale o quadro da folha.
+    this.cooler = new Image();
+    this.cooler.onload = onReady;
+    this.cooler.onerror = () => console.warn("Não foi possível carregar a imagem do resfriador.");
+    this.cooler.src = COOLER_URL;
   }
 
   // Silhuetas reduzidas, para o toque valer só em cima do desenho.
@@ -123,21 +132,22 @@ export class ItemSprites {
     c.save();
     c.translate(x, y);
     c.scale(flip ? -scale : scale, scale);
-    c.drawImage(this.sheet, (frame % SHEET_COLS) * FRAME, Math.floor(frame / SHEET_COLS) * FRAME, FRAME, FRAME, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
+    if (frame === FRAMES.cooler && this.cooler.naturalWidth) c.drawImage(this.cooler, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
+    else c.drawImage(this.sheet, (frame % SHEET_COLS) * FRAME, Math.floor(frame / SHEET_COLS) * FRAME, FRAME, FRAME, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
     c.restore();
   }
 
   draw(c, x, y, scale, item, { selected = false, preview = false } = {}) {
-    const shadow = (SHADOW[item.type] || 1) * scale;
+    const size = SIZE[item.type] || 1, shadow = (SHADOW[item.type] || size) * scale;
     c.save();
     c.fillStyle = "rgba(52,78,40,.22)";
     c.beginPath(); c.ellipse(x, y + scale, 25 * shadow, 11 * shadow, 0, 0, Math.PI * 2); c.fill();
     if (selected) {
       c.strokeStyle = "#fff6a8"; c.lineWidth = 2.5 * scale;
-      c.beginPath(); c.ellipse(x, y, 35 * scale, 17 * scale, 0, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.ellipse(x, y, 35 * size * scale, 17 * size * scale, 0, 0, Math.PI * 2); c.stroke();
     }
     if (preview) c.globalAlpha = 0.85;
-    this.drawFrame(c, itemFrame(item), x, y, scale, item.flip);
+    this.drawFrame(c, itemFrame(item), x, y, scale * size, item.flip);
     c.restore();
   }
 
@@ -169,10 +179,18 @@ export class ItemSprites {
     c.restore();
   }
 
+  drawCoolerBubble(c, x, y, scale, milk, full) {
+    this.drawBadge(c, x, y - COOLER_BUBBLE_LIFT * scale, scale, "🥛", milk, full);
+  }
+
+  hitCoolerBubble(dx, dy, radius) { return this.hitBubble(dx, dy + COOLER_BUBBLE_LIFT, radius); }
+
   /** dx, dy: distância do toque até o centro da célula, em unidades da fazenda. */
   hitBubble(dx, dy, radius) { return Math.abs(dx) <= radius && Math.abs(dy - BUBBLE.y) <= radius; }
 
   hit(dx, dy, item) {
+    const drawn = SIZE[item.type] || 1;
+    dx /= drawn; dy /= drawn;
     if (!this.masks) return Math.abs(dx) < 25 && dy > -50 && dy < 12;
     const { size, width, alpha } = this.masks, frame = itemFrame(item);
     const px = Math.floor(((item.flip ? -dx : dx) / BOX + FEET.x) * size);

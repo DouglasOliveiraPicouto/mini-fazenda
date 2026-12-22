@@ -991,12 +991,16 @@ export class FarmRenderer {
   coolerAt(screenX,screenY){
     const cooler=this.state?.dairyCooler;if(!cooler)return false;
     const {dx,dy}=this.itemOffset(cooler,screenX,screenY);
-    return this.items.hit(dx,dy,COOLER);
+    if(!this.items.hit(dx,dy,COOLER))return false;
+    // O que está na frente do resfriador, ou o balde pronto por cima dele, recebe o toque.
+    if(this.milkBucketAt(screenX,screenY)!==-1)return false;
+    const depth=cooler.col+cooler.row,cow=this.state.animals?.[this.animalAt(screenX,screenY)],item=this.itemAt(screenX,screenY);
+    return !(cow&&cow.col+cow.row>depth)&&!(item&&item.col+item.row>depth);
   }
   coolerBubbleAt(screenX,screenY){
     if(!this.coolerMilk())return false;
     const {dx,dy}=this.itemOffset(this.state.dairyCooler,screenX,screenY);
-    return this.items.hitBubble(dx,dy,Math.max(17,20/(this.camera.zoom*this.scale)));
+    return this.items.hitCoolerBubble(dx,dy,Math.max(17,20/(this.camera.zoom*this.scale)));
   }
 
   buildingScreenPosition(name) {
@@ -1195,7 +1199,7 @@ export class FarmRenderer {
 
     if(this.coolerMilk()&&!this.coolerMovePreview){
       const p=this.coolerScreenPosition(),milk=this.coolerMilk();
-      this.items.drawBadge(c,p.x,p.y,this.scale,"🥛",milk,milk>=50);
+      this.items.drawCoolerBubble(c,p.x,p.y,this.scale,milk,milk>=50);
     }
     for(const item of this.state.items||[]){
       if(item===ghost?.item)continue;
