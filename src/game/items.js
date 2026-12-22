@@ -70,6 +70,17 @@ export function itemReady(item, now = Date.now()) {
   return Math.max(0, Math.min(makes.max, Math.floor((now - item.since) / (makes.seconds * 1000))));
 }
 
+/**
+ * Luz do item à noite, ou null. Medidas da fazenda, a partir do centro do item no chão.
+ *   radius/power: alcance e força da luz no chão; bulbs: onde brilha, [x, y, tamanho]
+ */
+export function itemLight(item) {
+  if (item.type === "lamp") return { radius: 150, power: 1, bulbs: [[0, -45, 34]] };
+  if (item.type !== "factory" || !isWorking(item)) return null;
+  const side = item.flip ? -1 : 1;
+  return { radius: 125, power: 0.6, bulbs: [[33 * side, -41, 20], [-24 * side, -33, 22]] };
+}
+
 /** Recolhe o que está pronto e recomeça a contagem. */
 export function takeProducts(state, item, now = Date.now()) {
   const { product, seconds, max } = makesOf(item);

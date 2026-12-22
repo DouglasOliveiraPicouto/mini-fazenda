@@ -521,3 +521,17 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A pedido, a mata fica vazia quase o tempo todo. A cada 25 a 60 s um bicho aparece, um por vez: um passarinho ou corvo cruza a tela voando, às vezes pousando um pouco em uma árvore; o ratinho corre entre os arbustos; o lobo espia atrás de uma árvore e vai embora. Substitui o comportamento da v222.
 - Quem ataca vem de fora da tela (corvos) ou do fundo da mata (ratinho e lobo) e foge por lá; se estiver passando na hora, parte de onde está. Com movimento reduzido, só os ataques aparecem.
 - Testado em Chromium simulando iPhone: mata vazia, cada bicho passando, ataques dos três e movimento reduzido. No WebKitGTK 2.52.6 (motor do Safari): corvos, espantar, lobo e um passarinho passando. Em simulação, a mata teve alguém à vista em 12% do tempo. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Clima e noite de verdade (cache v221)
+- A fazenda amanhece e anoitece com o sol de verdade, calculado pela hora e pela posição; sem localização, pelo fuso do aparelho. De noite os lampiões e a fábrica ligada iluminam em volta, com lua, estrelas e vaga-lumes. Avisos e balões continuam claros.
+- Com permissão, o tempo é o da cidade de quem joga: sol, nuvens ou chuva. Uma janela explica antes de o aparelho pedir a localização; ela abre uma vez e depois fica no botão do clima, na fazenda, e em Mais. A posição é arredondada para uma casa decimal (cerca de 10 km), vai só para o Open-Meteo e fica em `mini-fazenda-clima-v1`, fora do progresso.
+- Enquanto chove, as plantas crescem duas vezes mais rápido (`CONFIG.weather.rainGrowth`), também com o jogo fechado: a consulta traz três dias para trás e três para a frente. `state.wateredAt` guarda até quando a chuva já foi contada, e a rega adianta `plot.plantedAt`.
+- Sem localização, pancadas inventadas de 2 min, em média a cada 25 min. Em cidades sem chuva há três dias, uma de 3 min a cada 3 horas.
+- Regras em `src/systems/weather.js` (`isNight`, `isRaining`), consulta em `src/systems/localWeather.js`, desenho em `src/game/sky.js`. Os riscos da chuva são CSS, sem redesenhar a fazenda.
+- Ferramentas de teste: Hora do dia (Automática, Dia, Noite) e Tempo (Automático, Sem chuva, Chuva).
+- O Open-Meteo é grátis só para uso não comercial. Se o jogo passar a ter anúncios ou assinatura, é preciso contratar o serviço.
+- Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, com respostas simuladas do serviço: permitir, negar, sem resposta, desligar e chuva com o jogo fechado. Em um computador sem placa de vídeo, cada desenho levou 48 ms de dia, 55 à noite e 50 na chuva. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Clima e bichos juntos (cache v224)
+- As duas novidades em uma versão só. `renderer.isNight` usa a noite de `src/systems/weather.js`: de noite o lobo aparece mais e nenhum pássaro passa pela mata.
+- Testado em Chromium simulando iPhone: noite e chuva com corvos e lobo, espantar, atualização da v220 com progresso mantido, abertura sem internet, aceitar e recusar o clima da cidade, e serviço de clima recusando a consulta. No WebKitGTK 2.52.6 (motor do Safari): fazenda antiga, corvos, espantar, lobo, noite e chuva. A consulta real ao Open-Meteo ainda não foi confirmada, porque o serviço recusou as consultas de teste por limite diário. Teste em aparelho real ainda não executado.

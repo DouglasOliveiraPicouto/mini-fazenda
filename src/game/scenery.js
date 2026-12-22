@@ -44,12 +44,24 @@ function groundShadow(c, x, y, rx, ry, strength = 0.3) {
 
 // ---------------------------------------------------------------- Céu
 
-export function drawSky(c, view) {
+// Do alto ao horizonte. A camada da noite (src/game/sky.js) ainda escurece estas cores.
+const SKY_STOPS = [0, 0.5, 0.82, 1];
+const SKY_COLORS = {
+  day: [[88, 180, 230], [147, 211, 240], [207, 238, 243], [253, 243, 211]],
+  dusk: [[112, 140, 205], [214, 172, 196], [255, 190, 140], [255, 214, 130]],
+  night: [[42, 58, 104], [66, 92, 140], [108, 134, 172], [150, 166, 190]],
+  rain: [[134, 154, 172], [164, 182, 196], [190, 204, 212], [208, 217, 218]]
+};
+const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
+
+/** night e rain: de 0 a 1. */
+export function drawSky(c, view, night = 0, rain = 0) {
+  const { day, dusk, night: dark, rain: grey } = SKY_COLORS;
   const sky = c.createLinearGradient(0, -HORIZON - 330, 0, -HORIZON + 10);
-  sky.addColorStop(0, "#58b4e6");
-  sky.addColorStop(0.5, "#93d3f0");
-  sky.addColorStop(0.82, "#cfeef3");
-  sky.addColorStop(1, "#fdf3d3");
+  SKY_STOPS.forEach((stop, i) => {
+    const clear = night < 0.5 ? mix(day[i], dusk[i], night * 2) : mix(dusk[i], dark[i], night * 2 - 1);
+    sky.addColorStop(stop, `rgb(${mix(clear, grey[i], rain * (1 - night * 0.7)).map(Math.round).join()})`);
+  });
   c.fillStyle = sky;
   c.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
 }
@@ -68,7 +80,39 @@ export function drawSun(c, x, y) {
   ellipse(c, x, y, 20, 20, disk);
 }
 
-export function drawCloud(c, x, y, size = 1) {
+/** Lua e estrelas, em um céu transparente. */
+export function drawNightSky(c, view) {
+  const cell = 46;
+  for (let row = Math.floor(view.top / cell); row * cell < -HORIZON - 40; row++) {
+    for (let col = Math.floor(view.left / cell); col * cell < view.right; col++) {
+      const random = seeded(col * 73856093 ^ row * 19349663), bright = random();
+      const x = (col + random()) * cell, y = (row + random()) * cell;
+      ellipse(c, x, y, 0.5 + bright * 0.75, 0.5 + bright * 0.75, `rgba(255,250,226,${(0.4 + bright * 0.6).toFixed(2)})`);
+      if (bright > 0.88) {
+        c.fillStyle = "rgba(255,250,226,.55)";
+        c.fillRect(x - 3.4, y - 0.2, 6.8, 0.4);
+        c.fillRect(x - 0.2, y - 3.4, 0.4, 6.8);
+      }
+    }
+  }
+
+  const x = 62, y = -HORIZON - 104;
+  const glow = c.createRadialGradient(x, y, 12, x, y, 90);
+  glow.addColorStop(0, "rgba(226,236,255,.42)");
+  glow.addColorStop(0.4, "rgba(206,222,255,.13)");
+  glow.addColorStop(1, "rgba(200,218,255,0)");
+  ellipse(c, x, y, 90, 90, glow);
+  const disk = c.createRadialGradient(x - 6, y - 6, 2, x, y, 20);
+  disk.addColorStop(0, "#fffef4");
+  disk.addColorStop(0.75, "#f4eed6");
+  disk.addColorStop(1, "#d9d5c6");
+  ellipse(c, x, y, 18, 18, disk);
+  for (const [dx, dy, r] of [[-6, -3, 4], [5, 4, 4.8], [4, -8, 2.4], [-5, 8, 2.6], [11, -2, 1.8]]) ellipse(c, x + dx, y + dy, r, r * 0.92, "rgba(170,168,166,.34)");
+}
+
+/** rain: de 0, branca, a 1, carregada. */
+export function drawCloud(c, x, y, size = 1, rain = 0) {
+  const tone = (light, dark) => `rgb(${mix(light, dark, rain).map(Math.round).join()})`;
   c.save();
   c.translate(x, y);
   c.scale(size, size);
@@ -82,9 +126,9 @@ export function drawCloud(c, x, y, size = 1) {
     c.fill();
   };
   const body = c.createLinearGradient(0, -46, 0, 8);
-  body.addColorStop(0, "#ffffff");
-  body.addColorStop(0.6, "#fbfeff");
-  body.addColorStop(1, "#d3e9f4");
+  body.addColorStop(0, tone([255, 255, 255], [206, 214, 222]));
+  body.addColorStop(0.6, tone([251, 254, 255], [176, 187, 199]));
+  body.addColorStop(1, tone([211, 233, 244], [134, 148, 164]));
   c.fillStyle = body;
   puffs();
   c.restore();

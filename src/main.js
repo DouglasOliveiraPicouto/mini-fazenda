@@ -8,12 +8,15 @@ import { animalCellFree, facesRight, findAnimalCell, tendingCell } from "./game/
 import { edgeKey, feedCows, fenceStock, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, reaches, takeProducts } from "./game/items.js";
 import { cleanJobs, isFactory, isWorking, startJobs, takeJobs } from "./game/factory.js";
 import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime, prepareCoops } from "./game/coop.js";
+import { cloudiness, forceWeather, isNight, isRaining, setRealWeather, waterPlots } from "./systems/weather.js";
 import { renderUI } from "./ui/interface.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { setCoinText } from "./ui/coin.js";
 import { createCharacterPicker } from "./ui/characterPicker.js";
 import { createOrdersPanel } from "./ui/ordersPanel.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
+import { createLocalWeather } from "./systems/localWeather.js";
+import { createWeatherPanel } from "./ui/weatherPanel.js";
 import { applyTurn, onScreenShape, screenRect, toggleTurn } from "./ui/screen.js";
 
 // Celular em pé ou deitado: a fazenda ocupa a tela inteira. Igual ao game.css.
@@ -72,6 +75,8 @@ const initial={
   // null: fazenda de antes dos níveis; prepareLevels guarda aqui o que ela já usava.
   unlocked:null,
   orders:[],dailyOrder:null,
+  // Até quando a chuva já foi contada nas plantas (src/systems/weather.js).
+  wateredAt:null,
   // Cenário oficial compartilhado, igual para todas as contas.
   pond:structuredClone(SHARED_SCENERY.pond),
   trees:structuredClone(SHARED_SCENERY.trees),
@@ -664,7 +669,7 @@ const actionQueue=[];
      if(!armedSeed){openSeedPicker({col,row});return;}
      plantSeed(plot);
    }else{
-     if(!plotReady(plot)){notify(`${CONFIG.crops[plot.crop].name}: pronto em ${formatTime(plotSeconds(plot)-plotAge(plot))}.`);return;}
+     if(!plotReady(plot)){notify(`${CONFIG.crops[plot.crop].name}: pronto em ${formatTime((plotSeconds(plot)-plotAge(plot))/(isRaining()?CONFIG.weather.rainGrowth:1))}${isRaining()?", se a chuva continuar. 🌧️":"."}`);return;}
      queueFarmAction({type:"harvest",col,row});
    }
  }
@@ -1192,7 +1197,7 @@ renderer.onItemTap=showItemActions;
 renderer.onDogTap=()=>notify("Au au! 🐶");
 renderer.onCatTap=()=>notify("Miau! 🐱");
 /* Perigos: corvos, ratinho e lobo. As regras estão em src/systems/dangers.js. */
-renderer.isNight=null; // noite: trocar por isNight de src/systems/weather.js quando existir
+renderer.isNight=isNight; // de noite o lobo aparece mais e os pássaros dormem
 renderer.onThreatTap=()=>{
   const [threat]=renderer.dangers.threats;
   if(!threat)return;
@@ -1328,9 +1333,63 @@ function shopCategoryChanged(){
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
 
-function tick(){transferReadyMilk();refreshOrders(state);ordersPanel.update(state);renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
+/* Clima: o da cidade de quem joga, com permissão, ou o do jogo. */
+const weatherLabel=document.querySelector(".weather"),weatherBtn=document.querySelector("#weatherBtn");
+let lastWeather=null;
+// A chuva que caiu com o jogo fechado espera um instante pelas notícias da cidade.
+let weatherSettled=false;
+const localWeather=createLocalWeather(real=>{
+  if(weatherSettled)waterPlots(state);
+  setRealWeather(real);
+});
+const weatherPanel=createWeatherPanel(localWeather,{current:weatherNow,onChange:followWeather});
+function weatherNow(){
+  const night=isNight(),clouds=cloudiness();
+  if(isRaining())return {icon:"🌧️",text:night?"Noite de chuva":"Chovendo"};
+  if(clouds>.6)return {icon:"☁️",text:night?"Noite nublada":"Nublado"};
+  if(night)return {icon:"🌙",text:"Noite na fazenda"};
+  return clouds>.15?{icon:"⛅",text:"Sol entre nuvens"}:{icon:"☀️",text:"Dia bonito"};
+}
+/** Conta a chuva nas plantas e avisa quando anoitece, amanhece ou começa a chover. */
+function followWeather(){
+  localWeather.refresh();
+  if(weatherSettled)waterPlots(state);
+  const night=isNight(),rain=isRaining(),{icon,text}=weatherNow(),label=`${icon} ${text}`;
+  if(weatherLabel.textContent!==label){
+    weatherLabel.textContent=label;
+    weatherBtn.textContent=icon;
+    weatherBtn.setAttribute("aria-label",`Clima: ${text}`);
+  }
+  weatherPanel.update();
+  if(!weatherSettled||(lastWeather?.night===night&&lastWeather.rain===rain))return;
+  const before=lastWeather;
+  lastWeather={night,rain};
+  // Ao abrir o jogo só a chuva é novidade: ela muda o tempo das plantas.
+  if(rain&&!before?.rain)notify("Está chovendo! As plantas crescem mais rápido. 🌧️");
+  else if(before&&night!==before.night)notify(night?(state.items.some(item=>item.type==="lamp")?"Anoiteceu. Os lampiões acenderam! 🌙":"Anoiteceu na fazenda. 🌙"):"Bom dia! O sol nasceu na fazenda. ☀️");
+}
+Promise.resolve(localWeather.refresh()).finally(()=>{
+  weatherSettled=true;
+  followWeather();
+  // A novidade é explicada uma vez, depois que a pessoa já tem a fazenda dela.
+  if(state.character&&!localWeather.asked&&!localWeather.on)weatherPanel.open();
+});
+weatherBtn.addEventListener("click",weatherPanel.open);
+document.querySelector("#weatherSettingBtn").addEventListener("click",weatherPanel.open);
+const WEATHER_CHOICES={auto:null,on:true,off:false};
+document.querySelectorAll("[data-weather]").forEach(group=>group.addEventListener("click",event=>{
+  const button=event.target instanceof Element?event.target.closest("button[data-choice]"):null;
+  if(!button)return;
+  // O que já choveu até agora conta antes de mudar o tempo.
+  if(weatherSettled)waterPlots(state);
+  forceWeather(group.dataset.weather,WEATHER_CHOICES[button.dataset.choice]);
+  group.querySelectorAll("button").forEach(other=>other.setAttribute("aria-pressed",String(other===button)));
+  followWeather();
+}));
+
+function tick(){followWeather();transferReadyMilk();refreshOrders(state);ordersPanel.update(state);renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
 function persistAndDraw(){saveGame(state);tick();}
-renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();setInterval(persistAndDraw,1000);
+followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
