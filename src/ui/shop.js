@@ -29,10 +29,11 @@ const itemsWhere = test => Object.keys(CONFIG.items).filter(key => test(CONFIG.i
 const CATEGORIES = {
   animals: { name: "Animais", picture: "cow", cards: state => [...Object.keys(CONFIG.animals).filter(key => !CONFIG.animals[key].born).map(key => animalCard(state, key)), ...itemsWhere(item => item.pet).map(key => itemCard(state, key))] },
   seeds: { name: "Sementes", emoji: "🌾", cards: state => Object.keys(CONFIG.crops).map(key => seedCard(state, key)) },
+  trees: { name: "Árvores", emoji: "🌳", cards: state => itemsWhere(item => item.tree).map(key => treeCard(state, key)) },
   build: { name: "Construir", picture: "house", cards: state => itemsWhere(item => item.stages).map(key => itemCard(state, key)) },
   produce: {
     name: "Produção", picture: "coop",
-    cards: state => [...itemsWhere(item => !item.decor && !item.edge && !item.pet && !item.stages).map(key => itemCard(state, key)), coolerCard(state)]
+    cards: state => [...itemsWhere(item => !item.decor && !item.edge && !item.pet && !item.stages && !item.tree).map(key => itemCard(state, key)), coolerCard(state)]
   },
   decor: { name: "Enfeites", picture: "flowers", cards: state => itemsWhere(item => item.decor).map(key => itemCard(state, key)) },
   land: {
@@ -119,6 +120,18 @@ function itemCard(state, key) {
     art: picture(key), name: item.name, text: item.text, locked, owned,
     actions: placeButton("useStoredItem", key, stock, item.name) +
       (locked ? lockedLabel("items", key) : priceButton(state, "buyItem", key, item.price, `Comprar ${item.name}`))
+  });
+}
+/** O desenho é o da árvore carregada, em assets/arvores.webp, na ordem de CONFIG.items. */
+function treeCard(state, key) {
+  const { name, price, tree, makes } = CONFIG.items[key], fruit = CONFIG.products[makes.product];
+  const locked = !isUnlocked(state, "items", key), stock = state.itemStock?.[key] || 0;
+  return card({
+    art: `<span class="shop-tree" style="--row:${itemsWhere(item => item.tree).indexOf(key)}" aria-hidden="true"></span>`, name, locked,
+    text: `Cresce em ${formatTime(tree.growth)}<br>Depois, 1 ${fruit.name.toLowerCase()} a cada ${formatTime(makes.seconds)}, até juntar ${makes.max}`,
+    owned: (state.items || []).filter(({ type }) => type === key).length,
+    actions: placeButton("useStoredItem", key, stock, name) +
+      (locked ? lockedLabel("items", key) : priceButton(state, "buyItem", key, price, `Comprar uma muda: ${name},`, "Muda · "))
   });
 }
 function coolerCard(state) {
@@ -212,6 +225,8 @@ export function renderShop(state, handlers) {
         trying = { ...trying, [slot]: trying[slot] === value ? undefined : value };
         if (!trying[slot]) delete trying[slot];
         renderShop(state, handlers);
+        // No celular, o provador pode ter ficado para cima da tela.
+        if (trying[slot]) handlers.shopCategoryChanged();
       } else if (action === "slot") {
         slot = value;
         renderShop(state, handlers);

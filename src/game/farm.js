@@ -11,6 +11,7 @@ import { edgeBetween, FenceSprites, hopLift, isLow, jumpEdges, nearFence, neighb
 import { edgeKey, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
 import { landPrice, plotReady } from "../systems/economy.js";
 import { PlantSprites, plantLook } from "./plants.js";
+import { growthLeft, isTree } from "./trees.js";
 import { Sky } from "./sky.js";
 import { CAST, inLake, Lake, PIER, pierLift } from "./lake.js";
 
@@ -548,7 +549,9 @@ export class FarmRenderer {
       // Um item ou o resfriador na frente do canteiro recebe o toque dado em cima dele.
       if(plotIndex!==-1&&this.armedPlotIndex==null){
         const plot=this.state.plots[plotIndex],inFront=coolerHit?this.state.dairyCooler:this.itemAt(point.x,point.y);
-        if(inFront&&itemDepth(inFront)>plot.col+plot.row)plotIndex=-1;
+        // A copa de uma árvore cobre os canteiros de trás: só com frutas, e sem colheita ali, o toque é dela.
+        const covers=!isTree(inFront)||(itemReady(inFront)>0&&!plotReady(plot));
+        if(inFront&&covers&&itemDepth(inFront)>plot.col+plot.row)plotIndex=-1;
       }
       // A parte alta de uma planta, acima do canteiro, também recebe o toque.
       if(plotIndex===-1&&bubbleIndex===-1&&this.armedPlotIndex==null&&!coolerHit&&this.animalAt(point.x,point.y)===-1&&!this.itemAt(point.x,point.y)&&!this.dogAt(point.x,point.y,null,null)&&!this.petAt("cat",point.x,point.y,null,null))plotIndex=this.plantAt(point.x,point.y);
@@ -591,7 +594,7 @@ export class FarmRenderer {
         this.gesture = { type: "cat-tap", pointerId: e.pointerId };
         return;
       }
-      if (item && !(animal && animal.col + animal.row > itemDepth(item))) {
+      if (item && !(animal && (isTree(item) || animal.col + animal.row > itemDepth(item)))) {
         this.selectedAnimalIndex = null;
         this.gesture = { type: "item-tap", item, pointerId: e.pointerId };
         return;
@@ -1471,7 +1474,12 @@ export class FarmRenderer {
     if(ghost||this.selectedItem)this.drawReach(c,ghost||this.selectedItem);
     for(const item of [...(this.state.items||[]).filter(item=>item!==ghost?.item),...(ghost?[ghost]:[])]){
       const center=itemCenter(item),p=this.tileGround(center.col+left,center.row+top);
-      addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,item,{selected:item===this.selectedItem||item===ghost,preview:item===ghost}),"item");
+      addLayer(p.y,()=>{
+        c.save();
+        if(isTree(item)&&item!==ghost)c.globalAlpha*=this.treeAlpha(p,item);
+        this.items.draw(c,p.x,p.y,this.scale,item,{selected:item===this.selectedItem||item===ghost,preview:item===ghost});
+        c.restore();
+      },"item");
     }
 
     // Plantas altas escondem o que está atrás delas, então entram na mesma fila.
@@ -1745,9 +1753,25 @@ export class FarmRenderer {
       const feet = this.tileGround(player.col + left, player.row + top), ahead = soil.y - feet.y;
       if (Math.abs(soil.x - feet.x) < 30 * s && ahead > -6 * s && ahead < 44 * s) target = 0.42;
     }
-    const now = performance.now(), last = this.plantFades.get(plot);
+    return this.fade(plot, target);
+  }
+
+  /** A árvore também, quando esconde o personagem ou enquanto a pessoa escolhe um lugar no terreno. */
+  treeAlpha(foot, tree) {
+    let target = 1;
+    if (this.itemGhost || this.state.plotMode || this.state.fenceMode) target = 0.45;
+    else if (this.state.player && growthLeft(tree) < CONFIG.items[tree.type].tree.growth * 0.75) {
+      const { left, top } = this.gridSize(), { player } = this.state, s = this.scale;
+      const feet = this.tileGround(player.col + left, player.row + top), ahead = foot.y - feet.y;
+      if (Math.abs(foot.x - feet.x) < 48 * s && ahead > 0 && ahead < 112 * s) target = 0.42;
+    }
+    return this.fade(tree, target);
+  }
+
+  fade(thing, target) {
+    const now = performance.now(), last = this.plantFades.get(thing);
     // Sem movimento contínuo na tela, muda de uma vez.
-    if (!last || this.plants.still) { this.plantFades.set(plot, { alpha: target, now }); return target; }
+    if (!last || this.plants.still) { this.plantFades.set(thing, { alpha: target, now }); return target; }
     const step = Math.min(1, (now - last.now) / 220);
     last.alpha += Math.max(-step, Math.min(step, target - last.alpha));
     last.now = now;

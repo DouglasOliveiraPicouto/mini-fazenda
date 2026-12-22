@@ -442,13 +442,14 @@ html.wide .level-up{top:12%;padding:12px}
 }
 
 /* Loja: uma aba por tipo de compra e os itens em cartões, todos à vista */
-.shop-tabs{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:0 -6px 12px;padding:6px;border-radius:0 0 18px 18px;background:#fff}
+.shop-tabs{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:0 -6px 12px;padding:6px;border-radius:0 0 18px 18px;background:#fff}
 .shop-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-width:0;padding:5px 2px 7px;border:2px solid transparent;border-radius:16px;background:#f2f7ec;color:#54694b;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer}
 .shop-tabs button[aria-pressed="true"]{border-color:#6fae48;background:#dff0cf;color:#2f5426;font-weight:900}
 .shop-picture{--size:96px;flex:none;width:var(--size);height:var(--size);background:url("../assets/loja.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*5) calc(var(--size)*6) no-repeat}
 .shop-emoji{font-size:54px;line-height:1.2}
 .shop-fence{background:url("../assets/loja-cercas.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*4) var(--size) no-repeat}
 .shop-clothes{background:url("../assets/roupas.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*15) calc(var(--size)*2) no-repeat}
+.shop-tree{width:130px;height:130px;margin:-14px 0 -6px;background:url("../assets/arvores.webp") 100% calc(var(--row)*20%)/500% 600% no-repeat}
 .shop-tabs .shop-picture{--size:42px}
 .shop-tabs .shop-emoji{height:42px;font-size:31px;line-height:42px}
 .shop-amounts{display:flex;align-items:center;gap:6px;margin:0 0 12px;color:#54694b;font-size:13px;font-weight:800}
@@ -472,7 +473,7 @@ html.wide .level-up{top:12%;padding:12px}
 .shop-status{background:#e6ebe1;color:#5b6954;font-size:14px}
 .shop-status.done{background:#dff0cf;color:#3f6d2b}
 .shop-card.locked{background:#f3f5f0}
-.shop-card.locked .shop-picture,.shop-card.locked .shop-emoji{filter:saturate(.45);opacity:.6}
+.shop-card.locked .shop-picture,.shop-card.locked .shop-tree,.shop-card.locked .shop-emoji{filter:saturate(.45);opacity:.6}
 /* Provador: o personagem com as roupas, a cor de pele e o tipo de peça */
 .dresser{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px;align-items:center;margin:0 0 12px;padding:8px;border:1px solid #dfe9d6;border-radius:20px;background:#fff}
 .dresser[hidden]{display:none}
@@ -500,21 +501,29 @@ html.wide .level-up{top:12%;padding:12px}
   .shop-tabs button{background:#fff}
   .shop-tabs button[aria-pressed="true"]{background:#d3ebbd}
 }
+/* Em pé, no celular, os sete nomes não cabem em uma linha só */
+@media(max-width:560px) and (orientation:portrait){
+  .shop-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .shop-tabs button{flex-direction:row;justify-content:center;gap:3px;padding:3px 2px}
+  .shop-tabs .shop-picture{--size:28px}
+  .shop-tabs .shop-emoji{height:28px;font-size:21px;line-height:28px}
+}
 @media(max-width:380px){.shop-tabs{gap:3px}.shop-tabs button{padding-inline:0;font-size:11px}}
-@media(max-width:350px){.shop-tabs{padding-inline:6px}.shop-tabs button{font-size:10px}.shop-card small{font-size:11px}.shop-list[data-category="seeds"] .shop-actions>*{padding:4px 1px;font-size:12px}}
+@media(max-width:350px){.shop-tabs{padding-inline:6px}.shop-tabs button{gap:1px;font-size:10px}.shop-tabs .shop-picture{--size:22px}.shop-tabs .shop-emoji{width:21px;font-size:17px}.shop-card small{font-size:11px}.shop-list[data-category="seeds"] .shop-actions>*{padding:4px 1px;font-size:12px}}
 /* Celular deitado: abas em uma linha só e mais cartões lado a lado */
 html.wide .side-panel{max-width:none}
 html.wide .shop-tabs{padding:5px 10px}
-html.wide .shop-tabs button{flex-direction:row;justify-content:center;gap:5px;padding:2px 6px;font-size:13px}
-html.wide .shop-tabs .shop-picture{--size:34px}
-html.wide .shop-tabs .shop-emoji{height:34px;font-size:25px;line-height:34px}
+html.wide .shop-tabs{gap:4px}
+html.wide .shop-tabs button{flex-direction:row;justify-content:center;gap:3px;padding:2px 3px;font-size:clamp(10.5px,1.5vw,13px)}
+html.wide .shop-tabs .shop-picture{--size:clamp(20px,3vw,34px)}
+html.wide .shop-tabs .shop-emoji{height:34px;font-size:clamp(17px,2.4vw,25px);line-height:34px}
 html.wide .shop-list{grid-template-columns:repeat(4,minmax(0,1fr))}
 html.wide .dresser{float:left;width:186px;grid-template-columns:minmax(0,1fr);justify-items:center;margin-right:10px}
 html.wide .dresser-side,html.wide .dresser-slots{width:100%}
 html.wide .dresser-side p{min-height:2.6em}
 html.wide .dresser .skin-list{justify-content:center}
 html.wide .dresser-slots{order:-1;gap:4px}
-html.wide .dresser-slots button{padding:2px;font-size:12px}
+html.wide .dresser-slots button{padding:0;font-size:11px}
 html.wide .dressing .shop-list{grid-template-columns:repeat(3,minmax(0,1fr))}
 html.wide .shop-list[data-category="seeds"]{grid-template-columns:repeat(5,minmax(0,1fr))}
 
@@ -627,6 +636,7 @@ html.wide .weather-buttons button{min-height:42px;font-size:13px}
 
 /* Pesca no lago */
 .canvas-wrap.fishing .zoom-controls{display:none}
+.fruit-picture{background:url("../assets/frutas.webp") calc(var(--at)*100%/11) 0/1200% 100% no-repeat}
 .fish-picture{background:url("../assets/peixes.webp") calc(var(--at)*20%) 50%/600% 100% no-repeat}
 .fishing-panel{position:absolute;z-index:8;left:50%;bottom:12px;transform:translateX(-50%);display:grid;gap:8px;width:min(400px,calc(100% - 20px));padding:10px;border:1px solid #fff;border-radius:20px;background:#fffffff2;box-shadow:0 8px 26px #203b2b40;color:#3e6038;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .fishing-panel [hidden],.fishing-panel[hidden]{display:none}
@@ -826,17 +836,18 @@ html.wide .gift-buttons{grid-auto-flow:column;grid-auto-columns:1fr;margin-top:1
   /* Mesma altura em todas as abas, para a janela não pular ao trocar */
   #landPanel{--window:940px;height:min(760px,100%)}
   .shop-tabs{top:72px;gap:8px;margin:0 -22px 14px;padding:2px 22px 10px;border-radius:0}
-  .shop-tabs button{flex-direction:row;justify-content:center;gap:8px;min-height:56px;padding:4px 8px;font-size:15px}
+  .shop-tabs button{gap:1px;min-height:64px;padding:4px;font-size:14px}
   .shop-tabs button:hover{background:#e8f2de}
   .shop-list{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
   .shop-list[data-category="seeds"]{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
   .shop-card small,.shop-help{font-size:13px}
-  .dresser{float:left;position:sticky;top:142px;width:236px;grid-template-columns:minmax(0,1fr);justify-items:center;margin-right:14px}
+  .dresser{float:left;position:sticky;top:150px;width:236px;grid-template-columns:minmax(0,1fr);justify-items:center;margin-right:14px}
   .dresser canvas{width:216px;height:216px}
   .dresser-side,.dresser-slots{width:100%}
   .dresser-side p{min-height:2.6em}
   .dresser .skin-list{justify-content:center}
-  .dresser-slots{order:-1}
+  .dresser-slots{order:-1;gap:4px}
+  .dresser-slots button{padding:0;font-size:13px}
   .shop-buy:not(:disabled):hover{background:#4f7f33}
 
   #warehousePanel{--window:900px}

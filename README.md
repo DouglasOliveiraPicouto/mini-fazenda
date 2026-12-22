@@ -10,12 +10,13 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 ## Funcionalidades atuais
 - Fazenda isométrica desenhada em Canvas.
 - Onze sementes, de 18 segundos a 4 horas para crescer.
-- Loja em seis abas (Animais, Sementes, Construir, Produção, Enfeites e Terreno), com todos os itens de cada uma à vista.
+- Loja em oito abas (Roupas, Animais, Sementes, Árvores, Construir, Produção, Enfeites e Terreno), com todos os itens de cada uma à vista.
 - Itens para a fazenda: cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
 - Cinco estilos de cerca: a de madeira, a tela que segura as galinhas, a cerquinha branca, a cerca viva e a mureta de pedra, com porteira que combina com cada um.
-- Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, ovelhas e porcos; a casa tem uma cozinha com três receitas.
-- Fábrica que transforma trigo em pão, leite em queijo e morango em geleia (receitas em `src/config.js`).
+- Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, ovelhas e porcos; a casa tem uma cozinha com quatro receitas.
+- Fábrica que transforma trigo em pão, leite em queijo e frutas em sucos, geleias e bananada (receitas em `src/config.js`).
 - Vacas, ovelhas que dão lã, porcos que acham cogumelos e um cachorro que segue o personagem.
+- Seis árvores frutíferas (maçã, banana, laranja, manga, jabuticaba e caju): a pessoa planta a muda, ela cresce e, adulta, dá frutas sem replantar (`tree` em `items`, em `src/config.js`; regras e desenho em `src/game/trees.js`).
 - Boi e bezerros: ao lado de um boi, a vaca fica prenhe, nasce um bezerro, e ele cresce e vira vaca ou boi (tempos e chance em `breeding`, em `src/config.js`; regras em `src/game/herd.js`).
 - Galinhas compradas para o galinheiro: quanto mais galinhas, mais ovos.
 - Corvos (só de dia), ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda.
@@ -24,6 +25,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
 - Onze plantas com desenho próprio em cinco fases, do broto à colheita, com o fruto preso ao pé.
 - Escolha entre fazendeiro e fazendeira, com troca a qualquer momento em Mais, Personagem.
+- Oito cores de pele, grátis, e chapéus, roupas e botas na aba Roupas da Loja, com provador (`skins` e `clothes` em `src/config.js`, regras em `src/systems/wardrobe.js`). Cada peça tem um modelo para cada personagem, em `assets/fazendeir*-roupas.glb`.
 - Aba Mais em lista: como jogar, conta, personagem, clima (com a opção de ver dia, noite, sol ou chuva), ferramentas de teste e recomeçar, cada parte abre ao toque.
 - Pedidos dos vizinhos, com um especial por dia, que pagam em moedas e experiência.
 - Presente diário, um por dia em voltas de sete, com um enfeite raro no sétimo (`src/systems/dailyGift.js`).

@@ -6,6 +6,7 @@ import { CONFIG } from "../config.js";
 import { lookOf, wearer } from "../systems/wardrobe.js";
 
 const SIZE = 420;      // pontos do desenho
+const MARGIN = 0.07;   // sobra cortada de cada lado do desenho
 const FRONT = 0.3;     // um pouco de lado, para a roupa aparecer melhor
 const TURN = 0.012;    // giro por ponto arrastado
 let drawing = null;    // { state, look, renderer }, o que está na tela
@@ -26,7 +27,9 @@ async function draw() {
   target.closest(".dresser").classList.toggle("no-preview", !picture);
   if (!picture) return;
   target.width = target.height = SIZE;
-  target.getContext("2d").drawImage(picture, 0, 0);
+  // Sem as sobras em volta, que na fazenda dão lugar aos movimentos.
+  const side = SIZE * (1 - 2 * MARGIN);
+  target.getContext("2d").drawImage(picture, SIZE * MARGIN, SIZE * MARGIN, side, side, 0, 0, SIZE, SIZE);
 }
 
 /** Mostra `trying` por cima do que o personagem veste. Só redesenha quando algo muda. */
