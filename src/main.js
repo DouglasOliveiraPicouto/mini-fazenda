@@ -14,22 +14,28 @@ if ("serviceWorker" in navigator) {
 }
 
 const SHARED_SCENERY={
+  // Posições fora da área para onde o terreno cresce (coluna ou linha negativa).
   trees:[
-    {col:4.120427901418676,row:-7.02736448568341,size:"small",variant:1,fixed:true},
-    {col:1.6613988293637234,row:-3.8492833165519773,size:"small",variant:2,fixed:true},
-    {col:7.523705267863254,row:-7.753439510855432,size:"small",variant:0,fixed:true},
-    {col:8.67998273123385,row:-10.659497267261312,size:"small",variant:1,fixed:true},
-    {col:-7.129381082949093,row:8.523387755332852,size:"small",type:"palm",variant:0,fixed:true},
-    {col:-7.81343375460005,row:5.4479075122098095,size:"small",variant:2,fixed:true,sceneId:"background-tree-left"},
-    {col:11,row:-13,size:"small",variant:1,fixed:true,sceneId:"background-tree-right"},
-    {col:-3.2450983409715937,row:1.2246128769990559,size:"small",variant:0,fixed:true,sceneId:"background-tree-back-left"},
-    {col:-4.243196778869174,row:3.3166535584907857,size:"small",type:"palm",variant:1,fixed:true,sceneId:"background-palm-back-left"},
-    {col:-9.977878713722998,row:8.324894012829276,size:"small",variant:2,fixed:true,sceneId:"background-tree-back-center"},
-    {col:8,row:-15,size:"small",type:"palm",variant:2,fixed:true,sceneId:"background-palm-back-right"},
-    {col:-0.75,row:0.25,size:"small",variant:1,fixed:true,sceneId:"replacement-tree"},
-    {col:1.145,row:-1.618,size:"small",type:"banana",variant:0,fixed:true,sceneId:"replacement-banana-tree"}
+    {col:-5.368,row:0.895,size:"small",type:"palm",variant:0,fixed:true},
+    {col:-3.605,row:-0.868,size:"small",variant:0,fixed:true},
+    {col:-2.105,row:-0.684,size:"small",variant:2,fixed:true},
+    {col:-1.368,row:-2.368,size:"small",variant:1,fixed:true},
+    {col:0.132,row:-2.289,size:"small",type:"banana",variant:0,fixed:true},
+    {col:-0.053,row:-4.0,size:"small",variant:0,fixed:true},
+    {col:2.053,row:-3.368,size:"small",variant:2,fixed:true},
+    {col:1.684,row:-5.211,size:"small",type:"palm",variant:1,fixed:true},
+    {col:4.289,row:-2.974,size:"small",variant:1,fixed:true},
+    {col:-2.5,row:4.553,size:"small",variant:1,fixed:true},
+    {col:-5.632,row:3.053,size:"small",variant:2,fixed:true},
+    {col:-5.132,row:5.184,size:"small",type:"palm",variant:2,fixed:true},
+    {col:-7.789,row:4.053,size:"small",variant:0,fixed:true},
+    {col:3.447,row:-5.5,size:"small",variant:0,fixed:true},
+    {col:5.842,row:-4.737,size:"small",type:"palm",variant:2,fixed:true},
+    {col:4.289,row:-7.711,size:"small",variant:2,fixed:true},
+    {col:-6.289,row:7.395,size:"small",variant:1,fixed:true},
+    {col:7.0,row:-6.947,size:"small",variant:1,fixed:true}
   ],
-  pond:{col:-5.133714671723879,row:5.330963063039522,fixed:true},
+  pond:{col:-2.947,row:1.526,fixed:true},
   buildings:{}
 };
 

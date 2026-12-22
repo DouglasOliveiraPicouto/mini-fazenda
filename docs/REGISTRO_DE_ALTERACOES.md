@@ -313,3 +313,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - `src/vendor/three-fazendeiro.min.js` é gerado com esbuild a partir do three.js 0.180.0 (núcleo usado pelo fazendeiro + GLTFLoader).
 - Imagem de reserva para aparelhos sem 3D refeita com o novo personagem (`assets/fazendeiro-sprites.webp`).
 - Testado em navegador de computador simulando iPhone 13, com e sem internet; teste em aparelho real ainda não executado.
+
+
+### 2026-12-22 — Cenário redesenhado (cache v199)
+- Céu, sol, nuvens, morros, campo, árvores, coqueiros, bananeira e lagoa redesenhados em `src/game/scenery.js`.
+- O terreno virou um degrau de grama lisa (sem textura, como definido na v171), com a terra aparecendo na frente e um caminho em volta que acompanha as expansões.
+- A fazenda aparece maior e inteira na tela inicial do celular, sem ficar atrás da dica; o horizonte agora tem distância fixa do terreno em qualquer tela.
+- Árvores e lagoa reposicionadas em volta do terreno, fora da área de expansão. A lagoa aparece na tela inicial do celular.
+- Canteiros com sulcos arados na direção do terreno; formato e tamanho mantidos.
+- Nuvens e água se movem devagar. O fundo e as peças ficam guardados prontos, para a tela continuar leve.
+- Testado em navegador de computador simulando iPhone 13; teste em aparelho real ainda não executado.

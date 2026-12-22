@@ -1,5 +1,6 @@
 import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
+import * as scenery from "./scenery.js";
 
 export class FarmRenderer {
   constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove, onAnimalTap, onCoolerTap, onCoolerMove, onLandSignTap, onLandSignMove) {
@@ -40,6 +41,8 @@ export class FarmRenderer {
     this.state = null;
     this.renderedExpansions = null;
     this.camera = { x: 0, y: 0, zoom: 1 };
+    this.landscape = null;
+    this.sprites = new Map();
     this.pointers = new Map();
     this.gesture = null;
     this.lastDiagnosticMoveAt = 0;
@@ -104,31 +107,22 @@ export class FarmRenderer {
 
     const { tileW, tileH } = CONFIG.grid;
     const { cols, rows } = CONFIG.grid;
-    // A fazenda começa posicionada abaixo do horizonte, mas a câmera
-    // transforma o cenário inteiro, sem prender o mundo à faixa verde.
+    // O horizonte fica logo atrás do terreno, em distância fixa. Aqui só se
+    // escolhe o tamanho e a altura: sobra céu em cima e espaço para a dica embaixo.
     const mapWidth = (cols + rows - 2) * tileW / 2 + tileW + 20;
-    const groundHeight = ((cols + rows - 2) / 2 + 1) * tileH;
-    const buildingRoofHeight = 100;
-    const greenTop = this.height * 0.46;
-    const greenHeight = this.height - greenTop;
-    // Reserva espaço para o terreno e também para o telhado das construções.
+    const contentHeight = scenery.HORIZON + (cols + rows) * tileH / 2;
+    const hintSpace = 58;
     this.scale = Math.min(
       (this.width - 24) / mapWidth,
-      (greenHeight - 20) / (groundHeight + buildingRoofHeight + 20),
+      (this.height * 0.77 - hintSpace) / contentHeight,
       1
     );
     this.tileW = tileW * this.scale;
     this.tileH = tileH * this.scale;
-
-    // Mantém a linha do horizonte como parte do mundo e posiciona
-    // construções e terreno logo abaixo dela na visão inicial.
-    const scaledRoofHeight = buildingRoofHeight * this.scale;
-    const scaledGroundHeight = ((cols + rows - 2) / 2 + 1) * this.tileH;
-    const contentHeight = scaledGroundHeight + scaledRoofHeight;
+    const horizonY = Math.min(this.height * 0.4, this.height - hintSpace - contentHeight * this.scale);
     this.origin = {
       x: this.width / 2 - (tileW / 4) * this.scale,
-      y: this.height * 0.46 + scaledRoofHeight +
-        Math.max(0, (greenHeight - contentHeight) / 2)
+      y: horizonY + scenery.HORIZON * this.scale
     };
 
     // Ao mudar o tamanho do canvas, mantém a mesma região do terreno
@@ -793,53 +787,20 @@ export class FarmRenderer {
   draw() {
     if (!this.ctx || !this.state) return;
     const c = this.ctx;
-    c.clearRect(0, 0, this.width, this.height);
     const { cols, rows, left, top } = this.gridSize();
+    this.drawBackground(c, cols, rows);
     c.save();
     // Uma única câmera transforma toda a paisagem: o céu, as nuvens,
     // a linha do horizonte, o gramado e os objetos se movem juntos.
     c.translate(this.camera.x, this.camera.y);
     c.scale(this.camera.zoom, this.camera.zoom);
-    const skyGround = c.createLinearGradient(0, 0, 0, this.height);
-    skyGround.addColorStop(0, "#cce8ef");
-    skyGround.addColorStop(0.459, "#cce8ef");
-    skyGround.addColorStop(0.46, "#a8d18a");
-    skyGround.addColorStop(1, "#a8d18a");
-    c.fillStyle = skyGround;
-    c.fillRect(-this.width * 10, -this.height * 10, this.width * 20, this.height * 20);
-    // Horizonte rural baixo, com colinas suaves e vegetação distante.
-    // A paisagem fica atrás da fazenda e não ocupa a área de plantio.
-    this.drawRuralHorizon(c);
-    // Sol suave no céu, integrado à mesma câmera de toda a paisagem.
-    this.drawSun(c, this.width * 0.84, this.height * 0.16, 0.72);
 
-    // Nuvens discretas em coordenadas do mundo, não presas à tela.
-    this.drawCloud(c, this.width * 0.16, this.height * 0.14, 0.72);
-    this.drawCloud(c, this.width * 0.78, this.height * 0.12, 0.52);
-    this.drawCloud(c, this.width * 0.53, this.height * 0.22, 0.34);
-
-    // Desenha o terreno em ordem de profundidade isométrica.
-    for (let sum = 0; sum < cols + rows - 1; sum++) {
-      for (let col = 0; col < cols; col++) {
-        const row = sum - col;
-        if (row < 0 || row >= rows) continue;
-        const p = isoToScreen(col, row, this.origin.x, this.origin.y, this.tileW, this.tileH);
-        c.beginPath();
-        c.moveTo(p.x, p.y);
-        c.lineTo(p.x + this.tileW / 2, p.y + this.tileH / 2);
-        c.lineTo(p.x, p.y + this.tileH);
-        c.lineTo(p.x - this.tileW / 2, p.y + this.tileH / 2);
-        c.closePath();
-        // Gramado liso em uma única cor, sem textura ou detalhes por célula.
-        c.fillStyle = "#8fc477";
-        c.fill();
-
-        const plotIndex=this.state.plots.findIndex(v=>v.col+left===col&&v.row+top===row);
-        const plot=plotIndex>=0?this.state.plots[plotIndex]:null;
-
-        if(plot && !(this.gesture?.type==="plot-drag" && this.gesture.plotIndex===plotIndex))this.drawPlot(c,p,plot);
-      }
-    }
+    // Canteiros em ordem de profundidade isométrica.
+    this.state.plots
+      .map((plot, index) => ({ plot, index }))
+      .filter(({ index }) => !(this.gesture?.type === "plot-drag" && this.gesture.plotIndex === index))
+      .sort((a, b) => (a.plot.col + a.plot.row) - (b.plot.col + b.plot.row))
+      .forEach(({ plot }) => this.drawPlot(c, isoToScreen(plot.col + left, plot.row + top, this.origin.x, this.origin.y, this.tileW, this.tileH), plot));
 
     // Todos os elementos que ocupam o mundo compartilham uma única fila
     // de profundidade. Quanto mais ao sul (maior Y de contato com o chão),
@@ -925,7 +886,7 @@ export class FarmRenderer {
         }
         this.drawTree(c,p.x,p.y,size,Number.isInteger(tree.variant)?tree.variant:0,tree.type||"tree");
         // Vegetação baixa acompanha a árvore quando ela é movida.
-        this.drawSceneryFlora(c,p.x-19*this.scale*size,p.y+1*this.scale,Number.isInteger(tree.variant)?tree.variant:0,.78);
+        this.drawSceneryFlora(c,p.x-19*this.scale*size,p.y+3*this.scale,Number.isInteger(tree.variant)?tree.variant:0,.78);
         this.drawSceneryFlora(c,p.x+20*this.scale*size,p.y+2*this.scale,Number.isInteger(tree.variant)?tree.variant+1:1,.68);
       },"tree");
     });
@@ -936,7 +897,7 @@ export class FarmRenderer {
         addLayer(p.y,()=>{
           const size=tree.size==="small"?0.76:1.15;
           this.drawTree(c,p.x,p.y,size,Number.isInteger(tree.variant)?tree.variant:0,tree.type||"tree");
-          this.drawSceneryFlora(c,p.x-19*this.scale*size,p.y+1*this.scale,Number.isInteger(tree.variant)?tree.variant:0,.78);
+          this.drawSceneryFlora(c,p.x-19*this.scale*size,p.y+3*this.scale,Number.isInteger(tree.variant)?tree.variant:0,.78);
           this.drawSceneryFlora(c,p.x+20*this.scale*size,p.y+2*this.scale,Number.isInteger(tree.variant)?tree.variant+1:1,.68);
         },"tree-preview");
       }
@@ -947,10 +908,6 @@ export class FarmRenderer {
       const p=this.tileGround(this.state.player.col+left,this.state.player.row+top);
       addLayer(p.y,()=>this.drawFarmer(c,p.x,p.y),"farmer");
     }
-
-    // Pequenos canteiros floridos vetoriais na borda frontal, fora do plantio.
-    const front=isoToScreen(Math.max(0,cols-1),Math.max(0,rows-1),this.origin.x,this.origin.y,this.tileW,this.tileH);
-    addLayer(front.y+this.tileH*1.25,()=>this.drawEntranceFlowers(c,front.x,front.y+this.tileH*1.25),"decoration");
 
     // Ordem estável para elementos na mesma profundidade.
     renderQueue.sort((a,b)=>a.depth-b.depth);
@@ -1055,17 +1012,21 @@ export class FarmRenderer {
     c.save();
     path();
     c.clip();
-    // Sulcos retos e discretos na terra.
-    for (let i = -3; i <= 3; i++) {
-      const y = soilY + i * h * 0.22;
-      c.beginPath();
-      c.moveTo(p.x - w * 0.82, y);
-      c.lineTo(p.x + w * 0.82, y);
-      c.strokeStyle = i % 2 === 0
-        ? "rgba(76, 45, 29, 0.36)"
-        : "rgba(205, 155, 104, 0.24)";
-      c.lineWidth = (i % 2 === 0 ? 1.25 : 0.7) * this.scale;
-      c.stroke();
+    // Sulcos arados na direção do canteiro, com um lado na luz e outro na sombra.
+    for (let i = 0; i < 5; i++) {
+      const t = (i + 0.5) / 5;
+      const fromX = p.x - w * t, fromY = soilY - h + h * t;
+      for (const [offset, color, width] of [
+        [0, "rgba(66, 36, 20, 0.5)", 2.6],
+        [-2.1, "rgba(222, 168, 112, 0.5)", 1.3]
+      ]) {
+        c.beginPath();
+        c.moveTo(fromX, fromY + offset * this.scale);
+        c.lineTo(fromX + w, fromY + h + offset * this.scale);
+        c.strokeStyle = color;
+        c.lineWidth = width * this.scale;
+        c.stroke();
+      }
     }
     c.restore();
 
@@ -1487,187 +1448,65 @@ export class FarmRenderer {
     c.restore();
   }
 
-  drawRuralHorizon(c) {
-    // O horizonte pertence ao mesmo mundo da fazenda:
-    // acompanha zoom e deslocamento pela câmera única do cenário.
+  /** Área visível da câmera, em unidades de cenário. */
+  sceneryView() {
+    const unit=this.scale*this.camera.zoom;
+    const x=-(this.camera.x+this.origin.x*this.camera.zoom)/unit;
+    const y=-(this.camera.y+this.origin.y*this.camera.zoom)/unit;
+    return {unit,left:x,top:y,right:x+this.width/unit,bottom:y+this.height/unit};
+  }
+
+  drawBackground(c,cols,rows) {
+    const view=this.sceneryView(),time=performance.now();
     c.save();
-    const w=this.width,h=this.height,base=h*0.46,s=this.scale;
-    const left=0;
-    // Estende as colinas muito além das bordas da tela para que,
-    // mesmo no menor zoom e durante o deslocamento, todo o fundo
-    // continue preenchido por montanhas sem revelar espaços vazios.
-    const worldX=px=>left+w*(px*4-1.5);
-
-    // Camada distante: morros altos, suaves e levemente azulados pela distância.
-    const drawRidge=(stops,points,groundY)=>{
-      const gradient=c.createLinearGradient(0,base-100*s,0,groundY);
-      stops.forEach(([position,color])=>gradient.addColorStop(position,color));
-      c.fillStyle=gradient;
-      // Curvas quadráticas arredondam os cumes e os vales sem apagar o relevo.
-      c.beginPath();
-      c.moveTo(worldX(-.12),groundY);
-      const coords=points.map(([px,py])=>[worldX(px),base+py*s]);
-      c.lineTo(coords[0][0],coords[0][1]);
-      for(let i=0;i<coords.length-1;i++){
-        const [x1,y1]=coords[i], [x2,y2]=coords[i+1];
-        const next=coords[i+2];
-        if(next){
-          const mx=(x2+next[0])/2, my=(y2+next[1])/2;
-          c.quadraticCurveTo(x2,y2,mx,my);
-        }else{
-          c.quadraticCurveTo(x2,y2,worldX(1.12),groundY);
-        }
-      }
-      c.lineTo(worldX(-.12),groundY);
-      c.closePath();
-      c.fill();
-    };
-
-    drawRidge([[0,"#d3dfbb"],[.52,"#bfd3a5"],[1,"#a6c28c"]],
-      [[-.12,25],[-.03,-7],[.06,-38],[.13,-22],[.23,-59],[.31,-31],
-       [.40,-48],[.49,-13],[.59,-55],[.68,-25],[.78,-49],[.88,-15],[.97,-37],[1.12,24]],base+48*s);
-
-    // Camada intermediária: encostas largas e vales entre os picos.
-    drawRidge([[0,"#b2ce91"],[.48,"#98bf79"],[1,"#80aa66"]],
-      [[-.12,43],[-.03,17],[.07,-9],[.17,20],[.27,-28],[.37,12],
-       [.47,-18],[.57,19],[.67,-32],[.77,13],[.87,-20],[.97,16],[1.12,43]],base+60*s);
-
-    // Primeiro plano dos morros: mais escuro, com ondulações bem visíveis.
-    drawRidge([[0,"#9bc477"],[.42,"#80ad64"],[1,"#648e51"]],
-      [[-.12,56],[-.03,38],[.07,13],[.17,42],[.27,7],[.37,35],
-       [.47,11],[.57,43],[.67,3],[.77,34],[.87,10],[.97,39],[1.12,56]],base+72*s);
-
-    // Faixas de luz e sombra acompanham as encostas e reforçam o relevo.
-    c.lineCap="round";
-    c.lineJoin="round";
-    const highlight=(points,color,width)=>{
-      c.strokeStyle=color;
-      c.lineWidth=width*s;
-      c.beginPath();
-      points.forEach(([px,py],index)=>{
-        if(index===0)c.moveTo(worldX(px),base+py*s);
-        else c.lineTo(worldX(px),base+py*s);
-      });
-      c.stroke();
-    };
-    highlight([[-.02,16],[.07,-9],[.17,20],[.27,-28],[.37,12],[.47,-18],[.57,19],[.67,-32],[.77,13],[.87,-20],[.97,16]],
-      "rgba(222,239,185,.34)",5);
-    highlight([[-.02,44],[.07,20],[.17,46],[.27,15],[.37,42],[.47,19],[.57,48],[.67,11],[.77,42],[.87,17],[.97,45]],
-      "rgba(55,91,48,.16)",7);
-
-    // Pequenos bosques distantes espalhados nas encostas, sem invadir o campo.
-    const distantTrees=[[-.92,.052,.72],[-.78,.074,.82],[-.58,.047,.58],[-.35,.066,.74],
-      [-.12,.048,.62],[.16,.067,.76],[.39,.046,.58],[.61,.071,.78],[.82,.05,.66],[.96,.073,.74]];
-    distantTrees.forEach(([px,py,size],i)=>{
-      const x=worldX(px),y=base+h*py,sc=s*size;
-      c.fillStyle="rgba(66,105,58,.16)";
-      c.beginPath();c.ellipse(x,y+2*sc,13*sc,3.8*sc,0,0,Math.PI*2);c.fill();
-      c.fillStyle=i%3===0?"#668f58":i%3===1?"#739d60":"#5f8954";
-      c.beginPath();
-      c.arc(x-5*sc,y-8*sc,8*sc,0,Math.PI*2);
-      c.arc(x+3*sc,y-12*sc,10*sc,0,Math.PI*2);
-      c.arc(x+10*sc,y-6*sc,7*sc,0,Math.PI*2);
-      c.fill();
-      c.fillStyle="rgba(190,218,151,.32)";
-      c.beginPath();c.arc(x+1*sc,y-14*sc,4*sc,Math.PI,Math.PI*2);c.fill();
-    });
-    c.restore();
-  }
-
-  drawGrassTexture(c,p,col,row) {
-    const s=this.scale,w=this.tileW,h=this.tileH;
-    c.save();c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+w/2,p.y+h/2);c.lineTo(p.x,p.y+h);c.lineTo(p.x-w/2,p.y+h/2);c.closePath();c.clip();
-    const seed=Math.abs((col*37+row*61)%11);
-    const tufts=[[-.22,.48,.68],[.18,.63,.55],[seed%2?-.02:.31,.30,.42]];
-    tufts.forEach(([ox,oy,size],i)=>{
-      const x=p.x+ox*w,y=p.y+oy*h,ss=s*size;
-      c.strokeStyle=i===0?"rgba(58,112,54,.25)":"rgba(226,241,184,.38)";c.lineWidth=Math.max(.55,.9*s);c.lineCap="round";
-      c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-2*ss,y-3*ss,x-3*ss,y-5*ss);c.moveTo(x,y);c.quadraticCurveTo(x+1*ss,y-4*ss,x+3*ss,y-6*ss);c.moveTo(x,y);c.quadraticCurveTo(x+2*ss,y-2*ss,x+5*ss,y-3*ss);c.stroke();
-    });
-    c.fillStyle="rgba(57,103,48,.12)";
-    for(let i=0;i<3;i++){const dx=((seed*13+i*17)%31-15)*s,dy=((seed*7+i*11)%13-6)*s;c.beginPath();c.ellipse(p.x+dx,p.y+h*.52+dy,1.05*s,.55*s,0,0,Math.PI*2);c.fill();}
-    c.restore();
-  }
-
-  drawEntranceFlowers(c,x,y) {
-    const s=this.scale;c.save();
-    const clusters=[[-12,0,0],[-4,-2,1],[7,1,2],[14,-1,0]];
-    clusters.forEach(([dx,dy,type],i)=>{
-      const bx=x+dx*s,by=y+dy*s;
-      c.strokeStyle="#527c42";c.lineWidth=1.25*s;c.lineCap="round";c.beginPath();c.moveTo(bx,by+2*s);c.quadraticCurveTo(bx-1*s,by-5*s,bx+(i%2?2:-2)*s,by-8*s);c.stroke();
-      c.fillStyle=type===0?"#f4d878":type===1?"#f0e7d2":"#e8a6a0";
-      for(let petal=0;petal<5;petal++){const a=petal*Math.PI*2/5;c.beginPath();c.ellipse(bx+Math.cos(a)*2.1*s,by-8*s+Math.sin(a)*2.1*s,1.65*s,1.25*s,a,0,Math.PI*2);c.fill();}
-      c.fillStyle="#9b7542";c.beginPath();c.arc(bx,by-8*s,.9*s,0,Math.PI*2);c.fill();
-    });c.restore();
-  }
-  drawSceneryFlora(c,x,y,variant=0,size=1){
-    const s=this.scale*size;
-    const palettes=[
-      {dark:"#477b3e",mid:"#65994b",light:"#8fba62",flower:"#f0d77c"},
-      {dark:"#3f7542",mid:"#5f914d",light:"#a0c66c",flower:"#f2e9d5"},
-      {dark:"#527c3c",mid:"#79a64d",light:"#b0ca70",flower:"#e9a7a0"}
-    ];
-    const p=palettes[Math.abs(variant)%palettes.length];
-    c.save();
-    c.fillStyle="rgba(45,66,35,.18)";c.beginPath();c.ellipse(x,y+2*s,13*s,4*s,0,0,Math.PI*2);c.fill();
-    [[-6,-2,5,4],[0,-4,6,5],[6,-1,4.5,3.8],[-1,0,7,3.2]].forEach(([dx,dy,rx,ry],i)=>{
-      const g=c.createRadialGradient(x+(dx-2)*s,y+(dy-3)*s,.5*s,x+dx*s,y+dy*s,Math.max(rx,ry)*s);
-      g.addColorStop(0,p.light);g.addColorStop(.58,p.mid);g.addColorStop(1,p.dark);
-      c.fillStyle=g;c.beginPath();c.ellipse(x+dx*s,y+dy*s,rx*s,ry*s,(i%2?-.18:.12),0,Math.PI*2);c.fill();
-    });
-    const blades=[[-10,1,-13,-7],[-7,0,-5,-9],[8,1,12,-7],[10,1,7,-8],[-2,1,-1,-10]];
-    blades.forEach(([x1,y1,x2,y2],i)=>{
-      c.strokeStyle=i%2?"#79a94f":"#9bc96a";c.lineWidth=(1.15-.12*(i%3))*s;c.lineCap="round";
-      c.beginPath();c.moveTo(x+x1*s,y+y1*s);c.quadraticCurveTo(x+(x1+x2)*.5*s,y+(y1+y2)*.5*s-1*s,x+x2*s,y+y2*s);c.stroke();
-    });
-    [[-8,-7],[7,-8]].forEach(([dx,dy],i)=>{
-      c.strokeStyle="#587f43";c.lineWidth=.8*s;c.beginPath();c.moveTo(x+dx*s,y+dy*s+5*s);c.lineTo(x+(dx+(i?1:-1))*s,y+dy*s);c.stroke();
-      c.fillStyle=i?p.flower:"#f4e7cf";
-      for(let petal=0;petal<5;petal++){const a=petal*Math.PI*2/5;c.beginPath();c.arc(x+dx*s+Math.cos(a)*1.7*s,y+dy*s+Math.sin(a)*1.7*s,1.35*s,0,Math.PI*2);c.fill();}
-      c.fillStyle="#d5a64d";c.beginPath();c.arc(x+dx*s,y+dy*s,.9*s,0,Math.PI*2);c.fill();
-    });
-    c.restore();
-  }
-
-  drawSun(c,x,y,size=1) {
-    const s=this.scale*size;
-    c.save();
-    // Brilho bem suave, apenas para integrar o sol ao céu.
-    const glow=c.createRadialGradient(x,y,5*s,x,y,58*s);
-    glow.addColorStop(0,"rgba(255,239,166,.22)");
-    glow.addColorStop(.48,"rgba(255,224,137,.08)");
-    glow.addColorStop(1,"rgba(255,220,130,0)");
-    c.fillStyle=glow;c.beginPath();c.arc(x,y,58*s,0,Math.PI*2);c.fill();
-
-    // Raios quase imperceptíveis.
-    c.strokeStyle="rgba(244,184,78,.28)";
-    c.lineWidth=1.4*s;c.lineCap="round";
-    for(let i=0;i<10;i++){
-      const a=i*Math.PI/5;
-      const inner=29*s,outer=35*s;
-      c.beginPath();
-      c.moveTo(x+Math.cos(a)*inner,y+Math.sin(a)*inner);
-      c.lineTo(x+Math.cos(a)*outer,y+Math.sin(a)*outer);
-      c.stroke();
+    c.scale(view.unit,view.unit);
+    c.translate(-view.left,-view.top);
+    scenery.drawSky(c,view);
+    scenery.drawSun(c,-150,-scenery.HORIZON-90);
+    // As nuvens passam devagar e recomeçam do outro lado.
+    for(const [start,height,size,speed] of [[-20,92,.62,2.2],[300,120,.85,1.6],[620,96,.55,2.6],[960,190,.95,1.8],[1330,104,.7,2]]){
+      const x=(start+time/1000*speed+800)%1700-800;
+      scenery.drawCloud(c,x,-scenery.HORIZON-height,size);
     }
-
-    const disk=c.createRadialGradient(x-6*s,y-7*s,2*s,x,y,25*s);
-    disk.addColorStop(0,"#fff9df");
-    disk.addColorStop(.62,"#f9e9ae");
-    disk.addColorStop(1,"#eecb7c");
-    c.fillStyle=disk;c.beginPath();c.arc(x,y,24*s,0,Math.PI*2);c.fill();
-    c.strokeStyle="rgba(255,250,225,.45)";c.lineWidth=1*s;
-    c.beginPath();c.arc(x,y,23*s,0,Math.PI*2);c.stroke();
     c.restore();
+
+    // Morros, campo e terreno só mudam quando a câmera ou a fazenda mudam.
+    const {width,height}=this.canvas;
+    const key=[width,height,view.unit,view.left,view.top,cols,rows].join();
+    if(this.landscape?.key!==key){
+      const canvas=this.landscape?.canvas||document.createElement("canvas");
+      canvas.width=width;canvas.height=height;
+      const g=canvas.getContext("2d"),pixel=width/this.width;
+      g.scale(pixel*view.unit,pixel*view.unit);
+      g.translate(-view.left,-view.top);
+      scenery.drawLandscape(g,view,cols,rows);
+      this.landscape={key,canvas};
+    }
+    c.drawImage(this.landscape.canvas,0,0,this.width,this.height);
   }
 
-  drawCloud(c, x, y, s) {
-    c.fillStyle = "#ffffff99";
-    c.beginPath();
-    c.arc(x, y, 13 * s, 0, Math.PI * 2);
-    c.arc(x + 13 * s, y - 5 * s, 17 * s, 0, Math.PI * 2);
-    c.arc(x + 29 * s, y, 12 * s, 0, Math.PI * 2);
-    c.fill();
+  /** Desenha uma peça do cenário a partir de uma cópia pronta, para a tela ficar leve. */
+  drawSprite(c,name,x,y,size,box,draw) {
+    const s=this.scale*size;
+    // Nitidez em degraus: ampliar a fazenda não recria as peças a cada quadro.
+    const step=1.35;
+    const detail=step**Math.ceil(Math.log(Math.abs(c.getTransform().a)*s)/Math.log(step));
+    const key=`${name}@${detail.toFixed(3)}`;
+    let sprite=this.sprites.get(key);
+    if(!sprite){
+      if(this.sprites.size>80)this.sprites.clear();
+      sprite=document.createElement("canvas");
+      sprite.width=Math.ceil(box.width*detail);sprite.height=Math.ceil(box.height*detail);
+      const g=sprite.getContext("2d");
+      g.scale(detail,detail);g.translate(box.width/2,box.height-box.below);
+      draw(g);
+      this.sprites.set(key,sprite);
+    }
+    c.drawImage(sprite,x-box.width/2*s,y-(box.height-box.below)*s,box.width*s,box.height*s);
+  }
+
+  drawSceneryFlora(c,x,y,variant=0,size=1){
+    this.drawSprite(c,`bush${variant%3}`,x,y,size,{width:44,height:30,below:8},g=>scenery.drawBush(g,0,0,variant));
   }
 
   pondAt(screenX,screenY){
@@ -1685,115 +1524,11 @@ export class FarmRenderer {
     const s=this.scale;
     c.save();
     if(preview)c.globalAlpha=0.78;
-
-    // Sombra de contato e margem externa úmida, com contorno assimétrico.
-    const shadow=c.createRadialGradient(x,y+8*s,8*s,x,y+8*s,91*s);
-    shadow.addColorStop(0,"rgba(34,57,35,.30)");
-    shadow.addColorStop(1,"rgba(34,57,35,0)");
-    c.fillStyle=shadow;c.beginPath();c.ellipse(x,y+8*s,91*s,43*s,-.06,0,Math.PI*2);c.fill();
-
-    const shoreline=()=>{
-      c.beginPath();
-      c.moveTo(x-83*s,y-5*s);
-      c.bezierCurveTo(x-81*s,y-28*s,x-59*s,y-42*s,x-35*s,y-38*s);
-      c.bezierCurveTo(x-17*s,y-49*s,x+4*s,y-39*s,x+20*s,y-42*s);
-      c.bezierCurveTo(x+47*s,y-43*s,x+77*s,y-26*s,x+82*s,y-7*s);
-      c.bezierCurveTo(x+91*s,y+12*s,x+68*s,y+34*s,x+43*s,y+36*s);
-      c.bezierCurveTo(x+19*s,y+46*s,x-3*s,y+35*s,x-24*s,y+41*s);
-      c.bezierCurveTo(x-51*s,y+44*s,x-78*s,y+26*s,x-84*s,y+8*s);
-      c.bezierCurveTo(x-88*s,y+1*s,x-87*s,y-1*s,x-83*s,y-5*s);
-      c.closePath();
-    };
-    c.fillStyle="#6e8250";shoreline();c.fill();
-    c.strokeStyle="rgba(52,76,43,.58)";c.lineWidth=2.4*s;shoreline();c.stroke();
-
-    // Faixa de areia, barro e cascalho entre a grama e a água.
-    c.fillStyle="#a99469";c.beginPath();
-    c.moveTo(x-76*s,y-5*s);
-    c.bezierCurveTo(x-72*s,y-27*s,x-49*s,y-35*s,x-30*s,y-32*s);
-    c.bezierCurveTo(x-8*s,y-42*s,x+11*s,y-33*s,x+25*s,y-35*s);
-    c.bezierCurveTo(x+54*s,y-36*s,x+72*s,y-19*s,x+75*s,y-5*s);
-    c.bezierCurveTo(x+82*s,y+12*s,x+59*s,y+28*s,x+39*s,y+29*s);
-    c.bezierCurveTo(x+15*s,y+38*s,x-5*s,y+29*s,x-25*s,y+34*s);
-    c.bezierCurveTo(x-48*s,y+36*s,x-71*s,y+20*s,x-77*s,y+6*s);
-    c.closePath();c.fill();
-
-    // Lâmina d'água funda, com borda irregular e profundidade gradual.
-    c.beginPath();
-    c.moveTo(x-68*s,y-5*s);
-    c.bezierCurveTo(x-64*s,y-23*s,x-43*s,y-29*s,x-27*s,y-26*s);
-    c.bezierCurveTo(x-8*s,y-35*s,x+10*s,y-27*s,x+25*s,y-30*s);
-    c.bezierCurveTo(x+49*s,y-30*s,x+65*s,y-16*s,x+67*s,y-4*s);
-    c.bezierCurveTo(x+73*s,y+10*s,x+53*s,y+22*s,x+34*s,y+23*s);
-    c.bezierCurveTo(x+13*s,y+31*s,x-5*s,y+23*s,x-24*s,y+28*s);
-    c.bezierCurveTo(x-44*s,y+29*s,x-64*s,y+16*s,x-69*s,y+5*s);
-    c.closePath();
-    const water=c.createLinearGradient(x-35*s,y-31*s,x+32*s,y+30*s);
-    water.addColorStop(0,"#a6d8c5");
-    water.addColorStop(.22,"#70c2bb");
-    water.addColorStop(.58,"#3c9eaa");
-    water.addColorStop(1,"#246b7b");
-    c.fillStyle=water;c.fill();
-
-    // Sombra submersa suave e transparência junto às margens.
+    this.drawSprite(c,"pond",x,y,1,{width:200,height:116,below:52},g=>scenery.drawPond(g));
     c.save();
-    c.beginPath();
-    c.moveTo(x-68*s,y-5*s);c.bezierCurveTo(x-64*s,y-23*s,x-43*s,y-29*s,x-27*s,y-26*s);
-    c.bezierCurveTo(x-8*s,y-35*s,x+10*s,y-27*s,x+25*s,y-30*s);
-    c.bezierCurveTo(x+49*s,y-30*s,x+65*s,y-16*s,x+67*s,y-4*s);
-    c.bezierCurveTo(x+73*s,y+10*s,x+53*s,y+22*s,x+34*s,y+23*s);
-    c.bezierCurveTo(x+13*s,y+31*s,x-5*s,y+23*s,x-24*s,y+28*s);
-    c.bezierCurveTo(x-44*s,y+29*s,x-64*s,y+16*s,x-69*s,y+5*s);c.closePath();c.clip();
-    const depth=c.createRadialGradient(x-13*s,y-12*s,2*s,x+9*s,y+5*s,68*s);
-    depth.addColorStop(0,"rgba(190,239,218,.24)");
-    depth.addColorStop(.55,"rgba(27,106,126,.04)");
-    depth.addColorStop(1,"rgba(12,55,73,.36)");
-    c.fillStyle=depth;c.fillRect(x-85*s,y-48*s,170*s,100*s);
-
-    // Reflexos compridos e quebrados, como luz do céu na água.
-    c.lineCap="round";
-    c.strokeStyle="rgba(225,250,235,.60)";c.lineWidth=2.1*s;
-    c.beginPath();c.moveTo(x-42*s,y-14*s);c.quadraticCurveTo(x-27*s,y-19*s,x-12*s,y-15*s);
-    c.moveTo(x+2*s,y-20*s);c.quadraticCurveTo(x+13*s,y-23*s,x+24*s,y-19*s);
-    c.moveTo(x+24*s,y+4*s);c.quadraticCurveTo(x+37*s,y+1*s,x+46*s,y+4*s);c.stroke();
-    c.strokeStyle="rgba(211,246,232,.32)";c.lineWidth=1*s;
-    c.beginPath();c.moveTo(x-22*s,y+11*s);c.quadraticCurveTo(x-8*s,y+8*s,x+4*s,y+11*s);
-    c.moveTo(x-2*s,y-4*s);c.quadraticCurveTo(x+7*s,y-6*s,x+14*s,y-4*s);c.stroke();
+    c.translate(x,y);c.scale(s,s);
+    scenery.drawPondRipples(c,performance.now());
     c.restore();
-
-    // Pedras de tamanhos e tons variados, encaixadas na margem.
-    const stones=[
-      [-73,-5,5,3.2,"#d4c5a1"],[-61,17,4,2.7,"#887f68"],[-48,29,5,3,"#c7b795"],
-      [-38,-32,3.8,2.5,"#e0d2b4"],[-12,-38,4.5,2.8,"#91856c"],
-      [19,-36,3.5,2.5,"#d7c9a9"],[49,-29,5,3,"#a69a7e"],
-      [72,-7,4.5,3,"#d9c9a7"],[62,20,5,3.2,"#817b68"],[32,32,4,2.5,"#d9c9a7"],
-      [-9,36,3.5,2.5,"#95886f"]
-    ];
-    stones.forEach(([dx,dy,rx,ry,color],i)=>{
-      c.fillStyle="rgba(42,54,40,.18)";c.beginPath();c.ellipse(x+dx*s+1*s,y+dy*s+2*s,rx*s,ry*s,.12,0,Math.PI*2);c.fill();
-      c.fillStyle=color;c.beginPath();c.ellipse(x+dx*s,y+dy*s,rx*s,ry*s,(i%3-1)*.18,0,Math.PI*2);c.fill();
-      c.strokeStyle="rgba(255,246,220,.34)";c.lineWidth=.8*s;c.beginPath();
-      c.arc(x+dx*s,y+dy*s,rx*s*.72,Math.PI*1.08,Math.PI*1.78);c.stroke();
-    });
-
-    // Mais capim, moitinhas e flores distribuídos ao redor da margem.
-    // Os conjuntos ficam na grama, deixando a superfície da água livre.
-    [
-      [-84,-8,0,.68],[-70,-34,1,.62],[-58,29,2,.76],[-39,-39,0,.58],
-      [-18,-43,1,.64],[17,-42,2,.60],[39,34,0,.72],[58,-31,1,.66],
-      [76,10,2,.78],[86,25,0,.58],[-43,39,1,.60],[28,-36,2,.56]
-    ].forEach(([dx,dy,v,size])=>{
-      this.drawSceneryFlora(c,x+dx*s,y+dy*s,v,size);
-    });
-
-    // Folhas de vitória-régia discretas na superfície.
-    [[-30,4,5],[39,12,4]].forEach(([dx,dy,r],i)=>{
-      c.fillStyle=i?"#5f9b68":"#78ad70";
-      c.beginPath();c.arc(x+dx*s,y+dy*s,r*s,.25,Math.PI*1.86);c.lineTo(x+dx*s,y+dy*s);c.closePath();c.fill();
-      c.strokeStyle="rgba(207,237,176,.58)";c.lineWidth=.8*s;
-      c.beginPath();c.moveTo(x+dx*s,y+dy*s);c.lineTo(x+(dx+r*.7)*s,y+(dy-r*.6)*s);c.stroke();
-    });
-
     if(selected){
       c.strokeStyle="#fff4ad";c.lineWidth=2.5*s;c.setLineDash([5*s,4*s]);
       c.beginPath();c.ellipse(x,y,87*s,43*s,-.06,0,Math.PI*2);c.stroke();c.setLineDash([]);
@@ -1825,229 +1560,7 @@ export class FarmRenderer {
   }
 
   drawTree(c,x,y,size=1,variant=0,type="tree") {
-    if(type==="palm") return this.drawPalmTree(c,x,y,size,variant);
-    if(type==="banana") return this.drawBananaTree(c,x,y,size,variant);
-    const s=this.scale*size;
-    const palettes=[
-      {light:"#c5e98a",mid:"#70ad4c",deep:"#477d38",dark:"#2e5c30"},
-      {light:"#d0e994",mid:"#78b34f",deep:"#4d843b",dark:"#315f32"},
-      {light:"#b9df7e",mid:"#669f45",deep:"#3f7535",dark:"#29552d"}
-    ];
-    const p=palettes[Math.abs(variant)%palettes.length];
-    c.save();
-
-    // Sombra suave de contato.
-    const shadow=c.createRadialGradient(x,y+2*s,1*s,x,y+2*s,29*s);
-    shadow.addColorStop(0,"rgba(35,57,29,.30)");
-    shadow.addColorStop(1,"rgba(35,57,29,0)");
-    c.fillStyle=shadow;c.beginPath();c.ellipse(x,y+2*s,29*s,8*s,0,0,Math.PI*2);c.fill();
-
-    // Tronco com volume, leve inclinação e textura discreta.
-    const trunk=c.createLinearGradient(x-7*s,y,x+7*s,y-64*s);
-    trunk.addColorStop(0,"#62412c");trunk.addColorStop(.3,"#a9784c");
-    trunk.addColorStop(.62,"#8e603b");trunk.addColorStop(1,"#593b2a");
-    c.fillStyle=trunk;c.beginPath();
-    c.moveTo(x-7*s,y+1*s);
-    c.quadraticCurveTo(x-3*s,y-23*s,x-4*s,y-47*s);
-    c.quadraticCurveTo(x-4*s,y-59*s,x-1*s,y-64*s);
-    c.lineTo(x+4*s,y-64*s);
-    c.quadraticCurveTo(x+7*s,y-42*s,x+5*s,y-24*s);
-    c.quadraticCurveTo(x+5*s,y-10*s,x+7*s,y+1*s);
-    c.closePath();c.fill();
-    c.strokeStyle="rgba(238,195,143,.34)";c.lineWidth=1*s;
-    c.beginPath();c.moveTo(x-2*s,y-10*s);c.quadraticCurveTo(x-1*s,y-34*s,x-2*s,y-52*s);
-    c.moveTo(x+3*s,y-8*s);c.quadraticCurveTo(x+1*s,y-27*s,x+3*s,y-43*s);c.stroke();
-
-    // Ramos curtos aparecendo por baixo da copa.
-    c.strokeStyle="#69472f";c.lineCap="round";c.lineWidth=3*s;
-    c.beginPath();
-    c.moveTo(x,y-43*s);c.quadraticCurveTo(x-14*s,y-55*s,x-23*s,y-62*s);
-    c.moveTo(x+1*s,y-45*s);c.quadraticCurveTo(x+13*s,y-57*s,x+23*s,y-62*s);
-    c.moveTo(x,y-49*s);c.quadraticCurveTo(x+1*s,y-63*s,x+2*s,y-70*s);
-    c.stroke();
-
-    // Copa em camadas: volumes traseiros, laterais e folhas da frente.
-    const clusters=[
-      [-23,-67,17,19],[-13,-82,18,21],[5,-88,20,23],[23,-73,18,21],
-      [-21,-51,20,18],[0,-64,25,25],[22,-53,20,18],[5,-43,17,15]
-    ];
-    clusters.forEach(([dx,dy,rx,ry],i)=>{
-      const bx=x+dx*s,by=y+dy*s;
-      const g=c.createRadialGradient(bx-7*s,by-8*s,1*s,bx,by,Math.max(rx,ry)*1.35*s);
-      g.addColorStop(0,i%3===0?p.light:"#a5d675");
-      g.addColorStop(.48,p.mid);g.addColorStop(.82,p.deep);g.addColorStop(1,p.dark);
-      c.fillStyle=g;c.beginPath();
-      c.ellipse(bx,by,rx*s,ry*s,(i%2?-.16:.12),0,Math.PI*2);c.fill();
-    });
-
-    // Recortes de sombra entre as massas de folhas.
-    c.fillStyle="rgba(35,79,39,.48)";
-    [[-17,-61,7,9],[13,-69,7,9],[-3,-48,8,6],[20,-52,5,7]].forEach(([dx,dy,rx,ry])=>{
-      c.beginPath();c.ellipse(x+dx*s,y+dy*s,rx*s,ry*s,0,0,Math.PI*2);c.fill();
-    });
-
-    // Folhas iluminadas individuais para dar acabamento natural.
-    const leaves=[[-27,-75,-8,-83],[-15,-89,-7,-95],[1,-99,7,-104],[18,-85,27,-91],
-      [28,-67,35,-71],[-27,-55,-35,-51],[-8,-55,-2,-47],[13,-49,20,-44]];
-    c.lineCap="round";
-    leaves.forEach(([x1,y1,x2,y2],i)=>{
-      c.strokeStyle=i%2?"rgba(210,238,157,.72)":"rgba(180,220,126,.68)";
-      c.lineWidth=1.8*s;c.beginPath();c.moveTo(x+x1*s,y+y1*s);c.quadraticCurveTo(x+(x1+x2)*.5*s,y+(y1+y2)*.5*s-2*s,x+x2*s,y+y2*s);c.stroke();
-    });
-    c.restore();
-  }
-
-  drawBananaTree(c,x,y,size=1,variant=0) {
-    const s=this.scale*size;
-    c.save();
-    const shadow=c.createRadialGradient(x,y+2*s,1*s,x,y+2*s,30*s);
-    shadow.addColorStop(0,"rgba(35,57,29,.28)");
-    shadow.addColorStop(1,"rgba(35,57,29,0)");
-    c.fillStyle=shadow;c.beginPath();c.ellipse(x,y+2*s,30*s,8*s,0,0,Math.PI*2);c.fill();
-
-    // Tronco baixo e robusto da bananeira.
-    const trunk=c.createLinearGradient(x-10*s,y,x+10*s,y-67*s);
-    trunk.addColorStop(0,"#668b3c");trunk.addColorStop(.45,"#a8bd62");trunk.addColorStop(1,"#d0d58a");
-    c.fillStyle=trunk;c.beginPath();
-    c.moveTo(x-10*s,y);c.quadraticCurveTo(x-5*s,y-34*s,x-8*s,y-61*s);
-    c.quadraticCurveTo(x,y-72*s,x+8*s,y-61*s);
-    c.quadraticCurveTo(x+5*s,y-30*s,x+10*s,y);c.closePath();c.fill();
-    c.strokeStyle="rgba(71,105,43,.42)";c.lineWidth=1.5*s;
-    for(let i=0;i<4;i++){const yy=y-(13+i*12)*s;c.beginPath();c.moveTo(x-7*s,yy);c.quadraticCurveTo(x,yy+2*s,x+7*s,yy);c.stroke();}
-
-    // Folhas largas que se abrem para os lados e caem suavemente nas pontas.
-    const leaves=[
-      {dx:-91,dy:-24,bend:-28,color:"#397d35",light:"#83bd50"},
-      {dx:-82,dy:-43,bend:-36,color:"#4c963e",light:"#a4d36a"},
-      {dx:-55,dy:-30,bend:-34,color:"#347b38",light:"#91c85a"},
-      {dx:-22,dy:-18,bend:-30,color:"#438c3c",light:"#b1d875"},
-      {dx:24,dy:-18,bend:-30,color:"#347b36",light:"#91c75a"},
-      {dx:61,dy:-29,bend:-35,color:"#286d34",light:"#83bd50"},
-      {dx:88,dy:-20,bend:-26,color:"#4b9840",light:"#b2d978"}
-    ];
-    leaves.forEach((leaf,i)=>{
-      const baseX=x+(i-3)*1.5*s,baseY=y-62*s;
-      const tipX=x+leaf.dx*s,tipY=y+leaf.dy*s;
-      const midX=x+leaf.dx*.52*s,midY=y-91*s+leaf.bend*s*.35;
-      c.fillStyle=leaf.color;c.beginPath();c.moveTo(baseX,baseY);
-      c.quadraticCurveTo(midX-12*s,midY-8*s,tipX,tipY);
-      c.quadraticCurveTo(midX+15*s,midY+17*s,baseX+4*s,baseY+5*s);
-      c.closePath();c.fill();
-      c.strokeStyle=leaf.light;c.lineWidth=1.8*s;c.lineCap="round";
-      c.beginPath();c.moveTo(baseX,baseY);c.quadraticCurveTo(midX,midY,tipX,tipY);c.stroke();
-      // Nervuras laterais discretas acompanham a curvatura da folha.
-      if(i%2===0){
-        c.strokeStyle="rgba(225,242,166,.34)";c.lineWidth=.8*s;
-        c.beginPath();c.moveTo(baseX+2*s,baseY+2*s);
-        c.quadraticCurveTo(midX+5*s,midY+8*s,tipX-5*s,tipY+3*s);c.stroke();
-      }
-    });
-
-
-    // Pequeno cacho de bananas visível sob as folhas.
-    c.fillStyle="#e6c94f";
-    for(let i=0;i<4;i++){
-      const bx=x+(i-1.5)*5*s,by=y-66*s+Math.abs(i-1.5)*2*s;
-      c.beginPath();c.moveTo(bx,by);c.quadraticCurveTo(bx+8*s,by+9*s,bx+2*s,by+17*s);
-      c.quadraticCurveTo(bx-5*s,by+14*s,bx,by);c.fill();
-    }
-    c.restore();
-  }
-
-  drawPalmTree(c,x,y,size=1,variant=0) {
-    const s=this.scale*size;
-    const lean=(variant%3-1)*3*s;
-    c.save();
-
-    // Sombra de contato no gramado.
-    const shadow=c.createRadialGradient(x,y+2*s,1*s,x,y+2*s,29*s);
-    shadow.addColorStop(0,"rgba(36,57,29,.28)");
-    shadow.addColorStop(1,"rgba(36,57,29,0)");
-    c.fillStyle=shadow;c.beginPath();c.ellipse(x,y+2*s,29*s,8*s,0,0,Math.PI*2);c.fill();
-
-    // Tronco alto e curvado, com tons quentes de madeira.
-    const trunk=c.createLinearGradient(x-6*s,y,x+lean+6*s,y-116*s);
-    trunk.addColorStop(0,"#69442d");trunk.addColorStop(.24,"#a87548");
-    trunk.addColorStop(.52,"#d1a16a");trunk.addColorStop(.78,"#a16b42");
-    trunk.addColorStop(1,"#68442e");
-    c.fillStyle=trunk;c.beginPath();
-    c.moveTo(x-6*s,y+1*s);
-    c.bezierCurveTo(x-1*s,y-34*s,x+lean-9*s,y-76*s,x+lean-4*s,y-113*s);
-    c.quadraticCurveTo(x+lean+1*s,y-119*s,x+lean+6*s,y-112*s);
-    c.bezierCurveTo(x+lean+2*s,y-75*s,x+5*s,y-33*s,x+7*s,y+1*s);
-    c.closePath();c.fill();
-
-    // Anéis naturais do caule.
-    for(let i=0;i<12;i++){
-      const t=(i+1)/13,yy=y-7*s-t*101*s,xx=x+lean*t,w=(5-1.3*t)*s;
-      c.strokeStyle=i%2?"rgba(91,57,35,.38)":"rgba(244,207,153,.48)";
-      c.lineWidth=.9*s;c.beginPath();c.moveTo(xx-w,yy);
-      c.quadraticCurveTo(xx,yy+1.2*s,xx+w,yy-.4*s);c.stroke();
-    }
-
-    const cx=x+lean,cy=y-113*s;
-    // Folhas grandes e arqueadas, com lâmina larga e ponta afilada.
-    const fronds=[
-      {dx:-75,dy:20,bend:-18,color:"#28703e",lit:"#83c75a"},
-      {dx:-67,dy:-24,bend:-20,color:"#347d43",lit:"#9bd263"},
-      {dx:-48,dy:-55,bend:-17,color:"#286d3c",lit:"#7fbd50"},
-      {dx:-20,dy:-68,bend:-10,color:"#397f43",lit:"#a5d36a"},
-      {dx:18,dy:-68,bend:10,color:"#2f7540",lit:"#9ccc5c"},
-      {dx:49,dy:-52,bend:18,color:"#286d3b",lit:"#85c456"},
-      {dx:70,dy:-18,bend:21,color:"#347b40",lit:"#a0d064"},
-      {dx:78,dy:18,bend:20,color:"#286b3b",lit:"#83bf52"}
-    ];
-    fronds.forEach((f,index)=>{
-      const ex=cx+f.dx*s,ey=cy+f.dy*s;
-      const mx=cx+f.dx*.48*s,my=cy+f.dy*.30*s+f.bend*s;
-      // Silhueta larga da folha, afinando até a ponta.
-      c.fillStyle=f.color;c.beginPath();
-      c.moveTo(cx,cy);
-      c.quadraticCurveTo(mx-8*s,my-8*s,ex,ey);
-      c.quadraticCurveTo(mx+8*s,my+15*s,cx,cy);
-      c.closePath();c.fill();
-      // Nervura central clara.
-      c.strokeStyle=f.lit;c.lineWidth=1.7*s;c.lineCap="round";
-      c.beginPath();c.moveTo(cx,cy);c.quadraticCurveTo(mx,my,ex,ey);c.stroke();
-
-      // Folíolos em pares: longos, curvos e pendentes como folhas de coqueiro.
-      for(let j=1;j<=13;j++){
-        const t=j/14,bx=cx+f.dx*t*s,by=cy+(f.dy*t+f.bend*Math.sin(t*Math.PI))*s;
-        const fall=(7+11*Math.sin(t*Math.PI))*s;
-        const side=j%2?1:-1;
-        const spread=(7+5*Math.sin(t*Math.PI))*s;
-        const px=bx+side*spread+f.dx*.09*s;
-        const py=by+fall;
-        c.strokeStyle=j%3===0?f.lit:f.color;
-        c.lineWidth=(1.8-.45*t)*s;
-        c.beginPath();c.moveTo(bx,by);c.quadraticCurveTo(bx+side*spread*.55,by+fall*.45,px,py);c.stroke();
-      }
-    });
-
-    // Coroa verde e cocos junto à base das folhas.
-    const crown=c.createRadialGradient(cx-3*s,cy-4*s,1*s,cx,cy,10*s);
-    crown.addColorStop(0,"#b7df75");crown.addColorStop(.55,"#4e8b42");crown.addColorStop(1,"#285d35");
-    c.fillStyle=crown;c.beginPath();c.ellipse(cx,cy,8*s,7*s,0,0,Math.PI*2);c.fill();
-    const coconut=c.createRadialGradient(cx-3*s,cy+1*s,1*s,cx,cy+5*s,8*s);
-    coconut.addColorStop(0,"#edc982");coconut.addColorStop(.62,"#a97840");coconut.addColorStop(1,"#65422c");
-    c.fillStyle=coconut;
-    [[-4,2],[3,1],[0,7]].forEach(([dx,dy])=>{c.beginPath();c.ellipse(cx+dx*s,cy+dy*s,4*s,4.8*s,.2,0,Math.PI*2);c.fill();});
-    c.restore();
-  }
-
-  drawDecoration(c) {
-    const s = this.scale;
-    const { cols, rows } = this.gridSize();
-    const leftEdge = isoToScreen(0, Math.max(0, rows - 1), this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const rightEdge = isoToScreen(Math.max(0, cols - 1), 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
-    const front = isoToScreen(Math.max(0, cols - 1), Math.max(0, rows - 1), this.origin.x, this.origin.y, this.tileW, this.tileH);
-    c.font = `${18 * s}px serif`;
-    c.textAlign = "center";
-    c.fillText("🌳", leftEdge.x - this.tileW * 0.55, leftEdge.y + this.tileH * 0.55);
-    c.fillText("🌳", rightEdge.x + this.tileW * 0.55, rightEdge.y + this.tileH * 0.55);
-    // Flores posicionadas além da ponta frontal do terreno, fora da cerca.
-    c.fillText("🌼", front.x - this.tileW * 0.45, front.y + this.tileH * 1.25);
-    c.fillText("🌷", front.x + this.tileW * 0.45, front.y + this.tileH * 1.25);
+    this.drawSprite(c,`${type}${variant}`,x,y,size,{width:170,height:190,below:16},g=>scenery.drawTree(g,0,0,1,variant,type));
   }
 
   playerCellBlocked(col,row,left,top) {
