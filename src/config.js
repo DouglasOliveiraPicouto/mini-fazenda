@@ -124,6 +124,18 @@ export const CONFIG = {
     showers: { every: 15 * 60, chance: 0.6, seconds: 120 },
     drySeasonShowers: { every: 3 * 60 * 60, chance: 1, seconds: 180 }
   },
+  /**
+   * Cercas (src/game/fences.js), vendidas por peça. A de madeira é a do gado.
+   *   picture: linha em assets/cercas.webp e posição em assets/loja-cercas.webp
+   *   low: baixa. Segura as galinhas; o personagem e os outros bichos passam por cima
+   */
+  fences: {
+    wood: { name: "Cerca", price: 5, text: "De madeira, para o gado." },
+    mesh: { name: "Tela de galinheiro", price: 4, text: "Baixinha: as galinhas ficam do lado de dentro.", picture: 0, low: true },
+    picket: { name: "Cerquinha branca", price: 8, text: "De ripas, para jardins e canteiros.", picture: 1, low: true },
+    hedge: { name: "Cerca viva", price: 10, text: "Folhagem aparada, com flores.", picture: 2, low: true },
+    stone: { name: "Mureta de pedra", price: 12, text: "Pedras empilhadas, como em sítio antigo.", picture: 3, low: true }
+  },
   // Alcance do poço e do espantalho, em espaços para cada lado.
   itemReach: 2,
   /**
@@ -145,7 +157,7 @@ export const CONFIG = {
     scarecrow: { name: "Espantalho", level: 5, price: 150, text: "Afasta os corvos a até 2 espaços, e 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25 },
     coop: { name: "Galinheiro", level: 3, price: 150, text: "Vem vazio e abriga até 6 galinhas. Guarda até 10 ovos.", hens: 6, makes: { product: "egg", seconds: 240, max: 10 } },
     beehive: { name: "Colmeia", level: 7, price: 300, text: "Um pote de mel a cada 5 min. Guarda até 6.", makes: { product: "honey", seconds: 300, max: 6 } },
-    gate: { name: "Porteira", price: 25, text: "Entra no lugar de uma cerca e abre quando você chega perto.", edge: true },
+    gate: { name: "Porteira", price: 25, text: "Combina com qualquer cerca e abre quando você chega perto.", edge: true },
     doghouse: { name: "Casinha do cachorro", level: 5, price: 180, text: "Ele descansa no tapete quando você fica parado.", pet: "dog" },
     catbed: { name: "Cantinho do gato", level: 6, price: 160, text: "Um cesto com almofada para as sonecas dele.", pet: "cat" },
     flowers: { name: "Flores", price: 25, text: "Um jardim colorido.", decor: true, walkable: true },

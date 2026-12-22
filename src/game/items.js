@@ -122,9 +122,6 @@ export function feedCows(state, milk) {
 
 /* ---------- bordas: cercas e porteiras ---------- */
 export const isGate = fence => fence?.kind === "gate";
-/** A peça que está sendo posicionada ainda tem estoque? */
-export const fenceStock = state => (state.fenceKind === "gate" ? state.itemStock?.gate : state.fenceInventory) || 0;
-
 /** A mesma borda pode ser descrita pelas duas células vizinhas. */
 export function edgeKey({ col, row, side }) {
   if (side === 2) return `${col}:${row + 1}:0`;
@@ -132,7 +129,8 @@ export function edgeKey({ col, row, side }) {
   return `${col}:${row}:${side}`;
 }
 
-function gateOpen(gate, player) {
+/** A porteira está aberta para quem está perto dela? */
+export function gateOpen(gate, player) {
   if (!player) return false;
   const [col, row] = [[0, -0.5], [0.5, 0], [0, 0.5], [-0.5, 0]][gate.side];
   return Math.hypot(player.col - gate.col - col, player.row - gate.row - row) < 1.05;

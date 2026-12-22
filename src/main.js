@@ -7,13 +7,14 @@ import { deliverOrder, dismissOrder, prepareOrders, refreshOrders } from "./syst
 import { giftStatus, prepareGift, takeGift } from "./systems/dailyGift.js";
 import { FarmRenderer } from "./game/farm.js";
 import { animalCellFree, facesRight, findAnimalCell, tendingCell } from "./game/animals.js";
-import { edgeKey, feedCows, fenceStock, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, reaches, takeProducts } from "./game/items.js";
+import { addStock, fenceLook, styled, styleOf, styleStock } from "./game/fences.js";
+import { edgeKey, feedCows, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, reaches, takeProducts } from "./game/items.js";
 import { cleanJobs, isFactory, isWorking, startJobs, takeJobs } from "./game/factory.js";
 import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime, prepareCoops } from "./game/coop.js";
 import { cloudiness, forcedWeather, forceWeather, isForced, isNaturalNight, isNight, isRaining, isWatering, setRealWeather, waterPlots } from "./systems/weather.js";
 import { renderUI } from "./ui/interface.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
-import { setCoinText } from "./ui/coin.js";
+import { COIN, setCoinText } from "./ui/coin.js";
 import { createCharacterPicker } from "./ui/characterPicker.js";
 import { createAccountPanel } from "./ui/accountPanel.js";
 import { createOrdersPanel } from "./ui/ordersPanel.js";
@@ -64,14 +65,14 @@ const SHARED_SCENERY={
   buildings:{}
 };
 
-const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem};
+const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem};
 
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0,milk:0},
   dairyCooler:null,
-  fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],dog:null,cat:null,plotMode:false,
+  fenceInventory:0,fenceMode:false,fences:[],animals:[],dog:null,cat:null,plotMode:false,
   items:[],itemStock:{},
   // spareHens: galinhas de galinheiros guardados (null: fazenda de antes das galinhas).
   // dangerWait: segundos de jogo até a próxima visita de corvos, ratinho ou lobo.
@@ -123,9 +124,8 @@ prepareCoops(state);
 prepareOrders(state);
 prepareGift(state);
 state.fenceMode=false;
-state.fenceKind="fence";
+state.fenceKind="wood";
 state.plotMode=false;
-state.fenceDirection=Math.max(0,Math.min(3,Number(state.fenceDirection)||0));
 // Construções decorativas removidas do cenário compartilhado.
 state.buildings={};
 const hint=document.querySelector("#hint"),toast=document.querySelector("#toast");
@@ -219,8 +219,7 @@ function togglePlotMode(){
   hideItemActions();
   closeSeedPicker();
   hideAnimalActions();
-  state.fenceMode=false;
-  hint.classList.remove("fence-active");
+  finishFences();
   setPlotMode(!state.plotMode);
   if(state.plotMode && window.matchMedia(MOBILE_QUERY).matches) setMobileView("farm");
   persist();
@@ -447,102 +446,138 @@ function settleAnimals(){
     Object.assign(animal,findAnimalCell(state,grid,animal));
   }
 }
-function buyFences(quantity){
-  const amount=Math.max(1,Math.min(10,Number(quantity)||1));
-  const cost=amount*5;
-  if(state.coins<cost){notify("Moedas insuficientes para comprar cercas.");return;}
+/* Cercas: comprar, instalar uma depois da outra e a porteira. Estilos em src/game/fences.js. */
+const FENCE_PACK=5;
+const fenceBar=document.querySelector("#fenceBar"),fenceBuyBtn=document.querySelector("#fenceBuyBtn"),fenceUndoBtn=document.querySelector("#fenceUndoBtn");
+let placedFences=[];      // o que cada toque mudou, para desfazer: {fence, replaced}
+/** `order` é o estilo e a quantidade, como "mesh:5". */
+function buyFences(order){
+  const [style,quantity]=order.split(":"),{name,price}=CONFIG.fences[style];
+  const amount=Math.max(1,Math.min(10,Number(quantity)||1)),cost=amount*price;
+  if(state.coins<cost){notify(`Faltam ${cost-state.coins} moedas para comprar: ${name}.`);return;}
   state.coins-=cost;
-  state.fenceInventory+=amount;
+  addStock(state,style,amount);
   persist();
-  notify(`${amount} peça(s) de cerca comprada(s)! Estoque: ${state.fenceInventory}.`);
+  showFenceBar();
+  notify(`${name}: ${amount} ${amount===1?"peça comprada":"peças compradas"}. Você tem ${styleStock(state,style)}.`);
 }
-function toggleFenceMode(){
-  finishPlotMode();
-  cancelItemPlacement();
-  if(state.fenceMode&&state.fenceKind==="gate")state.fenceMode=false;
-  state.fenceKind="fence";
-  if(state.fenceInventory<=0){notify("Compre cercas primeiro.");return;}
-  closeSeedPicker();
-  state.fenceMode=!state.fenceMode;
-  hint.textContent=state.fenceMode?"Arraste a cerca até o local desejado e solte para instalar. Toque para instalar onde ela aparece.":"Toque em um canteiro vazio para plantar.";
-  hint.classList.toggle("fence-active",state.fenceMode);
-  renderUI(state,uiHandlers);
-  // No celular, leva primeiro à fazenda e só então redesenha o canvas já visível.
-  if(state.fenceMode && window.matchMedia(MOBILE_QUERY).matches) setMobileView("farm");
-  requestAnimationFrame(()=>{
-    renderer.resize();
-    renderer.setState(state);
-    if(state.fenceMode) notify("Modo de cerca ativado: arraste a peça no terreno e solte para instalar.");
-  });
+function showFenceBar(){
+  fenceBar.hidden=!state.fenceMode;
+  if(!state.fenceMode)return;
+  const gate=state.fenceKind==="gate",{name,price}=CONFIG.fences[state.fenceKind]||CONFIG.items.gate;
+  const stock=gate?state.itemStock.gate||0:styleStock(state,state.fenceKind);
+  document.querySelector("#fenceBarLabel").textContent=gate?"Porteira: toque na cerca ou na borda onde ela vai ficar"
+    :stock?`${name}: toque nas bordas · ${stock===1?"resta 1":`restam ${stock}`}`:`${name}: acabaram as peças`;
+  fenceUndoBtn.hidden=fenceBuyBtn.hidden=gate;
+  document.querySelector("#fenceDoneBtn").textContent=gate?"✕ Cancelar":"✓ Pronto";
+  fenceUndoBtn.disabled=!placedFences.length;
+  fenceBuyBtn.disabled=state.coins<price*FENCE_PACK;
+  fenceBuyBtn.innerHTML=`+${FENCE_PACK} · ${COIN} ${price*FENCE_PACK}`;
+  fenceBuyBtn.setAttribute("aria-label",`Comprar mais ${FENCE_PACK} por ${price*FENCE_PACK} moedas`);
 }
-function rotateFence(){
-  state.fenceDirection=(state.fenceDirection+1)%4;
-  const directions=["diagonal ↘","diagonal ↙","diagonal ↗","diagonal ↖"];
-  notify(`Direção da cerca: ${directions[state.fenceDirection]}.`);
-  renderUI(state,uiHandlers);
-  renderer.setState(state);
-}
-function placeFence(col,row,side){
-  if(!state.fenceMode||fenceStock(state)<=0)return;
-  const gate=state.fenceKind==="gate";
-  const index=state.fences.findIndex(f=>edgeKey(f)===edgeKey({col,row,side}));
-  const existing=state.fences[index];
-  if(existing&&(!gate||isGate(existing))){notify(isGate(existing)?"Já existe uma porteira nesse lado.":"Já existe uma cerca nesse lado. Escolha outro espaço.");return;}
-  if(gate){
-    // A porteira entra no lugar da cerca, que volta para o estoque.
-    if(existing){state.fences.splice(index,1,{...existing,kind:"gate"});state.fenceInventory++;}
-    else state.fences.push({col,row,side,kind:"gate"});
-    state.itemStock.gate--;
-  }else{
-    state.fences.push({col,row,side});
-    state.fenceInventory--;
-  }
-  state.fenceMode=false;
-  hint.textContent=gate?"A porteira abre quando você chega perto.":"Cerca posicionada. Toque para selecioná-la; arraste-a para mover.";
-  hint.classList.remove("fence-active");
-  notify(gate?(existing?"Porteira instalada! A cerca voltou para o estoque.":"Porteira instalada!"):"Cerca instalada!");
-  persist();
-}
-function startGatePlacement(){
+/** `kind` é o estilo da cerca ou "gate". */
+function startFences(kind){
+  if(kind!=="gate"&&!styleStock(state,kind)){notify("Compre cercas primeiro.");return;}
   finishPlotMode();
   cancelItemPlacement();
   closeSeedPicker();
-  state.fenceMode=true;state.fenceKind="gate";
-  hint.textContent="Toque na borda ou na cerca onde quer a porteira.";
-  hint.classList.add("fence-active");
-  persist();
+  hideAnimalActions();
+  hideItemActions();
+  hideFenceActions();
+  state.fenceMode=true;state.fenceKind=kind;
+  placedFences=[];
   if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
+  hint.hidden=true;
+  showFenceBar();
+  persist();
+  renderer.resize();
+  renderer.frameLand(screenRect(fenceBar).top-screenRect(renderer.canvas).top-6);
 }
-function cancelGatePlacement(){
-  if(!state.fenceMode||state.fenceKind!=="gate")return;
-  state.fenceMode=false;state.fenceKind="fence";
+function finishFences(){
+  if(!state.fenceMode)return;
+  state.fenceMode=false;
+  placedFences=[];
+  showFenceBar();
+  hint.hidden=false;
   hint.textContent="Toque em um canteiro para plantar 🌱";
   hint.classList.remove("fence-active");
-  notify("Porteira guardada na Loja.");
   persist();
+  if(renderer.canvas.offsetParent)renderer.resetCamera();
 }
+/** O que sai da fazenda volta para a Loja. */
+function restock(piece){
+  if(isGate(piece))state.itemStock.gate=(state.itemStock.gate||0)+1;else addStock(state,styleOf(piece),1);
+}
+function placeFence(col,row,side){
+  if(!state.fenceMode)return;
+  const kind=state.fenceKind,edge={col,row,side},index=state.fences.findIndex(f=>edgeKey(f)===edgeKey(edge)),existing=state.fences[index];
+  if(kind==="gate"){
+    if(isGate(existing)){notify("Já existe uma porteira nesse lado.");return;}
+    // A porteira entra no lugar da cerca, que volta para o estoque, e fica com o jeito dela.
+    const gate=styled({...edge,...existing,kind:"gate"},renderer.gateStyleAt(edge));
+    if(existing){state.fences.splice(index,1,gate);restock(existing);}
+    else state.fences.push(gate);
+    state.itemStock.gate--;
+    finishFences();
+    notify(existing?"Porteira instalada! A cerca voltou para o estoque.":"Porteira instalada! Ela abre quando você chega perto.");
+    return;
+  }
+  if(existing&&styleOf(existing)===kind){notify(isGate(existing)?"Já existe uma porteira nesse lado.":"Já existe uma cerca nesse lado. Escolha outro.");return;}
+  if(!isGate(existing)&&!styleStock(state,kind)){notify(`Acabaram as peças. Toque em +${FENCE_PACK} para comprar mais.`);return;}
+  // Sobre outro estilo, a cerca é trocada; a porteira só muda de jeito, sem gastar peça.
+  const fence=existing?styled(existing,kind):styled(edge,kind);
+  if(existing)state.fences.splice(index,1,fence);else state.fences.push(fence);
+  if(!isGate(fence)){addStock(state,kind,-1);if(existing)restock(existing);}
+  placedFences.push({fence,replaced:existing});
+  persist();
+  showFenceBar();
+  if(existing)notify(isGate(fence)?"A porteira agora combina com a cerca.":"Cerca trocada! A outra voltou para o estoque.");
+}
+function undoFence(){
+  const {fence,replaced}=placedFences.pop()||{},index=state.fences.indexOf(fence);
+  if(index>=0){
+    if(replaced)state.fences.splice(index,1,replaced);else state.fences.splice(index,1);
+    if(!isGate(fence)){restock(fence);if(replaced)addStock(state,styleOf(replaced),-1);}
+    persist();
+  }
+  showFenceBar();
+}
+fenceBuyBtn.addEventListener("click",()=>buyFences(`${state.fenceKind}:${FENCE_PACK}`));
+fenceUndoBtn.addEventListener("click",undoFence);
+document.querySelector("#fenceDoneBtn").addEventListener("click",finishFences);
 function storeSelectedFence(){
   const [piece]=selectedFenceIndex===null?[]:state.fences.splice(selectedFenceIndex,1);
   hideFenceActions();
   if(!piece)return;
-  if(isGate(piece))state.itemStock.gate=(state.itemStock.gate||0)+1;else state.fenceInventory++;
+  restock(piece);
   persist();
   notify(`${isGate(piece)?"Porteira guardada":"Cerca guardada"}. Ela está na Loja.`);
 }
-function finishFenceMove(){hint.textContent="Cerca reposicionada. Toque nela para mudar de lugar novamente.";saveGame(state);renderer.setState(state);notify("Cerca reposicionada!");}
+function finishFenceMove(fence){
+  // No lugar de outra peça, a que estava ali volta para a Loja.
+  const under=state.fences.find(other=>other!==fence&&edgeKey(other)===edgeKey(fence));
+  const moved=isGate(fence)?styled(fence,renderer.gateStyleAt(fence,fence)):fence;
+  state.fences.splice(state.fences.indexOf(fence),1,moved);
+  if(under){state.fences.splice(state.fences.indexOf(under),1);restock(under);}
+  hideFenceActions();
+  hint.classList.remove("fence-active");
+  hint.textContent="Toque na cerca para mudar de lugar novamente.";
+  persist();
+  const name=isGate(moved)?"Porteira":"Cerca";
+  notify(under?`${name} no lugar novo! A peça que estava ali voltou para a Loja.`:`${name} no lugar novo!`);
+}
 let selectedFenceIndex=null;
 const fenceActions=document.querySelector("#fenceActions");
 function showFenceActions(index){
   selectedFenceIndex=index;
   renderer.selectFence(index);
   fenceActions.dataset.mode="selected";
-  document.querySelector(".fence-selected-label").textContent=isGate(state.fences[index])?"Porteira":"🪵 Cerca";
+  document.querySelector(".fence-selected-label").textContent=isGate(state.fences[index])?"Porteira":fenceLook(state.fences[index]).name;
   fenceActions.hidden=false;
 }
 function hideFenceActions(){
   fenceActions.hidden=true;
   selectedFenceIndex=null;
-  pendingFenceTarget=null;
   renderer.selectFence(null);
   renderer.armFenceMove(null);
 }
@@ -550,7 +585,6 @@ function moveSelectedFence(){
   if(selectedFenceIndex===null)return;
   const index=selectedFenceIndex;
   fenceActions.hidden=true;
-  pendingFenceTarget=null;
   renderer.armFenceMove(index);
   hint.textContent="MUDANDO CERCA: arraste pelo terreno. A prévia acompanha seu dedo e muda de lado automaticamente. Solte para confirmar.";
   hint.classList.add("fence-active");
@@ -884,7 +918,7 @@ function buyItem(type){
 }
 function useStoredItem(type){
   if(!(state.itemStock[type]>0))return;
-  if(CONFIG.items[type].edge)startGatePlacement();
+  if(CONFIG.items[type].edge)startFences("gate");
   else startItemPlacement({type,flip:false});
 }
 /** Por que o item não cabe com o canto de trás neste espaço. */
@@ -931,8 +965,7 @@ function startItemPlacement({type,flip,item=null}){
   closeSeedPicker();
   hideAnimalActions();
   hideItemActions();
-  state.fenceMode=false;
-  hint.classList.remove("fence-active");
+  finishFences();
   if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
   itemPlaceBar.hidden=false;
   hint.hidden=true;
@@ -1348,7 +1381,7 @@ function setMobileView(view){
     cancelItemPlacement();
     hideAnimalActions();
     hideItemActions();
-    cancelGatePlacement();
+    finishFences();
   }
   mobileNavItems.forEach(button=>{
     const active=button.dataset.view===view;

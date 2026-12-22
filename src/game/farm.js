@@ -4,16 +4,18 @@ import * as scenery from "./scenery.js";
 import { screenPoint, screenRect } from "../ui/screen.js";
 import { animalCellFree, animalReady, AnimalSprites, bubbleOffset } from "./animals.js";
 import { Dog } from "./dog.js";
-import { Cat, CritterSprites, HenFlock } from "./critters.js";
+import { Cat, CritterSprites, HenFlock, hopSpaces } from "./critters.js";
 import { Dangers, distance } from "../systems/dangers.js";
 import { Wildlife, farScale } from "../systems/wildlife.js";
-import { fenceStock, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots } from "./items.js";
+import { edgeBetween, FenceSprites, hopLift, isLow, jumpEdges, nearFence, neighborStyle, separated, styled, styleOf } from "./fences.js";
+import { edgeKey, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots } from "./items.js";
 import { plotReady } from "../systems/economy.js";
 import { PlantSprites } from "./plants.js";
 import { Sky } from "./sky.js";
 
 const COOLER = { type: "cooler" };
 const MIN_ZOOM = 0.65;
+const JUMP_COST = 60; // passos que o personagem anda a mais para não pular uma cerca
 /** Quanto maior, mais à frente na tela. */
 const itemDepth = item => { const { col, row } = itemCenter(item); return col + row; };
 
@@ -119,6 +121,7 @@ export class FarmRenderer {
     this.isNight = null;
     this.isNaturalNight = null;
     this.items = new ItemSprites(() => this.draw());
+    this.fences = new FenceSprites(() => this.draw());
     this.plants = new PlantSprites(() => this.draw());
     this.sky = new Sky(canvas.parentElement?.querySelector(".rain"));
     this.character = null;
@@ -215,12 +218,7 @@ export class FarmRenderer {
 
   setState(state) {
     this.state = state;
-    if (state.fenceMode) {
-      if (!this.fencePreview) {
-        const { cols, rows, left, top } = this.gridSize();
-        this.fencePreview = { col: Math.floor(cols / 2) - left, row: Math.floor(rows / 2) - top, side: state.fenceDirection || 0 };
-      } else this.fencePreview.side = state.fenceDirection || 0;
-    } else this.fencePreview = null;
+    if (!state.fenceMode) this.fencePreview = null;
     const expansions = Math.max(0, Number(state.landExpansions) || 0);
     if (this.renderedExpansions !== expansions) {
       this.renderedExpansions = expansions;
@@ -421,7 +419,7 @@ export class FarmRenderer {
         this.gesture = { type: "fence-armed-drag", fenceIndex: this.armedFenceIndex, pointerId: e.pointerId };
         this.armedFenceIndex = null;
         this.updateFenceMovePreview(point.x, point.y);
-      } else if (this.state?.fenceMode && fenceStock(this.state) > 0) {
+      } else if (this.state?.fenceMode) {
         this.gesture = { type: "fence-placement", pointerId: e.pointerId };
         this.updateFencePreview(point.x, point.y);
       } else if (this.state?.plotMode) {
@@ -577,6 +575,7 @@ export class FarmRenderer {
     } else if (this.pointers.size === 2) {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
       if (this.gesture?.type === "plot-placement") { this.plotPreview = null; this.onPlotStrokeEnd?.(); }
+      if (this.gesture?.type === "fence-placement") this.fencePreview = null;
       this.gesture = null;
       const pts = [...this.pointers.values()];
       this.gesture = {
@@ -810,7 +809,9 @@ export class FarmRenderer {
         }
         this.fenceMovePreview = null;
       } else if (finishedGesture?.type === "fence-placement") {
-        if (this.fencePreview) this.onFencePlace?.(this.fencePreview.col, this.fencePreview.row, this.fencePreview.side);
+        const spot = this.fencePreview;
+        this.fencePreview = null;
+        if (spot) this.onFencePlace?.(spot.col, spot.row, spot.side);
       } else if (finishedGesture?.type === "plot-placement") {
         if (!finishedGesture.sweeping) {
           const cell = this.cellAt(p.x, p.y);
@@ -941,14 +942,9 @@ export class FarmRenderer {
   }
 
   updateFencePreview(screenX, screenY) {
-    if (!this.state?.fenceMode || fenceStock(this.state) <= 0) return;
-    if (this.state.fenceKind === "gate") {
-      // A porteira escolhe a borda mais perto do dedo, sem precisar girar antes.
-      this.fencePreview = this.edgeAt(screenX, screenY);
-    } else {
-      const tile = this.findTile(screenX, screenY);
-      if (tile) this.fencePreview = { ...tile, side: this.state.fenceDirection || 0 };
-    }
+    if (!this.state?.fenceMode) return;
+    // A peça vai para a borda mais perto do dedo, sem precisar girar antes.
+    this.fencePreview = this.edgeAt(screenX, screenY);
     this.draw();
   }
 
@@ -1278,20 +1274,20 @@ export class FarmRenderer {
     // Fazendeiro controlado por toque: entra na mesma fila de profundidade dos objetos.
     if(this.state.player){
       const p=this.tileGround(this.state.player.col+left,this.state.player.row+top);
-      addLayer(p.y,()=>this.drawFarmer(c,p.x,p.y),"farmer");
+      addLayer(p.y,()=>this.drawFarmer(c,p.x,p.y,this.playerMove?hopLift(this.state,this.state.player):0),"farmer");
     }
 
     if(this.state.dog){
       const p=this.petPosition("dog");
-      addLayer(p.y,()=>this.dog.draw(c,p.x,p.y,this.scale),"dog");
+      addLayer(p.y,()=>this.dog.draw(c,p.x,p.y,this.scale,this.dog.moving?hopLift(this.state,this.state.dog):0),"dog");
     }
     if(this.state.cat){
       const p=this.petPosition("cat");
-      addLayer(p.y,()=>this.cat.draw(c,this.critters,p.x,p.y,this.scale),"cat");
+      addLayer(p.y,()=>this.cat.draw(c,this.critters,p.x,p.y,this.scale,this.cat.moving?hopLift(this.state,this.state.cat):0),"cat");
     }
     for(const hen of this.hens.shown||[]){
       const p=this.tileGround(hen.col+left,hen.row+top);
-      addLayer(p.y,()=>this.critters.draw(c,"hen",p.x,p.y,this.scale,hen),"hen");
+      addLayer(p.y,()=>this.critters.draw(c,"hen",p.x,p.y,this.scale,hen.moving?{...hen,z:hopSpaces(hopLift(this.state,hen))}:hen),"hen");
     }
     // Quem passa pela mata fica entre as árvores e, mais ao fundo, parece menor.
     const {guest}=this.wildlife;
@@ -1304,7 +1300,8 @@ export class FarmRenderer {
     for(const actor of this.dangers.actors){
       if(actor.delay>0)continue;
       const p=this.tileGround(actor.col+left,actor.row+top),size=this.scale*farScale(this.dangers.toForest(actor));
-      addLayer(p.y,()=>actor.carrying?this.critters.drawThief(c,p.x,p.y,size,actor):this.critters.draw(c,actor.kind,p.x,p.y,size,{...actor,moving:actor.mode!=="busy",phase:actor.index*3}),actor.kind);
+      const z=actor.z+(actor.kind==="crow"||actor.mode==="busy"?0:hopSpaces(hopLift(this.state,actor)));
+      addLayer(p.y,()=>actor.carrying?this.critters.drawThief(c,p.x,p.y,size,{...actor,z}):this.critters.draw(c,actor.kind,p.x,p.y,size,{...actor,z,moving:actor.mode!=="busy",phase:actor.index*3}),actor.kind);
     }
 
     // Ordem estável para elementos na mesma profundidade.
@@ -1641,7 +1638,7 @@ export class FarmRenderer {
     const alarmed=wolf&&dangers.onLand(wolf,.6)&&(wolf.mode!=="coming"||distance(wolf,wolf.coop)<4);
     this.dog.chase(state.dog&&alarmed?wolf:null);
     this.cat.update(state.cat,seconds,mouse&&dangers.onLand(mouse,.3)?mouse:null,this.gridSize(),spotCost,petSpots(state,"catbed"),now);
-    this.hens.update(state,seconds,!!wolf&&wolf.mode!=="leaving"&&dangers.onLand(wolf,1.5),spotCost,now);
+    this.hens.update(state,seconds,!!wolf&&wolf.mode!=="leaving"&&dangers.onLand(wolf,1.5),spotCost,now,(a,b)=>separated(state,a,b));
   }
 
   /** Bichos atacando que já entraram na fazenda. */
@@ -1684,6 +1681,7 @@ export class FarmRenderer {
   dogSpotCost(col,row) {
     const {cols,rows,left,top}=this.gridSize();
     if(col<-left-.4||row<-top-.4||col>cols-left-.6||row>rows-top-.6||this.playerCellBlocked(col,row,left,top))return Infinity;
+    if(nearFence(this.state,col,row))return 4;
     return this.state.plots.some(plot=>Math.abs(plot.col-col)<.6&&Math.abs(plot.row-row)<.6)?3:0;
   }
 
@@ -1727,6 +1725,15 @@ export class FarmRenderer {
 
 
   queueFencePieces(c,fence,index,addLayer) {
+    if(isLow(fence)){
+      const {a,b}=this.fenceScreenSegment(fence);
+      if(index===this.selectedFenceIndex)addLayer(Math.min(a.y,b.y)-this.tileH/4,()=>{
+        c.save();c.strokeStyle="rgba(255,243,166,.85)";c.lineWidth=22*this.scale;c.lineCap="round";
+        c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.restore();
+      },"fence-glow");
+      for(const {y,draw} of this.fences.strips(c,a,b,this.scale,fence,this.state.player))addLayer(y,draw,"fence");
+      return;
+    }
     if(isGate(fence)){
       const {center}=this.fenceScreenSegment(fence);
       addLayer(center.y,()=>{
@@ -1812,6 +1819,13 @@ export class FarmRenderer {
     });
   }
 
+  /** Estilo da porteira nesta borda: o da cerca que está ali ou o das vizinhas. */
+  gateStyleAt(edge, self = null) {
+    const others = { fences: this.state.fences.filter(fence => fence !== self) };
+    const under = others.fences.find(fence => edgeKey(fence) === edgeKey(edge));
+    return under ? styleOf(under) : neighborStyle(others, edge) || (self ? styleOf(self) : "wood");
+  }
+
   drawFencePreview(c, fence) {
     const { a, b, center } = this.fenceScreenSegment(fence), s = this.scale;
     const dx = b.x - a.x, dy = b.y - a.y;
@@ -1829,7 +1843,16 @@ export class FarmRenderer {
     c.fill();
     c.stroke();
     const moving = this.gesture?.type === "fence-armed-drag" ? this.state.fences[this.gesture.fenceIndex] : null;
-    if (moving ? isGate(moving) : this.state.fenceKind === "gate") {
+    const gate = moving ? isGate(moving) : this.state.fenceKind === "gate";
+    // A porteira já aparece com o jeito da cerca onde vai ficar.
+    const style = gate ? this.gateStyleAt(fence, moving) : moving ? moving.style : this.state.fenceKind;
+    const piece = styled({ ...fence, ...(gate && { kind: "gate" }) }, style || "wood");
+    if (isLow(piece)) {
+      this.fences.draw(c, a, b, s, piece);
+      c.restore();
+      return;
+    }
+    if (gate) {
       this.items.drawGate(c, center.x, center.y, s, fence, null);
       c.restore();
       return;
@@ -2003,9 +2026,9 @@ export class FarmRenderer {
       const center=itemCenter(item),reach=0.62+(itemSize(item)-1)/2;
       if(!CONFIG.items[item.type].walkable&&Math.abs(center.col-col)<reach&&Math.abs(center.row-row)<reach)return true;
     }
-    // Cercas instaladas impedem atravessar diretamente a célula ocupada.
+    // Cercas de madeira impedem atravessar diretamente a célula ocupada; as baixas ocupam só a borda.
     for(const fence of this.state.fences||[]){
-      if(!isGate(fence)&&Math.abs(fence.col-col)<0.58&&Math.abs(fence.row-row)<0.58)return true;
+      if(!isGate(fence)&&!isLow(fence)&&Math.abs(fence.col-col)<0.58&&Math.abs(fence.row-row)<0.58)return true;
     }
     return false;
   }
@@ -2034,7 +2057,7 @@ export class FarmRenderer {
     if(!goal)return [];
     const directions=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
     const open=[startNode],came=new Map(),g=new Map([[key(startNode),0]]),fScore=new Map([[key(startNode),Math.hypot(goal.col-startNode.col,goal.row-startNode.row)]]);
-    const closed=new Set();
+    const closed=new Set(),jumps=jumpEdges(this.state),fenced=(a,b)=>jumps.has(edgeBetween(a,b));
     while(open.length){
       open.sort((a,b)=>(fScore.get(key(a))??Infinity)-(fScore.get(key(b))??Infinity));
       const current=open.shift(),currentKey=key(current);
@@ -2049,7 +2072,13 @@ export class FarmRenderer {
         if(next.col < -left||next.row < -top||next.col>=cols-left||next.row>=rows-top||blocked(next)||closed.has(nextKey))continue;
         // Não permite cortar diagonalmente entre dois obstáculos.
         if(dx&&dy&&(blocked({col:current.col+dx,row:current.row})||blocked({col:current.col,row:current.row+dy})))continue;
-        const tentative=(g.get(currentKey)??Infinity)+(dx&&dy?1.414:1);
+        if(dx&&dy&&jumps.size){
+          // Nem passar pela ponta de uma cerca baixa.
+          const a={col:current.col+dx,row:current.row},b={col:current.col,row:current.row+dy};
+          if(fenced(current,a)||fenced(current,b)||fenced(a,next)||fenced(b,next))continue;
+        }
+        // Pular uma cerca baixa só vale a pena quando não há outro caminho.
+        const tentative=(g.get(currentKey)??Infinity)+(dx&&dy?1.414:1)+(!dx||!dy?(fenced(current,next)?JUMP_COST:0):0);
         if(tentative>=(g.get(nextKey)??Infinity))continue;
         came.set(nextKey,current);g.set(nextKey,tentative);
         fScore.set(nextKey,tentative+Math.hypot(goal.col-next.col,goal.row-next.row));
@@ -2202,12 +2231,14 @@ export class FarmRenderer {
     return {move:"idle"};
   }
 
-  drawFarmer(c,x,y) {
+  /** lift: altura do pulo sobre uma cerca baixa. A sombra fica no chão. */
+  drawFarmer(c,x,y,lift=0) {
     const s=this.scale*0.9;
     c.save();
     c.translate(x,y);
     c.fillStyle="rgba(52,78,40,.22)";
     c.beginPath(); c.ellipse(0,-2,17*s,5*s,0,0,Math.PI*2); c.fill();
+    c.translate(0,-lift*this.scale);
 
     // O modelo 3D tem esqueleto e movimentos próprios; o ponto de contato com o
     // chão e a fila de profundidade são os mesmos dos outros objetos.
@@ -2244,10 +2275,7 @@ export class FarmRenderer {
   pick(x, y) {
     const tile = this.findTile(x, y);
     if (!tile) return;
-    if (this.state.fenceMode && fenceStock(this.state) > 0) {
-      this.fencePreview = { ...tile, side: this.state.fenceDirection || 0 };
-      this.draw();
-    } else if(this.state.plotMode) {
+    if(this.state.plotMode) {
       this.onPlotPlace?.(tile.col,tile.row,"tap");
     } else {
       const plotIndex=this.plotAt(x,y);

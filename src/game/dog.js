@@ -181,7 +181,8 @@ export class Dog {
   get ready() { return this.sheet.complete && this.sheet.naturalWidth > 0; }
 
   /** x, y: ponto de apoio no chão. scale: escala da fazenda. */
-  draw(c, x, y, scale, now = performance.now()) {
+  /** lift: altura do pulo sobre uma cerca baixa. */
+  draw(c, x, y, scale, lift = 0, now = performance.now()) {
     const turn = Math.atan2(Math.sin(this.heading), Math.cos(this.heading));
     const direction = Math.round(Math.abs(turn) / (Math.PI / 4));
     const pose = this.moving || this.standing
@@ -196,6 +197,7 @@ export class Dog {
     c.scale(scale, scale);
     c.fillStyle = "rgba(52,78,40,.24)";
     c.beginPath(); c.ellipse(0, 0, 15, 6.5, 0, 0, Math.PI * 2); c.fill();
+    c.translate(0, -lift);
     if (this.ready) {
       c.save();
       if (turn > 0) c.scale(-1, 1);
