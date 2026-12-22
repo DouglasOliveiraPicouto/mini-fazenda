@@ -48,7 +48,7 @@ No projeto do Cloudflare Pages, em cada ambiente (Preview e Production):
 | `GOOGLE_ID` | variável | ID do cliente OAuth ("Aplicativo da Web") do Google Cloud |
 | `GOOGLE_SEGREDO` | segredo | chave secreta desse cliente |
 
-No cliente do Google, o URI de redirecionamento é o endereço do site seguido de `/api/google/callback`, um para cada endereço usado. Cada forma de entrar aparece quando está configurada. Sem `DB` ou sem nenhuma delas, a parte da conta não aparece. Para testar no computador, crie `.dev.vars` com `CODIGO_NO_TERMINAL=1` (o código aparece no terminal; nunca use na publicação) e rode `npx wrangler pages dev . --d1 DB --compatibility-date 2026-12-01`.
+No cliente do Google, o URI de redirecionamento é o endereço do site seguido de `/api/google/callback`, um para cada endereço usado. Cada forma de entrar aparece quando está configurada. Mudanças nesses valores só valem a partir da publicação seguinte. Sem `DB` ou sem nenhuma delas, a parte da conta não aparece. Para testar no computador, crie `.dev.vars` com `CODIGO_NO_TERMINAL=1` (o código aparece no terminal; nunca use na publicação) e rode `npx wrangler pages dev . --d1 DB --compatibility-date 2026-12-01`.
 
 ## Limitações desta versão
 Sem conta, o progresso fica só no navegador atual. No iPhone, o Safari e o jogo instalado na Tela de Início guardam dados separados: é preciso entrar em cada um. Ainda não há multiplayer.
