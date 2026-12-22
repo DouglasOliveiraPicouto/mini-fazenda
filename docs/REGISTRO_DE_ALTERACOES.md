@@ -655,3 +655,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O personagem anda em velocidade constante. Antes freava em cada espaço do caminho.
 - O desenho tem um limite de pontos (`MAX_PIXELS`) para telas 4K e Retina. Se ainda assim ficar lento com o personagem em movimento, o jogo perde um pouco de definição sozinho (`watchSpeed`) e troca a pose em 3D em quadros alternados. Computadores rápidos continuam com a definição máxima.
 - Medido em Chromium sem placa de vídeo, colhendo 12 canteiros em 1920 × 1080: de 9 para cerca de 35 quadros por segundo; antes do layout de computador eram 23. Teste em computador real ainda não executado.
+
+### 2026-12-22 — Jogo não falha mais à noite com lampião ou fábrica (cache v245)
+- Correção: à noite, com um lampião na fazenda ou com a fábrica trabalhando, cada desenho parava no meio com erro: a fazenda não aparecia, e a página podia acabar fechando. Em `drawWeatherLight` (`src/game/farm.js`), `unit` era usado nas luzes dos itens antes de ser declarado. O defeito veio com o lago.
+- Testado em Chromium, comparando com a v243: noite, noite de chuva, dia e dia de chuva, com lampião, com a fábrica trabalhando e parada, e sem nenhum dos dois. Teste no motor do Safari e em aparelho real ainda não executado.
