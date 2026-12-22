@@ -460,3 +460,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O que ainda está bloqueado continua à vista na Loja, com o cadeado e o nível, e uma linha no alto explica como liberar.
 - Ferramentas de teste: novo botão "Subir 5 níveis", para experimentar tudo sem esperar.
 - Fábrica bem maior, a pedido: ocupa 2 × 2 espaços (`size` em `CONFIG.items`; `col` e `row` são o canto de trás). Ao comprar, o jogo sugere um lugar que não esconda canteiros, itens nem animais. Imagem refeita com definição maior.
+
+### 2026-12-22 — Plantas realistas (cache v217)
+- As 11 culturas deixam de ser emojis. Cada uma tem cinco fases próprias: broto, muda, planta crescida, flor ou fruto verde e pronta para colher. O fruto aparece preso ao pé; cenoura e batata mostram a folhagem e só a parte que desponta da terra.
+- As fases começam em 0, 15%, 40%, 70% e 100% do tempo da cultura (`STAGE_STARTS` em `src/game/plants.js`). Tempos, preços e progresso salvo não mudam.
+- A palavra "PRONTO", que ficava coberta pelas plantas da frente, deu lugar a brilhos sobre a planta madura.
+- As plantas entram na fila de profundidade: escondem o que está atrás, e o personagem fica entre as folhas do canteiro em que está. Tocar na parte alta da planta vale como tocar no canteiro; animal ou item por cima continua recebendo o toque.
+- Imagem única, `assets/plantas-sprites.webp` (0,7 MB), gravada de modelos 3D feitos no Blender, na escala dos itens. Cultura nova precisa de uma linha nessa imagem e em `ROWS`.
+- Testado em Chromium simulando iPhone, em pé e deitado: plantar, crescer, colher com toque e passando o dedo, e abrir sem internet. Com 42 canteiros plantados, cada quadro levou 72 ms, contra 69 ms antes, em um computador sem placa de vídeo. Teste no motor do Safari e em aparelho real ainda não executado.
