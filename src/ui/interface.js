@@ -1,6 +1,7 @@
 import { CONFIG } from "../config.js";
 import { shopPicture } from "../game/items.js";
 import { formatTime } from "../systems/economy.js";
+import { COIN, setCoinText } from "./coin.js";
 
 const priceButton=(attributes,label,disabled)=>`<button type="button" ${attributes} ${disabled?"disabled":""}>${label}</button>`;
 /** Itens da loja: os que ajudam a produzir e os enfeites, em listas separadas. */
@@ -16,7 +17,7 @@ function renderItemShop(state,handlers){
     }
     list.innerHTML=Object.entries(CONFIG.items).filter(([,item])=>!!item.decor===(list.dataset.itemShop==="decor")).map(([type,item])=>{
       const stock=state.itemStock?.[type]||0;
-      return `<div class="animal-shop-item"><span class="item-picture" style="${shopPicture(type)}" aria-hidden="true"></span><span class="animal-shop-info"><b>${item.name}</b><small>${item.text}</small></span><span class="item-buttons">${stock?priceButton(`class="use" data-use-item="${type}"`,`Colocar (${stock})`):""}${priceButton(`data-buy-item="${type}" aria-label="Comprar ${item.name} por ${item.price} moedas"`,`🪙 ${item.price}`,state.coins<item.price)}</span></div>`;
+      return `<div class="animal-shop-item"><span class="item-picture" style="${shopPicture(type)}" aria-hidden="true"></span><span class="animal-shop-info"><b>${item.name}</b><small>${item.text}</small></span><span class="item-buttons">${stock?priceButton(`class="use" data-use-item="${type}"`,`Colocar (${stock})`):""}${priceButton(`data-buy-item="${type}" aria-label="Comprar ${item.name} por ${item.price} moedas"`,`${COIN} ${item.price}`,state.coins<item.price)}</span></div>`;
     }).join("");
   }
 }
@@ -51,7 +52,7 @@ export function renderUI(state, selected, handlers) {
   const coolerCount=document.querySelector("#coolerCount");
   if(coolerCount)coolerCount.textContent=state.dairyCooler?(state.dairyCooler.installed?"Instalado":"Aguardando instalação"):"Não comprado";
   const buyCooler=document.querySelector("#buyCooler");
-  if(buyCooler){buyCooler.disabled=!!state.dairyCooler||state.coins<150;buyCooler.textContent=state.dairyCooler?"Comprado":"Comprar · 🪙 150";buyCooler.onclick=handlers.buyDairyCooler;}
+  if(buyCooler){buyCooler.disabled=!!state.dairyCooler||state.coins<150;setCoinText(buyCooler,state.dairyCooler?"Comprado":"Comprar · 🪙 150");buyCooler.onclick=handlers.buyDairyCooler;}
   const seedList=document.querySelector("#seedList");
   // Mantém um único listener no elemento permanente; os cartões podem ser
   // recriados sem perder o evento no Safari/mobile.
@@ -92,7 +93,7 @@ export function renderUI(state, selected, handlers) {
     selectButton.innerHTML=`<span class="seed-emoji">${crop.emoji}</span><span class="seed-info"><b>${crop.name}</b><small>Estoque: ${count}<br>Pronto em ${formatTime(crop.seconds)}</small></span><span class="seed-use-label">${selected===key?"EM USO":"USAR"}</span>`;
     const buyButton=document.createElement("button");
     buyButton.type="button";buyButton.className="seed-buy";
-    buyButton.innerHTML=`Comprar ${quantity}<br>🪙 ${crop.price*quantity}`;
+    buyButton.innerHTML=`Comprar ${quantity}<br>${COIN} ${crop.price*quantity}`;
     buyButton.disabled=state.coins<crop.price*quantity;
     buyButton.dataset.buySeedKey=key;
     buyButton.dataset.quantity=String(quantity);
@@ -113,17 +114,17 @@ export function renderUI(state, selected, handlers) {
   Object.entries(CONFIG.crops).forEach(([key,crop])=>{
     const count=Math.max(0,Math.floor(Number(state.inventory[key])||0));
     const row=document.createElement("div");row.className="inventory-row crop-inventory-row";
-    row.innerHTML=`<span>${crop.emoji} ${crop.name} <small>${crop.sell} moedas/un.</small></span><b>${count}</b><button class="crop-sell-button" data-action="sell-crop-${key}" type="button" ${count===0?"disabled":""}>Vender · 🪙 ${count*crop.sell}</button>`;inventory.append(row);
+    row.innerHTML=`<span>${crop.emoji} ${crop.name} <small>${crop.sell} moedas/un.</small></span><b>${count}</b><button class="crop-sell-button" data-action="sell-crop-${key}" type="button" ${count===0?"disabled":""}>Vender · ${COIN} ${count*crop.sell}</button>`;inventory.append(row);
   });
   const milkCount=Math.max(0,Math.floor(Number(state.inventory.milk)||0));
   const milkTotal=milkCount*CONFIG.milkSell;
   const milkRow=document.createElement("div");milkRow.className="inventory-row milk-inventory-row";
-  milkRow.innerHTML=`<span>🥛 Leite <small>(${CONFIG.milkSell} moedas/un.)</small></span><b>${milkCount}</b><button class="milk-sell-button" data-action="sell-milk" type="button" ${milkCount===0?"disabled":""}>Vender tudo · 🪙 ${milkTotal}</button>`;
+  milkRow.innerHTML=`<span>🥛 Leite <small>(${CONFIG.milkSell} moedas/un.)</small></span><b>${milkCount}</b><button class="milk-sell-button" data-action="sell-milk" type="button" ${milkCount===0?"disabled":""}>Vender tudo · ${COIN} ${milkTotal}</button>`;
   inventory.append(milkRow);
   for(const [key,product] of Object.entries(CONFIG.products)){
     const count=state.inventory[key]||0;
     const row=document.createElement("div");row.className="inventory-row";
-    row.innerHTML=`<span>${product.emoji} ${product.name} <small>${product.sell} moedas/un.</small></span><b>${count}</b><button class="crop-sell-button" data-action="sell-product-${key}" type="button" ${count===0?"disabled":""}>Vender · 🪙 ${count*product.sell}</button>`;
+    row.innerHTML=`<span>${product.emoji} ${product.name} <small>${product.sell} moedas/un.</small></span><b>${count}</b><button class="crop-sell-button" data-action="sell-product-${key}" type="button" ${count===0?"disabled":""}>Vender · ${COIN} ${count*product.sell}</button>`;
     inventory.append(row);
   }
 }

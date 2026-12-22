@@ -415,3 +415,8 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Sombra, seleção, área de toque e balão acompanham o tamanho novo.
 - Vaca ou item na frente do resfriador, e o balde pronto por cima dele, recebem o toque.
 - Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari). Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Moeda própria (cache v213)
+- A moeda era o emoji 🪙, que cada aparelho desenha do seu jeito; no celular do Douglas aparecia escura, parecendo uma lua. Agora é a imagem dourada `assets/moeda.svg`, igual em todos os aparelhos.
+- Trocada em todos os lugares: placar, Plantio, Loja, Armazém, escolha de sementes, compra de terreno, avisos e ferramentas (`src/ui/coin.js`, classe `.coin` em `styles/game.css`). Preços e saldo não mudam.
+- Testado em Chromium simulando iPhone. Teste em aparelho real ainda não executado.

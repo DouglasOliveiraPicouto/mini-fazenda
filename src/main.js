@@ -5,6 +5,7 @@ import { FarmRenderer } from "./game/farm.js";
 import { cowCellFree, facesRight, findCowCell, milkingCell } from "./game/cow.js";
 import { edgeKey, feedCows, fenceStock, fillTrough, isGate, itemOnCell, itemReady, reaches, takeProducts } from "./game/items.js";
 import { renderUI } from "./ui/interface.js";
+import { setCoinText } from "./ui/coin.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
 import { applyTurn, onScreenShape, screenRect, toggleTurn } from "./ui/screen.js";
 
@@ -99,7 +100,7 @@ function recordDiagnostic(entry){diagnosticLog.push({at:new Date().toISOString()
 window.addEventListener("farm:diagnostic",event=>recordDiagnostic(event.detail||{}));
 window.addEventListener("error",event=>recordDiagnostic({type:"javascript-error",message:String(event.message||"Erro desconhecido"),source:event.filename||"",line:event.lineno||0,column:event.colno||0,stack:event.error?.stack||""}));
 window.addEventListener("unhandledrejection",event=>recordDiagnostic({type:"unhandled-rejection",reason:String(event.reason?.stack||event.reason||"Rejeição sem detalhe")}));
-function notify(message){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
+function notify(message){setCoinText(toast,message);toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
 function persist(){
   saveGame(state);
   // Uma única renderização central mantém moedas, experiência, estoques,
@@ -960,7 +961,7 @@ function showLandPurchase(side){
   const total=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
   const cost=80+total*80;
   landConfirmTitle.textContent=`Deseja comprar terreno ${side==="right"?"à direita":"na parte de baixo"}?`;
-  landConfirmPrice.textContent=`🪙 ${cost} moedas`;
+  setCoinText(landConfirmPrice,`🪙 ${cost} moedas`);
   landConfirmBuy.disabled=state.coins<cost;
   landConfirmBuy.textContent=state.coins<cost?"Moedas insuficientes":"Sim, comprar";
   landConfirm.hidden=false;
