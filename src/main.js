@@ -1,6 +1,8 @@
 import { CONFIG } from "./config.js";
 import { loadGame, saveGame } from "./systems/save.js";
 import { addXp, buySeed, formatTime, plotAge, plotReady, plotSeconds } from "./systems/economy.js";
+import { isUnlocked, prepareLevels, requiredLevel } from "./systems/levels.js";
+import { deliverOrder, dismissOrder, prepareOrders, refreshOrders } from "./systems/orders.js";
 import { FarmRenderer } from "./game/farm.js";
 import { cowCellFree, facesRight, findCowCell, milkingCell } from "./game/cow.js";
 import { edgeKey, feedCows, fenceStock, fillTrough, isGate, itemOnCell, itemReady, reaches, takeProducts } from "./game/items.js";
@@ -9,6 +11,7 @@ import { renderUI } from "./ui/interface.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { setCoinText } from "./ui/coin.js";
 import { createCharacterPicker } from "./ui/characterPicker.js";
+import { createOrdersPanel } from "./ui/ordersPanel.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
 import { applyTurn, onScreenShape, screenRect, toggleTurn } from "./ui/screen.js";
 
@@ -62,6 +65,9 @@ const initial={
   player:{col:1,row:2},
   // null: ainda não escolheu. Fazendas salvas antes da escolha também passam por aqui.
   character:null,
+  // null: fazenda de antes dos níveis; prepareLevels guarda aqui o que ela já usava.
+  unlocked:null,
+  orders:[],dailyOrder:null,
   // Cenário oficial compartilhado, igual para todas as contas.
   pond:structuredClone(SHARED_SCENERY.pond),
   trees:structuredClone(SHARED_SCENERY.trees),
@@ -94,6 +100,8 @@ state.animals.forEach(animal=>{if(animal.type==="cow"&&!Number.isFinite(Number(a
 // reposicionar ou substituir árvores, coqueiros ou lagoa.
 state.trees=structuredClone(SHARED_SCENERY.trees);
 state.pond=structuredClone(SHARED_SCENERY.pond);
+prepareLevels(state);
+prepareOrders(state);
 state.fenceMode=false;
 state.fenceKind="fence";
 state.plotMode=false;
@@ -109,6 +117,7 @@ window.addEventListener("error",event=>recordDiagnostic({type:"javascript-error"
 window.addEventListener("unhandledrejection",event=>recordDiagnostic({type:"unhandled-rejection",reason:String(event.reason?.stack||event.reason||"Rejeição sem detalhe")}));
 function notify(message){setCoinText(toast,message);toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
 function persist(){
+  refreshOrders(state);
   saveGame(state);
   // Uma única renderização central mantém moedas, experiência, estoques,
   // compras e botões sincronizados após qualquer alteração do estado.
@@ -116,8 +125,16 @@ function persist(){
   renderer.setState(state);
   seedPicker.update(state,armedSeed);
   if(factoryPanel.open)factoryPanel.update(state,selectedItem);
+  ordersPanel.update(state);
+}
+/** Avisa e devolve true quando o nível ainda não libera a compra. */
+function lockedByLevel(group,key){
+  if(isUnlocked(state,group,key))return false;
+  notify(`${CONFIG[group][key].name}: libera no nível ${requiredLevel(group,key)}. ⭐`);
+  return true;
 }
 function select(key){
+  if(lockedByLevel("crops",key))return;
   const crop=CONFIG.crops[key];
   selected=key;
   state.selectedSeed=key;
@@ -151,6 +168,7 @@ function refreshPurchaseDisplay(){
   });
 }
 function buySeeds(key,quantity){
+  if(lockedByLevel("crops",key))return;
   const crop={...CONFIG.crops[key],key};
   const amount=Math.max(1,Math.min(50,Math.floor(Number(quantity)||1)));
   if(!buySeed(state,crop,amount)){
@@ -304,8 +322,9 @@ function queueCowMilk(index){
 }
 
 function buyDairyCooler(){
-  const cost=150;
+  const cost=CONFIG.equipment.cooler.price;
   if(state.dairyCooler){notify("Você já possui um resfriador de leite.");return;}
+  if(lockedByLevel("equipment","cooler"))return;
   if(state.coins<cost){notify("Moedas insuficientes para comprar o resfriador.");return;}
   state.coins-=cost;
   state.dairyCooler={col:0,row:5,installed:false,milk:0};
@@ -812,7 +831,7 @@ const itemPlaceBar=document.querySelector("#itemPlaceBar"),itemActions=document.
 let selectedItem=null;
 function buyItem(type){
   const item=CONFIG.items[type];
-  if(!item)return;
+  if(!item||lockedByLevel("items",type))return;
   if(state.coins<item.price){notify(`Faltam ${item.price-state.coins} moedas para comprar: ${item.name}.`);return;}
   state.coins-=item.price;
   state.itemStock[type]=(state.itemStock[type]||0)+1;
@@ -1055,6 +1074,25 @@ function pickCharacter(key){
 }
 showCharacter();
 
+/* Pedidos dos vizinhos e níveis. */
+const ordersPanel=createOrdersPanel(state,{
+  deliver(slot){
+    const order=deliverOrder(state,slot);
+    if(!order)return;
+    persist();
+    notify(`${CONFIG.neighbors[order.who].name} agradece! +${order.coins} 🪙 +${order.xp} XP`);
+  },
+  dismiss(slot){
+    if(!dismissOrder(state,slot))return;
+    persist();
+    notify("Pedido dispensado. Logo chega outro.");
+  }
+});
+document.querySelector("#levelStat").addEventListener("click",()=>{
+  setMobileView("orders");
+  document.querySelector("#ordersPanel").scrollIntoView({block:"nearest"});
+});
+
 renderer.sweepTask=plot=>plotReady(plot)?"harvest":!plot.crop&&armedSeed?"plant":null;
 renderer.onPlotSweep=(plot,task)=>{
   if(task==="plant")plantSeed(plot);
@@ -1131,7 +1169,7 @@ document.querySelector("#fenceStoreBtn").addEventListener("click",storeSelectedF
 document.querySelector("#fenceCancelBtn").addEventListener("click",hideFenceActions);
 const mobileNavItems=document.querySelectorAll(".mobile-nav-item");
 function setMobileView(view){
-  document.body.classList.remove("mobile-view-farm","mobile-view-planting","mobile-view-shop","mobile-view-warehouse","mobile-view-help");
+  document.body.classList.remove("mobile-view-farm","mobile-view-planting","mobile-view-shop","mobile-view-warehouse","mobile-view-orders","mobile-view-help");
   document.body.classList.add(`mobile-view-${view}`);
   if(view!=="farm"){
     if(seedPicker.open)closeSeedPicker();
@@ -1154,7 +1192,7 @@ function setMobileView(view){
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
 
-function tick(){transferReadyMilk();renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
+function tick(){transferReadyMilk();refreshOrders(state);ordersPanel.update(state);renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
 function persistAndDraw(){saveGame(state);tick();}
 renderUI(state,selected,uiHandlers);renderer.setState(state);settleCows();setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
@@ -1171,6 +1209,9 @@ function resetFarm(){
   state.trees=structuredClone(SHARED_SCENERY.trees);
   state.pond=structuredClone(SHARED_SCENERY.pond);
   state.buildings=structuredClone(SHARED_SCENERY.buildings);
+  prepareLevels(state);
+  prepareOrders(state);
+  ordersPanel.restart(state);
   selected=null;
   closeSeedPicker();
   persist();

@@ -19,6 +19,8 @@ const APP_SHELL = [
   "./src/config.js",
   "./src/systems/save.js",
   "./src/systems/economy.js",
+  "./src/systems/levels.js",
+  "./src/systems/orders.js",
   "./src/game/farm.js",
   "./src/game/cow.js",
   "./src/game/items.js",
@@ -32,6 +34,7 @@ const APP_SHELL = [
   "./src/ui/interface.js",
   "./src/ui/factoryPanel.js",
   "./src/ui/productPicture.js",
+  "./src/ui/ordersPanel.js",
   "./src/ui/screen.js",
   "./src/ui/seedPicker.js"
 ];

@@ -9,19 +9,21 @@ export const CONFIG = {
     man: { name: "Fazendeiro", model: "fazendeiro.glb", sprites: "fazendeiro-sprites.webp", portrait: 0 },
     woman: { name: "Fazendeira", model: "fazendeira.glb", sprites: "fazendeira-sprites.webp", portrait: 1 }
   },
+  // `level`: nível que libera a compra. Vale para qualquer grupo deste arquivo; sem ele, vale o
+  // nível 1. A lista do que cada nível libera é montada a partir daqui (src/systems/levels.js).
   // Quanto mais demorada a planta, mais ela rende por canteiro.
   crops: {
     wheat: { name: "Trigo", emoji: "🌾", price: 5, sell: 12, seconds: 18, xp: 5 },
     corn: { name: "Milho", emoji: "🌽", price: 9, sell: 22, seconds: 35, xp: 8 },
     carrot: { name: "Cenoura", emoji: "🥕", price: 14, sell: 34, seconds: 55, xp: 12 },
-    potato: { name: "Batata", emoji: "🥔", price: 20, sell: 50, seconds: 2 * 60, xp: 16 },
-    tomato: { name: "Tomate", emoji: "🍅", price: 28, sell: 75, seconds: 4 * 60, xp: 22 },
-    strawberry: { name: "Morango", emoji: "🍓", price: 40, sell: 110, seconds: 8 * 60, xp: 30 },
-    sunflower: { name: "Girassol", emoji: "🌻", price: 55, sell: 155, seconds: 15 * 60, xp: 40 },
-    eggplant: { name: "Berinjela", emoji: "🍆", price: 80, sell: 235, seconds: 30 * 60, xp: 60 },
-    watermelon: { name: "Melancia", emoji: "🍉", price: 120, sell: 365, seconds: 60 * 60, xp: 85 },
-    pineapple: { name: "Abacaxi", emoji: "🍍", price: 160, sell: 510, seconds: 2 * 60 * 60, xp: 120 },
-    grape: { name: "Uva", emoji: "🍇", price: 220, sell: 740, seconds: 4 * 60 * 60, xp: 170 }
+    potato: { name: "Batata", level: 2, emoji: "🥔", price: 20, sell: 50, seconds: 2 * 60, xp: 16 },
+    tomato: { name: "Tomate", level: 3, emoji: "🍅", price: 28, sell: 75, seconds: 4 * 60, xp: 22 },
+    strawberry: { name: "Morango", level: 4, emoji: "🍓", price: 40, sell: 110, seconds: 8 * 60, xp: 30 },
+    sunflower: { name: "Girassol", level: 6, emoji: "🌻", price: 55, sell: 155, seconds: 15 * 60, xp: 40 },
+    eggplant: { name: "Berinjela", level: 8, emoji: "🍆", price: 80, sell: 235, seconds: 30 * 60, xp: 60 },
+    watermelon: { name: "Melancia", level: 10, emoji: "🍉", price: 120, sell: 365, seconds: 60 * 60, xp: 85 },
+    pineapple: { name: "Abacaxi", level: 12, emoji: "🍍", price: 160, sell: 510, seconds: 2 * 60 * 60, xp: 120 },
+    grape: { name: "Uva", level: 15, emoji: "🍇", price: 220, sell: 740, seconds: 4 * 60 * 60, xp: 170 }
   },
   // Produzidos por itens da fazenda (veja `makes`, abaixo) ou pela fábrica (veja `recipes`).
   // `picture` é a posição em assets/produtos.webp; sem ela, aparece o emoji.
@@ -43,6 +45,23 @@ export const CONFIG = {
     cheese: { at: "factory", needs: { milk: 3 }, makes: "cheese", seconds: 2 * 60, xp: 8 },
     jam: { at: "factory", needs: { strawberry: 2 }, makes: "jam", seconds: 5 * 60, xp: 25 }
   },
+  equipment: {
+    cooler: { name: "Resfriador de leite", level: 4, emoji: "🥛", price: 150 }
+  },
+  /**
+   * Pedidos dos vizinhos (src/systems/orders.js). Plantas e produtos novos entram sozinhos.
+   *   reward: quanto o vizinho paga em relação à venda no Armazém; xpRate: experiência por moeda
+   *   nextAfter/dismissedAfter: segundos até chegar outro pedido no lugar
+   */
+  orders: { slots: 3, reward: 1.5, dailyReward: 2.5, xpRate: 0.25, nextAfter: 60, dismissedAfter: 180 },
+  neighbors: {
+    rosa: { name: "Dona Rosa", emoji: "👵🏽", text: "O almoço de domingo é lá em casa." },
+    joao: { name: "Seu João", emoji: "👴🏻", text: "A despensa ficou vazia!" },
+    bia: { name: "Bia", emoji: "👧🏾", text: "É para a festa da escola." },
+    chico: { name: "Chico", emoji: "👨🏽‍🌾", text: "Vou levar para a feira amanhã." },
+    lucia: { name: "Lúcia", emoji: "👩🏻‍🍳", text: "Tem receita nova no restaurante." },
+    tonho: { name: "Tonho", emoji: "🧔🏾", text: "Chegou visita e não tenho nada." }
+  },
   // Alcance do poço e do espantalho, em espaços para cada lado.
   itemReach: 2,
   /**
@@ -54,16 +73,16 @@ export const CONFIG = {
    *   walkable: o personagem passa por cima
    */
   items: {
-    trough: { name: "Cocho", price: 60, text: "Encha com trigo ou milho: as vacas dão leite em dobro.", feed: { wheat: 3, corn: 5 }, capacity: 30 },
-    well: { name: "Poço", price: 200, text: "Plantas a até 2 espaços crescem 20% mais rápido.", growth: 0.8 },
-    scarecrow: { name: "Espantalho", price: 150, text: "A até 2 espaços, 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25 },
-    coop: { name: "Galinheiro", price: 250, text: "Um ovo a cada 2 min. Guarda até 10.", makes: { product: "egg", seconds: 120, max: 10 } },
-    beehive: { name: "Colmeia", price: 300, text: "Um pote de mel a cada 5 min. Guarda até 6.", makes: { product: "honey", seconds: 300, max: 6 } },
-    factory: { name: "Fábrica", price: 500, text: "Faz pão, queijo e geleia, que valem mais na venda.", slots: 8 },
+    factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo e geleia, que valem mais na venda.", slots: 8 },
+    trough: { name: "Cocho", level: 2, price: 60, text: "Encha com trigo ou milho: as vacas dão leite em dobro.", feed: { wheat: 3, corn: 5 }, capacity: 30 },
+    well: { name: "Poço", level: 6, price: 200, text: "Plantas a até 2 espaços crescem 20% mais rápido.", growth: 0.8 },
+    scarecrow: { name: "Espantalho", level: 5, price: 150, text: "A até 2 espaços, 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25 },
+    coop: { name: "Galinheiro", level: 3, price: 250, text: "Um ovo a cada 2 min. Guarda até 10.", makes: { product: "egg", seconds: 120, max: 10 } },
+    beehive: { name: "Colmeia", level: 7, price: 300, text: "Um pote de mel a cada 5 min. Guarda até 6.", makes: { product: "honey", seconds: 300, max: 6 } },
     gate: { name: "Porteira", price: 25, text: "Entra no lugar de uma cerca e abre quando você chega perto.", edge: true },
     flowers: { name: "Flores", price: 25, text: "Um jardim colorido.", decor: true, walkable: true },
     hay: { name: "Feno", price: 35, text: "Fardos empilhados.", decor: true },
-    bench: { name: "Banco", price: 45, text: "Um descanso com almofada.", decor: true },
-    lamp: { name: "Lampião", price: 70, text: "Luz de fazenda antiga.", decor: true }
+    bench: { name: "Banco", level: 2, price: 45, text: "Um descanso com almofada.", decor: true },
+    lamp: { name: "Lampião", level: 4, price: 70, text: "Luz de fazenda antiga.", decor: true }
   }
 };
