@@ -21,7 +21,7 @@ export function renderUI(state, selected, handlers) {
 
   const plotCount=document.querySelector("#plotCount");if(plotCount)plotCount.textContent=(state.plots||[]).length;
   const plotMode=document.querySelector("#plotMode");
-  if(plotMode){plotMode.disabled=false;plotMode.classList.toggle("active",!!state.plotMode);plotMode.textContent=state.plotMode?"✓ Preparando terra":"＋ Preparar canteiro · Grátis";plotMode.onclick=handlers.togglePlotMode;}
+  if(plotMode){plotMode.disabled=false;plotMode.classList.toggle("active",!!state.plotMode);plotMode.textContent=state.plotMode?"✓ Preparando terra":"＋ Preparar terra · Grátis";plotMode.onclick=handlers.togglePlotMode;}
   const cowCount=document.querySelector("#cowCount");
   if(cowCount) cowCount.textContent=(state.animals||[]).filter(animal=>animal.type==="cow").length;
   const buyCow=document.querySelector("#buyCow");

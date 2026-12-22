@@ -20,16 +20,19 @@ const ROUTINE = [
 const FRAME_MS = 100;
 
 
-/** As vacas se alternam: uma olha para a esquerda, a seguinte para a direita. */
-export const facesRight = index => index % 2 === 1;
+/**
+ * O jogador escolhe o lado ao girar a vaca (animal.facing). Sem escolha, elas se
+ * alternam: uma olha para a esquerda, a seguinte para a direita.
+ */
+export const facesRight = (animal, index) => animal?.facing ? animal.facing === "right" : index % 2 === 1;
 
 /** Onde o balde de leite pronto flutua, em relação aos pés: sobre o lombo, longe do rosto. */
-export const bucketOffset = index => ({ x: facesRight(index) ? -14 : 14, y: -58 });
+export const bucketOffset = (animal, index) => ({ x: facesRight(animal, index) ? -14 : 14, y: -58 });
 
 /** Célula ao lado do corpo da vaca, longe da cabeça, onde o fazendeiro ordenha. */
 export function milkingCell(animal, index) {
   const col = Math.round(animal.col), row = Math.round(animal.row);
-  return facesRight(index) ? { col, row: row + 1 } : { col: col + 1, row };
+  return facesRight(animal, index) ? { col, row: row + 1 } : { col: col + 1, row };
 }
 
 export class CowSprites {
@@ -58,10 +61,10 @@ export class CowSprites {
   }
 
   /** x, y: ponto de apoio no chão. scale: escala da fazenda. */
-  draw(c, x, y, scale, index, { selected = false, preview = false, now = performance.now() } = {}) {
+  draw(c, x, y, scale, animal, index, { selected = false, preview = false, now = performance.now() } = {}) {
     c.save();
     c.translate(x, y);
-    c.scale(facesRight(index) ? -scale : scale, scale);
+    c.scale(facesRight(animal, index) ? -scale : scale, scale);
     if (preview) c.globalAlpha = 0.78;
 
     // Sombra no chão, acompanhando a direção do corpo.
@@ -79,10 +82,10 @@ export class CowSprites {
     c.restore();
   }
 
-  drawBucket(c, x, y, scale, index, now = performance.now()) {
+  drawBucket(c, x, y, scale, animal, index, now = performance.now()) {
     if (!this.ready) return;
     const bob = this.still ? 0 : Math.sin(now / 420 + index) * 1.6;
-    const offset = bucketOffset(index);
+    const offset = bucketOffset(animal, index);
     c.save();
     c.translate(x + offset.x * scale, y + (offset.y + bob) * scale);
     c.scale(scale, scale);
@@ -93,10 +96,10 @@ export class CowSprites {
   }
 
   /** dx, dy: distância do toque até os pés, em unidades da fazenda. */
-  hit(dx, dy, index) {
+  hit(dx, dy, animal, index) {
     if (!this.mask) return Math.abs(dx) < 30 && dy > -56 && dy < 8;
     const { size, alpha } = this.mask;
-    const px = Math.floor(((facesRight(index) ? -dx : dx) / BOX + FEET.x) * size);
+    const px = Math.floor(((facesRight(animal, index) ? -dx : dx) / BOX + FEET.x) * size);
     const py = Math.floor((dy / BOX + FEET.y) * size);
     if (px < 0 || py < 0 || px >= size || py >= size) return false;
     return alpha[(py * size + px) * 4 + 3] > 60;

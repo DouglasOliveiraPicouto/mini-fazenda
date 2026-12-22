@@ -378,3 +378,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O enquadramento também é refeito quando o aparelho avisa que virou e ao voltar para a página.
 - Testado em Chromium e no WebKitGTK 2.52.6 (motor do Safari): primeira abertura, recarga, giro, atualização a partir da v203 e sem internet. A tela azul foi reproduzida em Chromium simulando a altura errada; teste em aparelho real ainda não executado.
 - No WebKitGTK, em janela de computador, a v203 abre com a câmera colada nos canteiros. Nesta versão isso não acontece.
+
+### 2026-12-22 — Preparar a terra com o dedo e girar a vaca (cache v208)
+- Preparar terra: o botão da loja liga um modo que continua ativo até tocar em Pronto. O dedo prepara todos os espaços livres por onde passa, e um toque prepara um só. Continua grátis.
+- Uma barra mostra quantos canteiros foram feitos, com Desfazer (a última passada) e Pronto. Os espaços livres ficam contornados, o terreno inteiro aparece na tela, e dois dedos movem a câmera sem preparar nada.
+- Não prepara mais em cima do resfriador de leite.
+- Girar a vaca: tocar nela mostra o botão Girar, que troca o lado para onde ela olha. O lado fica salvo em `animal.facing`; sem escolha, vale a alternância anterior. O balde, o toque e o lugar da ordenha acompanham.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão. No WebKitGTK 2.52.6: abertura, giro da tela, atualização a partir da v207 e sem internet. Teste em aparelho real ainda não executado.

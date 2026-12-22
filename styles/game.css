@@ -320,6 +320,14 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .seed-pick small{color:#6f8067;font-size:11px;font-weight:700}
 .seed-ghost{position:fixed;left:-22px;top:-34px;z-index:2000;font-size:40px;line-height:1.1;pointer-events:none;filter:drop-shadow(0 4px 5px #203b2b55)}
 
+/* Barra do que está sendo feito na fazenda: preparar a terra ou girar a vaca */
+.mode-bar{position:absolute;z-index:8;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 20px);padding:8px 8px 8px 14px;border:1px solid #fff;border-radius:20px;background:#fffffff2;box-shadow:0 8px 26px #203b2b40}
+.mode-bar[hidden]{display:none}
+.mode-bar strong{color:#3e6038;font-size:13px;line-height:1.25}
+.mode-bar button{flex:0 0 auto;min-width:44px;min-height:44px;padding:7px 12px;border:1px solid #dfe9d8;border-radius:13px;background:#f4f8ef;color:#496b3d;font-size:13px;font-weight:900;cursor:pointer}
+.mode-bar button.primary{border-color:#6fa14e;background:#5f9140;color:#fff}
+.mode-bar button:disabled{opacity:.45;cursor:not-allowed}
+
 .hint[hidden]{display:none}
 
 /* As ferramentas de teste ficam no fim da ajuda */
@@ -350,7 +358,8 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 
   body.mobile-view-farm .hint{bottom:var(--dock);padding:10px 16px;font-size:13px;white-space:normal;text-align:center;width:max-content;transition:opacity .4s}
   body.mobile-view-farm .hint.faded:not(.fence-active){opacity:0}
-  body.mobile-view-farm .seed-picker{bottom:var(--dock)}
+  body.mobile-view-farm .seed-picker,
+  body.mobile-view-farm .mode-bar{bottom:var(--dock)}
   body.mobile-view-farm .toast{top:var(--hud);bottom:auto}
   body.mobile-view-farm .plot-actions,
   body.mobile-view-farm .pond-actions,
@@ -370,6 +379,7 @@ html.wide body.mobile-view-farm .topbar{padding-top:calc(8px + var(--safe-top));
 html.wide body.mobile-view-farm .zoom-controls{top:calc(8px + var(--safe-top))}
 html.wide body:not(.mobile-view-farm) .app{padding-left:var(--side)}
 html.wide body.mobile-view-farm .hint{left:calc(50% + var(--side) / 2);padding:7px 14px}
+html.wide body.mobile-view-farm .mode-bar{padding:4px 4px 4px 12px;bottom:max(4px,calc(var(--safe-bottom) - 8px));left:calc(50% + var(--side) / 2);max-width:calc(100% - var(--side) - 20px)}
 html.wide body.mobile-view-farm .seed-picker{left:calc(50% + var(--side) / 2);display:flex;align-items:center;gap:8px;width:min(540px,calc(100% - var(--side) - 20px));padding:6px}
 html.wide body.mobile-view-farm .seed-picker[hidden]{display:none}
 html.wide .seed-picker-title{display:none}

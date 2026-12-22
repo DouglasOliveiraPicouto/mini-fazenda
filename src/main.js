@@ -2,7 +2,7 @@ import { CONFIG } from "./config.js";
 import { loadGame, saveGame } from "./systems/save.js";
 import { buySeed, addXp } from "./systems/economy.js";
 import { FarmRenderer } from "./game/farm.js";
-import { cowCellFree, findCowCell, milkingCell } from "./game/cow.js";
+import { cowCellFree, facesRight, findCowCell, milkingCell } from "./game/cow.js";
 import { renderUI } from "./ui/interface.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
 import { applyTurn, onScreenShape, screenRect, toggleTurn } from "./ui/screen.js";
@@ -163,17 +163,50 @@ function buyLand(side){
   notify(`Terreno comprado à ${labels[side]}! 🌱`);
   persist();
 }
+// Preparar a terra: o modo fica ligado até tocar em Pronto. Cada passada do dedo é
+// guardada para poder ser desfeita.
+const plotBar=document.querySelector("#plotBar");
+let plotStrokes=[],currentStroke=[];
+function showPlotBar(){
+  const made=plotStrokes.reduce((sum,stroke)=>sum+stroke.length,0)+currentStroke.length;
+  document.querySelector("#plotBarCount").textContent=made
+    ? `${made} ${made===1?"canteiro preparado":"canteiros preparados"}`
+    : "Passe o dedo no gramado. É grátis!";
+  document.querySelector("#plotUndoBtn").disabled=!made;
+  plotBar.hidden=!state.plotMode;
+  hint.hidden=state.plotMode;
+}
+function setPlotMode(on){
+  state.plotMode=on;
+  renderer.plotPreview=null;
+  plotStrokes=[];currentStroke=[];
+  showPlotBar();
+}
 function togglePlotMode(){
   closeSeedPicker();
-  state.plotMode=!state.plotMode;
+  hideCowActions();
   state.fenceMode=false;
-  renderer.plotPreview=null;
-  hint.textContent=state.plotMode?"PREPARAR TERRA: toque em um espaço verde livre. É grátis!":"Selecione um canteiro para plantar, colher, mover ou remover."; 
-  hint.classList.toggle("fence-active",state.plotMode);
-  renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
+  hint.classList.remove("fence-active");
+  setPlotMode(!state.plotMode);
   if(state.plotMode && window.matchMedia(MOBILE_QUERY).matches) setMobileView("farm");
-  renderer.setState(state);
-  if(state.plotMode) notify("Escolha um quadradinho livre para colocar o canteiro.");
+  persist();
+  renderer.resize();
+  if(state.plotMode)renderer.frameLand(screenRect(plotBar).top-screenRect(renderer.canvas).top-6);
+  else renderer.resetCamera();
+}
+function finishPlotMode(){
+  if(!state.plotMode)return;
+  setPlotMode(false);
+  hint.textContent="Toque em um canteiro para plantar 🌱";
+  persist();
+  if(renderer.canvas.offsetParent)renderer.resetCamera();
+}
+function undoPlotStroke(){
+  const stroke=plotStrokes.pop();
+  if(!stroke)return;
+  state.plots=state.plots.filter(plot=>!stroke.includes(plot));
+  persist();
+  showPlotBar();
 }
 function cowAt(col,row){return state.animals.some(animal=>animal.type==="cow"&&Math.round(animal.col)===col&&Math.round(animal.row)===row);}
 function movePlot(plot,from){
@@ -183,18 +216,33 @@ function movePlot(plot,from){
   if(occupied || plot.col < -left || plot.row < -top || plot.col >= cols-left || plot.row >= rows-top){plot.col=from.col;plot.row=from.row;notify("Não é possível mover: escolha um espaço livre dentro da fazenda.");renderer.setState(state);return;}
   saveGame(state);renderer.setState(state);notify("Canteiro reposicionado!");
 }
-function placePlot(col,row){
-  if(!state.plotMode)return;
-  if(state.plots.some(plot=>plot.col===col&&plot.row===row)) {notify("Já existe um canteiro nesse espaço.");return;}
-  if(cowAt(col,row)){notify("Tem uma vaca nesse espaço. Mude ela de lugar primeiro.");return;}
+function insideFarm(col,row){
   const {cols,rows,left,top}=renderer.gridSize();
-  if(col < -left || row < -top || col >= cols-left || row >= rows-top){notify("Escolha um espaço dentro da fazenda.");return;}
-  state.plots.push({col,row,crop:null,plantedAt:null});
-  state.plotMode=false;renderer.plotPreview=null;
-  hint.textContent="Canteiro preparado gratuitamente! Selecione-o para plantar, colher, mover ou remover."; 
-  hint.classList.remove("fence-active");
-  notify("Novo canteiro de terra instalado! 🌱");
+  return col>=-left&&row>=-top&&col<cols-left&&row<rows-top;
+}
+function plotCellBlocker(col,row){
+  if(!insideFarm(col,row))return "Escolha um espaço dentro da fazenda.";
+  if(state.plots.some(plot=>plot.col===col&&plot.row===row))return "Já existe um canteiro nesse espaço.";
+  if(cowAt(col,row))return "Tem uma vaca nesse espaço. Mude ela de lugar primeiro.";
+  const cooler=state.dairyCooler;
+  if(cooler&&Math.round(cooler.col)===col&&Math.round(cooler.row)===row)return "O resfriador está nesse espaço.";
+  return null;
+}
+function placePlot(col,row,how){
+  if(!state.plotMode)return;
+  const blocker=plotCellBlocker(col,row);
+  // Passando o dedo, os espaços ocupados são pulados sem aviso.
+  if(blocker){if(how==="tap")notify(blocker);return;}
+  const plot={col,row,crop:null,plantedAt:null};
+  state.plots.push(plot);
+  currentStroke.push(plot);
+  showPlotBar();
+}
+function finishPlotStroke(){
+  if(!currentStroke.length)return;
+  plotStrokes.push(currentStroke);currentStroke=[];
   persist();
+  showPlotBar();
 }
 
 function sellCrop(key){
@@ -334,8 +382,7 @@ function buyFences(quantity){
   notify(`${amount} peça(s) de cerca comprada(s)! Estoque: ${state.fenceInventory}.`);
 }
 function toggleFenceMode(){
-  state.plotMode=false;
-  renderer.plotPreview=null;
+  finishPlotMode();
   if(state.fenceInventory<=0){notify("Compre cercas primeiro.");return;}
   closeSeedPicker();
   state.fenceMode=!state.fenceMode;
@@ -516,6 +563,8 @@ const seedPicker=createSeedPicker(seedPickerElement,CONFIG.crops,{
 });
 let seedDragPoint=null;
 function openSeedPicker(target){
+  finishPlotMode();
+  hideCowActions();
   pickerTarget=target;
   hint.hidden=true;
   seedPicker.update(state,armedSeed);
@@ -635,6 +684,33 @@ document.querySelector("#plotRemoveBtn").addEventListener("click",()=>{
 });
 document.querySelector("#plotCloseBtn").addEventListener("click",()=>{plotActions.hidden=true;selectedPlotPosition=null;renderer.selectedPlotIndex=null;renderer.setState(state);});
 
+document.querySelector("#plotDoneBtn").addEventListener("click",finishPlotMode);
+document.querySelector("#plotUndoBtn").addEventListener("click",undoPlotStroke);
+
+// Tocar em uma vaca tira o leite, como antes, e mostra o botão de girar.
+const cowActions=document.querySelector("#cowActions");
+let selectedCow=null;
+function showCowActions(index){
+  closeSeedPicker();
+  selectedCow=state.animals[index]||null;
+  cowActions.hidden=!selectedCow;
+  hint.hidden=!!selectedCow;
+  queueCowMilk(index);
+}
+function hideCowActions(){
+  if(cowActions.hidden)return;
+  selectedCow=null;
+  cowActions.hidden=true;
+  hint.hidden=false;
+}
+document.addEventListener("pointerdown",event=>{if(!cowActions.contains(event.target))hideCowActions();});
+document.querySelector("#cowTurnBtn").addEventListener("click",()=>{
+  if(!selectedCow)return;
+  selectedCow.facing=facesRight(selectedCow,state.animals.indexOf(selectedCow))?"left":"right";
+  persist();
+});
+document.querySelector("#cowCloseBtn").addEventListener("click",()=>{hideCowActions();renderer.selectedAnimalIndex=null;renderer.draw();});
+
 let pendingLandSide=null;
 const landConfirm=document.querySelector("#landConfirm");
 const landConfirmTitle=document.querySelector("#landConfirmTitle");
@@ -673,7 +749,7 @@ const renderer=new FarmRenderer(
   tree=>{saveGame(state);notify(tree.type==="palm"?"Coqueiro reposicionado!":"Árvore reposicionada!");},
   ()=>{renderer.selectedPond=true;pondActions.hidden=false;pondActions.dataset.mode="selected";},
   ()=>{saveGame(state);renderer.selectedPond=false;pondActions.hidden=true;notify("Lagoa reposicionada!");},
-  queueCowMilk,
+  showCowActions,
   queueCoolerCollection,
   moveCooler,
   showLandPurchase,
@@ -686,6 +762,8 @@ renderer.onPlotSweep=(plot,task)=>{
   if(task==="plant")plantSeed(plot);
   else if(isReady(plot))queueFarmAction({type:"harvest",col:plot.col,row:plot.row});
 };
+renderer.plotCellFree=(col,row)=>!plotCellBlocker(col,row);
+renderer.onPlotStrokeEnd=finishPlotStroke;
 renderer.onGroundTap=()=>{if(seedPicker.open)closeSeedPicker();};
 
 // No celular, moedas e navegação ficam por cima da fazenda. Tudo é medido em relação ao
@@ -753,7 +831,11 @@ const mobileNavItems=document.querySelectorAll(".mobile-nav-item");
 function setMobileView(view){
   document.body.classList.remove("mobile-view-farm","mobile-view-planting","mobile-view-warehouse","mobile-view-help");
   document.body.classList.add(`mobile-view-${view}`);
-  if(view!=="farm"&&seedPicker.open)closeSeedPicker();
+  if(view!=="farm"){
+    if(seedPicker.open)closeSeedPicker();
+    finishPlotMode();
+    hideCowActions();
+  }
   mobileNavItems.forEach(button=>{
     const active=button.dataset.view===view;
     button.classList.toggle("active",active);
@@ -774,6 +856,8 @@ document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){
   if(!confirm("Tem certeza de que deseja recomeçar? Todo o progresso salvo será perdido, mas suas árvores e coqueiros permanecerão na fazenda."))return;
+  finishPlotMode();
+  hideCowActions();
   // Reiniciar afeta somente o progresso individual; o cenário oficial permanece igual.
   localStorage.removeItem("mini-fazenda-save-v1");
   state=structuredClone(initial);

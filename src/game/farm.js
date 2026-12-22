@@ -61,6 +61,9 @@ export class FarmRenderer {
     this.sweepTask = null;
     this.onPlotSweep = null;
     this.onGroundTap = null;
+    // Preparar a terra: quais células aceitam canteiro e o fim de cada passada do dedo.
+    this.plotCellFree = null;
+    this.onPlotStrokeEnd = null;
     this.pointers = new Map();
     this.gesture = null;
     this.lastDiagnosticMoveAt = 0;
@@ -282,6 +285,24 @@ export class FarmRenderer {
     this.draw();
   }
 
+  /** Mostra o terreno inteiro acima de `limit` (posição na tela), para preparar a terra. */
+  frameLand(limit) {
+    const { cols, rows } = this.gridSize();
+    const half = (cols + rows) / 2, room = limit - this.insets.top - 12;
+    const fit = Math.min((this.width - this.insets.left) * 0.97 / (half * this.tileW), room / (half * this.tileH));
+    // Um terreno muito grande não encolhe a ponto de errar o espaço com o dedo.
+    const zoom = Math.max(48 / this.tileW, Math.min(88 / this.tileW, fit));
+    const middle = isoToScreen((cols - 1) / 2, (rows - 1) / 2, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    this.framed = false;
+    this.camera = {
+      zoom,
+      x: (this.insets.left + this.width) / 2 - middle.x * zoom,
+      y: this.insets.top + 6 + room / 2 - (middle.y + this.tileH / 2) * zoom
+    };
+    this.clampCamera();
+    this.draw();
+  }
+
   /** Sobe a câmera até o canteiro ficar acima de `limit` (posição na tela). */
   revealPlot(plot, limit) {
     const { left, top } = this.gridSize();
@@ -337,7 +358,8 @@ export class FarmRenderer {
     this.pointers.set(e.pointerId, point);
     this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y,expanded:this.canvas.closest(".world-panel")?.classList.contains("farm-expanded")||false});
     if (this.pointers.size === 1) {
-      const landSide=this.landSignAt(point.x,point.y);
+      // Preparando a terra, uma placa no caminho do dedo não abre a compra de terreno.
+      const landSide=this.state?.plotMode?null:this.landSignAt(point.x,point.y);
       if(landSide){const worldX=(point.x-this.camera.x)/this.camera.zoom,worldY=(point.y-this.camera.y)/this.camera.zoom;const sign=this.landSignPositions()[landSide];this.gesture={type:"land-sign",side:landSide,pointerId:e.pointerId,offsetX:sign.x-worldX,offsetY:sign.y-worldY};return;}
       if (this.armedFenceIndex !== null && this.armedFenceIndex !== undefined) {
         this.gesture = { type: "fence-armed-drag", fenceIndex: this.armedFenceIndex, pointerId: e.pointerId };
@@ -347,7 +369,8 @@ export class FarmRenderer {
         this.gesture = { type: "fence-placement", pointerId: e.pointerId };
         this.updateFencePreview(point.x, point.y);
       } else if (this.state?.plotMode) {
-        this.gesture = { type: "plot-placement", pointerId: e.pointerId };
+        // Só prepara ao arrastar ou soltar: o primeiro dedo de uma pinça não conta.
+        this.gesture = { type: "plot-placement", pointerId: e.pointerId, sweeping: false };
         this.updatePlotPreview(point.x, point.y);
       } else {
       this.selectedTreeIndex=null;
@@ -466,6 +489,7 @@ export class FarmRenderer {
       }
     } else if (this.pointers.size === 2) {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
+      if (this.gesture?.type === "plot-placement") { this.plotPreview = null; this.onPlotStrokeEnd?.(); }
       this.gesture = null;
       const pts = [...this.pointers.values()];
       this.gesture = {
@@ -562,7 +586,14 @@ export class FarmRenderer {
     if (this.gesture?.type === "fence-placement") {
       this.updateFencePreview(x, y);
     }
-    if (this.gesture?.type === "plot-placement") this.updatePlotPreview(x, y);
+    if (this.gesture?.type === "plot-placement") {
+      if (!this.gesture.sweeping && distanceFromStart > 10) {
+        this.gesture.sweeping = true;
+        this.preparePath({ x: p.startX - rect.left, y: p.startY - rect.top }, p);
+      }
+      if (this.gesture.sweeping) this.preparePath(p, { x, y });
+      this.updatePlotPreview(x, y);
+    }
     if(this.gesture?.type==="plot-drag" && distanceFromStart>10)this.updatePlotMovePreview(x,y);
     if (this.gesture?.type === "fence-armed-drag") {
       this.updateFenceMovePreview(x, y);
@@ -676,7 +707,11 @@ export class FarmRenderer {
       } else if (finishedGesture?.type === "fence-placement") {
         if (this.fencePreview) this.onFencePlace?.(this.fencePreview.col, this.fencePreview.row, this.fencePreview.side);
       } else if (finishedGesture?.type === "plot-placement") {
-        if (this.plotPreview) this.onPlotPlace?.(this.plotPreview.col, this.plotPreview.row);
+        if (!finishedGesture.sweeping) {
+          const cell = this.cellAt(p.x, p.y);
+          this.onPlotPlace?.(cell.col, cell.row, "tap");
+        }
+        this.onPlotStrokeEnd?.();
         this.plotPreview = null;
       } else if((finishedGesture?.type==="plot-select-pending" || finishedGesture?.type==="plot-drag") && !p.moved){
         const plot=this.state.plots?.[finishedGesture.plotIndex];
@@ -748,9 +783,42 @@ export class FarmRenderer {
 
   updatePlotPreview(screenX,screenY) {
     if(!this.state?.plotMode)return;
-    const tile=this.findTile(screenX,screenY);
-    this.plotPreview=tile?{col:tile.col,row:tile.row}:null;
+    const cell=this.cellAt(screenX,screenY);
+    this.plotPreview=this.plotCellFree?.(cell.col,cell.row)?cell:null;
     this.draw();
+  }
+
+  /** Célula exatamente sob o ponto da tela; pode cair fora do terreno. */
+  cellAt(screenX,screenY) {
+    const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
+    const {left,top}=this.gridSize();
+    const {col,row}=this.screenToGrid(x,y-this.tileH*0.49+3*this.scale);
+    return {col:Math.round(col)-left,row:Math.round(row)-top};
+  }
+
+  /** Prepara todas as células entre dois pontos da tela. */
+  preparePath(from,to) {
+    const steps=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y)/8));
+    for(let i=0;i<=steps;i++){
+      const t=i/steps,{col,row}=this.cellAt(from.x+(to.x-from.x)*t,from.y+(to.y-from.y)*t);
+      this.onPlotPlace?.(col,row,"sweep");
+    }
+  }
+
+  /** Contorno dos espaços livres, para ficar claro que o dedo está preparando a terra. */
+  drawFreeCells(c) {
+    const {cols,rows,left,top}=this.gridSize();
+    const w=this.tileW*0.42,h=this.tileH*0.42;
+    c.save();
+    c.beginPath();
+    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+      if(!this.plotCellFree?.(col-left,row-top))continue;
+      const p=isoToScreen(col,row,this.origin.x,this.origin.y,this.tileW,this.tileH),y=p.y+this.tileH*0.49-3*this.scale;
+      c.moveTo(p.x,y-h);c.lineTo(p.x+w,y);c.lineTo(p.x,y+h);c.lineTo(p.x-w,y);c.closePath();
+    }
+    c.fillStyle="rgba(255,255,255,.16)";c.fill();
+    c.strokeStyle="rgba(255,255,255,.75)";c.lineWidth=1.4*this.scale;c.setLineDash([5*this.scale,4*this.scale]);c.stroke();
+    c.restore();
   }
 
   updateFencePreview(screenX, screenY) {
@@ -903,6 +971,8 @@ export class FarmRenderer {
     c.translate(this.camera.x, this.camera.y);
     c.scale(this.camera.zoom, this.camera.zoom);
 
+    if (this.state.plotMode) this.drawFreeCells(c);
+
     // Canteiros em ordem de profundidade isométrica.
     this.state.plots
       .map((plot, index) => ({ plot, index }))
@@ -939,12 +1009,12 @@ export class FarmRenderer {
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
       addLayer(p.y,()=>{
-        this.cows.draw(c,p.x,p.y,this.scale,index,{selected:index===this.selectedAnimalIndex});
+        this.cows.draw(c,p.x,p.y,this.scale,animal,index,{selected:index===this.selectedAnimalIndex});
       },"cow");
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top),index=this.gesture.animalIndex;
-      addLayer(p.y,()=>this.cows.draw(c,p.x,p.y,this.scale,index,{selected:true,preview:true}),"cow-preview");
+      addLayer(p.y,()=>this.cows.draw(c,p.x,p.y,this.scale,this.state.animals[index],index,{selected:true,preview:true}),"cow-preview");
     }
 
     if(this.state.dairyCooler){
@@ -1010,7 +1080,7 @@ export class FarmRenderer {
     (this.state.animals||[]).forEach((animal,index)=>{
       if(!this.milkReady(animal) || (this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index)) return;
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      this.cows.drawBucket(c,p.x,p.y,this.scale,index);
+      this.cows.drawBucket(c,p.x,p.y,this.scale,animal,index);
     });
 
     if(this.gesture?.type==="plot-drag" && this.plotMovePreview){
@@ -1296,7 +1366,7 @@ export class FarmRenderer {
       const animal=animals[index];
       if(!this.milkReady(animal)) continue;
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      const offset=bucketOffset(index);
+      const offset=bucketOffset(animal,index);
       const centerX=p.x+offset.x*this.scale;
       const centerY=p.y+offset.y*this.scale;
       const radius=Math.max(17*this.scale,18/this.camera.zoom);
@@ -1315,7 +1385,7 @@ export class FarmRenderer {
       .sort((a,b)=>(b.animal.col+b.animal.row)-(a.animal.col+a.animal.row)||b.index-a.index);
     for(const {animal,index} of order){
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      if(this.cows.hit((x-p.x)/this.scale,(y-p.y)/this.scale,index)) return index;
+      if(this.cows.hit((x-p.x)/this.scale,(y-p.y)/this.scale,animal,index)) return index;
     }
     return -1;
   }
@@ -1789,8 +1859,7 @@ export class FarmRenderer {
       this.fencePreview = { ...tile, side: this.state.fenceDirection || 0 };
       this.draw();
     } else if(this.state.plotMode) {
-      this.plotPreview={col:tile.col,row:tile.row};
-      this.onPlotPlace?.(tile.col,tile.row);
+      this.onPlotPlace?.(tile.col,tile.row,"tap");
     } else {
       const plotIndex=this.plotAt(x,y);
       if(plotIndex!==-1){const plot=this.state.plots[plotIndex];this.onPlotClick(plot.col,plot.row);}
