@@ -550,3 +550,7 @@ html.wide .shop-list[data-category="seeds"]{grid-template-columns:repeat(5,minma
 .rival-farms h3{margin:0 0 8px;color:#3e6038;font-size:14px}
 .rival-info{display:grid;flex:1;gap:4px;align-content:start;margin-bottom:10px;font-size:13px}
 .account-dialog .rival-farms button{padding:8px 4px}
+.account-dialog .google-button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;border-color:#747775;color:#1f1f1f;font-weight:700}
+.account-dialog .google-button[hidden],.account-dialog .login-or[hidden]{display:none}
+.account-dialog .login-or{display:flex;align-items:center;gap:10px;margin:12px 0}
+.login-or::before,.login-or::after{content:"";flex:1;height:1px;background:#dbe8d0}

@@ -2,7 +2,8 @@
 import { connect } from "cloudflare:sockets";
 import { openDb } from "../_lib/db.js";
 import { sendMail } from "../_lib/mail.js";
-import { CLEAR_COOKIE, cleanEmail, createCode, findSession, forgetSend, redeemCode } from "../_lib/auth.js";
+import { CLEAR_GOOGLE, finishGoogle, startGoogle } from "../_lib/google.js";
+import { CLEAR_COOKIE, cleanEmail, createCode, findSession, forgetSend, openSession, redeemCode } from "../_lib/auth.js";
 
 const MAX_STATE = 900_000; // o D1 aceita até 2 MB por linha, e ela guarda duas fazendas
 const reply = (data, status = 200, setCookie = null) => new Response(JSON.stringify(data), {
@@ -31,12 +32,40 @@ function packState(state) {
   return packed.length <= MAX_STATE ? packed : null;
 }
 
+/** Formas de entrar já configuradas. */
+const methods = env => ({
+  code: !!(env.GMAIL_USER && env.GMAIL_SENHA || env.CODIGO_NO_TERMINAL),
+  google: !!(env.GOOGLE_ID && env.GOOGLE_SEGREDO)
+});
+function redirect(location, cookies) {
+  const headers = new Headers({ Location: location, "Cache-Control": "no-store" });
+  cookies.forEach(cookie => headers.append("Set-Cookie", cookie));
+  return new Response(null, { status: 302, headers });
+}
+
 const routes = {
-  "GET farm": async ({ session, db }) => session
-    ? reply({ email: session.email, ...describe(await readFarm(db, session.userId)) }, 200, session.renew)
-    : reply({ email: null }),
+  "GET farm": async ({ env, session, db }) => session
+    ? reply({ email: session.email, methods: methods(env), ...describe(await readFarm(db, session.userId)) }, 200, session.renew)
+    : reply({ email: null, methods: methods(env) }),
+
+  async "GET google"({ env, request }) {
+    if (!methods(env).google) return redirect("/?conta=google-erro", []);
+    const { url, cookie } = await startGoogle(env, request);
+    return redirect(url, [cookie]);
+  },
+
+  /** Volta do Google. O jogo lê `conta` no endereço para avisar se deu certo. */
+  async "GET google/callback"({ env, request, getDb }) {
+    if (new URL(request.url).searchParams.get("error") === "access_denied") return redirect("/", [CLEAR_GOOGLE]);
+    try {
+      const email = methods(env).google && await finishGoogle(env, request);
+      if (email) return redirect("/?conta=entrou", [CLEAR_GOOGLE, await openSession(await getDb(), email)]);
+    } catch (error) { console.error("Entrada com Google:", error.message); }
+    return redirect("/?conta=google-erro", [CLEAR_GOOGLE]);
+  },
 
   async "POST code"({ env, request, body, getDb }) {
+    if (!methods(env).code) return fail("off", 503);
     const email = cleanEmail(body.email);
     if (!email) return fail("email");
     const db = await getDb();
@@ -113,20 +142,20 @@ const routes = {
     await db.batch([
       db.prepare("DELETE FROM farms WHERE user_id = ?").bind(session.userId),
       db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(session.userId),
-      db.prepare("DELETE FROM codes WHERE email = ?").bind(session.email),
-      db.prepare("DELETE FROM sends WHERE email = ?").bind(session.email),
+      db.prepare("DELETE FROM codes WHERE key = ?").bind(session.key),
+      db.prepare("DELETE FROM sends WHERE key = ?").bind(session.key),
       db.prepare("DELETE FROM users WHERE id = ?").bind(session.userId)
     ]);
     return reply({}, 200, CLEAR_COOKIE);
   }
 };
-const OPEN = new Set(["GET farm", "POST code", "POST login"]);
+const OPEN = new Set(["GET farm", "GET google", "GET google/callback", "POST code", "POST login"]);
 
 export async function onRequest({ request, env, params }) {
   const name = `${request.method} ${[params.path].flat().join("/")}`;
   if (!Object.hasOwn(routes, name)) return fail("route", 404);
-  // Sem banco ou sem e-mail configurados, o jogo esconde a parte da conta.
-  if (!env.DB || !(env.GMAIL_USER && env.GMAIL_SENHA || env.CODIGO_NO_TERMINAL)) return fail("off", 503);
+  // Sem banco ou sem nenhuma forma de entrar configurada, o jogo esconde a parte da conta.
+  if (!env.DB || !Object.values(methods(env)).some(Boolean)) return fail("off", 503);
   try {
     let body = {};
     if (request.method !== "GET") {
@@ -138,7 +167,7 @@ export async function onRequest({ request, env, params }) {
       if (!body || typeof body !== "object") return fail("json");
     }
     const getDb = () => openDb(env);
-    const session = name === "POST code" || name === "POST login" ? null : await findSession(getDb, request);
+    const session = OPEN.has(name) && name !== "GET farm" ? null : await findSession(getDb, request);
     if (!session && !OPEN.has(name)) return fail("session", 401);
     return await routes[name]({ request, env, body, session, getDb, db: session && await getDb() });
   } catch (error) {

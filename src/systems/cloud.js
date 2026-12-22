@@ -33,12 +33,13 @@ async function call(method, path, body, keepalive = false) {
 /**
  * getState: devolve a fazenda em jogo. onChange(view): algo mudou para mostrar na tela.
  * view.phase: "off" (sem serviço), "out" (sem conta) ou "in"
+ * view.methods: formas de entrar disponíveis, { code, google }
  * view.sync, com conta: "saving", "saved", "offline", "expired", "conflict" ou "update"
  */
 export function createCloud({ getState, startingCoins, onChange }) {
   // meta: { email, version, dirty, device }. dirty: a pessoa mexeu no jogo desde a última cópia.
   let meta = null, busy = null, touches = 0, lastTouch = Date.now(), gameVersion = 0;
-  const view = { phase: "off", email: null, sync: "saved", savedAt: null, spare: null, rival: null };
+  const view = { phase: "off", email: null, sync: "saved", savedAt: null, spare: null, rival: null, methods: {} };
   try { meta = JSON.parse(localStorage.getItem(KEY)); } catch { /* começa sem conta */ }
   if (meta?.email) Object.assign(view, { phase: "in", email: meta.email, sync: "saving" });
   else meta = null;
@@ -113,6 +114,7 @@ export function createCloud({ getState, startingCoins, onChange }) {
       show(meta ? { sync: "offline" } : { phase: "off" });
       return;
     }
+    view.methods = result.methods;
     if (!result.email) {
       if (meta) signedOutElsewhere(); else show({ phase: "out" });
       return;

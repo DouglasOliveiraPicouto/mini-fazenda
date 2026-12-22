@@ -65,14 +65,17 @@ export function createAccountPanel({ getState, notify }) {
   }
 
   function showStep(step) {
-    emailForm.hidden = step !== "email";
+    const { code, google } = cloud.view.methods;
+    emailForm.hidden = step !== "email" || !code;
+    $("#loginGoogle").hidden = step !== "email" || !google;
+    $("#loginOr").hidden = step !== "email" || !code || !google;
     codeForm.hidden = step !== "code";
     message.textContent = "";
     if (step === "code") {
       $("#loginSentTo").textContent = email;
       codeForm.elements.code.value = "";
       codeForm.elements.code.focus();
-    } else emailForm.elements.email.focus();
+    } else if (!google) emailForm.elements.email.focus(); // com o Google à vista, o teclado não abre por cima
   }
   function openLogin(step = "email") {
     if (!login.open) login.showModal();
@@ -101,6 +104,8 @@ export function createAccountPanel({ getState, notify }) {
     login.close();
     if (cloud.view.sync === "saved") notify("Pronto! Sua fazenda está na sua conta. ☁️");
   });
+  // Ida ao Google e volta: a página toda muda, porque o iPhone bloqueia janelas separadas no jogo instalado.
+  $("#loginGoogle").addEventListener("click", () => { setPending(null); location.assign("./api/google"); });
   $("#loginBack").addEventListener("click", () => { setPending(null); showStep("email"); });
   $("#loginClose").addEventListener("click", () => { setPending(null); login.close(); });
   $("#characterLogin").addEventListener("click", () => openLogin());
@@ -142,7 +147,7 @@ export function createAccountPanel({ getState, notify }) {
     $("#characterLogin").hidden = phase !== "out";
     $("#saveNote").textContent = signedIn ? "Seu progresso fica salvo na sua conta." : "Seu progresso fica salvo neste dispositivo.";
     const html = !signedIn
-      ? `<p>Entre com seu e-mail para abrir a mesma fazenda em outro celular ou computador. É grátis e não tem senha.</p>${button("login", "Entrar ou criar conta", "primary")}`
+      ? `<p>Entre com o Google ou com seu e-mail para abrir a mesma fazenda em outro celular ou computador. É grátis e não tem senha.</p>${button("login", "Entrar ou criar conta", "primary")}`
       : `<p class="account-email"></p><p role="status">${status(view)}</p>` +
         (sync === "expired" ? button("login", "Entrar de novo", "primary") : "") +
         (sync === "conflict" ? button("choose", "Escolher fazenda", "primary") : "") +
@@ -167,7 +172,14 @@ export function createAccountPanel({ getState, notify }) {
     /** Liga a tela à conta. */
     async start(nextCloud) {
       cloud = nextCloud;
+      const back = new URLSearchParams(location.search).get("conta");
+      if (back) history.replaceState(null, "", location.pathname);
       await cloud.start();
+      if (back === "entrou" && cloud.view.sync === "saved") notify("Pronto! Sua fazenda está na sua conta. ☁️");
+      if (back === "google-erro" && cloud.view.phase !== "off") {
+        openLogin();
+        message.textContent = cloud.view.methods.code ? "Não deu para entrar com o Google. Tente de novo ou use o código por e-mail." : "Não deu para entrar com o Google. Tente de novo.";
+      }
       // No iPhone, ir ao Mail buscar o código pode recarregar o jogo: volta no mesmo passo.
       const pending = readPending();
       if (pending && cloud.view.phase === "out" && !login.open) { email = pending; openLogin("code"); }

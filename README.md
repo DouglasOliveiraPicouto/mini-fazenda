@@ -21,7 +21,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Níveis que liberam sementes e itens novos.
 - Moedas, experiência e inventário.
 - Salvamento automático no navegador (localStorage).
-- Conta opcional: código por e-mail, sem senha, para abrir a mesma fazenda em outros aparelhos.
+- Conta opcional: Google ou código por e-mail, sem senha, para abrir a mesma fazenda em outros aparelhos.
 - Interface responsiva para desktop e celular.
 - Manifesto PWA e ícone próprio.
 - Service Worker com cache dos arquivos essenciais para abrir o jogo offline após o primeiro carregamento.
@@ -45,7 +45,10 @@ No projeto do Cloudflare Pages, em cada ambiente (Preview e Production):
 | `GMAIL_USER` | variável | Gmail que envia os códigos |
 | `GMAIL_SENHA` | segredo | senha de app desse Gmail |
 
-Sem eles, a parte da conta não aparece. Para testar no computador, crie `.dev.vars` com `CODIGO_NO_TERMINAL=1` (o código aparece no terminal; nunca use na publicação) e rode `npx wrangler pages dev . --d1 DB --compatibility-date 2026-12-01`.
+| `GOOGLE_ID` | variável | ID do cliente OAuth ("Aplicativo da Web") do Google Cloud |
+| `GOOGLE_SEGREDO` | segredo | chave secreta desse cliente |
+
+No cliente do Google, o URI de redirecionamento é o endereço do site seguido de `/api/google/callback`, um para cada endereço usado. Cada forma de entrar aparece quando está configurada. Sem `DB` ou sem nenhuma delas, a parte da conta não aparece. Para testar no computador, crie `.dev.vars` com `CODIGO_NO_TERMINAL=1` (o código aparece no terminal; nunca use na publicação) e rode `npx wrangler pages dev . --d1 DB --compatibility-date 2026-12-01`.
 
 ## Limitações desta versão
 Sem conta, o progresso fica só no navegador atual. No iPhone, o Safari e o jogo instalado na Tela de Início guardam dados separados: é preciso entrar em cada um. Ainda não há multiplayer.
