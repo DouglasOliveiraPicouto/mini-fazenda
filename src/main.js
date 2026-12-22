@@ -10,6 +10,7 @@ import { animalCellFree, facesRight, findAnimalCell, tendingCell } from "./game/
 import { addStock, fenceLook, styled, styleOf, styleStock } from "./game/fences.js";
 import { followHerd, prepareHerd } from "./game/herd.js";
 import { edgeKey, feedCows, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, makeSeconds, reaches, takeProducts } from "./game/items.js";
+import { growthLeft, isTree } from "./game/trees.js";
 import { cleanJobs, isFactory, isWorking, startJobs, takeJobs } from "./game/factory.js";
 import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime, prepareCoops } from "./game/coop.js";
 import { cloudiness, forcedWeather, forceWeather, isForced, isNaturalNight, isNight, isRaining, isWatering, setRealWeather, waterPlots } from "./systems/weather.js";
@@ -642,8 +643,10 @@ const actionQueue=[];
     }else if(action.type==="collect"){
       const amount=stillOnFarm(action.item)?takeProducts(state,action.item):0;
       if(amount){
-        const product=CONFIG.products[catalog(action.item).makes.product];
-        notify(`+${amount} ${amount===1?product.name.toLowerCase():product.plural} no Armazém! ${product.emoji}`);
+        const {makes}=catalog(action.item),product=CONFIG.products[makes.product],xp=amount*(makes.xp||0);
+        if(xp)addXp(state,xp);
+        if(action.item===selectedItem)document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
+        notify(`+${amount} ${amount===1?product.name.toLowerCase():product.plural} no Armazém! ${product.emoji}${xp?` +${xp} XP`:""}`);
       }
     }else if(action.type==="milk"){
       const animal=state.animals[action.animalIndex];
@@ -996,7 +999,7 @@ function stepOutOf(item){
 }
 /** Quantas coisas da fazenda um prédio alto esconderia neste lugar. */
 function hiddenBehind(type,col,row){
-  if(itemSize({type})<2)return 0;
+  if(itemSize({type})<2&&!isTree({type}))return 0;
   const front=itemCenter({type,col,row});
   return [...state.plots,...state.items.map(itemCenter),...state.animals,state.player,...(state.dairyCooler?[state.dairyCooler]:[])].filter(thing=>{
     const dx=front.col-thing.col,dy=front.row-thing.row;
@@ -1064,7 +1067,7 @@ function confirmItemPlacement(){
   else{
     const item={type,col,row,flip};
     if(type==="trough")item.feed=0;
-    if(CONFIG.items[type].makes)item.since=Date.now();
+    if(CONFIG.items[type].makes)item.since=Date.now()+(CONFIG.items[type].tree?.growth||0)*1000;
     if(isCoop(item)){item.hens=0;state.spareHens-=addHens(item,state.spareHens);}
     if(isFactory(item))item.jobs=[];
     if(isBuilding(item))item.stage=0;
@@ -1078,6 +1081,12 @@ function confirmItemPlacement(){
   if(isBuilding({type})&&!ghost.item){
     notify(`Lugar da obra marcado! Veja o que falta para o ${nextStage(state.items.at(-1)).name.toLowerCase()}. 🧱`,2600);
     showItemActions(state.items.at(-1));
+    return;
+  }
+  if(isTree({type})&&!ghost.item){
+    const {tree,makes}=CONFIG.items[type],{plural}=CONFIG.products[makes.product];
+    notify(`Muda plantada! Em ${formatTime(tree.growth)} ela fica adulta e começa a dar ${plural}. 🌱`,3400);
+    if(state.itemStock[type]>0)startItemPlacement({type,flip,stay:true});
     return;
   }
   const emptyCoop=type==="coop"&&!ghost.item&&!hensIn(state.items.at(-1));
@@ -1095,6 +1104,10 @@ function describeItem(item){
     if(itemReady(item)>=makes.max)return `${home} · cheio 🥚`;
     return `${home} · 🥚 em ${formatTime(eggSeconds(item)-(layingTime(item)/1000)%eggSeconds(item))}`;
   }
+  if(isTree(item)&&growthLeft(item)){
+    const rain=isWatering(),left=growthLeft(item)/(rain?CONFIG.weather.rainGrowth:1);
+    return `${name} · adulta em ${formatTime(left)}${rain?", com a chuva 🌧️":""}`;
+  }
   if(makes){
     const ready=itemReady(item),product=CONFIG.products[makes.product];
     if(ready>=makes.max)return `${name} · cheio, recolha ${product.emoji}`;
@@ -1110,7 +1123,9 @@ function showItemActions(item){
   if(isFactory(item)){openFactory(item);return;}
   document.querySelector("#itemActionsLabel").textContent=describeItem(item);
   document.querySelector("#itemFillBtn").hidden=item.type!=="trough";
-  document.querySelector("#itemStoreBtn").hidden=isBuilding(item);
+  const storeBtn=document.querySelector("#itemStoreBtn");
+  storeBtn.hidden=isBuilding(item);
+  storeBtn.textContent=isTree(item)?"Remover":"Guardar"; // uma árvore plantada não volta a ser muda
   showHenButton(item);
   itemActions.hidden=false;
   hint.hidden=true;
@@ -1163,9 +1178,19 @@ document.querySelector("#itemFillBtn").addEventListener("click",()=>{
   else notify(capacity-selectedItem.feed<Math.min(...Object.values(feed))?"O cocho já está cheio.":"Colha trigo 🌾 ou milho 🌽 para encher o cocho.");
   document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
 });
+async function removeTree(tree){
+  if(!await ask(`Remover: ${CONFIG.items[tree.type].name}? A árvore sai da fazenda e não volta para a Loja.`,"Remover"))return;
+  // A pergunta não para o jogo: a lista pode ter mudado enquanto isso.
+  if(!state.items.includes(tree))return;
+  state.items.splice(state.items.indexOf(tree),1);
+  hideItemActions();
+  persist();
+  notify("Árvore removida. O espaço voltou a ser gramado.");
+}
 function storeSelectedItem(){
   const item=selectedItem;
   if(!item||isBuilding(item))return;
+  if(isTree(item)){removeTree(item);return;}
   if(itemReady(item)){notify("Recolha o que está pronto antes de guardar.");return;}
   if(isFactory(item)&&isWorking(item)){notify("A fábrica ainda está trabalhando.");return;}
   if(item.feed>0){notify("Ainda tem ração no cocho. Espere as vacas comerem.");return;}
@@ -1375,6 +1400,14 @@ document.querySelector("#testCalfBtn").addEventListener("click",()=>{
   // Uma fase por toque: quem está para nascer nasce, e quem já nasceu cresce.
   waiting.forEach(animal=>{animal[animal.growsAt?"growsAt":"pregnantUntil"]=Date.now();});
   followAnimals();
+});
+document.querySelector("#testTreeBtn").addEventListener("click",()=>{
+  const trees=state.items.filter(isTree);
+  if(!trees.length){notify("Plante uma muda primeiro. Elas estão na Loja, em Árvores.");return;}
+  // Quem está crescendo fica adulta; quem já é adulta se enche de frutas.
+  trees.forEach(tree=>{const {seconds,max}=CONFIG.items[tree.type].makes;tree.since=Date.now()-(growthLeft(tree)?0:seconds*max*1000);});
+  persist();
+  notify("O tempo passou para as árvores! 🌳");
 });
 document.querySelector("#testGiftBtn").addEventListener("click",()=>{
   Object.assign(state.dailyGift,{day:0,before:0,checked:true});
