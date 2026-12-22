@@ -88,17 +88,9 @@ export class FarmRenderer {
     this.farmer3D = null;
     this.cows = new CowSprites(() => { this.draw(); this.startAmbientAnimation(); });
     this.items = new ItemSprites(() => this.draw());
-    this.farmer3DLoading = import("./farmer3d.js")
-      .then(async ({ Farmer3D }) => {
-        this.farmer3D = await Farmer3D.load();
-        this.farmerFootLine = Farmer3D.footLine;
-        this.greet();
-        this.startAmbientAnimation();
-      })
-      .catch(error => console.warn("Modelo 3D do fazendeiro indisponível; usando aparência anterior.", error));
+    this.character = null;
     this.farmerSprite = new Image();
     this.farmerSprite.onload = () => this.draw();
-    this.farmerSprite.src = "./assets/fazendeiro-sprites.webp";
     this.resize();
     new ResizeObserver(() => this.resize()).observe(canvas);
     canvas.addEventListener("pointerdown", e => this.pointerDown(e));
@@ -1894,6 +1886,33 @@ export class FarmRenderer {
     this.playerActionFrame=requestAnimationFrame(animate);
   }
 
+  /** Mostra outro personagem (veja CONFIG.characters). Ele acena assim que aparece. */
+  async setCharacter(key) {
+    if(key===this.character)return;
+    this.character=key;
+    const {model,sprites}=CONFIG.characters[key];
+    const stillWanted=()=>this.character===key;
+    this.farmerSprite.src=`./assets/${sprites}`;
+    try {
+      const {Farmer3D}=await import("./farmer3d.js");
+      if(this.farmer3D)await this.farmer3D.changeModel(model,stillWanted);
+      else {
+        const farmer3D=await Farmer3D.load(model);
+        // Outra escolha feita durante o carregamento cuida do próprio modelo.
+        if(!stillWanted())return;
+        this.farmer3D=farmer3D;
+        this.farmerFootLine=Farmer3D.footLine;
+      }
+      if(!stillWanted())return;
+      this.greet();
+      this.startAmbientAnimation();
+    } catch(error) {
+      if(!stillWanted())return;
+      console.warn("Modelo 3D do personagem indisponível; usando a imagem de reserva.",error);
+      this.farmer3D=null;
+      this.draw();
+    }
+  }
   /** Faz o fazendeiro virar para a tela e acenar. */
   greet() {
     this.playerHeading=0;
