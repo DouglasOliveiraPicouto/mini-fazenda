@@ -8,12 +8,21 @@ const HOUR = 3600;
 const RAIN_FADE = 5; // segundos para a chuva inventada engrossar e para ir parando
 const RAD = Math.PI / 180;
 
-// Escolhas das ferramentas de teste: mudam só o que se vê, nunca o crescimento das plantas.
-// Valem até recarregar; null segue o tempo de verdade.
+// Escolhas de quem joga, em Mais, Clima: mudam só o que se vê, nunca as plantas nem os ataques.
+// Ficam guardadas neste aparelho, fora do progresso; null segue o tempo de verdade.
+const KEY = "mini-fazenda-tempo-escolhido-v1";
 const forced = { night: null, rain: null };
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  for (const kind of Object.keys(forced)) if (typeof saved?.[kind] === "boolean") forced[kind] = saved[kind];
+} catch { /* guardado ilegível: segue o tempo de verdade */ }
 /** kind: "night" ou "rain". value: true, false ou null. */
-export function forceWeather(kind, value) { forced[kind] = value; }
-/** O tempo na tela foi escolhido nas ferramentas de teste? */
+export function forceWeather(kind, value) {
+  forced[kind] = value;
+  try { localStorage.setItem(KEY, JSON.stringify(forced)); } catch { /* vale só até fechar */ }
+}
+export const forcedWeather = kind => forced[kind];
+/** O tempo na tela foi escolhido por quem joga? */
 export const isForced = () => forced.night !== null || forced.rain !== null;
 
 let place = null;       // { lat, lon } aproximados
@@ -46,9 +55,12 @@ function sunHeight(now) {
 /** De 0 (dia claro) a 1 (noite fechada), passando pelo entardecer e pelo amanhecer. */
 export function darkness(now = Date.now()) {
   if (forced.night !== null) return forced.night ? 1 : 0;
-  return clamp((3 - sunHeight(now)) / 10);
+  return naturalDarkness(now);
 }
+const naturalDarkness = now => clamp((3 - sunHeight(now)) / 10);
 export const isNight = (now = Date.now()) => darkness(now) >= 0.5;
+/** É noite pelo sol de verdade? É a que vale para os ataques. */
+export const isNaturalNight = (now = Date.now()) => naturalDarkness(now) >= 0.5;
 
 // Sorteio fixo: o mesmo período dá sempre o mesmo resultado, de 0 a 1.
 function draw(period, salt) {
@@ -67,7 +79,7 @@ function shower({ every, chance, seconds }, period) {
 /** Onde se sabe o tempo de verdade, só uma seca longa ainda ganha pancadas do jogo. */
 const showersAt = second => !hours.has(Math.floor(second / HOUR)) ? showers : dry ? drySeasonShowers : null;
 
-/** Força da chuva da cidade ou do jogo, de 0 a 1, sem contar a escolhida nas ferramentas. */
+/** Força da chuva da cidade ou do jogo, de 0 a 1, sem contar a escolhida por quem joga. */
 function naturalRain(now) {
   const second = now / 1000, real = hours.get(Math.floor(second / HOUR));
   if (real?.rain) return real.rain;
@@ -77,7 +89,7 @@ function naturalRain(now) {
 /** Força da chuva na tela, de 0 a 1. */
 export const rainLevel = (now = Date.now()) => forced.rain === null ? naturalRain(now) : forced.rain ? 1 : 0;
 export const isRaining = (now = Date.now()) => rainLevel(now) > 0;
-/** Esta chuva faz as plantas crescerem? A escolhida nas ferramentas é só para ver. */
+/** Esta chuva faz as plantas crescerem? A escolhida por quem joga é só para ver. */
 export const isWatering = (now = Date.now()) => naturalRain(now) > 0;
 
 /** Quanto o céu está encoberto, de 0 a 1. */

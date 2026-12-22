@@ -9,7 +9,7 @@ import { animalCellFree, facesRight, findAnimalCell, tendingCell } from "./game/
 import { edgeKey, feedCows, fenceStock, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, reaches, takeProducts } from "./game/items.js";
 import { cleanJobs, isFactory, isWorking, startJobs, takeJobs } from "./game/factory.js";
 import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime, prepareCoops } from "./game/coop.js";
-import { cloudiness, forceWeather, isForced, isNight, isRaining, isWatering, setRealWeather, waterPlots } from "./systems/weather.js";
+import { cloudiness, forcedWeather, forceWeather, isForced, isNaturalNight, isNight, isRaining, isWatering, setRealWeather, waterPlots } from "./systems/weather.js";
 import { renderUI } from "./ui/interface.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { setCoinText } from "./ui/coin.js";
@@ -1196,7 +1196,8 @@ renderer.onItemTap=showItemActions;
 renderer.onDogTap=()=>notify("Au au! 🐶");
 renderer.onCatTap=()=>notify("Miau! 🐱");
 /* Perigos: corvos, ratinho e lobo. As regras estão em src/systems/dangers.js. */
-renderer.isNight=isNight; // de noite o lobo aparece mais e os pássaros dormem
+renderer.isNight=isNight; // de noite os pássaros dormem
+renderer.isNaturalNight=isNaturalNight; // e o lobo ataca mais, mas só na noite de verdade
 renderer.onThreatTap=()=>{
   const [threat]=renderer.dangers.threats;
   if(!threat)return;
@@ -1360,13 +1361,13 @@ function followWeather(){
     weatherBtn.textContent=icon;
     weatherBtn.setAttribute("aria-label",`Clima: ${text}`);
   }
-  weatherNote.textContent=localWeather.on?"Igual ao da sua cidade":"Usar o tempo da sua cidade";
+  weatherNote.textContent=isForced()?`${text}, escolhido por você`:localWeather.on?"Igual ao da sua cidade":"Dia, noite, sol ou chuva";
   weatherPanel.update();
   if(!weatherSettled||(lastWeather?.night===night&&lastWeather.rain===rain))return;
   const before=lastWeather;
   lastWeather={night,rain};
   // Ao abrir o jogo só a chuva é novidade: ela muda o tempo das plantas.
-  if(rain&&!before?.rain)notify(isWatering()?"Está chovendo! As plantas crescem mais rápido. 🌧️":"Chuva só para ver: as plantas não crescem mais rápido. 🌧️");
+  if(rain&&!before?.rain&&(before||isWatering()))notify(isWatering()?"Está chovendo! As plantas crescem mais rápido. 🌧️":"Chuva só para ver: as plantas não crescem mais rápido. 🌧️");
   else if(before&&night!==before.night)notify(night?(state.items.some(item=>item.type==="lamp")?"Anoiteceu. Os lampiões acenderam! 🌙":"Anoiteceu na fazenda. 🌙"):"Bom dia! O sol nasceu na fazenda. ☀️");
 }
 Promise.resolve(localWeather.refresh()).finally(()=>{
@@ -1378,13 +1379,18 @@ Promise.resolve(localWeather.refresh()).finally(()=>{
 weatherBtn.addEventListener("click",weatherPanel.open);
 document.querySelector("#weatherSettingBtn").addEventListener("click",weatherPanel.open);
 const WEATHER_CHOICES={auto:null,on:true,off:false};
-document.querySelectorAll("[data-weather]").forEach(group=>group.addEventListener("click",event=>{
-  const button=event.target instanceof Element?event.target.closest("button[data-choice]"):null;
-  if(!button)return;
-  forceWeather(group.dataset.weather,WEATHER_CHOICES[button.dataset.choice]);
-  group.querySelectorAll("button").forEach(other=>other.setAttribute("aria-pressed",String(other===button)));
-  followWeather();
-}));
+document.querySelectorAll("[data-weather]").forEach(group=>{
+  const kind=group.dataset.weather;
+  const show=()=>group.querySelectorAll("button").forEach(button=>button.setAttribute("aria-pressed",String(WEATHER_CHOICES[button.dataset.choice]===forcedWeather(kind))));
+  group.addEventListener("click",event=>{
+    const button=event.target instanceof Element?event.target.closest("button[data-choice]"):null;
+    if(!button)return;
+    forceWeather(kind,WEATHER_CHOICES[button.dataset.choice]);
+    show();
+    followWeather();
+  });
+  show();
+});
 
 function tick(){followWeather();transferReadyMilk();refreshOrders(state);ordersPanel.update(state);renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
 function persistAndDraw(){saveGame(state);tick();}

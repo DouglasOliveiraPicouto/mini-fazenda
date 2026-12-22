@@ -560,3 +560,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Como jogar foi dividido em seis assuntos curtos. Recomeçar pede três toques: abrir a parte, o botão e a confirmação.
 - Regras em `src/ui/moreMenu.js`; as partes são `<details class="more-item">` em `index.html`.
 - Testado em Chromium simulando iPhone em pé, deitado, girado pelo botão e em tela de 320 pontos, e no computador, com respostas simuladas da conta: abrir e fechar cada parte, trocar personagem, clima, entrada na conta, ferramentas (moedas, níveis, noite, chuva e copiar cenário) e recomeçar. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Quem joga escolhe o tempo que quer ver (cache v233)
+- A pedido, Hora do dia e Tempo saíram das Ferramentas de teste e foram para Mais, Clima, para todos os jogadores. O botão do clima da cidade fica logo abaixo.
+- A escolha é só visual: não acelera as plantas, e o lobo segue a noite de verdade (`isNaturalNight`). Com a noite escolhida, os passarinhos da mata dormem.
+- Fica guardada no aparelho, em `mini-fazenda-tempo-escolhido-v1`, fora do progresso, e vale ao reabrir o jogo. Automático volta ao tempo de verdade.
+- Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, e no computador: escolher, reabrir, voltar ao automático e abrir o clima da cidade; e, com o relógio em um momento seco, que a chuva escolhida não rega. Teste no motor do Safari e em aparelho real ainda não executado.
