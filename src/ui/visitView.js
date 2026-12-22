@@ -10,7 +10,6 @@ import { FarmRenderer } from "../game/farm.js";
 import { prepareVisit } from "../systems/visit.js";
 import { isNaturalNight, isNight } from "../systems/weather.js";
 import { setCoinText } from "./coin.js";
-import { screenRect } from "./screen.js";
 
 const RETRIES = [0, 1500, 4000];
 const wait = time => new Promise(done => setTimeout(done, time));
@@ -29,7 +28,7 @@ export function createVisitView({ notify, onClose }) {
     renderer.dangers.calm = true;
     renderer.isNight = isNight;
     renderer.isNaturalNight = isNaturalNight;
-    renderer.measureInsets = canvas => ({ top: screenRect(bar).bottom - canvas.top, bottom: canvas.bottom - screenRect(note).top, left: 0 });
+    renderer.measureInsets = canvas => ({ top: bar.getBoundingClientRect().bottom - canvas.top, bottom: canvas.bottom - note.getBoundingClientRect().top, left: 0 });
     renderer.onPlotClick = (col, row) => renderer.movePlayerTo(col, row);
     renderer.onDogTap = () => notify("Au au! 🐶");
     renderer.onCatTap = () => notify("Miau! 🐱");

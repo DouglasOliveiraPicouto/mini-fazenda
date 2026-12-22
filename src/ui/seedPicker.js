@@ -1,7 +1,6 @@
 import { formatTime } from "../systems/economy.js";
 import { isUnlocked, requiredLevel } from "../systems/levels.js";
 import { setCoinText } from "./coin.js";
-import { screenPoint, screenRect } from "./screen.js";
 
 /**
  * Escolha de sementes sobre a própria fazenda.
@@ -62,17 +61,17 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
     button.addEventListener("pointerdown", event => {
       dragged = false;
       cancelAnimationFrame(glide);
-      start = { id: event.pointerId, ...screenPoint(event) };
+      start = { id: event.pointerId, x: event.clientX, y: event.clientY };
       button.setPointerCapture(event.pointerId);
     });
     button.addEventListener("pointermove", event => {
       if (start?.id !== event.pointerId) return;
-      const { x, y } = screenPoint(event);
+      const x = event.clientX, y = event.clientY;
       if (!ghost) {
         if (Math.hypot(x - start.x, y - start.y) < 12) return;
         dragged = true;
         // Para os lados, rola; para cima, ou ao sair da lista, leva a semente.
-        const above = y < screenRect(root).top;
+        const above = y < root.getBoundingClientRect().top;
         if (scrollFrom === null && Math.abs(x - start.x) > Math.abs(y - start.y)) scrollFrom = list.scrollLeft;
         if (button.disabled || (scrollFrom !== null && !above)) {
           scrollTo((scrollFrom ?? list.scrollLeft) + start.x - x, event.timeStamp);

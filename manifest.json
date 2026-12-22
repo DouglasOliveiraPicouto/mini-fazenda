@@ -1,22 +1,26 @@
 {
   "id": "./",
   "name": "Mini Fazenda",
-  "short_name": "Fazenda",
+  "short_name": "Mini Fazenda",
   "description": "Cuide da sua fazenda, plante, colha e faça sua propriedade crescer.",
   "lang": "pt-BR",
+  "dir": "ltr",
+  "categories": ["games"],
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
-  "background_color": "#edf4e7",
+  "background_color": "#79b85a",
   "theme_color": "#79b85a",
   "icons": [
-    {
-      "src": "assets/farm-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icone-inteiro-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/farm-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "screenshots": [
+    { "src": "assets/tela-celular.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "A fazenda no celular" },
+    { "src": "assets/tela-computador.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "A fazenda no computador" }
   ]
 }

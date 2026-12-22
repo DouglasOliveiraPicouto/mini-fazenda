@@ -28,7 +28,18 @@ import { createWeatherPanel } from "./ui/weatherPanel.js";
 import { createFriendsPanel } from "./ui/friendsPanel.js";
 import { createVisitView } from "./ui/visitView.js";
 import { createMoreMenu } from "./ui/moreMenu.js";
-import { applyTurn, onScreenShape, screenRect, toggleTurn } from "./ui/screen.js";
+import { ask } from "./ui/ask.js";
+import { createOpening } from "./ui/opening.js";
+import { applyShape, enterFullscreen, isFullscreen, leaveFullscreen, onFullscreenChange, onScreenShape, canFullscreen } from "./ui/screen.js";
+
+// Versão nova baixada: troca na abertura ou quando a pessoa sai do jogo. Recarregar no meio
+// da partida tiraria da tela cheia.
+navigator.serviceWorker?.addEventListener("message", ({ data }) => {
+  if (data !== "mini-fazenda-nova-versao") return;
+  const change = () => { if (document.hidden || document.querySelector(".opening:not([hidden])")) location.reload(); };
+  document.addEventListener("visibilitychange", change);
+  change();
+});
 
 // Registra o Service Worker para instalação e cache dos arquivos do jogo.
 if ("serviceWorker" in navigator) {
@@ -228,7 +239,7 @@ function togglePlotMode(){
   if(state.plotMode)setMobileView("farm");
   persist();
   renderer.resize();
-  if(state.plotMode)renderer.frameLand(screenRect(plotBar).top-screenRect(renderer.canvas).top-6);
+  if(state.plotMode)renderer.frameLand(plotBar.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-6);
   else renderer.resetCamera();
 }
 function finishPlotMode(){
@@ -500,7 +511,7 @@ function startFences(kind){
   showFenceBar();
   persist();
   renderer.resize();
-  renderer.frameLand(screenRect(fenceBar).top-screenRect(renderer.canvas).top-6);
+  renderer.frameLand(fenceBar.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-6);
 }
 function finishFences(){
   if(!state.fenceMode)return;
@@ -744,9 +755,9 @@ const seedPicker=createSeedPicker(seedPickerElement,CONFIG.crops,{
   },
   onDragStart(key){armSeed(key);seedDragPoint=null;},
   onDragOver(x,y){
-    const rect=screenRect(renderer.canvas),point={x:x-rect.left,y:y-rect.top};
+    const rect=renderer.canvas.getBoundingClientRect(),point={x:x-rect.left,y:y-rect.top};
     // Enquanto o dedo está sobre a escolha, os canteiros atrás dela não contam.
-    if(y>=screenRect(seedPickerElement).top){seedDragPoint=null;return;}
+    if(y>=seedPickerElement.getBoundingClientRect().top){seedDragPoint=null;return;}
     renderer.sweep(seedDragPoint||point,point,"plant");
     seedDragPoint=point;
   },
@@ -765,7 +776,7 @@ function openSeedPicker(target){
   if(!target)return;
   seedPicker.reveal(selected);
   renderer.selectedPlotIndex=state.plots.findIndex(plot=>plot.col===target.col&&plot.row===target.row);
-  const limit=screenRect(seedPickerElement).top-screenRect(renderer.canvas).top-8;
+  const limit=seedPickerElement.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-8;
   renderer.revealPlot(target,limit);
 }
 function closeSeedPicker(){
@@ -861,14 +872,16 @@ document.querySelector("#plotMoveBtn").addEventListener("click",()=>{
   plotActions.hidden=true;selectedPlotPosition=null;
   renderer.draw();notify("Agora arraste o canteiro até um espaço livre.");
 });
-document.querySelector("#plotRemoveBtn").addEventListener("click",()=>{
+document.querySelector("#plotRemoveBtn").addEventListener("click",async()=>{
   if(!selectedPlotPosition)return;
   const {col,row}=selectedPlotPosition;
   const index=state.plots.findIndex(plot=>plot.col===col&&plot.row===row);
   if(index<0){plotActions.hidden=true;return;}
   const plot=state.plots[index];
-  if(plot.crop&&!confirm("Este canteiro tem uma plantação. Removê-lo também apagará essa plantação. Deseja continuar?"))return;
-  state.plots.splice(index,1);
+  if(plot.crop&&!await ask("Este canteiro tem uma plantação, que também será apagada. Remover mesmo assim?","Remover"))return;
+  // A pergunta não para o jogo: a lista pode ter mudado enquanto isso.
+  if(!state.plots.includes(plot))return;
+  state.plots.splice(state.plots.indexOf(plot),1);
   renderer.selectedPlotIndex=null;selectedPlotPosition=null;plotActions.hidden=true;
   persist();notify("Canteiro removido. O espaço voltou a ser gramado.");
 });
@@ -971,7 +984,7 @@ function startItemPlacement({type,flip,item=null}){
   hint.hidden=true;
   document.querySelector("#itemPlaceLabel").textContent=`${CONFIG.items[type].name}: toque no lugar`;
   renderer.resize();
-  renderer.frameLand(screenRect(itemPlaceBar).top-screenRect(renderer.canvas).top-6);
+  renderer.frameLand(itemPlaceBar.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-6);
   const cell=item?{col:item.col,row:item.row}:freeItemCell(type);
   if(!cell){
     endItemPlacement();
@@ -1131,7 +1144,7 @@ function openFactory(item){
   hint.hidden=true;
   factoryPanel.show(item);
   factoryPanel.update(state,item);
-  renderer.revealItem(item,screenRect(factoryPanelElement).top-screenRect(renderer.canvas).top-8);
+  renderer.revealItem(item,factoryPanelElement.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-8);
   renderer.draw();
 }
 function collectFactory(item){
@@ -1243,8 +1256,10 @@ document.querySelector("#testGiftBtn").addEventListener("click",()=>{
   giftPanel.open();
 });
 let giftOffer=false;
+/** Janela que espera uma resposta, ou a abertura do jogo. */
+const WINDOW_OPEN="dialog[open],.character-choice:not([hidden]),.opening:not([hidden])";
 function offerGift(){
-  if(!giftOffer||document.querySelector("dialog[open],.character-choice:not([hidden])"))return;
+  if(!giftOffer||document.querySelector(WINDOW_OPEN))return;
   giftOffer=false;
   const busy=lakeTrip||activeFarmAction||seedPicker.open||state.plotMode||state.fenceMode||renderer.itemGhost||selectedItem||selectedAnimal;
   if(!busy&&document.body.classList.contains("mobile-view-farm")&&giftStatus(state)==="ready")giftPanel.open();
@@ -1319,7 +1334,7 @@ const fishingPanel=createFishingPanel(fishingPanelElement,{
 });
 /** Parte da tela que sobra para o lago: acima do painel ou, com o celular deitado, ao lado dele. */
 function lakeWindow(){
-  const canvas=screenRect(renderer.canvas),panel=screenRect(fishingPanelElement),{top,left}=renderer.insets;
+  const canvas=renderer.canvas.getBoundingClientRect(),panel=fishingPanelElement.getBoundingClientRect(),{top,left}=renderer.insets;
   const beside=document.documentElement.classList.contains("wide");
   return {left:left+6,top:top+8,right:beside&&panel.width?panel.left-canvas.left-8:renderer.width-6,bottom:beside||!panel.height?renderer.height-8:panel.top-canvas.top-8};
 }
@@ -1390,7 +1405,7 @@ renderer.onGroundTap=()=>{if(seedPicker.open)closeSeedPicker();};
 // Moedas e navegação ficam por cima da fazenda. Tudo é medido em relação ao
 // próprio desenho: durante a abertura, a altura informada pela janela pode vir errada.
 renderer.measureInsets=canvas=>{
-  const stats=screenRect(document.querySelector(".stats")),nav=screenRect(document.querySelector(".mobile-nav"));
+  const stats=document.querySelector(".stats").getBoundingClientRect(),nav=document.querySelector(".mobile-nav").getBoundingClientRect();
   const wide=document.documentElement.classList.contains("wide");
   return {
     top:stats.height?stats.bottom-canvas.top:0,
@@ -1399,29 +1414,24 @@ renderer.measureInsets=canvas=>{
   };
 };
 
-// Virar o aparelho ou usar o botão de girar muda a forma da tela: enquadra os canteiros de novo.
-const turnBtn=document.querySelector("#turnBtn");
+// Virar o aparelho muda a forma da tela: enquadra os canteiros de novo.
 let wideScreen=null;
 function fitScreen(){
-  applyTurn();
+  applyShape();
   renderer.resize();
-  const turned=document.documentElement.classList.contains("turned");
   const wide=document.documentElement.classList.contains("wide");
   if(wide!==wideScreen&&wideScreen!==null&&renderer.canvas.offsetParent)renderer.resetCamera();
   wideScreen=wide;
-  turnBtn.setAttribute("aria-pressed",String(turned));
-  turnBtn.setAttribute("aria-label",turned?"Voltar a jogar com o celular em pé":"Jogar com o celular deitado");
 }
 fitScreen();
 window.addEventListener("resize",fitScreen);
 window.addEventListener("pageshow",fitScreen);
 onScreenShape(fitScreen);
-turnBtn.addEventListener("click",()=>{
-  if(seedPicker.open)closeSeedPicker();
-  const turned=toggleTurn();
-  fitScreen();
-  notify(turned?"Vire o celular para a esquerda ↺":"Tela em pé de novo.");
-});
+
+// Só aparece para quem saiu da tela cheia, para voltar com um toque.
+const fullscreenBtn=document.querySelector("#fullscreenBtn");
+fullscreenBtn.addEventListener("click",enterFullscreen);
+onFullscreenChange(()=>{fullscreenBtn.hidden=!canFullscreen||isFullscreen();});
 
 // No celular a dica aparece, dá o recado e sai da frente.
 let hintTimer;
@@ -1499,6 +1509,7 @@ function closeFront(){
   else if(state.fenceMode)finishFences();
   else if(state.plotMode)finishPlotMode();
   else if(seedPicker.open)closeSeedPicker();
+  else if(plotActions.hidden&&fenceActions.hidden&&!selectedAnimal&&!selectedItem)leaveFullscreen();
   else{
     if(!plotActions.hidden)document.querySelector("#plotCloseBtn").click();
     if(!fenceActions.hidden)hideFenceActions();
@@ -1508,8 +1519,14 @@ function closeFront(){
 }
 // Na captura, para chegar antes das janelas que já tratam o Esc sozinhas (conta, presente e clima).
 document.addEventListener("keydown",event=>{
-  if(event.key==="Escape"&&!document.querySelector("dialog[open],.character-choice:not([hidden])"))closeFront();
+  if(event.key==="Escape"&&!document.querySelector(WINDOW_OPEN))closeFront();
 },true);
+
+/* Abertura com JOGAR, tela cheia e instalação. */
+const opening=createOpening({
+  account:()=>({phase:cloud.view.phase,started:!!state.character}),
+  openLogin:()=>accountPanel.openLogin()
+});
 
 /* Clima: o da cidade de quem joga, com permissão, ou o do jogo. */
 const weatherBtn=document.querySelector("#weatherBtn"),weatherNote=document.querySelector("#weatherNote");
@@ -1550,7 +1567,7 @@ Promise.resolve(localWeather.refresh()).finally(()=>{
   weatherSettled=true;
   followWeather();
   // A novidade é explicada uma vez, depois que a pessoa já tem a fazenda dela.
-  if(state.character&&!localWeather.asked&&!localWeather.on)weatherPanel.open();
+  opening.entered.then(()=>{if(state.character&&!localWeather.asked&&!localWeather.on&&!document.querySelector(WINDOW_OPEN))weatherPanel.open();});
 });
 weatherBtn.addEventListener("click",weatherPanel.open);
 document.querySelector("#weatherSettingBtn").addEventListener("click",weatherPanel.open);
@@ -1572,8 +1589,8 @@ function tick(){followWeather();transferReadyMilk();refreshOrders(state);ordersP
 function persistAndDraw(){saveGame(state);tick();}
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
-function resetFarm(){
-  if(!confirm(`Tem certeza de que deseja recomeçar? Todo o progresso salvo ${cloud.view.phase==="in"?"neste aparelho e na sua conta ":""}será perdido, mas suas árvores e coqueiros permanecerão na fazenda.`))return;
+async function resetFarm(){
+  if(!await ask(`Tem certeza de que deseja recomeçar? Todo o progresso salvo ${cloud.view.phase==="in"?"neste aparelho e na sua conta ":""}será perdido, mas suas árvores e coqueiros permanecerão na fazenda.`,"Recomeçar"))return;
   finishPlotMode();
   cancelItemPlacement();
   hideAnimalActions();
@@ -1638,5 +1655,6 @@ const visitView=createVisitView({
 const accountPanel=createAccountPanel({getState:()=>state,notify});
 const cloud=createCloud({getState:()=>state,startingCoins:CONFIG.startingCoins,onChange:view=>{accountPanel.update(view);friendsPanel.update(view);}});
 friendsPanel.start(cloud);
-accountPanel.start(cloud).finally(arrive);
+accountPanel.start(cloud,opening.entered).finally(arrive);
+opening.ready();
 window.gameReady=true; // index.html confere se o jogo abriu

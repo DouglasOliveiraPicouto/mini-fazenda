@@ -616,3 +616,15 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Saíram o título "Minha fazenda", o botão Expandir, que perdeu a função, e o Recomeçar do rodapé, que continua em Mais.
 - As regras do computador ficam juntas, no fim de `styles/game.css`.
 - Testado em Chromium, de 660 a 2560 pontos de largura: abrir e fechar cada janela, comprar, plantar, colocar a fábrica, cercas, preparar terra, terreno, pescar, presente, zoom com a roda do mouse e mudar o tamanho da janela. As telas do celular em pé, deitado e de 320 pontos ficaram idênticas às de antes, comparadas ponto a ponto sem o desenho da fazenda. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Jogo com jeito de aplicativo (cache v239)
+- A pedido, o jogo começa em uma tela de abertura com a fazenda atrás e o botão JOGAR, que entra em tela cheia. O navegador exige esse toque. As janelas de conta, clima e presente esperam por ele. Regras em `src/ui/opening.js` e `src/ui/screen.js`.
+- No iPhone, a Apple só libera tela cheia para vídeos: a abertura ensina, uma vez, a colocar o ícone na Tela de Início, e avisa que a fazenda do ícone é separada da do Safari, com o caminho pela conta. Os passos ficam também em Mais, Instalar o jogo.
+- Instalado, o jogo pula a abertura. No Android abre em tela cheia (`display: fullscreen`); em janela, no computador, o primeiro toque leva à tela cheia. No iPhone, a fazenda vai até atrás do relógio.
+- Saiu o botão de girar a tela e todo o giro por CSS (`html.turned`): o jogo segue a posição do aparelho. No lugar, um botão de tela cheia que só aparece para quem saiu dela.
+- No Chrome e no Edge, Esc continua fechando as janelas do jogo e, sem nada aberto, sai da tela cheia.
+- Os avisos de confirmação do navegador viraram uma janela do jogo (`src/ui/ask.js`), porque tiravam da tela cheia.
+- Sem zoom de página, seleção de texto, menu de segurar o dedo ou puxar para recarregar.
+- A partir desta versão, uma atualização não recarrega o jogo no meio da partida: troca na abertura ou quando a pessoa sai.
+- Ícones em PNG, porque o iPhone não aceita SVG, e imagens para a janela de instalação.
+- Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, Android e computador, com o serviço de contas no computador: abertura, tela cheia, Esc, instalar, entrar e sair da conta, recomeçar, virar o aparelho, plantar, atualizar a partir da v238 e abrir sem internet. Teste no motor do Safari e em aparelho real ainda não executado.
