@@ -5,8 +5,8 @@ const PROBLEMS = {
   offline: "Sua região foi guardada, mas o serviço de clima não respondeu. O jogo tenta de novo sozinho."
 };
 
-/** local: createLocalWeather(). current(): { icon, text } do momento. onChange(): algo mudou. */
-export function createWeatherPanel(local, { current, onChange }) {
+/** local: createLocalWeather(). current(): { icon, text } do momento. isForced(): escolhido nas ferramentas. onChange(): algo mudou. */
+export function createWeatherPanel(local, { current, isForced, onChange }) {
   const dialog = document.querySelector("#weatherChoice");
   const behind = document.querySelectorAll(".app, .mobile-nav");
   const part = name => dialog.querySelector(`[data-weather-part="${name}"]`);
@@ -18,7 +18,7 @@ export function createWeatherPanel(local, { current, onChange }) {
     const { icon, text } = current(), degrees = local.temperature;
     part("icon").textContent = icon;
     part("now").textContent = Number.isFinite(degrees) ? `${text}, ${degrees}°` : text;
-    part("source").textContent = local.known ? "Igual ao tempo da sua região" : local.on ? "Esperando notícias da sua região" : "Hora do seu aparelho e chuva do jogo";
+    part("source").textContent = isForced() ? "Escolhido em Ferramentas, só para ver" : local.known ? "Igual ao tempo da sua região" : local.on ? "Esperando notícias da sua região" : "Hora do seu aparelho e chuva do jogo";
     use.textContent = busy ? "Procurando sua região…" : local.on ? "Mudei de cidade" : "Usar o clima da minha cidade";
     use.disabled = busy;
     use.classList.toggle("primary", !local.on);

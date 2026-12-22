@@ -550,3 +550,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Relato: com o zoom aberto, o passarinho surgia e sumia no meio da tela. A entrada e a saída eram calculadas pela tela do momento em que ele aparecia; mudando o zoom durante o voo, ficavam no meio.
 - Agora todos entram por um lado e saem pelo outro, por cima ou por dentro da mata. Os pássaros partem de além do que cabe na tela com o zoom todo aberto, e quem ainda estiver à vista no fim do caminho continua até sair. Vale também para os ataques. Lobo e ratinho, que surgiam aos poucos no fundo da mata, passam a entrar e sair pelos lados.
 - Testado em Chromium simulando iPhone, em pé e deitado, abrindo e fechando o zoom durante a passagem e a fuga: ninguém surgiu nem sumiu dentro da tela. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Chuva das ferramentas só para ver (cache v231)
+- A pedido, a chuva escolhida em Mais > Ferramentas não acelera mais as plantas. O bônus vale só para a chuva da cidade ou a automática do jogo, que continuam contando mesmo com "Sem chuva" escolhido.
+- `isRaining()` diz o que se vê; `isWatering()`, se as plantas estão crescendo mais rápido. Um aviso nas ferramentas e na janela do clima explica a diferença.
