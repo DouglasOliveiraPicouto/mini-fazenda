@@ -126,8 +126,8 @@ export class Dangers {
   }
 
   newActor(kind, data) {
-    const { one, col, row, ...start } = this.wildlife.take(kind);
-    return { kind, index: 0, heading: 0, ...data, ...start, ...this.fromForest({ col, row }), one, mode: "coming", done: 0, stride: 0, delay: 0 };
+    const { col, row, ...start } = this.wildlife.take(kind);
+    return { kind, index: 0, heading: 0, ...data, ...start, ...this.fromForest({ col, row }), mode: "coming", done: 0, stride: 0, delay: 0 };
   }
 
   /** A mata conta os espaços do canto de trás; a fazenda, do canteiro inicial. */
@@ -142,10 +142,7 @@ export class Dangers {
       const left = this.walk(actor, actor.exit, (actor.carrying ? CARRYING : FLEE[actor.kind]) * seconds);
       if (actor.kind === "crow") this.fly(actor, actor.exit.z + left * 0.6, seconds);
       else actor.fade = Math.min(1, left / 1.2);
-      if (left < 0.05) {
-        actor.gone = true;
-        this.wildlife.giveBack(actor.one, { ...actor, ...this.toForest(actor) }, actor.exit);
-      }
+      if (left < 0.05) actor.gone = true;
       return;
     }
     actor.fade = Math.min(1, actor.fade + 1.5 * seconds);
@@ -207,7 +204,7 @@ export class Dangers {
 
   leave(actor) {
     actor.mode = "leaving";
-    const refuge = this.wildlife.refuge(actor.kind, actor.one);
+    const refuge = this.wildlife.refuge(actor.kind);
     actor.exit = { ...refuge, ...this.fromForest(refuge) };
   }
 

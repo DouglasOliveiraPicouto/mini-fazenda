@@ -516,3 +516,8 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Com movimento reduzido, os bichos da mata ficam parados. Fora da tela, não são desenhados.
 - Imagens novas: `passarinho-sprites.webp` (180 KB) e `casinhas.webp` (19 KB); `loja.webp` ganhou os dois desenhos.
 - Testado em Chromium simulando iPhone, em pé e deitado: vida na mata, ataques, espantar, terreno maior, compra, carinho, guardar e movimento reduzido. No WebKitGTK 2.52.6 (motor do Safari): abrir fazenda antiga, corvos, espantar, lobo, mata e casinhas. Desenhar os bichos somou cerca de 2 ms por quadro, de 49 para 50, em um computador sem placa de vídeo. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Bichos só de passagem (cache v223)
+- A pedido, a mata fica vazia quase o tempo todo. A cada 25 a 60 s um bicho aparece, um por vez: um passarinho ou corvo cruza a tela voando, às vezes pousando um pouco em uma árvore; o ratinho corre entre os arbustos; o lobo espia atrás de uma árvore e vai embora. Substitui o comportamento da v222.
+- Quem ataca vem de fora da tela (corvos) ou do fundo da mata (ratinho e lobo) e foge por lá; se estiver passando na hora, parte de onde está. Com movimento reduzido, só os ataques aparecem.
+- Testado em Chromium simulando iPhone: mata vazia, cada bicho passando, ataques dos três e movimento reduzido. No WebKitGTK 2.52.6 (motor do Safari): corvos, espantar, lobo e um passarinho passando. Em simulação, a mata teve alguém à vista em 12% do tempo. Teste em aparelho real ainda não executado.

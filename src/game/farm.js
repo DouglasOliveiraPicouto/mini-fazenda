@@ -1279,21 +1279,17 @@ export class FarmRenderer {
       const p=this.tileGround(hen.col+left,hen.row+top);
       addLayer(p.y,()=>this.critters.draw(c,"hen",p.x,p.y,this.scale,hen),"hen");
     }
-    // Os bichos da mata ficam entre as árvores e, mais ao fundo, parecem menores.
-    this.wildlifeMoving=false;
-    const view=this.sceneryView();
-    for(const one of this.wildlife.shown){
-      const p=this.tileGround(one.col,one.row),perched=!!one.tree&&!one.trip,x=(p.x-this.origin.x)/this.scale;
-      if(x<view.left-60||x>view.right+60)continue;
-      this.wildlifeMoving||=one.moving;
+    // Quem passa pela mata fica entre as árvores e, mais ao fundo, parece menor.
+    const {guest}=this.wildlife;
+    if(guest){
+      const p=this.tileGround(guest.col,guest.row),perched=!!guest.tree&&!guest.moving;
       // Chegando ao galho, o pássaro já passa pela frente da copa.
-      const depth=one.tree?Math.max(p.y,this.tileGround(one.tree.col,one.tree.row).y+1):p.y;
-      addLayer(depth,()=>this.critters.draw(c,one.kind,p.x,p.y,this.scale*farScale(one),{...one,perched}),"wildlife");
+      const depth=guest.tree?Math.max(p.y,this.tileGround(guest.tree.col,guest.tree.row).y+1):p.y;
+      addLayer(depth,()=>this.critters.draw(c,guest.kind,p.x,p.y,this.scale*farScale(guest),{...guest,perched}),"wildlife");
     }
     for(const actor of this.dangers.actors){
+      if(actor.delay>0)continue;
       const p=this.tileGround(actor.col+left,actor.row+top),size=this.scale*farScale(this.dangers.toForest(actor));
-      // Esperando a vez, o segundo corvo continua no galho.
-      if(actor.delay>0){addLayer(p.y+1,()=>this.critters.draw(c,actor.kind,p.x,p.y,size,{...actor,moving:false,perched:actor.z>1}),actor.kind);continue;}
       addLayer(p.y,()=>actor.carrying?this.critters.drawThief(c,p.x,p.y,size,actor):this.critters.draw(c,actor.kind,p.x,p.y,size,{...actor,moving:actor.mode!=="busy",phase:actor.index*3}),actor.kind);
     }
 
@@ -1560,7 +1556,7 @@ export class FarmRenderer {
     this.crittersAt=now;
     if(!seconds||!this.canvas.offsetParent)return;
     const {state,dangers}=this,spotCost=(col,row)=>this.dogSpotCost(col,row);
-    this.wildlife.update(seconds,{trees:(state.trees||[]).filter(tree=>tree.fixed),pond:state.pond?.fixed?state.pond:null,view:this.sceneryView(),night:this.isNight?.()});
+    this.wildlife.update(seconds,{trees:(state.trees||[]).filter(tree=>tree.fixed),pond:state.pond?.fixed?state.pond:null,view:this.sceneryView(),night:this.isNight?.(),busy:!!dangers.visit});
     if(!state.plotMode&&!state.fenceMode&&!this.itemGhost){
       dangers.update(state,seconds,{player:state.player,cat:state.cat,dog:state.dog,night:this.isNight?.()});
     }
@@ -2099,7 +2095,7 @@ export class FarmRenderer {
       // Andar e trabalhar já redesenham a fazenda a cada quadro.
       if(this.playerMove||this.playerAction||!this.canvas.offsetParent)return;
       if(still&&!this.dangers.visit)return;
-      if(now-last<(this.dangers.visit||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.wildlifeMoving||this.hens.shown?.some(hen=>hen.moving)?32:this.greetingStarted===null?80:32))return;
+      if(now-last<(this.dangers.visit||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.wildlife.guest?.moving||this.hens.shown?.some(hen=>hen.moving)?32:this.greetingStarted===null?80:32))return;
       last=now;this.draw();
     };
     requestAnimationFrame(animate);
