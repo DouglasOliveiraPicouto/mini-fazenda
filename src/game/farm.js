@@ -7,7 +7,7 @@ import { Cat, CritterSprites, HenFlock, hopSpaces } from "./critters.js";
 import { Dangers, distance } from "../systems/dangers.js";
 import { Wildlife, farScale } from "../systems/wildlife.js";
 import { edgeBetween, FenceSprites, hopLift, isLow, jumpEdges, nearFence, neighborStyle, separated, styled, styleOf } from "./fences.js";
-import { edgeKey, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots } from "./items.js";
+import { edgeKey, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
 import { landPrice, plotReady } from "../systems/economy.js";
 import { PlantSprites, plantLook } from "./plants.js";
 import { Sky } from "./sky.js";
@@ -1105,9 +1105,9 @@ export class FarmRenderer {
   itemBubbleAt(screenX, screenY) {
     const radius = Math.max(17, 20 / (this.camera.zoom * this.scale));
     return this.findItem(item => {
-      if (!itemReady(item)) return false;
+      if (!itemReady(item) && !siteSign(this.state, item)) return false;
       const { dx, dy } = this.itemOffset(item, screenX, screenY);
-      return this.items.hitBubble(dx, dy, radius, item.type);
+      return this.items.hitBubble(dx, dy, radius, item);
     });
   }
 
@@ -1466,7 +1466,7 @@ export class FarmRenderer {
     for(const item of this.state.items||[]){
       if(item===ghost?.item||this.visiting)continue;
       const center=itemCenter(item),p=this.tileGround(center.col+left,center.row+top);
-      this.items.drawBubble(c,p.x,p.y,this.scale,item);
+      this.items.drawBubble(c,p.x,p.y,this.scale,item,this.state);
     }
 
     for(const actor of this.shownThreats()){
@@ -1665,7 +1665,7 @@ export class FarmRenderer {
   drawWeatherLight(c) {
     const { sky } = this, { left, top } = this.gridSize(), { x: cameraX, y: cameraY, zoom } = this.camera;
     if (!sky.night && !sky.grey) return;
-    const lights = [];
+    const lights = [], unit = this.scale * zoom;
     if (sky.night) for (const item of [...(this.state.items || []).filter(item => item !== this.itemGhost?.item), ...(this.itemGhost ? [this.itemGhost] : [])]) {
       const light = itemLight(item);
       if (!light) continue;
@@ -1674,7 +1674,7 @@ export class FarmRenderer {
       lights.push({ x, y, radius: light.radius * unit, power: light.power,
         bulbs: light.bulbs.map(([dx, dy, radius]) => ({ x: x + dx * unit, y: y + dy * unit, radius: radius * unit })) });
     }
-    const unit = this.scale * zoom, lake = this.state.pond && this.lakeCenter();
+    const lake = this.state.pond && this.lakeCenter();
     if (sky.night && lake) {
       const { x, y, radius, power, bulbs } = Lake.light, at = { x: (lake.x + x * this.scale) * zoom + cameraX, y: (lake.y + y * this.scale) * zoom + cameraY };
       lights.push({ ...at, radius: radius * unit, power, bulbs: bulbs.map(([dx, dy, size]) => ({ x: at.x + dx * unit, y: at.y + dy * unit, radius: size * unit })) });

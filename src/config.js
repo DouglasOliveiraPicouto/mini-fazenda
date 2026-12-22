@@ -33,6 +33,10 @@ export const CONFIG = {
     bread: { name: "Pão", plural: "pães", emoji: "🍞", sell: 60, picture: 1 },
     cheese: { name: "Queijo", plural: "queijos", emoji: "🧀", sell: 45, picture: 0 },
     jam: { name: "Geleia", plural: "potes de geleia", emoji: "🫙", sell: 330, picture: 2 },
+    // Pratos da cozinha da casa.
+    cheesebread: { name: "Pão de queijo", plural: "pães de queijo", emoji: "🧆", sell: 105, picture: 3 },
+    carrotcake: { name: "Bolo de cenoura", plural: "bolos de cenoura", emoji: "🍰", sell: 250, picture: 4 },
+    fishstew: { name: "Peixada", plural: "peixadas", emoji: "🍲", sell: 310, picture: 5 },
     wool: { name: "Lã", plural: "novelos de lã", emoji: "🧶", sell: 35 },
     mushroom: { name: "Cogumelo", plural: "cogumelos", emoji: "🍄", sell: 50 },
     // Peixes do lago (veja `fishing`). `fish` é a posição em assets/peixes.webp.
@@ -44,7 +48,7 @@ export const CONFIG = {
     pirarucu: { name: "Pirarucu", plural: "pirarucus", level: 12, emoji: "🐟", sell: 400, fish: 5 }
   },
   /**
-   * Receitas da fábrica. Para criar outra, basta uma linha aqui e o produto em `products`.
+   * Receitas da fábrica e da cozinha da casa. Para criar outra, basta uma linha aqui e o produto em `products`.
    *   at: item da loja que faz a receita
    *   needs: ingredientes tirados do Armazém (plantas, "milk" ou qualquer produto)
    *   makes: produto que sai, um por vez
@@ -52,7 +56,10 @@ export const CONFIG = {
   recipes: {
     bread: { at: "factory", needs: { wheat: 3 }, makes: "bread", seconds: 60, xp: 6 },
     cheese: { at: "factory", needs: { milk: 3 }, makes: "cheese", seconds: 2 * 60, xp: 8 },
-    jam: { at: "factory", needs: { strawberry: 2 }, makes: "jam", seconds: 5 * 60, xp: 25 }
+    jam: { at: "factory", needs: { strawberry: 2 }, makes: "jam", seconds: 5 * 60, xp: 25 },
+    cheesebread: { at: "house", needs: { cheese: 1, egg: 1 }, makes: "cheesebread", seconds: 2 * 60, xp: 10 },
+    carrotcake: { at: "house", needs: { carrot: 3, egg: 2, milk: 2 }, makes: "carrotcake", seconds: 4 * 60, xp: 22 },
+    fishstew: { at: "house", needs: { tilapia: 2, tomato: 2 }, makes: "fishstew", seconds: 6 * 60, xp: 28 }
   },
   equipment: {
     cooler: { name: "Resfriador de leite", level: 4, emoji: "🥛", price: 150 }
@@ -175,8 +182,31 @@ export const CONFIG = {
    *   pet: é do cachorro ou do gato, e aparece na aba Animais
    *   rare: só vem no presente do sétimo dia; não tem preço
    *   walkable: o personagem passa por cima
+   *   unique: só cabe um na fazenda
+   *   stages: construção erguida por etapas (src/game/buildings.js). `price` compra o terreno da
+   *     obra; cada etapa pede moedas e produtos do Armazém e leva `seconds` para subir. O que a
+   *     construção faz só vale depois da última
+   *   animalPace: com o celeiro pronto, o tempo de produção das vacas, ovelhas e porcos
    */
   items: {
+    barn: {
+      name: "Celeiro", level: 4, price: 200, size: 2, unique: true, animalPace: 0.75,
+      text: "Vacas, ovelhas e porcos produzem 25% mais rápido.",
+      stages: [
+        { name: "Alicerce", coins: 150, needs: { wheat: 15 }, seconds: 60, xp: 30 },
+        { name: "Estrutura", coins: 250, needs: { corn: 12, milk: 10 }, seconds: 3 * 60, xp: 50 },
+        { name: "Telhado", coins: 400, needs: { potato: 10, bread: 2 }, seconds: 8 * 60, xp: 90 }
+      ]
+    },
+    house: {
+      name: "Casa", level: 5, price: 300, size: 2, unique: true, slots: 8,
+      text: "A cozinha faz pão de queijo, bolo de cenoura e peixada.",
+      stages: [
+        { name: "Alicerce", coins: 200, needs: { carrot: 15 }, seconds: 2 * 60, xp: 40 },
+        { name: "Paredes", coins: 400, needs: { tomato: 10, bread: 4 }, seconds: 5 * 60, xp: 70 },
+        { name: "Telhado", coins: 700, needs: { strawberry: 8, egg: 6 }, seconds: 12 * 60, xp: 130 }
+      ]
+    },
     factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo e geleia, que valem mais na venda. Ocupa 2 × 2 espaços.", slots: 8, size: 2 },
     trough: { name: "Cocho", level: 2, price: 60, text: "Encha com trigo ou milho: as vacas dão leite em dobro.", feed: { wheat: 3, corn: 5 }, capacity: 30 },
     well: { name: "Poço", level: 6, price: 200, text: "Plantas a até 2 espaços crescem 20% mais rápido.", growth: 0.8 },

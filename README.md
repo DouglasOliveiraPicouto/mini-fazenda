@@ -10,9 +10,10 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 ## Funcionalidades atuais
 - Fazenda isométrica desenhada em Canvas.
 - Onze sementes, de 18 segundos a 4 horas para crescer.
-- Loja em cinco abas (Animais, Sementes, Produção, Enfeites e Terreno), com todos os itens de cada uma à vista.
+- Loja em seis abas (Animais, Sementes, Construir, Produção, Enfeites e Terreno), com todos os itens de cada uma à vista.
 - Itens para a fazenda: cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
 - Cinco estilos de cerca: a de madeira, a tela que segura as galinhas, a cerquinha branca, a cerca viva e a mureta de pedra, com porteira que combina com cada um.
+- Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, ovelhas e porcos; a casa tem uma cozinha com três receitas.
 - Fábrica que transforma trigo em pão, leite em queijo e morango em geleia (receitas em `src/config.js`).
 - Vacas, ovelhas que dão lã, porcos que acham cogumelos e um cachorro que segue o personagem.
 - Galinhas compradas para o galinheiro: quanto mais galinhas, mais ovos.

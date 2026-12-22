@@ -2,6 +2,7 @@
 // Os quadros são gravados a partir de modelos 3D, como os da vaca.
 import { CONFIG } from "../config.js";
 import { eggSeconds, isCoop, isScared, layingTime, setLayingTime } from "./coop.js";
+import { canDeliver, isBuilding, isBuilt, isUnderWork, stagesDone } from "./buildings.js";
 import { isFactory, isWorking, jobsDone } from "./factory.js";
 
 const SHEET_URL = new URL("../../assets/itens-sprites.webp", import.meta.url).href;
@@ -10,6 +11,8 @@ const FACTORY_URL = new URL("../../assets/fabrica.webp", import.meta.url).href;
 const COOP_URL = new URL("../../assets/galinheiro.webp", import.meta.url).href;
 const PETS_URL = new URL("../../assets/casinhas.webp", import.meta.url).href;
 const RARE_URL = new URL("../../assets/enfeites-raros.webp", import.meta.url).href;
+const HOUSE_URL = new URL("../../assets/casa.webp", import.meta.url).href;
+const BARN_URL = new URL("../../assets/celeiro.webp", import.meta.url).href;
 const PRODUCTS_URL = new URL("../../assets/produtos.webp", import.meta.url).href;
 const FRAME = 320;              // pixels de cada quadro na imagem
 const SHEET_COLS = 5;
@@ -17,20 +20,25 @@ const SHEET_ROWS = 3;
 const BOX = 104.5;              // tamanho do quadro na fazenda (uma célula tem 76)
 const FEET = { x: 0.5, y: 0.7706 }; // centro da célula, no chão, dentro do quadro
 const BUBBLE = { y: -74, radius: 15 };
-const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers: 7, hay: 8, bench: 9, lamp: 10, gate: 11, cooler: 13, factory: 15, doghouse: 17, catbed: 18, pinwheel: 20, flowercart: 21, gnome: 22, fountain: 23 };
+const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers: 7, hay: 8, bench: 9, lamp: 10, gate: 11, cooler: 13, factory: 15, doghouse: 17, catbed: 18, pinwheel: 20, flowercart: 21, gnome: 22, fountain: 23, house: 25, barn: 30 };
 const GATE_OPEN = 12;
 const FACTORY_ON = 16;          // luzes acesas, enquanto produz
+const HOUSE_ON = 29;            // a casa e o celeiro têm um quadro para cada etapa, a partir do de FRAMES
 /** Quadros com imagem própria, de definição maior, e a posição deles nela. */
 const OWN_IMAGE = { [FRAMES.coop]: ["coop", 0], [FRAMES.cooler]: ["cooler", 0], [FRAMES.factory]: ["factory", 0], [FACTORY_ON]: ["factory", 1], [FRAMES.doghouse]: ["pets", 0], [FRAMES.catbed]: ["pets", 1], [FRAMES.pinwheel]: ["rare", 0], [FRAMES.flowercart]: ["rare", 1], [FRAMES.gnome]: ["rare", 2], [FRAMES.fountain]: ["rare", 3] };
+for (let i = 0; i < 5; i++) OWN_IMAGE[FRAMES.house + i] = ["house", i];
+for (let i = 0; i < 4; i++) OWN_IMAGE[FRAMES.barn + i] = ["barn", i];
 const PRODUCT_FRAME = 256;
-const MASK_ROWS = 5;            // os quadros da folha, a linha da fábrica e das casinhas e a dos enfeites raros
+const MASK_ROWS = 7;            // os quadros da folha e as linhas da fábrica e das casinhas, dos enfeites raros, da casa e do celeiro
 /** Tamanho da sombra dos itens que ocupam menos chão. */
 const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25 };
-/** Itens desenhados maiores que o quadro. O resfriador ocupa a célula de ponta a ponta; a fábrica, 2 × 2 células. */
-const SIZE = { cooler: 1.5, factory: 2.4 };
+/** Itens desenhados maiores que o quadro. O resfriador ocupa a célula de ponta a ponta; os prédios, 2 × 2 células. */
+const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4 };
 const BUBBLE_LIFT = { cooler: 22, factory: 74 }; // o balão acompanha a altura do item
-const CHIMNEY = { x: -2.2, y: -57 };             // boca da chaminé, antes do aumento de SIZE
-
+const SITE_LIFT = [-14, -4, 42, 60];             // e, na casa e no celeiro, a de cada etapa
+const bubbleLift = item => isBuilding(item) ? SITE_LIFT[stagesDone(item)] : BUBBLE_LIFT[item.type] || 0;
+/** Boca da chaminé, antes do aumento de SIZE. */
+const CHIMNEY = { factory: { x: -2.2, y: -57 }, house: { x: 0.5, y: -47 } };
 
 /* ---------- regras ---------- */
 /** Quantos espaços o item ocupa de cada lado. */
@@ -62,13 +70,16 @@ export function reaches(state, type, col, row) {
 /** O que um item ou animal produz. */
 const makesOf = ({ type }) => (CONFIG.items[type] || CONFIG.animals[type])?.makes;
 
+/** Segundos para cada produto. O celeiro apressa os animais (paceAnimals). */
+export const makeSeconds = thing => makesOf(thing).seconds * (thing.pace || 1);
+
 /** Quantos produtos estão prontos (galinheiro, colmeia, ovelha, porco e fábrica). */
 export function itemReady(item, now = Date.now()) {
   if (isFactory(item)) return jobsDone(item, now).length;
   const makes = makesOf(item);
   if (!makes) return 0;
   if (isCoop(item)) return Math.min(makes.max, Math.floor(layingTime(item, now) / (eggSeconds(item) * 1000)));
-  return Math.max(0, Math.min(makes.max, Math.floor((now - item.since) / (makes.seconds * 1000))));
+  return Math.max(0, Math.min(makes.max, Math.floor((now - item.since) / (makeSeconds(item) * 1000))));
 }
 
 /**
@@ -77,6 +88,11 @@ export function itemReady(item, now = Date.now()) {
  */
 export function itemLight(item) {
   if (item.type === "lamp") return { radius: 150, power: 1, bulbs: [[0, -45, 34]] };
+  if (item.type === "house" && isBuilt(item)) {
+    const side = item.flip ? -1 : 1;
+    return { radius: 135, power: 0.7, bulbs: [[6 * side, -13, 20], [39 * side, -18, 22], [39 * side, -43, 10]] };
+  }
+  if (item.type === "barn" && isBuilt(item)) return { radius: 115, power: 0.6, bulbs: [[item.flip ? 13 : -13, -14, 20]] };
   if (item.type !== "factory" || !isWorking(item)) return null;
   const side = item.flip ? -1 : 1;
   return { radius: 125, power: 0.6, bulbs: [[33 * side, -41, 20], [-24 * side, -33, 22]] };
@@ -84,12 +100,12 @@ export function itemLight(item) {
 
 /** Recolhe o que está pronto e recomeça a contagem. */
 export function takeProducts(state, item, now = Date.now()) {
-  const { product, seconds, max } = makesOf(item);
+  const { product, max } = makesOf(item);
   const amount = itemReady(item, now);
   if (!amount) return 0;
   // Cheio, o item estava parado; senão, o próximo produto continua de onde estava.
   if (isCoop(item)) setLayingTime(item, amount === max ? 0 : layingTime(item, now) - amount * eggSeconds(item) * 1000, now);
-  else item.since = amount === max ? now : item.since + amount * seconds * 1000;
+  else item.since = amount === max ? now : item.since + amount * makeSeconds(item) * 1000;
   state.inventory[product] = (state.inventory[product] || 0) + amount;
   return amount;
 }
@@ -138,10 +154,15 @@ export function gateOpen(gate, player) {
 
 /* ---------- desenho ---------- */
 function itemFrame(item) {
+  if (item.type === "house" && isBuilt(item) && isWorking(item)) return HOUSE_ON;
+  if (isBuilding(item)) return FRAMES[item.type] + stagesDone(item);
   if (item.type === "factory" && isWorking(item)) return FACTORY_ON;
   if (item.type !== "trough" || !item.feed) return FRAMES[item.type];
   return item.feed > CONFIG.items.trough.capacity / 2 ? 2 : 1;
 }
+
+/** Balão de uma obra: o martelo, trabalhando, ou os tijolos, quando já dá para fazer a próxima etapa. */
+export const siteSign = (state, item) => isUnderWork(item) ? "🔨" : isBuilding(item) && canDeliver(state, item) ? "🧱" : null;
 
 /** Balão com um emoji e a quantidade. x, y: centro do balão. */
 export function drawBadge(c, x, y, scale, { emoji, picture }, amount, full, pictures = null) {
@@ -170,7 +191,7 @@ export class ItemSprites {
     this.sheet.src = SHEET_URL;
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
-    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["products", PRODUCTS_URL]]) {
+    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["products", PRODUCTS_URL]]) {
       const image = this.own[name] = new Image();
       image.onload = () => { if (this.masks) this.buildMasks(); onReady(); };
       image.onerror = () => console.warn(`Não foi possível carregar a imagem: ${url}`);
@@ -187,6 +208,8 @@ export class ItemSprites {
     if (this.own.factory.naturalWidth) g.drawImage(this.own.factory, 0, size * SHEET_ROWS, size * 2, size);
     if (this.own.pets.naturalWidth) g.drawImage(this.own.pets, size * 2, size * SHEET_ROWS, size * 2, size);
     if (this.own.rare.naturalWidth) g.drawImage(this.own.rare, 0, size * (SHEET_ROWS + 1), size * 4, size);
+    if (this.own.house.naturalWidth) g.drawImage(this.own.house, 0, size * (SHEET_ROWS + 2), size * 5, size);
+    if (this.own.barn.naturalWidth) g.drawImage(this.own.barn, 0, size * (SHEET_ROWS + 3), size * 4, size);
     this.masks = { size, width: canvas.width, alpha: g.getImageData(0, 0, canvas.width, canvas.height).data };
   }
 
@@ -214,10 +237,11 @@ export class ItemSprites {
     if (preview) c.globalAlpha = 0.85;
     this.drawFrame(c, itemFrame(item), x, y, scale * size, item.flip);
     c.restore();
-    if (item.type === "factory" && !preview && isWorking(item)) this.drawSmoke(c, x + (item.flip ? -1 : 1) * CHIMNEY.x * size * scale, y + CHIMNEY.y * size * scale, scale * 1.6);
+    const chimney = CHIMNEY[item.type];
+    if (chimney && !preview && isWorking(item)) this.drawSmoke(c, x + (item.flip ? -1 : 1) * chimney.x * size * scale, y + chimney.y * size * scale, scale * 1.6);
   }
 
-  /** Fumaça da chaminé enquanto a fábrica trabalha. */
+  /** Fumaça da chaminé enquanto a fábrica ou a cozinha trabalha. */
   drawSmoke(c, x, y, scale) {
     const puffs = 4, time = performance.now() / 2600;
     c.save();
@@ -237,23 +261,24 @@ export class ItemSprites {
   }
 
   /** Balão com o que já pode ser recolhido; o número fica laranja quando está cheio. */
-  drawBubble(c, x, y, scale, item) {
-    const amount = itemReady(item);
+  drawBubble(c, x, y, scale, item, state) {
+    const amount = itemReady(item), site = siteSign(state, item);
+    if (site) drawBadge(c, x, y + (BUBBLE.y - bubbleLift(item)) * scale, scale, { emoji: site }, 1);
     if (isCoop(item) && isScared(item) && !amount) drawBadge(c, x, y + BUBBLE.y * scale, scale, { emoji: "😨" }, 1);
     if (!amount) return;
     const { makes, slots } = CONFIG.items[item.type];
     const product = makes ? makes.product : CONFIG.recipes[jobsDone(item)[0].recipe].makes;
-    drawBadge(c, x, y + (BUBBLE.y - (BUBBLE_LIFT[item.type] || 0)) * scale, scale, CONFIG.products[product], amount, amount >= (makes ? makes.max : slots), this.own.products);
+    drawBadge(c, x, y + (BUBBLE.y - bubbleLift(item)) * scale, scale, CONFIG.products[product], amount, amount >= (makes ? makes.max : slots), this.own.products);
   }
 
   drawCoolerBubble(c, x, y, scale, milk, full) {
     drawBadge(c, x, y + (BUBBLE.y - BUBBLE_LIFT.cooler) * scale, scale, { emoji: "🥛" }, milk, full);
   }
 
-  hitCoolerBubble(dx, dy, radius) { return this.hitBubble(dx, dy, radius, "cooler"); }
+  hitCoolerBubble(dx, dy, radius) { return this.hitBubble(dx, dy, radius, { type: "cooler" }); }
 
   /** dx, dy: distância do toque até o centro da célula, em unidades da fazenda. */
-  hitBubble(dx, dy, radius, type) { return Math.abs(dx) <= radius && Math.abs(dy + (BUBBLE_LIFT[type] || 0) - BUBBLE.y) <= radius; }
+  hitBubble(dx, dy, radius, item) { return Math.abs(dx) <= radius && Math.abs(dy + bubbleLift(item) - BUBBLE.y) <= radius; }
 
   hit(dx, dy, item) {
     const drawn = SIZE[item.type] || 1;

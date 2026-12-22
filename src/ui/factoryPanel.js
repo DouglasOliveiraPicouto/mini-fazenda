@@ -18,7 +18,8 @@ export function createFactoryPanel(root, { onMake, onCollect, onMove, onStore, o
   });
 
   function build(type) {
-    title.textContent = CONFIG.items[type].name;
+    title.textContent = CONFIG.items[type].stages ? `Cozinha da ${CONFIG.items[type].name.toLowerCase()}` : CONFIG.items[type].name;
+    root.setAttribute("aria-label", title.textContent);
     recipes.innerHTML = recipesFor(type).map(([key, recipe]) => {
       const product = CONFIG.products[recipe.makes];
       const needs = Object.entries(recipe.needs).map(([part, amount]) =>
@@ -50,7 +51,7 @@ export function createFactoryPanel(root, { onMake, onCollect, onMove, onStore, o
       queue.innerHTML = Array.from({ length: slots }, (_, index) => slot(item.jobs[index], index, item, now)).join("");
       collect.hidden = !done;
       collect.textContent = `Recolher ${done}`;
-      find("store").hidden = !!done || isWorking(item, now);
+      find("store").hidden = !!CONFIG.items[item.type].stages || !!done || isWorking(item, now);
       for (const card of recipes.children) {
         const { needs } = CONFIG.recipes[card.dataset.recipe], possible = canMake(state, item, card.dataset.recipe);
         for (const part of card.querySelectorAll("[data-need]")) {

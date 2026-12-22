@@ -3,6 +3,7 @@
 // Os cartões vêm do config.js. Um animal, semente ou item novo entra sozinho na aba certa;
 // só o desenho precisa ser acrescentado em assets/loja.webp e na lista PICTURES.
 import { CONFIG } from "../config.js";
+import { isBuilt, stagesDone } from "../game/buildings.js";
 import { styleOf, styleStock } from "../game/fences.js";
 import { isGate } from "../game/items.js";
 import { formatTime, landPrice } from "../systems/economy.js";
@@ -17,7 +18,7 @@ const PICTURES = [
   "well", "scarecrow", "coop", "beehive", "factory",
   "cooler", "flowers", "hay", "bench", "lamp",
   "soil", "fence", "gate", "land", "cat",
-  "hen", "doghouse", "catbed"
+  "hen", "doghouse", "catbed", "house", "barn"
 ];
 const SEED_AMOUNTS = [1, 5, 10, 50];
 
@@ -25,9 +26,10 @@ const itemsWhere = test => Object.keys(CONFIG.items).filter(key => test(CONFIG.i
 const CATEGORIES = {
   animals: { name: "Animais", picture: "cow", cards: state => [...Object.keys(CONFIG.animals).map(key => animalCard(state, key)), ...itemsWhere(item => item.pet).map(key => itemCard(state, key))] },
   seeds: { name: "Sementes", emoji: "🌾", cards: state => Object.keys(CONFIG.crops).map(key => seedCard(state, key)) },
+  build: { name: "Construir", picture: "house", cards: state => itemsWhere(item => item.stages).map(key => itemCard(state, key)) },
   produce: {
     name: "Produção", picture: "coop",
-    cards: state => [...itemsWhere(item => !item.decor && !item.edge && !item.pet).map(key => itemCard(state, key)), coolerCard(state)]
+    cards: state => [...itemsWhere(item => !item.decor && !item.edge && !item.pet && !item.stages).map(key => itemCard(state, key)), coolerCard(state)]
   },
   decor: { name: "Enfeites", picture: "flowers", cards: state => itemsWhere(item => item.decor).map(key => itemCard(state, key)) },
   land: {
@@ -93,9 +95,22 @@ function itemCard(state, key) {
       actions: placeButton("useStoredItem", key, stock, item.name) || (owned ? doneLabel("Na fazenda") : `<span class="shop-status">🎁 No 7º presente</span>`)
     });
   }
+  if (item.unique && owned) {
+    const own = state.items.find(({ type }) => type === key);
+    return card({
+      art: picture(key), name: item.name, text: item.text,
+      actions: isBuilt(own) ? doneLabel("Na fazenda") : `<span class="shop-status">🔨 Obra: ${stagesDone(own)} de ${item.stages.length}</span>`
+    });
+  }
+  const stock = state.itemStock?.[key] || 0;
+  if (item.stages) return card({
+    art: picture(key), name: item.name, locked,
+    text: `${item.text}<br>Você constrói em ${item.stages.length} etapas. Ocupa ${item.size} × ${item.size} espaços.`,
+    actions: locked ? lockedLabel("items", key) : placeButton("useStoredItem", key, stock, item.name) || priceButton(state, "buyItem", key, item.price, `Começar a obra: ${item.name},`, "Começar · ")
+  });
   return card({
     art: picture(key), name: item.name, text: item.text, locked, owned,
-    actions: placeButton("useStoredItem", key, state.itemStock?.[key] || 0, item.name) +
+    actions: placeButton("useStoredItem", key, stock, item.name) +
       (locked ? lockedLabel("items", key) : priceButton(state, "buyItem", key, item.price, `Comprar ${item.name}`))
   });
 }
