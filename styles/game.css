@@ -445,7 +445,7 @@ html.wide .level-up{top:12%;padding:12px}
 .shop-tabs{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:0 -6px 12px;padding:6px;border-radius:0 0 18px 18px;background:#fff}
 .shop-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-width:0;padding:5px 2px 7px;border:2px solid transparent;border-radius:16px;background:#f2f7ec;color:#54694b;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer}
 .shop-tabs button[aria-pressed="true"]{border-color:#6fae48;background:#dff0cf;color:#2f5426;font-weight:900}
-.shop-picture{--size:96px;flex:none;width:var(--size);height:var(--size);background:url("../assets/loja.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*5) calc(var(--size)*5) no-repeat}
+.shop-picture{--size:96px;flex:none;width:var(--size);height:var(--size);background:url("../assets/loja.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*5) calc(var(--size)*6) no-repeat}
 .shop-emoji{font-size:54px;line-height:1.2}
 .shop-fence{background:url("../assets/loja-cercas.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*4) var(--size) no-repeat}
 .shop-tabs .shop-picture{--size:42px}

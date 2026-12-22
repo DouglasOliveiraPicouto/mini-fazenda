@@ -95,15 +95,25 @@ export const CONFIG = {
    *   makes: como nos itens; a vaca segue a regra do leite, em main.js
    *   waiting: aviso ao tocar antes da hora
    *   unique: só cabe um na fazenda
+   *   born: não se compra, nasce na fazenda (veja `breeding`)
    */
   animals: {
     cow: { name: "Vaca", one: "uma vaca", emoji: "🐄", price: 80, level: 1, text: "Dá um leite por minuto." },
+    bull: { name: "Boi", one: "um boi", emoji: "🐂", price: 300, level: 4, text: "Coloque ao lado de uma vaca para nascerem bezerros." },
+    calf: { name: "Bezerro", one: "um bezerro", emoji: "🐮", born: true },
     sheep: { name: "Ovelha", one: "uma ovelha", emoji: "🐑", price: 250, level: 9, text: "Dá lã a cada 3 min, até juntar 3.", waiting: "A lã cresce em", makes: { product: "wool", seconds: 180, max: 3 } },
     pig: { name: "Porco", one: "um porco", emoji: "🐖", price: 400, level: 11, text: "Acha um cogumelo a cada 4 min, até juntar 3.", waiting: "O porco acha um cogumelo em", makes: { product: "mushroom", seconds: 240, max: 3 } },
     hen: { name: "Galinha", one: "uma galinha", emoji: "🐔", price: 50, level: 3, text: "Bota ovos no galinheiro. Quanto mais galinhas, mais ovos." },
     dog: { name: "Cachorro", one: "um cachorro", emoji: "🐶", price: 300, level: 5, text: "Segue você, adora carinho e põe o lobo para correr.", unique: true },
     cat: { name: "Gato", one: "um gato", emoji: "🐱", price: 350, level: 6, text: "Passeia pela fazenda e não deixa o ratinho em paz.", unique: true }
   },
+  /**
+   * Bezerros (src/game/herd.js).
+   *   reach: a quantos espaços do boi a vaca fica prenhe, sem cerca entre os dois
+   *   gestation/growth: segundos até nascer e, depois, até o bezerro virar vaca ou boi
+   *   femaleChance: chance de virar vaca
+   */
+  breeding: { reach: 1, gestation: 10 * 60, growth: 15 * 60, femaleChance: 0.75 },
   /**
    * Perigos (src/systems/dangers.js). Só aparecem com a fazenda aberta na tela.
    *   every: segundos de jogo entre uma visita e outra, de quanto a quanto
