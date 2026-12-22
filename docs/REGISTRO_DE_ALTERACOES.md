@@ -566,3 +566,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A escolha é só visual: não acelera as plantas, e o lobo segue a noite de verdade (`isNaturalNight`). Com a noite escolhida, os passarinhos da mata dormem.
 - Fica guardada no aparelho, em `mini-fazenda-tempo-escolhido-v1`, fora do progresso, e vale ao reabrir o jogo. Automático volta ao tempo de verdade.
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, e no computador: escolher, reabrir, voltar ao automático e abrir o clima da cidade; e, com o relógio em um momento seco, que a chuva escolhida não rega. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Cercas novas e porteira que combina (cache v234)
+- A pedido, quatro estilos baixos na Loja, em Terreno: Tela de galinheiro (4 moedas por peça), Cerquinha branca (8), Cerca viva (10) e Mureta de pedra (12). A de madeira continua igual, com o mesmo preço e o mesmo estoque. Estilos em `CONFIG.fences`, regras e desenho em `src/game/fences.js`.
+- Cada peça nova é salva em `state.fences` com o campo `style`; sem ele, é a de madeira. O estoque fica em `state.itemStock`. Fazendas antigas abrem sem mudança.
+- A porteira fica com o jeito da cerca que substitui ou das vizinhas, também ao mudar de lugar.
+- As galinhas não atravessam as cercas baixas nem a porteira delas; quem ficar de fora volta para casa batendo as asas. O personagem usa a porteira ou dá a volta e, sem outro caminho, pula. Cachorro, gato, ratinho e lobo pulam: a tela não protege do lobo, quem protege é o cachorro. A cerca de madeira bloqueia como antes.
+- Instalar ficou contínuo: a peça vai para a borda mais perto do dedo, e uma barra mostra quantas restam, compra mais 5, desfaz e termina. Substitui o botão Girar da Loja, que instalava uma peça por vez. Colocar um estilo sobre outro troca a cerca e devolve a antiga ao estoque.
+- Correção: os botões Guardar, Mudar de lugar e ✕ da cerca paravam com erro (`pendingFenceTarget` não existia), e a peça guardada se perdia.
+- Imagens novas, gravadas de modelos 3D: `cercas.webp` e `loja-cercas.webp`.
+- Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos: comprar, instalar, desfazer, trocar, mover, guardar, porteira nos dois tipos, reabrir com o progresso mantido, galinhas presas em 4 minutos simulados, recolher ovos com a tela fechada e lobo. Teste no motor do Safari e em aparelho real ainda não executado.

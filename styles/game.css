@@ -465,6 +465,7 @@ html.wide .level-up{top:12%;padding:12px}
 .shop-tabs button[aria-pressed="true"]{border-color:#6fae48;background:#dff0cf;color:#2f5426;font-weight:900}
 .shop-picture{--size:96px;flex:none;width:var(--size);height:var(--size);background:url("../assets/loja.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*5) calc(var(--size)*5) no-repeat}
 .shop-emoji{font-size:54px;line-height:1.2}
+.shop-fence{background:url("../assets/loja-cercas.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*4) var(--size) no-repeat}
 .shop-tabs .shop-picture{--size:42px}
 .shop-tabs .shop-emoji{height:42px;font-size:31px;line-height:42px}
 .shop-amounts{display:flex;align-items:center;gap:6px;margin:0 0 12px;color:#54694b;font-size:13px;font-weight:800}

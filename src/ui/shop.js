@@ -3,6 +3,8 @@
 // Os cartões vêm do config.js. Um animal, semente ou item novo entra sozinho na aba certa;
 // só o desenho precisa ser acrescentado em assets/loja.webp e na lista PICTURES.
 import { CONFIG } from "../config.js";
+import { styleOf, styleStock } from "../game/fences.js";
+import { isGate } from "../game/items.js";
 import { formatTime } from "../systems/economy.js";
 import { isUnlocked, requiredLevel } from "../systems/levels.js";
 import { COIN } from "./coin.js";
@@ -17,7 +19,6 @@ const PICTURES = [
   "hen", "doghouse", "catbed"
 ];
 const SEED_AMOUNTS = [1, 5, 10, 50];
-const FENCE_PRICE = 5;
 
 const itemsWhere = test => Object.keys(CONFIG.items).filter(key => test(CONFIG.items[key]));
 const CATEGORIES = {
@@ -30,7 +31,7 @@ const CATEGORIES = {
   decor: { name: "Enfeites", picture: "flowers", cards: state => itemsWhere(item => item.decor).map(key => itemCard(state, key)) },
   land: {
     name: "Terreno", picture: "fence",
-    cards: state => [soilCard(state), landCard(state), fenceCard(state), ...itemsWhere(item => item.edge).map(key => itemCard(state, key))]
+    cards: state => [soilCard(state), landCard(state), ...Object.keys(CONFIG.fences).map(style => fenceCard(state, style)), ...itemsWhere(item => item.edge).map(key => itemCard(state, key))]
   }
 };
 
@@ -113,14 +114,15 @@ function landCard(state) {
       priceButton(state, "chooseLand", "bottom", price, "Comprar terreno embaixo", "↓ ")
   });
 }
-function fenceCard(state) {
-  const stock = state.fenceInventory || 0, placing = state.fenceMode && state.fenceKind !== "gate";
-  const buy = amount => priceButton(state, "buyFences", amount, amount * FENCE_PRICE, `Comprar ${amount} ${amount === 1 ? "cerca" : "cercas"}`, `${amount} · `);
+function fenceCard(state, style) {
+  const { name, text, price, picture: at } = CONFIG.fences[style];
+  const placing = state.fenceMode && state.fenceKind === style;
+  const buy = amount => priceButton(state, "buyFences", `${style}:${amount}`, amount * price, `Comprar ${amount} de ${name}`, `${amount} · `);
   return card({
-    art: picture("fence"), name: "Cerca", text: "Arraste até a borda de um espaço para instalar.", owned: (state.fences || []).filter(fence => !fence.kind).length,
-    actions: (placing
-      ? button("toggleFenceMode", "", "✓ Colocando", { kind: "use" }) + button("rotateFence", "", "↻ Girar")
-      : placeButton("toggleFenceMode", "", stock, "Cerca")) + buy(1) + buy(5)
+    // Os estilos novos têm imagem própria, em uma linha só.
+    art: at === undefined ? picture("fence") : `<span class="shop-picture shop-fence" style="--col:${at}" aria-hidden="true"></span>`,
+    name, text, owned: (state.fences || []).filter(fence => !isGate(fence) && styleOf(fence) === style).length,
+    actions: (placing ? button("finishFences", "", "✓ Colocando", { kind: "use" }) : placeButton("startFences", style, styleStock(state, style), name)) + buy(1) + buy(5)
   });
 }
 
@@ -152,7 +154,7 @@ export function renderShop(state, handlers) {
         renderShop(state, handlers);
         if (action === "category") handlers.shopCategoryChanged();
       } else if (action === "buySeeds") handlers.buySeeds(value, seedAmount);
-      else handlers[action](action === "buyFences" ? Number(value) : value);
+      else handlers[action](value);
     });
   }
   const current = CATEGORIES[category];

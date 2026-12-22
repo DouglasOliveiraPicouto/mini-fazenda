@@ -21,6 +21,8 @@ const LOOKS = {
 };
 const POSES = 8;
 const Z = 38;                     // altura de voo: pontos por espaço
+/** Altura de um pulo, de unidades da fazenda para espaços. */
+export const hopSpaces = lift => lift / Z;
 const BROWN = "#dd9a62";          // galinhas caipiras, pintadas a partir das brancas
 const CUSHION = 8;               // altura da almofada do gato, em unidades da fazenda
 const ALERT = { radius: 15, lift: 14 };
@@ -191,9 +193,10 @@ export class Cat {
 
   pet(now = performance.now()) { this.pettedAt = now; }
 
-  draw(c, sprites, x, y, scale, now = performance.now()) {
+  /** hop: altura do pulo sobre uma cerca baixa, em unidades da fazenda. */
+  draw(c, sprites, x, y, scale, hop = 0, now = performance.now()) {
     y -= this.lift * scale;
-    sprites.draw(c, "cat", x, y, scale, { heading: this.heading, moving: this.moving, stride: this.stride }, now);
+    sprites.draw(c, "cat", x, y, scale, { heading: this.heading, moving: this.moving, stride: this.stride, z: hopSpaces(hop) }, now);
     const petted = (now - this.pettedAt) / PET_MS;
     if (petted >= 1 && !this.hunting) return;
     c.save();
@@ -207,8 +210,11 @@ export class Cat {
 export class HenFlock {
   constructor() { this.flocks = new WeakMap(); }
 
-  /** wolf: tem lobo por perto? Assustadas, elas correm para dentro. */
-  update(state, seconds, wolf, spotCost, now = performance.now()) {
+  /**
+   * wolf: tem lobo por perto? Assustadas, elas correm para dentro.
+   * separated(a, b): há uma cerca baixa entre os dois lugares? Elas ficam do lado do galinheiro.
+   */
+  update(state, seconds, wolf, spotCost, now = performance.now(), separated = () => false) {
     this.shown = [];
     for (const coop of state.items || []) {
       if (!isCoop(coop)) continue;
@@ -222,7 +228,10 @@ export class HenFlock {
         // O galinheiro mudou de lugar: elas vão junto.
         if (distance(hen, coop) > 2.6) Object.assign(hen, door, { inside: true, goal: null });
         if (hide && !hen.inside) hen.goal = door;
-        else if (!hide && !hen.goal && now > hen.restUntil) hen.goal = this.chooseGoal(coop, flock, hen, spotCost);
+        else if (!hide && !hen.goal && now > hen.restUntil) {
+          // Quem ficou do lado de fora de uma cerca nova bate as asas e volta para casa.
+          hen.goal = separated(hen, door) ? door : this.chooseGoal(coop, flock, hen, spotCost, goal => separated(door, goal) || separated(hen, goal));
+        }
         if (!hide && !hen.goal && now > hen.restUntil) hen.restUntil = now + 2500;
         hen.moving = false;
         if (hen.goal) {
@@ -243,11 +252,11 @@ export class HenFlock {
   }
 
   /** Na frente e dos lados do galinheiro, sem pisar nos canteiros nem umas nas outras. */
-  chooseGoal(coop, flock, hen, spotCost) {
+  chooseGoal(coop, flock, hen, spotCost, fenced) {
     for (let i = 0; i < 10; i++) {
       const angle = -0.9 + Math.random() * (Math.PI / 2 + 1.8), reach = 0.72 + Math.random() * 0.75;
       const goal = { col: coop.col + Math.cos(angle) * reach, row: coop.row + Math.sin(angle) * reach };
-      if (spotCost(goal.col, goal.row, coop) > 0) continue;
+      if (spotCost(goal.col, goal.row, coop) > 0 || fenced(goal)) continue;
       if (flock.some(other => other !== hen && distance(other.goal || other, goal) < 0.32)) continue;
       return goal;
     }
