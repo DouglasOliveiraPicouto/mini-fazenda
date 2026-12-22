@@ -141,11 +141,12 @@ export class Dangers {
     if (actor.mode === "leaving") {
       const left = this.walk(actor, actor.exit, (actor.carrying ? CARRYING : FLEE[actor.kind]) * seconds);
       if (actor.kind === "crow") this.fly(actor, actor.exit.z + left * 0.6, seconds);
-      else actor.fade = Math.min(1, left / 1.2);
-      if (left < 0.05) actor.gone = true;
+      if (left >= 0.05) return;
+      // Se a câmera mudou e ele ainda aparece, continua até sair da tela.
+      if (this.wildlife.inView(this.toForest(actor))) this.leave(actor);
+      else actor.gone = true;
       return;
     }
-    actor.fade = Math.min(1, actor.fade + 1.5 * seconds);
     if (!this.visit.warned && this.onLand(actor, 1)) {
       this.visit.warned = true;
       this.tell("coming", { kind: actor.kind, crop: actor.plot?.crop, count: this.actors.length, guarded: !!actor.guarded });
@@ -204,7 +205,7 @@ export class Dangers {
 
   leave(actor) {
     actor.mode = "leaving";
-    const refuge = this.wildlife.refuge(actor.kind);
+    const refuge = this.wildlife.refuge(actor.kind, this.toForest(actor));
     actor.exit = { ...refuge, ...this.fromForest(refuge) };
   }
 

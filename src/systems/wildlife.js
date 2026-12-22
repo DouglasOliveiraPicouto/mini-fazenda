@@ -7,9 +7,11 @@
 // terreno cresce. A mata fica onde coluna + linha é negativo.
 const COL = 38, ROW = 19;         // meia célula, em unidades de cenário
 const POND = { x: 100, y: 46 };   // volta que se dá na lagoa
-const EDGE = { left: -300, right: 340, back: -84 };
+const EDGE = { left: -300, right: 340 };
+const MARGIN = 50;               // folga além da beirada da tela, para o bicho inteiro sumir
+const PATH = -18;                 // por onde andam os que chegam, à frente das árvores do fundo
 const PERCH = 2.05;               // altura da copa das árvores pequenas, em espaços
-const WALK = { wolf: 1.15, mouse: 2.9 }, FLY = { crow: 3.6, bird: 4.2 };
+const WALK = { wolf: 1.5, mouse: 2.9 }, FLY = { crow: 3, bird: 3.4 };
 /** Segundos entre uma aparição e outra, e quanto cada um para no meio do passeio. */
 const EVERY = [25, 60], FIRST = [8, 16];
 const REST = { wolf: [3, 5], mouse: [0.8, 2], crow: [3, 6], bird: [3, 6] };
@@ -62,9 +64,12 @@ export class Wildlife {
     this.trees = []; this.pond = null;
   }
 
-  /** view: o que a câmera mostra, em unidades de cenário. night: já é noite? busy: há um ataque. */
-  update(seconds, { trees, pond, view, night, busy }) {
-    this.trees = trees; this.pond = pond; this.view = view;
+  /**
+   * view: o que a câmera mostra, em unidades de cenário. widest: a largura com o zoom todo aberto.
+   * night: já é noite? busy: há um ataque.
+   */
+  update(seconds, { trees, pond, view, widest, night, busy }) {
+    this.trees = trees; this.pond = pond; this.view = view; this.widest = widest;
     if (this.still) return;
     const { guest } = this;
     if (!guest) {
@@ -102,7 +107,7 @@ export class Wildlife {
       const x = between(band), spot = { x, y: -60 + Math.random() * (Math.abs(x) / 2 + 60) };
       if (this.free(spot)) return toCell(spot);
     }
-    return this.den();
+    return toCell({ x: band[0], y: -70 });
   }
   treesInBand() { return this.trees.filter(tree => (tree.type || "tree") === "tree" && this.inBand(tree)); }
   /** Atrás de uma árvore, espiando pelo lado do tronco. */
@@ -112,32 +117,48 @@ export class Wildlife {
     const { x, y } = toScene(pick(trees)), spot = { x: x + (Math.random() < 0.5 ? -24 : 24), y: y - 6 };
     return this.free(spot) ? toCell(spot) : this.groundSpot();
   }
-  /** Fundo da mata, por onde os que andam somem e aparecem. */
-  den() { return { ...toCell({ x: between(this.band()), y: EDGE.back }), z: 0 }; }
-  /** Fora da tela, de um lado (-1) ou do outro (1), por onde os pássaros chegam e vão embora. */
-  sky(side = pick([-1, 1])) {
-    const x = side < 0 ? (this.view?.left ?? EDGE.left) - 45 : (this.view?.right ?? EDGE.right) + 45;
-    return { ...toCell({ x, y: -70 + Math.random() * 45 }), z: SKY };
+  /**
+   * Fora da tela, de um lado (-1) ou do outro (1): é por ali que todos chegam e vão embora.
+   * Os pássaros partem de além do que caberia na tela com o zoom todo aberto, para
+   * atravessar a mata inteira mesmo se o zoom mudar no meio do voo.
+   */
+  outside(kind, side = pick([-1, 1])) {
+    const { left, right } = this.view || EDGE, width = flies(kind) ? this.widest || 0 : 0;
+    let x = side < 0 ? Math.min(left, right - width) - MARGIN : Math.max(right, left + width) + MARGIN;
+    if (flies(kind)) return { ...toCell({ x, y: -70 + Math.random() * 45 }), z: SKY };
+    while (!this.free({ x, y: PATH })) x += side * 20;
+    return { ...toCell({ x, y: PATH }), z: 0 };
+  }
+  /** Ainda dá para ver quem está ali? */
+  inView(spot) {
+    const { x } = toScene(spot);
+    return !!this.view && x > this.view.left - MARGIN + 5 && x < this.view.right + MARGIN - 5;
+  }
+  nearestSide(spot) {
+    const { left, right } = this.view || EDGE;
+    return toScene(spot).x < (left + right) / 2 ? -1 : 1;
   }
 
   /* ---------- passeios ---------- */
   /** Começa uma aparição. */
   show(kind) {
     this.last = kind;
-    const guest = this.guest = { kind, heading: 0, stride: 0, moving: true, rest: 0, fade: 1, tree: null };
+    // Entra por um lado e sai pelo outro.
+    const side = pick([-1, 1]), away = this.outside(kind, -side);
+    const guest = this.guest = { kind, side: -side, ...this.outside(kind, side), heading: 0, stride: 0, moving: true, rest: 0, fade: 1, tree: null };
     if (flies(kind)) {
-      const side = pick([-1, 1]), trees = this.treesInBand();
-      Object.assign(guest, this.sky(side));
-      guest.stops = [this.sky(-side)];
+      const trees = this.treesInBand();
+      guest.stops = [away];
       // Metade só passa voando; a outra metade pousa um pouco em uma árvore.
       if (trees.length && Math.random() < 0.5) {
         const tree = pick(trees);
         guest.stops.unshift({ col: tree.col + 0.04, row: tree.row + 0.04, z: PERCH, tree });
       }
     } else {
-      Object.assign(guest, this.den(), { fade: 0 });
-      guest.from = { col: guest.col, row: guest.row };
-      guest.stops = kind === "wolf" ? [this.hidingSpot(), this.den()] : [this.groundSpot(), this.hidingSpot(), this.den()];
+      // Longe do meio, segue pela frente das árvores do fundo até a mata.
+      const by = one => { const { x } = toScene(one); return x < EDGE.left || x > EDGE.right ? [{ ...toCell({ x: x < 0 ? EDGE.left : EDGE.right, y: PATH }), passing: true }].filter(stop => this.free(toScene(stop))) : []; };
+      const visits = kind === "wolf" ? [this.hidingSpot()] : [this.groundSpot(), this.hidingSpot()];
+      guest.stops = [...by(guest), ...visits, ...by(away), away];
     }
   }
 
@@ -153,12 +174,14 @@ export class Wildlife {
         guest.row += (goal.row - guest.row) * step / way;
       }
       guest.stride += step;
-      guest.fade = Math.min(1, last ? distance(guest, stop) / 0.9 : Math.max(guest.fade, distance(guest, guest.from) / 0.9));
     }
     if (distance(guest, stop) > 0.03) return;
     guest.stops.shift();
-    guest.trip = null; guest.moving = false;
-    if (last) return;
+    guest.trip = null;
+    // A câmera mudou e ele ainda aparece: continua até sair da tela.
+    if (last && this.inView(guest)) guest.stops.push(this.outside(kind, guest.side));
+    if (last || stop.passing) return;
+    guest.moving = false;
     guest.rest = between(REST[kind]);
     guest.heading = flies(kind) ? Math.sign(guest.heading || 1) * Math.PI / 4 : toScene(guest).x > 60 ? -Math.PI / 4 : Math.PI / 4; // o lobo olha para a fazenda
   }
@@ -182,13 +205,13 @@ export class Wildlife {
   /** De onde um bicho parte para atacar: do lugar em que está à vista ou, se não está, de fora. */
   take(kind) {
     const { guest } = this;
-    if (guest?.kind !== kind) return flies(kind) ? { ...this.sky(), fade: 1 } : { ...this.den(), fade: 0 };
+    if (guest?.kind !== kind) return this.outside(kind);
     this.guest = null;
     this.wait = between(EVERY);
-    const { col, row, z, fade, heading } = guest;
-    return { col, row, z, fade, heading };
+    const { col, row, z, heading } = guest;
+    return { col, row, z, heading };
   }
 
-  /** Para onde ele foge. */
-  refuge(kind) { return flies(kind) ? this.sky() : this.den(); }
+  /** Para onde ele foge: o lado mais perto. */
+  refuge(kind, spot) { return this.outside(kind, this.nearestSide(spot)); }
 }
