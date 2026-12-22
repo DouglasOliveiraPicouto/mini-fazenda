@@ -1013,8 +1013,11 @@ function freeItemCell(type){
   }
   return best;
 }
-/** `item` é o item já instalado que está mudando de lugar; sem ele, sai um do estoque. */
-function startItemPlacement({type,flip,item=null}){
+/**
+ * `item` é o item já instalado que está mudando de lugar; sem ele, sai um do estoque.
+ * `stay`: a tela fica na parte do terreno que já está à mostra.
+ */
+function startItemPlacement({type,flip,item=null,stay=false}){
   finishPlotMode();
   closeSeedPicker();
   hideAnimalActions();
@@ -1025,7 +1028,8 @@ function startItemPlacement({type,flip,item=null}){
   hint.hidden=true;
   document.querySelector("#itemPlaceLabel").textContent=`${CONFIG.items[type].name}: toque no lugar`;
   renderer.resize();
-  renderer.frameLand(itemPlaceBar.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-6);
+  const limit=itemPlaceBar.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-6;
+  if(!stay)renderer.frameLand(limit);
   const cell=item?{col:item.col,row:item.row}:freeItemCell(type);
   if(!cell){
     endItemPlacement();
@@ -1033,6 +1037,8 @@ function startItemPlacement({type,flip,item=null}){
     return;
   }
   renderer.itemGhost={...item,type,flip,item,...cell};
+  // Em um terreno grande, o item pode estar fora da parte que aparece.
+  renderer.revealItem(renderer.itemGhost,limit);
   renderer.draw();
 }
 function endItemPlacement(){
@@ -1077,7 +1083,7 @@ function confirmItemPlacement(){
   const emptyCoop=type==="coop"&&!ghost.item&&!hensIn(state.items.at(-1));
   notify(emptyCoop?"Galinheiro no lugar! Toque nele para comprar galinhas. 🐔":`${CONFIG.items[type].name} no lugar!`,emptyCoop?3200:undefined);
   // Com mais do mesmo guardado, segue colocando.
-  if(!ghost.item&&state.itemStock[type]>0)startItemPlacement({type,flip});
+  if(!ghost.item&&state.itemStock[type]>0)startItemPlacement({type,flip,stay:true});
 }
 function describeItem(item){
   const {name,text,capacity,makes,decor}=CONFIG.items[item.type];
@@ -1520,6 +1526,11 @@ document.querySelector("#fillLakeBtn").addEventListener("click",()=>{
   notify("Lago cheio de peixes! 🎣");
 });
 renderer.onPlotStrokeEnd=finishPlotStroke;
+renderer.measureBar=()=>{
+  const canvas=renderer.canvas.getBoundingClientRect();
+  const bar=[plotBar,fenceBar,itemPlaceBar].find(bar=>!bar.hidden)?.getBoundingClientRect();
+  return bar?.height&&bar.top>canvas.top+canvas.height/2?bar.top-canvas.top:Infinity;
+};
 renderer.onGroundTap=()=>{if(seedPicker.open)closeSeedPicker();};
 
 // Moedas e navegação ficam por cima da fazenda. Tudo é medido em relação ao

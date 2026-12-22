@@ -689,7 +689,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Regras em `src/game/herd.js`, valores em `CONFIG.breeding`. Bezerro (`calf`) e boi (`bull`) são tipos de `state.animals`, então já vão para a conta e para a visita de amigos. `separated` (`src/game/fences.js`) aceita outra lista de cercas. Imagens novas: `boi-sprites.webp`, `bezerro-sprites.webp` e `vaca-prenhe-sprites.webp`; `loja.webp` ganhou uma linha.
 - Testado: regras em Node (tempos, cercas, falta de espaço, horas fora, progresso salvo com erro) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador, comprar o boi, arrastar até a vaca, nascer, crescer, tocar em cada animal e reabrir o jogo. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-22 — Céu nublado da cidade (cache v252)
+### 2026-12-22 — Céu nublado da cidade (cache v253)
 - Douglas viu sol no jogo com a cidade nublada. Em Cuiabá, na mesma tarde, a previsão da MET Norway dava de 16% a 36% de nuvens, e o jogo só mostrava nuvens a partir de 39%. Agora elas aparecem a partir de cerca de 20% e o dia fica cinza com pouco mais da metade do céu coberto. Falta confirmar com ele se a causa foi essa ou o serviço sem resposta.
 - O céu de agora vem do aeroporto mais próximo, até 40 km, quando há observação da última hora e meia. `functions/api/sky.js` busca a lista de aeroportos e guarda por 10 minutos; o aparelho escolhe o mais próximo, sem enviar a posição.
 - Se o Open-Meteo não responder, vale a previsão da MET Norway. Consultas em `src/systems/weatherSources.js`.
