@@ -115,6 +115,7 @@ export class FarmRenderer {
     this.onCatTap = null;
     // Devolve se é noite no jogo (src/systems/weather.js).
     this.isNight = null;
+    this.isNaturalNight = null;
     this.items = new ItemSprites(() => this.draw());
     this.plants = new PlantSprites(() => this.draw());
     this.sky = new Sky(canvas.parentElement?.querySelector(".rain"));
@@ -1623,7 +1624,7 @@ export class FarmRenderer {
     const {state,dangers}=this,spotCost=(col,row)=>this.dogSpotCost(col,row);
     this.wildlife.update(seconds,{trees:(state.trees||[]).filter(tree=>tree.fixed),pond:state.pond?.fixed?state.pond:null,view:this.sceneryView(),widest:this.width/(this.scale*MIN_ZOOM),night:this.isNight?.(),busy:!!dangers.visit});
     if(!state.plotMode&&!state.fenceMode&&!this.itemGhost){
-      dangers.update(state,seconds,{player:state.player,cat:state.cat,dog:state.dog,night:this.isNight?.()});
+      dangers.update(state,seconds,{player:state.player,cat:state.cat,dog:state.dog,night:this.isNaturalNight?.()});
     }
     const wolf=dangers.actors.find(({kind})=>kind==="wolf"),mouse=dangers.actors.find(({kind})=>kind==="mouse");
     // O cachorro deixa o lobo chegar perto do galinheiro e então parte para cima.

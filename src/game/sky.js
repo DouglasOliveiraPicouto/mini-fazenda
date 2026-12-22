@@ -8,7 +8,7 @@ import * as scenery from "./scenery.js";
 
 const TAU = Math.PI * 2;
 const LIGHT_DETAIL = 1 / 4;       // a luz é difusa: um quarto da definição basta
-const EASE_SECONDS = 2.5;         // troca pelas ferramentas de teste também é suave
+const EASE_SECONDS = 2.5;         // a troca em Mais, Clima, também é suave
 const WET_SECONDS = 8, DRY_SECONDS = 40;
 /** Cor que multiplica a fazenda: de dia, no entardecer, à noite e na chuva. */
 const DAY = [255, 255, 255], DUSK = [255, 196, 158], NIGHT = [122, 142, 204], RAIN = [198, 208, 220];
