@@ -1,7 +1,6 @@
-const CACHE_NAME = "mini-fazenda-shell-v205";
+const CACHE_NAME = "mini-fazenda-shell-v206";
 const APP_SHELL = [
   "./",
-  "./index.html",
   "./manifest.json",
   "./assets/farm-icon.svg",
   "./assets/fazendeiro-sprites.webp",
@@ -23,13 +22,24 @@ const APP_SHELL = [
   "./src/ui/seedPicker.js"
 ];
 
+/**
+ * Baixa um arquivo do site, e não de cópias antigas guardadas pelo navegador.
+ * O Safari não abre uma página que o service worker recebeu por redirecionamento
+ * (o Cloudflare Pages redireciona /index.html para /), então guarda só o conteúdo.
+ */
+async function download(path) {
+  const response = await fetch(new Request(path, { cache: "reload" }));
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  if (!response.redirected) return response;
+  return new Response(await response.blob(), { status: response.status, headers: { "Content-Type": response.headers.get("Content-Type") } });
+}
+
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      // "reload" busca do site, e não de cópias antigas guardadas pelo navegador.
-      .then(cache => cache.addAll(APP_SHELL.map(path => new Request(path, { cache: "reload" }))))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all(APP_SHELL.map(async path => cache.put(path, await download(path))));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
@@ -55,7 +65,7 @@ self.addEventListener("fetch", event => {
   // Página, estilos e código saem sempre do mesmo cache. Buscar só a página na
   // rede misturava a tela nova com o estilo antigo na primeira abertura após uma
   // atualização. A versão nova chega pelo próprio service worker.
-  const wanted = request.mode === "navigate" ? "./index.html" : request;
+  const wanted = request.mode === "navigate" ? "./" : request;
   event.respondWith(
     caches.open(CACHE_NAME).then(async cache => {
       const cached = await cache.match(wanted);

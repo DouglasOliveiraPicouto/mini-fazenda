@@ -365,3 +365,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A mata continua por toda a parte de cima, de um lado ao outro, com arbustos espaçados nas laterais (`forest`, em `src/game/scenery.js`). A frente fica livre.
 - Corrigida a atualização do jogo: na primeira abertura após uma mudança, a página nova aparecia com o estilo e o código antigos. Agora tudo sai do mesmo cache, e a página recarrega sozinha quando a versão nova termina de baixar.
 - Testado em navegador de computador com as medidas do iPhone do Douglas (852 × 283 no Safari com abas, 852 × 393 sem barras), incluindo a atualização a partir da v203 e sem internet; teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Jogo volta a abrir no Safari (cache v206)
+- A v205, só na versão de teste, não abria no Safari: "Response served by service worker has redirections". O Cloudflare Pages redireciona `/index.html` para `/`, e o Safari recusa uma página guardada com redirecionamento.
+- O service worker agora guarda a página como `./` e nunca guarda uma resposta redirecionada. Não voltar a colocar `./index.html` no APP_SHELL.
+- A versão publicada (v203) abre normalmente. O mesmo defeito só aparece nela sem internet, em quem abriu o jogo uma única vez.
+- Testado no WebKitGTK 2.52.6 (motor do Safari) com um servidor que imita o redirecionamento: erro reproduzido com a v205, recuperação sozinha na segunda abertura após a v206, atualização a partir da v203 e abertura sem internet. Teste em aparelho real ainda não executado.
