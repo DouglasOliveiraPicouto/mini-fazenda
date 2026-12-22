@@ -26,7 +26,7 @@ function formatDate(time) {
 const count = (list, one, many) => `${list?.length || 0} ${list?.length === 1 ? one : many}`;
 
 export function createAccountPanel({ getState, notify }) {
-  let cloud, postponed = false, email = "";
+  let cloud, postponed = false, email = "", welcome = false;
   const $ = selector => document.querySelector(selector);
   const panel = $("#accountPanel"), login = $("#loginDialog"), rival = $("#rivalDialog");
   const emailForm = $("#loginEmailForm"), codeForm = $("#loginCodeForm"), message = $("#loginMessage");
@@ -70,6 +70,9 @@ export function createAccountPanel({ getState, notify }) {
     $("#loginGoogle").hidden = step !== "email" || !google;
     $("#loginOr").hidden = step !== "email" || !code || !google;
     codeForm.hidden = step !== "code";
+    $("#loginIntro").hidden = step !== "email";
+    $("#loginTitle").textContent = step === "code" ? "Digite o código" : welcome ? "Bem-vindo à Mini Fazenda!" : "Entrar ou criar conta";
+    $("#loginClose").textContent = welcome ? "Jogar sem conta" : "Agora não";
     message.textContent = "";
     if (step === "code") {
       $("#loginSentTo").textContent = email;
@@ -78,6 +81,8 @@ export function createAccountPanel({ getState, notify }) {
     } else if (!google) emailForm.elements.email.focus(); // com o Google à vista, o teclado não abre por cima
   }
   function openLogin(step = "email") {
+    // Fazenda ainda sem personagem: é a abertura do jogo, e a conta vem antes da escolha.
+    welcome = !getState().character;
     if (!login.open) login.showModal();
     showStep(step);
   }
@@ -174,7 +179,12 @@ export function createAccountPanel({ getState, notify }) {
       cloud = nextCloud;
       const back = new URLSearchParams(location.search).get("conta");
       if (back) history.replaceState(null, "", location.pathname);
+      // Na abertura, espera a resposta da conta antes de mostrar os personagens, para a tela não trocar
+      // debaixo do dedo. Sem internet ou com sinal ruim, segue sem ela.
+      const root = document.documentElement, ready = () => root.classList.remove("account-checking");
+      if (!getState().character) { root.classList.add("account-checking"); setTimeout(ready, 2500); }
       await cloud.start();
+      ready();
       if (back === "entrou" && cloud.view.sync === "saved") notify("Pronto! Sua fazenda está na sua conta. ☁️");
       if (back === "google-erro" && cloud.view.phase !== "off") {
         openLogin();
@@ -182,7 +192,9 @@ export function createAccountPanel({ getState, notify }) {
       }
       // No iPhone, ir ao Mail buscar o código pode recarregar o jogo: volta no mesmo passo.
       const pending = readPending();
-      if (pending && cloud.view.phase === "out" && !login.open) { email = pending; openLogin("code"); }
+      if (cloud.view.phase !== "out" || login.open) return;
+      if (pending) { email = pending; openLogin("code"); }
+      else if (!getState().character) openLogin();
     }
   };
 }
