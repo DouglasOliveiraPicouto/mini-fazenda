@@ -86,8 +86,7 @@
       <p>Escreva seu e-mail para receber um código, sem senha.</p>
       <input name="email" type="email" required maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="voce@exemplo.com" aria-label="Seu e-mail">
       <button class="primary" type="submit">Receber código</button>
-      <small>O e-mail serve só para você entrar.</small>
-    </form>
+      </form>
     <form id="loginCodeForm" hidden>
       <p>Enviamos um código de 6 números para <b id="loginSentTo"></b>. Se não achar, olhe no spam.</p>
       <input class="code" name="code" type="text" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,9}" maxlength="9" placeholder="000000" aria-label="Código de 6 números">
@@ -96,6 +95,7 @@
     </form>
     <p class="account-message" id="loginMessage" role="alert"></p>
     <button id="loginClose" type="button"></button>
+    <small id="loginPrivacy">Usamos seu e-mail só para você entrar. <a href="privacidade" target="_blank" rel="noopener">Privacidade</a></small>
   </dialog>
   <dialog class="account-dialog" id="rivalDialog" data-account aria-labelledby="rivalTitle">
     <h2 id="rivalTitle">Com qual fazenda você quer continuar?</h2>

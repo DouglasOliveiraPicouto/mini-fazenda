@@ -153,13 +153,13 @@ export function createAccountPanel({ getState, notify }) {
     $("#characterLogin").hidden = phase !== "out";
     $("#saveNote").textContent = signedIn ? "Seu progresso fica salvo na sua conta." : "Seu progresso fica salvo neste dispositivo.";
     const html = !signedIn
-      ? `<p>Entre com o Google ou com seu e-mail para abrir a mesma fazenda em outro celular ou computador. É grátis e não tem senha.</p>${button("login", "Entrar ou criar conta", "primary")}`
+      ? `<p>Entre com o Google ou com seu e-mail para abrir a mesma fazenda em outro celular ou computador. É grátis e não tem senha.</p>${button("login", "Entrar ou criar conta", "primary")} <a class="account-privacy" href="privacidade" target="_blank" rel="noopener">Privacidade</a>`
       : `<p class="account-email"></p><p role="status">${status(view)}</p>` +
         (sync === "expired" ? button("login", "Entrar de novo", "primary") : "") +
         (sync === "conflict" ? button("choose", "Escolher fazenda", "primary") : "") +
         (sync === "update" ? button("reload", "Atualizar o jogo", "primary") : "") +
         (spare && sync !== "conflict" ? `<p class="account-spare">Outra fazenda guardada: nível ${Number(spare.level) || 1}, ${COIN} ${Number(spare.coins) || 0}. ${button("swap", "Trocar para ela")}</p>` : "") +
-        (sync !== "expired" ? `<div class="account-links">${button("logout", "Sair da conta", "text-button")}${button("remove", "Apagar conta", "text-button")}</div>` : "");
+        (sync !== "expired" ? `<div class="account-links">${button("logout", "Sair da conta", "text-button")}${button("remove", "Apagar conta", "text-button")}<a class="account-privacy" href="privacidade" target="_blank" rel="noopener">Privacidade</a></div>` : "");
     // Redesenha só quando muda, para não atrapalhar um toque em andamento.
     if (html !== drawn) { $("#accountContent").innerHTML = html; drawn = html; }
     if (signedIn) $("#accountContent .account-email").textContent = view.email;

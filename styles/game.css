@@ -560,3 +560,6 @@ html.wide .shop-list[data-category="seeds"]{grid-template-columns:repeat(5,minma
 .account-dialog .login-again{padding:8px 10px;border-radius:12px;background:#f0f7e9}
 .account-dialog #loginIntro[hidden]{display:none}
 #loginClose{width:100%;margin:14px 0 8px}
+.account-dialog a,.account-privacy{color:#4f8135;font-weight:700}
+.account-privacy{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;font-size:13px}
+#loginPrivacy{display:block;margin-bottom:8px}

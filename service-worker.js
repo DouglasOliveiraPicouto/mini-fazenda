@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v226";
+const CACHE_NAME = "mini-fazenda-shell-v227";
 const APP_SHELL = [
   "./",
   "./manifest.json",
@@ -96,6 +96,8 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   // A conta fala sempre com a internet: uma resposta guardada mostraria a fazenda antiga.
   if (url.pathname.startsWith("/api/")) return;
+  // Outras páginas do site, como a de privacidade: não são o jogo.
+  if (request.mode === "navigate" && !["/", "/index.html"].includes(url.pathname)) return;
 
   // Página, estilos e código saem sempre do mesmo cache. Buscar só a página na
   // rede misturava a tela nova com o estilo antigo na primeira abertura após uma
