@@ -13,7 +13,7 @@ const root = document.documentElement;
 let wanted = false;
 try { wanted = localStorage.getItem(KEY) === "1"; } catch { /* sem armazenamento, começa em pé */ }
 
-const isTurned = () => root.classList.contains("turned");
+export const isTurned = () => root.classList.contains("turned");
 
 /** Aplica o giro só enquanto o aparelho está em pé; virado de verdade, não precisa. */
 export function applyTurn() {

@@ -1,5 +1,5 @@
 /**
- * Conta: a parte "Minha conta" na aba Mais, a janela de entrada com o código do e-mail e a
+ * Conta: a parte "Minha conta" em Mais, a janela de entrada com o código do e-mail e a
  * escolha entre duas fazendas. A lógica fica em src/systems/cloud.js.
  *
  * As janelas são <dialog>: com o jogo girado por CSS, elas abrem em pé, junto com o teclado.
@@ -133,7 +133,7 @@ export function createAccountPanel({ getState, notify }) {
   }
   $("#rivalDevice").addEventListener("click", () => choose("device"));
   $("#rivalAccount").addEventListener("click", () => choose("account"));
-  function postpone() { postponed = true; rival.close(); notify("Você pode escolher depois, na aba Mais."); }
+  function postpone() { postponed = true; rival.close(); notify("Você pode escolher depois, em Mais, Minha conta."); }
   $("#rivalLater").addEventListener("click", postpone);
   rival.addEventListener("cancel", event => { event.preventDefault(); postpone(); });
 
@@ -146,12 +146,15 @@ export function createAccountPanel({ getState, notify }) {
     if (sync === "update") return "Sua fazenda foi aberta em uma versão mais nova do jogo. Atualize para continuar.";
     return "Sem conexão com a conta. Seu progresso está salvo neste aparelho e vai para a conta depois.";
   }
+  /** Resumo que aparece com a parte fechada. */
+  const NOTES = { saving: "Guardando sua fazenda…", saved: "Fazenda guardada", expired: "⚠️ Entre de novo", conflict: "⚠️ Escolha uma fazenda", update: "⚠️ Atualize o jogo", offline: "Sem conexão agora" };
   let drawn = "";
   function update(view) {
     const { phase, sync, spare } = view, signedIn = phase === "in";
     panel.hidden = phase === "off";
     $("#characterLogin").hidden = phase !== "out";
     $("#saveNote").textContent = signedIn ? "Seu progresso fica salvo na sua conta." : "Seu progresso fica salvo neste dispositivo.";
+    $("#accountNote").textContent = !signedIn ? "Entrar ou criar conta" : NOTES[sync] || NOTES.offline;
     const html = !signedIn
       ? `<p>Entre com o Google ou com seu e-mail para abrir a mesma fazenda em outro celular ou computador. É grátis e não tem senha.</p>${button("login", "Entrar ou criar conta", "primary")} <a class="account-privacy" href="privacidade" target="_blank" rel="noopener">Privacidade</a>`
       : `<p class="account-email"></p><p role="status">${status(view)}</p>` +
@@ -168,7 +171,7 @@ export function createAccountPanel({ getState, notify }) {
       if (login.open) login.close();
       $("#rivalDeviceInfo").innerHTML = describe(getState(), "Jogada neste aparelho");
       $("#rivalAccountInfo").innerHTML = describe(view.rival.state, `Guardada ${formatDate(view.rival.savedAt)}`);
-      $("#rivalSpare").textContent = `A outra fica guardada na conta${spare ? `, no lugar da que já estava guardada (nível ${Number(spare.level) || 1})` : ""}. Para trocar depois, abra a aba Mais.`;
+      $("#rivalSpare").textContent = `A outra fica guardada na conta${spare ? `, no lugar da que já estava guardada (nível ${Number(spare.level) || 1})` : ""}. Para trocar depois, abra Mais, Minha conta.`;
       if (!rival.open) rival.showModal();
     } else if (rival.open) rival.close();
   }

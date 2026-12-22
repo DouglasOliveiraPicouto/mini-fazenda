@@ -554,3 +554,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 ### 2026-12-22 — Chuva das ferramentas só para ver (cache v231)
 - A pedido, a chuva escolhida em Mais > Ferramentas não acelera mais as plantas. O bônus vale só para a chuva da cidade ou a automática do jogo, que continuam contando mesmo com "Sem chuva" escolhido.
 - `isRaining()` diz o que se vê; `isWatering()`, se as plantas estão crescendo mais rápido. Um aviso nas ferramentas e na janela do clima explica a diferença.
+
+### 2026-12-22 — Aba Mais organizada em lista (cache v232)
+- A pedido, tudo que ficava aberto em Mais virou uma lista fechada: Como jogar, Minha conta, Personagem, Clima, Ferramentas de teste e Recomeçar fazenda. Cada parte abre ao toque, uma de cada vez, e fecha ao sair da aba. A linha mostra um resumo, como o personagem em uso ou se a fazenda está guardada na conta.
+- Como jogar foi dividido em seis assuntos curtos. Recomeçar pede três toques: abrir a parte, o botão e a confirmação.
+- Regras em `src/ui/moreMenu.js`; as partes são `<details class="more-item">` em `index.html`.
+- Testado em Chromium simulando iPhone em pé, deitado, girado pelo botão e em tela de 320 pontos, e no computador, com respostas simuladas da conta: abrir e fechar cada parte, trocar personagem, clima, entrada na conta, ferramentas (moedas, níveis, noite, chuva e copiar cenário) e recomeçar. Teste no motor do Safari e em aparelho real ainda não executado.
