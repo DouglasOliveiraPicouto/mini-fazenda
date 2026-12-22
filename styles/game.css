@@ -209,7 +209,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .animal-shop>p{margin:5px 0 9px;color:#87947e;font-size:10px}
 .animal-shop-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #e8eee3;background:#fbfcf9;border-radius:12px}
 .animal-shop-emoji{font-size:26px}
-.animal-shop-cow{flex:none;width:58px;height:50px;background:url("../assets/vaca-sprites.webp") 0 -7px/384px 384px no-repeat}
+.animal-picture{flex:none;width:60px;height:60px;background:url("../assets/animais-loja.webp") calc(var(--animal)*-60px) 0/240px 60px no-repeat}
 .animal-shop-info{flex:1;min-width:0}
 .animal-shop-info b{display:block;font-size:12px}
 .animal-shop-info small{display:block;color:#8b9983;font-size:10px}
@@ -307,7 +307,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .seed-pick small{color:#6f8067;font-size:11px;font-weight:700}
 .seed-ghost{position:fixed;left:-22px;top:-34px;z-index:2000;font-size:40px;line-height:1.1;pointer-events:none;filter:drop-shadow(0 4px 5px #203b2b55)}
 
-/* Barra do que está sendo feito na fazenda: preparar a terra ou girar a vaca */
+/* Barra do que está sendo feito na fazenda: preparar a terra ou girar um animal */
 .mode-bar{position:absolute;z-index:8;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 20px);padding:8px 8px 8px 14px;border:1px solid #fff;border-radius:20px;background:#fffffff2;box-shadow:0 8px 26px #203b2b40}
 .mode-bar[hidden]{display:none}
 .mode-bar strong{color:#3e6038;font-size:13px;line-height:1.25}

@@ -32,7 +32,9 @@ export const CONFIG = {
     honey: { name: "Mel", plural: "potes de mel", emoji: "🍯", sell: 60 },
     bread: { name: "Pão", plural: "pães", emoji: "🍞", sell: 60, picture: 1 },
     cheese: { name: "Queijo", plural: "queijos", emoji: "🧀", sell: 45, picture: 0 },
-    jam: { name: "Geleia", plural: "potes de geleia", emoji: "🫙", sell: 330, picture: 2 }
+    jam: { name: "Geleia", plural: "potes de geleia", emoji: "🫙", sell: 330, picture: 2 },
+    wool: { name: "Lã", plural: "novelos de lã", emoji: "🧶", sell: 35 },
+    mushroom: { name: "Cogumelo", plural: "cogumelos", emoji: "🍄", sell: 50 }
   },
   /**
    * Receitas da fábrica. Para criar outra, basta uma linha aqui e o produto em `products`.
@@ -62,18 +64,32 @@ export const CONFIG = {
     lucia: { name: "Lúcia", emoji: "👩🏻‍🍳", text: "Tem receita nova no restaurante." },
     tonho: { name: "Tonho", emoji: "🧔🏾", text: "Chegou visita e não tenho nada." }
   },
+  /**
+   * Animais da loja, na ordem em que aparecem.
+   *   one: como o jogo fala de um deles
+   *   makes: como nos itens; a vaca segue a regra do leite, em main.js
+   *   waiting: aviso ao tocar antes da hora
+   *   unique: só cabe um na fazenda
+   */
+  animals: {
+    cow: { name: "Vaca", one: "uma vaca", emoji: "🐄", price: 80, level: 1, text: "Dá um leite por minuto." },
+    sheep: { name: "Ovelha", one: "uma ovelha", emoji: "🐑", price: 250, level: 9, text: "Dá lã a cada 3 min, até juntar 3.", waiting: "A lã cresce em", makes: { product: "wool", seconds: 180, max: 3 } },
+    pig: { name: "Porco", one: "um porco", emoji: "🐖", price: 400, level: 11, text: "Acha um cogumelo a cada 4 min, até juntar 3.", waiting: "O porco acha um cogumelo em", makes: { product: "mushroom", seconds: 240, max: 3 } },
+    dog: { name: "Cachorro", one: "um cachorro", emoji: "🐶", price: 300, level: 5, text: "Segue você pela fazenda e adora carinho.", unique: true }
+  },
   // Alcance do poço e do espantalho, em espaços para cada lado.
   itemReach: 2,
   /**
    * Itens da loja. Cada um ocupa um espaço da fazenda; a porteira fica na borda, como as cercas.
    *   feed/capacity: rações que cada colheita rende e quantas cabem no cocho
    *   makes: produto, segundos para cada um e quantos cabem antes de recolher
+   *   size: espaços de cada lado; `col` e `row` do item são os do canto de trás
    *   slots: quantas receitas cabem na fila da fábrica, contando as prontas
    *   growth/bonusHarvest: efeito nos canteiros dentro do alcance
    *   walkable: o personagem passa por cima
    */
   items: {
-    factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo e geleia, que valem mais na venda.", slots: 8 },
+    factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo e geleia, que valem mais na venda. Ocupa 2 × 2 espaços.", slots: 8, size: 2 },
     trough: { name: "Cocho", level: 2, price: 60, text: "Encha com trigo ou milho: as vacas dão leite em dobro.", feed: { wheat: 3, corn: 5 }, capacity: 30 },
     well: { name: "Poço", level: 6, price: 200, text: "Plantas a até 2 espaços crescem 20% mais rápido.", growth: 0.8 },
     scarecrow: { name: "Espantalho", level: 5, price: 150, text: "A até 2 espaços, 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25 },

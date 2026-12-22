@@ -27,6 +27,23 @@ function renderItemShop(state,handlers){
     }).join("");
   }
 }
+/** A posição na lista é também a do retrato em assets/animais-loja.webp. */
+function renderAnimalShop(state,handlers){
+  const list=document.querySelector("#animalShop");
+  if(!list.dataset.actionsBound){
+    list.addEventListener("click",event=>{
+      const button=event.target instanceof Element?event.target.closest("button[data-buy-animal]"):null;
+      if(button)handlers.buyAnimal(button.dataset.buyAnimal);
+    });
+    list.dataset.actionsBound="true";
+  }
+  const owned=type=>type==="dog"?Number(!!state.dog):state.animals.filter(animal=>animal.type===type).length;
+  document.querySelector("#animalCount").textContent=Object.keys(CONFIG.animals).reduce((sum,type)=>sum+owned(type),0);
+  list.innerHTML=Object.entries(CONFIG.animals).map(([type,animal],index)=>{
+    const count=owned(type),done=animal.unique&&count>0;
+    return `<div class="animal-shop-item"><span class="animal-picture" style="--animal:${index}" aria-hidden="true"></span><span class="animal-shop-info"><b>${animal.name}${count&&!animal.unique?` · ${count}`:""}</b><small>${animal.text}</small></span>${done?priceButton("","Na fazenda",true):!isUnlocked(state,"animals",type)?priceButton("",lockLabel("animals",type),true):priceButton(`data-buy-animal="${type}" aria-label="Comprar ${animal.name} por ${animal.price} moedas"`,`${COIN} ${animal.price}`,state.coins<animal.price)}</div>`;
+  }).join("");
+}
 export function renderUI(state, selected, handlers) {
   document.querySelector("#coins").textContent=state.coins;
   document.querySelector("#level").textContent=state.level;
@@ -51,10 +68,7 @@ export function renderUI(state, selected, handlers) {
   const plotCount=document.querySelector("#plotCount");if(plotCount)plotCount.textContent=(state.plots||[]).length;
   const plotMode=document.querySelector("#plotMode");
   if(plotMode){plotMode.disabled=false;plotMode.classList.toggle("active",!!state.plotMode);plotMode.textContent=state.plotMode?"✓ Preparando terra":"＋ Preparar terra · Grátis";plotMode.onclick=handlers.togglePlotMode;}
-  const cowCount=document.querySelector("#cowCount");
-  if(cowCount) cowCount.textContent=(state.animals||[]).filter(animal=>animal.type==="cow").length;
-  const buyCow=document.querySelector("#buyCow");
-  if(buyCow){buyCow.disabled=state.coins<80;buyCow.onclick=handlers.buyCow;}
+  renderAnimalShop(state,handlers);
   const coolerCount=document.querySelector("#coolerCount");
   if(coolerCount)coolerCount.textContent=state.dairyCooler?(state.dairyCooler.installed?"Instalado":"Aguardando instalação"):"Não comprado";
   const buyCooler=document.querySelector("#buyCooler");

@@ -3,6 +3,7 @@ import { formatTime, LEVEL_COINS, xpToNext } from "../systems/economy.js";
 import { unlockedAt, unlockLevels } from "../systems/levels.js";
 import { GOODS, orderReady, orderWants, readyCount } from "../systems/orders.js";
 import { COIN } from "./coin.js";
+import { productPicture } from "./productPicture.js";
 
 const unlockNames = level => unlockedAt(level)
   .map(({ entry }) => entry.emoji ? `${entry.emoji} ${entry.name}` : entry.name).join(", ");
@@ -17,7 +18,7 @@ function orderCard(state, slot, order) {
   const { name, emoji, text } = CONFIG.neighbors[order.who];
   const ready = orderReady(state, order);
   const wants = orderWants(state, order).map(({ key, amount, have }) =>
-    `<span class="order-want ${have >= amount ? "ok" : ""}">${GOODS[key].emoji} ${GOODS[key].name} ${have}/${amount}${have >= amount ? " ✓" : ""}</span>`).join("");
+    `<span class="order-want ${have >= amount ? "ok" : ""}">${CONFIG.products[key] ? productPicture(key) : GOODS[key].emoji} ${GOODS[key].name} ${have}/${amount}${have >= amount ? " ✓" : ""}</span>`).join("");
   return `<div class="order-card ${daily ? "daily" : ""} ${ready ? "ready" : ""}">
     <div class="order-head"><span class="order-face" aria-hidden="true">${emoji}</span><div><b>${name}${daily ? `<span class="order-tag">Especial do dia</span>` : ""}</b><small>${text}</small></div>${daily ? "" : `<button type="button" class="order-dismiss" data-dismiss="${slot}" aria-label="Dispensar o pedido de ${name}">✕</button>`}</div>
     <div class="order-wants">${wants}</div>

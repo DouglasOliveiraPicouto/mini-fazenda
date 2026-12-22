@@ -2,11 +2,14 @@ import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 import * as scenery from "./scenery.js";
 import { screenPoint, screenRect } from "../ui/screen.js";
-import { bucketOffset, CowSprites, cowCellFree } from "./cow.js";
-import { fenceStock, isGate, itemReady, ItemSprites } from "./items.js";
+import { animalCellFree, animalReady, AnimalSprites, bubbleOffset } from "./animals.js";
+import { Dog } from "./dog.js";
+import { fenceStock, isGate, itemCenter, itemReady, itemSize, ItemSprites } from "./items.js";
 import { plotReady, plotAge, plotSeconds } from "../systems/economy.js";
 
 const COOLER = { type: "cooler" };
+/** Quanto maior, mais à frente na tela. */
+const itemDepth = item => { const { col, row } = itemCenter(item); return col + row; };
 
 export class FarmRenderer {
   constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove, onAnimalTap, onCoolerTap, onCoolerMove, onLandSignTap, onLandSignMove) {
@@ -73,6 +76,7 @@ export class FarmRenderer {
     this.itemGhost = null;
     this.selectedItem = null;
     this.itemCellFree = null;
+    this.itemCellEmpty = null;
     this.onItemTap = null;
     this.onItemCollect = null;
     this.pointers = new Map();
@@ -86,7 +90,9 @@ export class FarmRenderer {
     this.playerActionProgress = 0;
     this.greetingStarted = null;
     this.farmer3D = null;
-    this.cows = new CowSprites(() => { this.draw(); this.startAmbientAnimation(); });
+    this.animals = new AnimalSprites(() => { this.draw(); this.startAmbientAnimation(); });
+    this.dog = new Dog(() => { this.draw(); this.startAmbientAnimation(); });
+    this.onDogTap = null;
     this.items = new ItemSprites(() => this.draw());
     this.character = null;
     this.farmerSprite = new Image();
@@ -214,7 +220,8 @@ export class FarmRenderer {
     return true;
   }
 
-  clampCamera() {
+  /** `pickerSpace`: folga para subir os canteiros da frente acima da escolha de sementes ou da janela da fábrica. */
+  clampCamera(pickerSpace = this.selectedItem && itemSize(this.selectedItem) > 1 ? 420 : 170) {
     const { cols, rows, left, top } = this.gridSize();
     const a = isoToScreen(0, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
     const b = isoToScreen(cols - 1, 0, this.origin.x, this.origin.y, this.tileW, this.tileH);
@@ -229,8 +236,6 @@ export class FarmRenderer {
       maxY: d.y + this.tileH + 3 * s
     };
     const sideMargin = 18;
-    // Folga para subir os canteiros da frente acima da escolha de sementes.
-    const pickerSpace = 170;
     // A câmera considera a tela inteira. Céu, horizonte e fazenda são
     // desenhados no mesmo espaço e podem ser explorados em conjunto.
     const axis = (offset, min, max, viewStart, viewEnd, extra = 0) => {
@@ -324,13 +329,15 @@ export class FarmRenderer {
 
   /** Traz o item inteiro para a tela, acima de `limit`. */
   revealItem(item, limit) {
-    this.revealPlot(item, limit);
-    const { left, top } = this.gridSize(), half = this.tileW * 0.75 * this.camera.zoom;
-    const x = this.tileGround(item.col + left, item.row + top).x * this.camera.zoom + this.camera.x;
+    const { left, top } = this.gridSize(), { zoom } = this.camera, size = itemSize(item), center = itemCenter(item);
+    const ground = this.tileGround(center.col + left, center.row + top), half = this.tileW * 0.55 * size * zoom;
+    const x = ground.x * zoom + this.camera.x, bottom = (ground.y + this.tileH * size / 2) * zoom + this.camera.y;
     const shift = Math.max(this.insets.left + half - x, 0) || Math.min(this.width - half - x, 0);
-    if (!shift) return;
+    const lift = Math.max(bottom - limit, 0);
+    if (!shift && !lift) return;
     this.framed = false;
     this.camera.x += shift;
+    this.camera.y -= lift;
     this.clampCamera();
     this.draw();
   }
@@ -393,16 +400,16 @@ export class FarmRenderer {
         this.gesture = { type: "item-placement", pointerId: e.pointerId };
       } else {
       this.selectedTreeIndex=null;
-      // O balde pronto aparece por cima dos canteiros, então o toque nele vale primeiro.
-      const milkBucketIndex=this.armedPlotIndex==null?this.milkBucketAt(point.x,point.y):-1;
-      if(this.armedPlotIndex==null&&milkBucketIndex===-1&&this.coolerBubbleAt(point.x,point.y)){this.gesture={type:"cooler-collect",pointerId:e.pointerId};return;}
-      const bubbleItem=this.armedPlotIndex==null&&milkBucketIndex===-1?this.itemBubbleAt(point.x,point.y):null;
+      // O que está pronto aparece por cima dos canteiros, então o toque nele vale primeiro.
+      const bubbleIndex=this.armedPlotIndex==null?this.animalBubbleAt(point.x,point.y):-1;
+      if(this.armedPlotIndex==null&&bubbleIndex===-1&&this.coolerBubbleAt(point.x,point.y)){this.gesture={type:"cooler-collect",pointerId:e.pointerId};return;}
+      const bubbleItem=this.armedPlotIndex==null&&bubbleIndex===-1?this.itemBubbleAt(point.x,point.y):null;
       if(bubbleItem){this.gesture={type:"item-collect",item:bubbleItem,pointerId:e.pointerId};return;}
-      let plotIndex=milkBucketIndex===-1?this.plotAt(point.x,point.y):-1;
+      let plotIndex=bubbleIndex===-1?this.plotAt(point.x,point.y):-1;
       // Um item ou o resfriador na frente do canteiro recebe o toque dado em cima dele.
       if(plotIndex!==-1&&this.armedPlotIndex==null){
         const plot=this.state.plots[plotIndex],inFront=coolerHit?this.state.dairyCooler:this.itemAt(point.x,point.y);
-        if(inFront&&inFront.col+inFront.row>plot.col+plot.row)plotIndex=-1;
+        if(inFront&&itemDepth(inFront)>plot.col+plot.row)plotIndex=-1;
       }
       if(plotIndex!==-1){
         const plot=this.state.plots[plotIndex];
@@ -430,21 +437,26 @@ export class FarmRenderer {
         }else{this.selectedCooler=true;this.gesture={type:"cooler-select-pending",pointerId:e.pointerId};this.draw();}
         return;
       }
-      const animalIndex = milkBucketIndex !== -1 ? milkBucketIndex : this.animalAt(point.x, point.y);
-      const item = milkBucketIndex === -1 ? this.itemAt(point.x, point.y) : null;
-      const cow = this.state.animals?.[animalIndex];
-      if (item && !(cow && cow.col + cow.row > item.col + item.row)) {
+      const animalIndex = bubbleIndex !== -1 ? bubbleIndex : this.animalAt(point.x, point.y);
+      const item = bubbleIndex === -1 ? this.itemAt(point.x, point.y) : null;
+      const animal = this.state.animals?.[animalIndex];
+      if (bubbleIndex === -1 && this.dogAt(point.x, point.y, item, animal)) {
+        this.selectedAnimalIndex = null;
+        this.gesture = { type: "dog-tap", pointerId: e.pointerId };
+        return;
+      }
+      if (item && !(animal && animal.col + animal.row > itemDepth(item))) {
         this.selectedAnimalIndex = null;
         this.gesture = { type: "item-tap", item, pointerId: e.pointerId };
         return;
       }
       if (animalIndex !== -1) {
-        if (milkBucketIndex !== -1) {
+        if (bubbleIndex !== -1) {
           this.selectedAnimalIndex = animalIndex;
           this.gesture = { type: "animal-milk-tap", animalIndex, pointerId: e.pointerId };
         } else
         if (this.selectedAnimalIndex === animalIndex) {
-          // Um toque apenas mantém/seleciona a vaca. O arrasto só começa
+          // Um toque apenas mantém/seleciona o animal. O arrasto só começa
           // depois que o dedo realmente se desloca, evitando o salto no toque.
           this.gesture = { type: "animal-press-pending", animalIndex, pointerId: e.pointerId };
         } else {
@@ -636,7 +648,7 @@ export class FarmRenderer {
     }
     if (this.gesture?.type === "animal-press-pending" && distanceFromStart > 10) {
       this.gesture.type = "animal-drag";
-      this.onAnimalMove?.("start");
+      this.onAnimalMove?.("start", this.state.animals[this.gesture.animalIndex]);
       this.updateAnimalMovePreview(x, y);
     } else if (this.gesture?.type === "animal-drag") {
       this.updateAnimalMovePreview(x, y);
@@ -711,6 +723,8 @@ export class FarmRenderer {
         if (!p.moved) this.onCoolerTap?.();
       } else if (finishedGesture?.type === "item-collect") {
         if (!p.moved) this.onItemCollect?.(finishedGesture.item);
+      } else if (finishedGesture?.type === "dog-tap") {
+        if (!p.moved) { this.dog.pet(); this.onDogTap?.(); }
       } else if (finishedGesture?.type === "item-tap") {
         if (!p.moved) this.onItemTap?.(finishedGesture.item);
       } else if(finishedGesture?.type==="land-sign"&&!p.moved){
@@ -733,7 +747,7 @@ export class FarmRenderer {
         const animal = this.state.animals?.[finishedGesture.animalIndex];
         if (animal && p.moved && this.animalMovePreview) {
           const { col, row } = this.animalMovePreview;
-          const free = cowCellFree(this.state, this.gridSize(), col, row, animal);
+          const free = animalCellFree(this.state, this.gridSize(), col, row, animal);
           if (free) { animal.col = col; animal.row = row; }
           this.onAnimalMove?.(free ? "finish" : "blocked", animal);
         }
@@ -899,14 +913,19 @@ export class FarmRenderer {
   }
 
   moveItemGhost(screenX, screenY) {
-    const cell = this.cellAt(screenX, screenY);
-    if (this.itemCellFree?.(cell.col, cell.row)) Object.assign(this.itemGhost, cell);
+    const touched = this.cellAt(screenX, screenY), size = itemSize(this.itemGhost);
+    // Um item grande vale por qualquer uma das células dele, começando pela que o deixa mais perto de onde está.
+    const spots = [];
+    for (let row = 0; row < size; row++) for (let col = 0; col < size; col++) spots.push({ col: touched.col - col, row: touched.row - row });
+    const away = ({ col, row }) => Math.hypot(col - this.itemGhost.col, row - this.itemGhost.row);
+    const spot = spots.sort((a, b) => away(a) - away(b)).find(({ col, row }) => this.itemCellFree?.(col, row));
+    if (spot) Object.assign(this.itemGhost, spot);
     this.draw();
   }
 
   /** Distância do ponto da tela até o centro da célula do item, em unidades da fazenda. */
   itemOffset(item, screenX, screenY) {
-    const { left, top } = this.gridSize(), p = this.tileGround(item.col + left, item.row + top);
+    const { left, top } = this.gridSize(), center = itemCenter(item), p = this.tileGround(center.col + left, center.row + top);
     return {
       dx: ((screenX - this.camera.x) / this.camera.zoom - p.x) / this.scale,
       dy: ((screenY - this.camera.y) / this.camera.zoom - p.y) / this.scale
@@ -915,7 +934,7 @@ export class FarmRenderer {
 
   /** Item sob o ponto da tela, começando pelo mais à frente. */
   findItem(test) {
-    return [...(this.state?.items || [])].sort((a, b) => (b.col + b.row) - (a.col + a.row)).find(test) || null;
+    return [...(this.state?.items || [])].sort((a, b) => itemDepth(b) - itemDepth(a)).find(test) || null;
   }
 
   itemAt(screenX, screenY) {
@@ -998,9 +1017,9 @@ export class FarmRenderer {
     const {dx,dy}=this.itemOffset(cooler,screenX,screenY);
     if(!this.items.hit(dx,dy,COOLER))return false;
     // O que está na frente do resfriador, ou o balde pronto por cima dele, recebe o toque.
-    if(this.milkBucketAt(screenX,screenY)!==-1)return false;
-    const depth=cooler.col+cooler.row,cow=this.state.animals?.[this.animalAt(screenX,screenY)],item=this.itemAt(screenX,screenY);
-    return !(cow&&cow.col+cow.row>depth)&&!(item&&item.col+item.row>depth);
+    if(this.animalBubbleAt(screenX,screenY)!==-1)return false;
+    const depth=cooler.col+cooler.row,animal=this.state.animals?.[this.animalAt(screenX,screenY)],item=this.itemAt(screenX,screenY);
+    return !(animal&&animal.col+animal.row>depth)&&!(item&&itemDepth(item)>depth);
   }
   coolerBubbleAt(screenX,screenY){
     if(!this.coolerMilk())return false;
@@ -1074,6 +1093,7 @@ export class FarmRenderer {
     if (!this.ctx || !this.state) return;
     const c = this.ctx;
     const { cols, rows, left, top } = this.gridSize();
+    this.dog.update(this.state.dog, this.state.player, { walking: !!this.playerMove, busy: !!(this.playerMove || this.playerAction) }, (col, row) => this.dogSpotCost(col, row));
     this.drawBackground(c, cols, rows);
     c.save();
     // Uma única câmera transforma toda a paisagem: o céu, as nuvens,
@@ -1082,7 +1102,7 @@ export class FarmRenderer {
     c.scale(this.camera.zoom, this.camera.zoom);
 
     if (this.state.plotMode) this.drawFreeCells(c, this.plotCellFree);
-    if (this.itemGhost) this.drawFreeCells(c, this.itemCellFree);
+    if (this.itemGhost) this.drawFreeCells(c, this.itemCellEmpty);
 
     // Canteiros em ordem de profundidade isométrica.
     this.state.plots
@@ -1106,26 +1126,25 @@ export class FarmRenderer {
     }
 
     // Cercas entram na mesma fila das construções e dos animais.
-    // Assim, uma aresta atrás da vaca é desenhada antes dela e uma aresta
-    // à frente é desenhada depois, sem tornar o corpo da vaca transparente.
+    // Assim, uma aresta atrás do animal é desenhada antes dele e uma aresta
+    // à frente é desenhada depois, sem tornar o corpo dele transparente.
     (this.state.fences||[]).forEach((fence,index)=>{
       if(this.gesture?.type==="fence-armed-drag" && index===this.gesture.fenceIndex) return;
       this.queueFencePieces(c,fence,index,addLayer);
     });
 
-    // A vaca é sempre opaca no desenho normal. Sua profundidade vem do
+    // O animal é sempre opaco no desenho normal. Sua profundidade vem do
     // ponto de contato com o terreno, não da altura da cabeça ou do corpo.
     (this.state.animals||[]).forEach((animal,index)=>{
-      if(animal.type!=="cow") return;
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
       addLayer(p.y,()=>{
-        this.cows.draw(c,p.x,p.y,this.scale,animal,index,{selected:index===this.selectedAnimalIndex});
-      },"cow");
+        this.animals.draw(c,p.x,p.y,this.scale,animal,index,{selected:index===this.selectedAnimalIndex});
+      },"animal");
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top),index=this.gesture.animalIndex;
-      addLayer(p.y,()=>this.cows.draw(c,p.x,p.y,this.scale,this.state.animals[index],index,{selected:true,preview:true}),"cow-preview");
+      addLayer(p.y,()=>this.animals.draw(c,p.x,p.y,this.scale,this.state.animals[index],index,{selected:true,preview:true}),"animal-preview");
     }
 
     if(this.state.dairyCooler){
@@ -1137,7 +1156,7 @@ export class FarmRenderer {
     const ghost=this.itemGhost;
     if(ghost||this.selectedItem)this.drawReach(c,ghost||this.selectedItem);
     for(const item of [...(this.state.items||[]).filter(item=>item!==ghost?.item),...(ghost?[ghost]:[])]){
-      const p=this.tileGround(item.col+left,item.row+top);
+      const center=itemCenter(item),p=this.tileGround(center.col+left,center.row+top);
       addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,item,{selected:item===this.selectedItem||item===ghost,preview:item===ghost}),"item");
     }
 
@@ -1191,15 +1210,21 @@ export class FarmRenderer {
       addLayer(p.y,()=>this.drawFarmer(c,p.x,p.y),"farmer");
     }
 
+    if(this.state.dog){
+      const p=this.dogScreenPosition();
+      addLayer(p.y,()=>this.dog.draw(c,p.x,p.y,this.scale),"dog");
+    }
+
     // Ordem estável para elementos na mesma profundidade.
     renderQueue.sort((a,b)=>a.depth-b.depth);
     renderQueue.forEach(item=>item.draw());
 
-    // Leite pronto: o balde fica por cima de tudo, para ser fácil de ver e tocar.
+    // O que os animais têm pronto fica por cima de tudo, para ser fácil de ver e tocar.
     (this.state.animals||[]).forEach((animal,index)=>{
-      if(!this.milkReady(animal) || (this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index)) return;
+      if(!animalReady(animal) || (this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index)) return;
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      this.cows.drawBucket(c,p.x,p.y,this.scale,animal,index);
+      if(animal.type==="cow")this.animals.drawBucket(c,p.x,p.y,this.scale,animal,index);
+      else this.animals.drawProducts(c,p.x,p.y,this.scale,animal,index);
     });
 
     if(this.coolerMilk()&&!this.coolerMovePreview){
@@ -1208,7 +1233,7 @@ export class FarmRenderer {
     }
     for(const item of this.state.items||[]){
       if(item===ghost?.item)continue;
-      const p=this.tileGround(item.col+left,item.row+top);
+      const center=itemCenter(item),p=this.tileGround(center.col+left,center.row+top);
       this.items.drawBubble(c,p.x,p.y,this.scale,item);
     }
 
@@ -1457,21 +1482,36 @@ export class FarmRenderer {
     c.stroke();
   }
 
-  milkReady(animal) {
-    const readyAt=Number(animal.milkReadyAt)||0;
-    return animal.type==="cow" && readyAt>0 && Date.now()>=readyAt;
+  dogScreenPosition() {
+    const {left,top}=this.gridSize();
+    return this.tileGround(this.state.dog.col+left,this.state.dog.row+top);
   }
 
-  milkBucketAt(screenX,screenY) {
+  /** O toque é no cachorro? O item ou animal que estiver na frente dele vale primeiro. */
+  dogAt(screenX,screenY,...others) {
+    const dog=this.state?.dog;
+    if(!dog||others.some(other=>other&&itemDepth(other)>dog.col+dog.row))return false;
+    const p=this.dogScreenPosition();
+    return this.dog.hit(((screenX-this.camera.x)/this.camera.zoom-p.x)/this.scale,((screenY-this.camera.y)/this.camera.zoom-p.y)/this.scale);
+  }
+
+  /** Quanto um lugar é ruim para o cachorro sentar. */
+  dogSpotCost(col,row) {
+    const {cols,rows,left,top}=this.gridSize();
+    if(col<-left-.4||row<-top-.4||col>cols-left-.6||row>rows-top-.6||this.playerCellBlocked(col,row,left,top))return Infinity;
+    return this.state.plots.some(plot=>Math.abs(plot.col-col)<.6&&Math.abs(plot.row-row)<.6)?3:0;
+  }
+
+  animalBubbleAt(screenX,screenY) {
     const x=(screenX-this.camera.x)/this.camera.zoom;
     const y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();
     const animals=this.state?.animals||[];
     for(let index=animals.length-1;index>=0;index--){
       const animal=animals[index];
-      if(!this.milkReady(animal)) continue;
+      if(!animalReady(animal)) continue;
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      const offset=bucketOffset(animal,index);
+      const offset=bubbleOffset(animal,index);
       const centerX=p.x+offset.x*this.scale;
       const centerY=p.y+offset.y*this.scale;
       const radius=Math.max(17*this.scale,18/this.camera.zoom);
@@ -1485,12 +1525,12 @@ export class FarmRenderer {
     const y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();
     const animals=this.state?.animals||[];
-    // Testa a silhueta efetivamente desenhada, começando pela vaca mais à frente.
-    const order=animals.map((animal,index)=>({animal,index})).filter(({animal})=>animal.type==="cow")
+    // Testa a silhueta efetivamente desenhada, começando pelo animal mais à frente.
+    const order=animals.map((animal,index)=>({animal,index}))
       .sort((a,b)=>(b.animal.col+b.animal.row)-(a.animal.col+a.animal.row)||b.index-a.index);
     for(const {animal,index} of order){
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      if(this.cows.hit((x-p.x)/this.scale,(y-p.y)/this.scale,animal,index)) return index;
+      if(this.animals.hit((x-p.x)/this.scale,(y-p.y)/this.scale,animal,index)) return index;
     }
     return -1;
   }
@@ -1513,7 +1553,7 @@ export class FarmRenderer {
       return;
     }
     // Cada poste e cada trecho de madeira recebe sua própria profundidade.
-    // Assim, uma cerca que atravessa a profundidade da vaca pode ficar
+    // Assim, uma cerca que atravessa a profundidade do animal pode ficar
     // parcialmente atrás e parcialmente à frente dela.
     const {a,b}=this.fenceScreenSegment(fence);
     const dx=b.x-a.x,dy=b.y-a.y,s=this.scale;
@@ -1765,7 +1805,8 @@ export class FarmRenderer {
       if(Math.abs(animal.col-col)<0.62&&Math.abs(animal.row-row)<0.62)return true;
     }
     for(const item of this.state.items||[]){
-      if(!CONFIG.items[item.type].walkable&&Math.abs(item.col-col)<0.62&&Math.abs(item.row-row)<0.62)return true;
+      const center=itemCenter(item),reach=0.62+(itemSize(item)-1)/2;
+      if(!CONFIG.items[item.type].walkable&&Math.abs(center.col-col)<reach&&Math.abs(center.row-row)<reach)return true;
     }
     // Cercas instaladas impedem atravessar diretamente a célula ocupada.
     for(const fence of this.state.fences||[]){
@@ -1943,7 +1984,7 @@ export class FarmRenderer {
       requestAnimationFrame(animate);
       // Andar e trabalhar já redesenham a fazenda a cada quadro.
       if(this.playerMove||this.playerAction||!this.canvas.offsetParent)return;
-      if(now-last<(this.greetingStarted===null?80:32))return;
+      if(now-last<(this.dog.moving?0:this.greetingStarted===null?80:32))return;
       last=now;this.draw();
     };
     requestAnimationFrame(animate);

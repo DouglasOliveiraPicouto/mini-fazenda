@@ -16,15 +16,15 @@ const BUBBLE = { y: -74, radius: 15 };
 const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers: 7, hay: 8, bench: 9, lamp: 10, gate: 11, cooler: 13, factory: 15 };
 const GATE_OPEN = 12;
 const FACTORY_ON = 16;          // luzes acesas, enquanto produz
-/** Quadros com imagem própria, com o dobro da definição, e a posição deles nela. */
+/** Quadros com imagem própria, de definição maior, e a posição deles nela. */
 const OWN_IMAGE = { [FRAMES.cooler]: ["cooler", 0], [FRAMES.factory]: ["factory", 0], [FACTORY_ON]: ["factory", 1] };
-const OWN_FRAME = 640, PRODUCT_FRAME = 256;
+const PRODUCT_FRAME = 256;
 const MASK_ROWS = 4;            // os quadros da folha e, na última linha, os da fábrica
 /** Tamanho da sombra dos itens que ocupam menos chão. */
 const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85 };
-/** Itens desenhados maiores que o quadro. O resfriador e a fábrica ocupam a célula de ponta a ponta. */
-const SIZE = { cooler: 1.5, factory: 1.35 };
-const BUBBLE_LIFT = { cooler: 22, factory: 20 }; // o balão acompanha a altura do item
+/** Itens desenhados maiores que o quadro. O resfriador ocupa a célula de ponta a ponta; a fábrica, 2 × 2 células. */
+const SIZE = { cooler: 1.5, factory: 2.4 };
+const BUBBLE_LIFT = { cooler: 22, factory: 74 }; // o balão acompanha a altura do item
 const CHIMNEY = { x: -2.2, y: -57 };             // boca da chaminé, antes do aumento de SIZE
 
 /** Quadro mostrado na loja; o cocho aparece cheio. */
@@ -36,8 +36,17 @@ export function shopPicture(type) {
 }
 
 /* ---------- regras ---------- */
+/** Quantos espaços o item ocupa de cada lado. */
+export const itemSize = item => CONFIG.items[item.type]?.size || 1;
+/** Centro do item, em células: é onde ele encosta no chão e o que decide quem fica na frente. */
+export function itemCenter(item) {
+  const half = (itemSize(item) - 1) / 2;
+  return { col: item.col + half, row: item.row + half };
+}
+export const itemCells = item => Array.from({ length: itemSize(item) ** 2 }, (_, i) =>
+  ({ col: item.col + i % itemSize(item), row: item.row + Math.floor(i / itemSize(item)) }));
 export const itemOnCell = (state, col, row, self = null) =>
-  (state.items || []).find(item => item !== self && item.col === col && item.row === row);
+  (state.items || []).find(item => item !== self && itemCells(item).some(cell => cell.col === col && cell.row === row));
 
 /** Há um item deste tipo alcançando o canteiro? */
 export function reaches(state, type, col, row) {
@@ -45,17 +54,20 @@ export function reaches(state, type, col, row) {
     Math.max(Math.abs(item.col - col), Math.abs(item.row - row)) <= CONFIG.itemReach);
 }
 
-/** Quantos produtos o item tem prontos (galinheiro, colmeia e fábrica). */
+/** O que um item ou animal produz. */
+const makesOf = ({ type }) => (CONFIG.items[type] || CONFIG.animals[type])?.makes;
+
+/** Quantos produtos estão prontos (galinheiro, colmeia, ovelha, porco e fábrica). */
 export function itemReady(item, now = Date.now()) {
   if (isFactory(item)) return jobsDone(item, now).length;
-  const makes = CONFIG.items[item.type]?.makes;
+  const makes = makesOf(item);
   if (!makes) return 0;
   return Math.max(0, Math.min(makes.max, Math.floor((now - item.since) / (makes.seconds * 1000))));
 }
 
 /** Recolhe o que está pronto e recomeça a contagem. */
 export function takeProducts(state, item, now = Date.now()) {
-  const { product, seconds, max } = CONFIG.items[item.type].makes;
+  const { product, seconds, max } = makesOf(item);
   const amount = itemReady(item, now);
   if (!amount) return 0;
   // Cheio, o item estava parado; senão, o próximo produto continua de onde estava.
@@ -115,6 +127,24 @@ function itemFrame(item) {
   return item.feed > CONFIG.items.trough.capacity / 2 ? 2 : 1;
 }
 
+/** Balão com um emoji e a quantidade. x, y: centro do balão. */
+export function drawBadge(c, x, y, scale, { emoji, picture }, amount, full, pictures = null) {
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  c.fillStyle = "rgba(255,255,255,.92)"; c.strokeStyle = "rgba(88,122,66,.35)"; c.lineWidth = 1;
+  c.beginPath(); c.arc(0, 0, BUBBLE.radius, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff";
+  c.font = "16px serif";
+  if (picture !== undefined && pictures?.naturalWidth) c.drawImage(pictures, picture * PRODUCT_FRAME, 0, PRODUCT_FRAME, PRODUCT_FRAME, -11, -11, 22, 22);
+  else c.fillText(emoji, 0, 1);
+  if (amount > 1) {
+    c.fillStyle = full ? "#d9772b" : "#5f9140"; c.beginPath(); c.arc(11, -10, 7.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#fff"; c.font = "900 9px Nunito, sans-serif"; c.fillText(String(amount), 11, -9.5);
+  }
+  c.restore();
+}
+
 export class ItemSprites {
   constructor(onReady) {
     this.masks = null;
@@ -149,7 +179,7 @@ export class ItemSprites {
     c.translate(x, y);
     c.scale(flip ? -scale : scale, scale);
     const [name, at] = OWN_IMAGE[frame] || [], image = this.own[name];
-    if (image?.naturalWidth) c.drawImage(image, at * OWN_FRAME, 0, OWN_FRAME, OWN_FRAME, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
+    if (image?.naturalWidth) c.drawImage(image, at * image.naturalHeight, 0, image.naturalHeight, image.naturalHeight, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
     else if (frame < SHEET_COLS * SHEET_ROWS) c.drawImage(this.sheet, (frame % SHEET_COLS) * FRAME, Math.floor(frame / SHEET_COLS) * FRAME, FRAME, FRAME, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
     c.restore();
   }
@@ -166,7 +196,7 @@ export class ItemSprites {
     if (preview) c.globalAlpha = 0.85;
     this.drawFrame(c, itemFrame(item), x, y, scale * size, item.flip);
     c.restore();
-    if (item.type === "factory" && !preview && isWorking(item)) this.drawSmoke(c, x + (item.flip ? -1 : 1) * CHIMNEY.x * size * scale, y + CHIMNEY.y * size * scale, scale);
+    if (item.type === "factory" && !preview && isWorking(item)) this.drawSmoke(c, x + (item.flip ? -1 : 1) * CHIMNEY.x * size * scale, y + CHIMNEY.y * size * scale, scale * 1.6);
   }
 
   /** Fumaça da chaminé enquanto a fábrica trabalha. */
@@ -194,28 +224,11 @@ export class ItemSprites {
     if (!amount) return;
     const { makes, slots } = CONFIG.items[item.type];
     const product = makes ? makes.product : CONFIG.recipes[jobsDone(item)[0].recipe].makes;
-    this.drawBadge(c, x, y - (BUBBLE_LIFT[item.type] || 0) * scale, scale, CONFIG.products[product], amount, amount >= (makes ? makes.max : slots));
-  }
-
-  drawBadge(c, x, y, scale, { emoji, picture }, amount, full) {
-    c.save();
-    c.translate(x, y + BUBBLE.y * scale);
-    c.scale(scale, scale);
-    c.fillStyle = "rgba(255,255,255,.92)"; c.strokeStyle = "rgba(88,122,66,.35)"; c.lineWidth = 1;
-    c.beginPath(); c.arc(0, 0, BUBBLE.radius, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff";
-    c.font = "16px serif";
-    if (picture !== undefined && this.own.products.naturalWidth) c.drawImage(this.own.products, picture * PRODUCT_FRAME, 0, PRODUCT_FRAME, PRODUCT_FRAME, -11, -11, 22, 22);
-    else c.fillText(emoji, 0, 1);
-    if (amount > 1) {
-      c.fillStyle = full ? "#d9772b" : "#5f9140"; c.beginPath(); c.arc(11, -10, 7.5, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fff"; c.font = "900 9px Nunito, sans-serif"; c.fillText(String(amount), 11, -9.5);
-    }
-    c.restore();
+    drawBadge(c, x, y + (BUBBLE.y - (BUBBLE_LIFT[item.type] || 0)) * scale, scale, CONFIG.products[product], amount, amount >= (makes ? makes.max : slots), this.own.products);
   }
 
   drawCoolerBubble(c, x, y, scale, milk, full) {
-    this.drawBadge(c, x, y - BUBBLE_LIFT.cooler * scale, scale, { emoji: "🥛" }, milk, full);
+    drawBadge(c, x, y + (BUBBLE.y - BUBBLE_LIFT.cooler) * scale, scale, { emoji: "🥛" }, milk, full);
   }
 
   hitCoolerBubble(dx, dy, radius) { return this.hitBubble(dx, dy, radius, "cooler"); }
