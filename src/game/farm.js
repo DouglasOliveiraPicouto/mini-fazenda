@@ -15,6 +15,14 @@ import { CAST, inLake, Lake, PIER, pierLift } from "./lake.js";
 
 const COOLER = { type: "cooler" };
 const MIN_ZOOM = 0.65;
+const MAX_PIXELS = 3_200_000; // pontos do desenho: um pouco mais que uma tela Full HD
+// Abaixo de uns 38 quadros por segundo, em 30 quadros seguidos, o desenho perde um pouco de definição.
+const SLOW_MS = 26, SLOW_FRAMES = 30, MIN_DETAIL = 0.7;
+const POSE_MS = 55;
+/** Hora do quadro atual. Um movimento que começa com performance.now() perde o primeiro quadro parado. */
+const frameTime = () => document.timeline?.currentTime ?? performance.now();
+/** Tempo para andar de um espaço ao outro, em milissegundos. */
+const stepTime = (from, to) => Math.max(240, Math.hypot(to.col - from.col, to.row - from.row) * 360);
 const JUMP_COST = 60; // passos que o personagem anda a mais para não pular uma cerca
 /** Quanto maior, mais à frente na tela. */
 const itemDepth = item => { const { col, row } = itemCenter(item); return col + row; };
@@ -23,6 +31,7 @@ export class FarmRenderer {
   constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove, onAnimalTap, onCoolerTap, onCoolerMove, onLandSignTap, onLandSignMove) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
+    this.detail = 1; // diminui em computadores lentos (watchSpeed)
     this.onPlotClick = onPlotClick;
     this.onBuildingTap = onBuildingTap;
     this.onBuildingMove = onBuildingMove;
@@ -160,10 +169,19 @@ export class FarmRenderer {
   }
 
   resize() {
+    if (!this.fitCanvas() || !this.state) return;
+    // Mudar o tamanho apaga o canvas: sem desenhar já, a fazenda piscaria.
+    cancelAnimationFrame(this.paintRequest);
+    this.paintRequest = null;
+    this.paint();
+  }
+
+  /** Ajusta o canvas e a câmera ao espaço da tela. Devolve true se o canvas foi apagado. */
+  fitCanvas() {
     const rect = this.canvas.getBoundingClientRect();
     // O canvas fica com tamanho zero quando a navegação mobile abre
     // Plantio/Armazém. Não recalcula a câmera enquanto estiver oculto.
-    if (rect.width < 1 || rect.height < 1) return;
+    if (rect.width < 1 || rect.height < 1) return false;
 
     const previousView = this.width > 0 && this.height > 0 && this.scale > 0 && this.origin
       ? {
@@ -174,9 +192,11 @@ export class FarmRenderer {
           camera: { ...this.camera }
         }
       : null;
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(rect.width * dpr);
-    this.canvas.height = Math.round(rect.height * dpr);
+    // Telas muito grandes ou muito nítidas têm um limite de pontos: acima dele só pesa.
+    const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (rect.width * rect.height))) * this.detail;
+    const width = Math.round(rect.width * dpr), height = Math.round(rect.height * dpr);
+    const changed = this.canvas.width !== width || this.canvas.height !== height;
+    if (changed) { this.canvas.width = width; this.canvas.height = height; }
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.width = rect.width;
     this.height = rect.height;
@@ -221,11 +241,11 @@ export class FarmRenderer {
       this.camera.y = this.height / 2 - (this.origin.y + localY * this.scale) * zoom;
     }
 
-    if (this.lakeView) return this.frameLake(this.lakeView);
+    if (this.lakeView) this.frameLake(this.lakeView);
     // O iPhone muda o tamanho da tela em etapas ao virar ou esconder as barras.
-    if (this.framed) return this.resetCamera();
-    this.clampCamera();
-    this.draw();
+    else if (this.framed) this.resetCamera();
+    else { this.clampCamera(); this.draw(); }
+    return changed;
   }
 
   setState(state) {
@@ -1237,7 +1257,35 @@ export class FarmRenderer {
     c.restore();
   }
 
+  /** Pede um desenho. Vários pedidos no mesmo quadro viram um só: cada um custa a tela inteira. */
   draw() {
+    this.paintRequest ??= requestAnimationFrame(now => {
+      this.paintRequest = null;
+      this.watchSpeed(now);
+      this.paint();
+    });
+  }
+
+  /**
+   * Em um computador lento, desenha com menos pontos para o personagem não andar aos trancos.
+   * Só conta enquanto ele anda ou trabalha, quando todo quadro é desenhado.
+   */
+  watchSpeed(now) {
+    const gap = now - this.paintedAt;
+    this.paintedAt = now;
+    if (!(this.playerMove || this.playerAction) || !(gap < 1000)) { this.pacing = null; return; }
+    const pacing = this.pacing ??= { frames: 0, time: 0 };
+    pacing.frames++; pacing.time += gap;
+    if (pacing.frames < SLOW_FRAMES) return;
+    if (pacing.time / pacing.frames > SLOW_MS && this.detail > MIN_DETAIL) {
+      this.detail = Math.max(MIN_DETAIL, this.detail * 0.8);
+      this.resize();
+    }
+    this.pacing = null;
+  }
+
+  /** Desenha agora. Use draw(), a não ser que a tela tenha acabado de ser apagada. */
+  paint() {
     if (!this.ctx || !this.state) return;
     // Com a fazenda já centralizada, o botão de centralizar não tem o que fazer (no celular ele some).
     if (this.shownFramed !== this.framed) { this.shownFramed = this.framed; this.controls?.classList.toggle("framed", this.framed); }
@@ -2279,28 +2327,30 @@ export class FarmRenderer {
       return Math.atan2(dx-dy,dx+dy);
     };
     this.greetingStarted=null;
-    const started=performance.now();
+    const started=frameTime();
     this.playerMove={path,index:0,from:{...this.state.player},to:path[0],
-      started,duration:420*this.pace};
+      started,duration:stepTime(this.state.player,path[0])*this.pace};
     this.playerHeading=facing(this.state.player,path[0]);
 
     const animate=now=>{
       if(!this.playerMove||!this.state)return;
-      const move=this.playerMove,from=move.from,to=move.to;
-      const progress=Math.min(1,(now-move.started)/move.duration);
-      const eased=progress*progress*(3-2*progress);
-      this.state.player={col:from.col+(to.col-from.col)*eased,row:from.row+(to.row-from.row)*eased};
-      this.draw();
-      if(progress<1){this.playerAnimationFrame=requestAnimationFrame(animate);return;}
-      this.state.player={...to};
-      move.index++;
-      if(move.index>=move.path.length){
-        this.playerMove=null;this.playerAnimationFrame=null;this.draw();
-        window.dispatchEvent(new CustomEvent("farm:player-moved",{detail:this}));return;
+      const move=this.playerMove;
+      // Passo constante de um espaço ao outro. O tempo que sobra passa para o próximo espaço:
+      // parar em cada um faria o personagem andar aos trancos.
+      while(now-move.started>=move.duration){
+        this.state.player={...move.to};
+        if(++move.index>=move.path.length){
+          this.playerMove=null;this.playerAnimationFrame=null;this.draw();
+          window.dispatchEvent(new CustomEvent("farm:player-moved",{detail:this}));return;
+        }
+        move.started+=move.duration;
+        move.from={...move.to};move.to=move.path[move.index];
+        this.playerHeading=facing(move.from,move.to);
+        move.duration=stepTime(move.from,move.to)*this.pace;
       }
-      move.from={...to};move.to=move.path[move.index];move.started=now;
-      this.playerHeading=facing(move.from,move.to);
-      move.duration=Math.max(240,Math.hypot(move.to.col-move.from.col,move.to.row-move.from.row)*360)*this.pace;
+      const {from,to}=move,progress=Math.max(0,(now-move.started)/move.duration);
+      this.state.player={col:from.col+(to.col-from.col)*progress,row:from.row+(to.row-from.row)*progress};
+      this.draw();
       this.playerAnimationFrame=requestAnimationFrame(animate);
     };
     this.playerAnimationFrame=requestAnimationFrame(animate);
@@ -2314,7 +2364,7 @@ export class FarmRenderer {
       const dx=Math.round(target.col)-this.state.player.col,dy=Math.round(target.row)-this.state.player.row;
       if(dx||dy)this.playerHeading=Math.atan2(dx-dy,dx+dy);
     }
-    this.playerAction=action;const started=performance.now(),duration=(action==="harvesting"?1050:action==="milking"?1650:1350)*this.pace;
+    this.playerAction=action;const started=frameTime(),duration=(action==="harvesting"?1050:action==="milking"?1650:1350)*this.pace;
     const animate=now=>{
       if(this.playerAction!==action)return;
       this.playerActionProgress=Math.min(1,Math.max(0,(now-started)/duration));this.draw();
@@ -2377,6 +2427,18 @@ export class FarmRenderer {
     requestAnimationFrame(animate);
   }
 
+  /** O personagem em 3D. É a parte mais cara: em um computador lento, a pose muda a cada dois quadros. */
+  farmerFrame(pose) {
+    if(this.detail===1)return this.farmer3D.render(pose);
+    const kept=this.farmerCopy??={canvas:document.createElement("canvas"),at:-Infinity},now=performance.now();
+    if(now-kept.at<POSE_MS&&kept.model===this.farmer3D.model)return kept.canvas;
+    const drawn=this.farmer3D.render(pose),{canvas}=kept;
+    canvas.width=drawn.width;canvas.height=drawn.height;
+    canvas.getContext("2d").drawImage(drawn,0,0);
+    kept.at=now;kept.model=this.farmer3D.model;
+    return canvas;
+  }
+
   farmerPose() {
     if(this.playerMove||this.playerAction)this.idleSince=null;
     if(this.playerMove)return {move:"walk"};
@@ -2420,9 +2482,9 @@ export class FarmRenderer {
         const box=92*s;
         // Renderiza perto do tamanho final na tela para ficar nítido e leve.
         const pixels=box*Math.abs(c.getTransform().a);
-        const size=Math.max(128,Math.min(512,Math.ceil(pixels*1.6/32)*32));
+        const size=Math.max(128,Math.min(512,Math.ceil(pixels*(this.detail<1?1.1:1.6)/32)*32));
         const pose=this.farmerPose();
-        const modelCanvas=this.farmer3D.render({heading:this.playerHeading,size,...pose});
+        const modelCanvas=this.farmerFrame({heading:this.playerHeading,size,...pose});
         c.drawImage(modelCanvas,-box/2,-2*s-box*this.farmerFootLine,box,box);
         if(pose.rod!==undefined)this.placeRodHand(x-box/2+this.farmer3D.grip.x*box,y-2*s-box*this.farmerFootLine+this.farmer3D.grip.y*box);
         c.restore();
