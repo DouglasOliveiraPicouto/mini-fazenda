@@ -659,3 +659,8 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 ### 2026-12-22 — Jogo não falha mais à noite com lampião ou fábrica (cache v245)
 - Correção: à noite, com um lampião na fazenda ou com a fábrica trabalhando, cada desenho parava no meio com erro: a fazenda não aparecia, e a página podia acabar fechando. Em `drawWeatherLight` (`src/game/farm.js`), `unit` era usado nas luzes dos itens antes de ser declarado. O defeito veio com o lago.
 - Testado em Chromium, comparando com a v243: noite, noite de chuva, dia e dia de chuva, com lampião, com a fábrica trabalhando e parada, e sem nenhum dos dois. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Espantalho cobre uma área maior (cache v246)
+- A pedido, o espantalho alcança 3 espaços para cada lado (eram 2): de 24 para 48 canteiros em volta dele. Vale para afastar os corvos e para a colheita em dobro, inclusive nos espantalhos que já estão na fazenda. O preço continua 150.
+- O alcance agora é de cada item (`reach` em `CONFIG.items`), no lugar de `itemReach`. O poço continua com 2.
+- Testado em Chromium, comparando com a v243: canteiros cobertos, área destacada ao tocar no espantalho e um corvo mandado a um canteiro a 3 espaços, que antes comia a planta e agora foge. Teste em aparelho real ainda não executado.

@@ -56,7 +56,7 @@ export function petSpots(state, type) {
 /** Há um item deste tipo alcançando o canteiro? */
 export function reaches(state, type, col, row) {
   return (state.items || []).some(item => item.type === type &&
-    Math.max(Math.abs(item.col - col), Math.abs(item.row - row)) <= CONFIG.itemReach);
+    Math.max(Math.abs(item.col - col), Math.abs(item.row - row)) <= CONFIG.items[type].reach);
 }
 
 /** O que um item ou animal produz. */
