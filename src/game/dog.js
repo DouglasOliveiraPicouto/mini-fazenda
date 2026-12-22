@@ -1,4 +1,5 @@
 // O cachorro da fazenda: anda atrás do personagem, senta por perto e gosta de carinho.
+// Com uma casinha, descansa nela quando o personagem fica parado.
 // Os quadros são gravados de um modelo 3D, em cinco direções; as outras três são espelhadas.
 const SHEET_URL = new URL("../../assets/cachorro-sprites.webp", import.meta.url).href;
 
@@ -14,6 +15,7 @@ export const PET_MS = 1500;
 const FOLLOW_FROM = 1.15;     // mais longe que isso, ele vem atrás
 const FOLLOW_UNTIL = 0.8;
 const SETTLE_MS = 500;        // tempo do personagem parado até ele escolher onde sentar
+const HOME_MS = 8000;         // tempo do personagem parado até ele ir para a casinha
 const MIN_SPEED = 2.6;
 const MAX_SPEED = 9;
 const CHASE_SPEED = 7;
@@ -61,6 +63,7 @@ export class Dog {
     this.dog = dog;             // {col, row} dentro do progresso salvo
     this.trail = [];            // por onde o personagem passou e ele ainda não
     this.spot = null;
+    this.home = null;            // casinha onde ele está descansando
     this.moving = false;
     this.standing = false;       // de pé, pronto para andar
     this.following = false;
@@ -76,8 +79,9 @@ export class Dog {
    * dog e player: posições na fazenda. walking e busy: o personagem está andando; está
    * andando ou trabalhando.
    * spotCost(col, row): quanto o lugar é ruim para sentar; Infinity se não der.
+   * homes: o tapete na frente de cada casinha, {col, row, heading}.
    */
-  update(dog, player, { walking, busy }, spotCost, now = performance.now()) {
+  update(dog, player, { walking, busy }, spotCost, homes = [], now = performance.now()) {
     if (dog !== this.dog) this.reset(dog);
     if (!dog || !player) return;
     const seconds = Math.min(0.1, (now - (this.lastUpdate ?? now)) / 1000);
@@ -106,9 +110,17 @@ export class Dog {
     if (!this.following && !this.spot && this.playerStillSince !== null && now - this.playerStillSince > SETTLE_MS) {
       this.spot = this.chooseSpot(player, spotCost);
     }
+    // Parado há mais tempo, vai para a casinha mais perto; quando o personagem anda, ele volta.
+    if (this.home && !homes.some(home => distance(home, this.home) < 0.01)) { this.home = null; this.spot = null; }
+    if (busy) this.home = null;
+    else if (homes.length && !this.home && now - this.playerStillSince > HOME_MS) {
+      this.home = homes.map(home => ({ home, away: distance(home, dog) })).sort((a, b) => a.away - b.away)[0].home;
+      this.spot = this.home; this.following = false; this.trail.length = 0;
+    }
     // Com movimento reduzido, ele aparece direto no lugar.
     if (this.still && this.playerStillSince !== null) {
-      Object.assign(dog, this.chooseSpot(player, spotCost));
+      const { col, row } = this.home || this.chooseSpot(player, spotCost);
+      Object.assign(dog, { col, row });
       this.trail.length = 0; this.following = false; this.moving = false; this.standing = false;
       this.heading = this.restHeading(player);
       return;
@@ -139,6 +151,7 @@ export class Dog {
 
   /** Sentado, olha para quem joga, um pouco virado para o personagem. */
   restHeading(player) {
+    if (this.home) return this.home.heading;
     const side = (this.dog.col - player.col) - (this.dog.row - player.row);
     return Math.abs(side) < 0.4 ? 0 : -Math.sign(side) * Math.PI / 4;
   }
@@ -159,6 +172,7 @@ export class Dog {
     this.quarry = quarry;
     this.trail.length = 0;
     this.spot = null;
+    this.home = null;
     this.following = !quarry;
   }
 

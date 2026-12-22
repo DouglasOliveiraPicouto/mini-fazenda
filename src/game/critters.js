@@ -1,4 +1,4 @@
-// Desenho e andar dos bichos pequenos: corvos, ratinho, lobo, gato e galinhas.
+// Desenho e andar dos bichos pequenos: corvos, passarinhos, ratinho, lobo, gato e galinhas.
 // Os quadros são gravados de modelos 3D, como os do cachorro: cinco direções (as outras três
 // são espelhadas), cada uma com 8 quadros em movimento e 8 no lugar.
 import { drawHearts, drawShout, PET_MS } from "./dog.js";
@@ -13,6 +13,7 @@ const SHEET_COLS = 16;            // uma linha para cada direção
  */
 const LOOKS = {
   crow: { file: "corvo-sprites.webp", frame: 160, box: 73, feet: 0.766, shadow: [12, 5], head: 48, fly: 45, rest: 130 },
+  bird: { file: "passarinho-sprites.webp", frame: 160, box: 52, feet: 0.766, shadow: [8, 3.5], head: 36, fly: 34, rest: 110 },
   mouse: { file: "ratinho-sprites.webp", frame: 160, box: 47, feet: 0.7148, shadow: [9, 4], head: 34, step: 7, rest: 80 },
   wolf: { file: "lobo-sprites.webp", frame: 224, box: 90, feet: 0.7587, shadow: [21, 8.5], head: 62, step: 6.5, rest: 120 },
   cat: { file: "gato-sprites.webp", frame: 192, box: 55, feet: 0.7784, shadow: [11, 5], head: 40, step: 9, rest: 170 },
@@ -21,6 +22,7 @@ const LOOKS = {
 const POSES = 8;
 const Z = 38;                     // altura de voo: pontos por espaço
 const BROWN = "#dd9a62";          // galinhas caipiras, pintadas a partir das brancas
+const CUSHION = 8;               // altura da almofada do gato, em unidades da fazenda
 const ALERT = { radius: 15, lift: 14 };
 
 export class CritterSprites {
@@ -45,14 +47,14 @@ export class CritterSprites {
     this.brownHen = canvas;
   }
 
-  /** x, y: apoio no chão. z: altura do voo, em espaços. stride: quanto já andou, em espaços. */
-  draw(c, kind, x, y, scale, { heading, moving, stride = 0, z = 0, fade = 1, brown = false, phase = 0 }, now = performance.now()) {
+  /** x, y: apoio no chão. z: altura do voo, em espaços. stride: quanto já andou, em espaços. perched: no galho, quieto. */
+  draw(c, kind, x, y, scale, { heading, moving, stride = 0, z = 0, fade = 1, brown = false, phase = 0, perched = false }, now = performance.now()) {
     const { frame, box, feet, shadow, step, fly, rest } = LOOKS[kind];
     const sheet = brown && this.brownHen || this.sheets[kind];
     const turn = Math.atan2(Math.sin(heading), Math.cos(heading)), direction = Math.round(Math.abs(turn) / (Math.PI / 4));
     const pose = moving
       ? Math.floor(fly ? now / fly + phase : stride * step + phase) % POSES
-      : POSES + (this.still ? 0 : Math.floor(now / rest + phase) % POSES);
+      : POSES + (this.still || perched ? 0 : Math.floor(now / rest + phase) % POSES);
     c.save();
     c.translate(x, y);
     c.scale(scale, scale);
@@ -60,7 +62,7 @@ export class CritterSprites {
     // Quanto mais alto o voo, menor e mais fraca a sombra.
     const near = 1 / (1 + z * 0.5);
     c.fillStyle = `rgba(52,78,40,${0.24 * near})`;
-    c.beginPath(); c.ellipse(0, 0, shadow[0] * near, shadow[1] * near, 0, 0, Math.PI * 2); c.fill();
+    if (!perched) { c.beginPath(); c.ellipse(0, 0, shadow[0] * near, shadow[1] * near, 0, 0, Math.PI * 2); c.fill(); }
     if (sheet.width) {
       if (turn > 0) c.scale(-1, 1);
       c.drawImage(sheet, pose % SHEET_COLS * frame, direction * frame, frame, frame, -box / 2, -box * feet - z * Z, box, box);
@@ -106,13 +108,14 @@ export class CritterSprites {
   }
 }
 
-/** O gato passeia sozinho, senta e corre atrás do ratinho. */
+/** O gato passeia sozinho, descansa no cantinho dele, se tiver, e corre atrás do ratinho. */
 export class Cat {
   constructor() { this.reset(null); }
 
   reset(cat) {
     this.cat = cat;               // {col, row} dentro do progresso salvo
     this.goal = null;
+    this.inBed = false;
     this.restUntil = 0;
     this.moving = false;
     this.heading = Math.PI / 4;
@@ -120,10 +123,17 @@ export class Cat {
     this.pettedAt = -Infinity;
   }
 
-  /** spotCost(col, row): quanto o lugar é ruim para sentar; Infinity se não dá para passar. */
-  update(cat, seconds, mouse, land, spotCost, now = performance.now()) {
+  /**
+   * spotCost(col, row): quanto o lugar é ruim para sentar; Infinity se não dá para passar.
+   * beds: onde ficam as almofadas dos cantinhos do gato.
+   */
+  update(cat, seconds, mouse, land, spotCost, beds = [], now = performance.now()) {
     if (cat !== this.cat) this.reset(cat);
     if (!cat) return;
+    // Já deitado, continua no cantinho mesmo depois de fechar e abrir o jogo.
+    const bed = beds.find(spot => distance(spot, cat) < 0.06);
+    if (bed && !this.inBed && !this.goal) this.restUntil = Math.max(this.restUntil, now + 15000);
+    this.inBed = !!bed && !mouse && !this.goal;
     this.hunting = !!mouse;
     if (mouse) {
       this.goal = null; this.restUntil = 0;
@@ -131,12 +141,14 @@ export class Cat {
       return;
     }
     if (!this.goal && now > this.restUntil) {
-      this.goal = this.chooseGoal(land, spotCost);
+      this.goal = !bed && beds.length && Math.random() < 0.5 ? this.reachable(beds[Math.floor(Math.random() * beds.length)], spotCost, 0.75) : null;
+      this.goal ||= this.chooseGoal(land, spotCost);
       if (!this.goal) this.restUntil = now + 3000;
     }
     if (this.goal && this.step(this.goal, 1.25 * seconds) < 0.03) {
+      const home = beds.includes(this.goal) || beds.some(spot => distance(spot, cat) < 0.06);
       this.goal = null;
-      this.restUntil = now + 5000 + Math.random() * 9000;
+      this.restUntil = now + (home ? 20000 + Math.random() * 20000 : 5000 + Math.random() * 9000);
     }
     this.moving = !!this.goal;
     if (!this.moving && Math.cos(this.heading) < 0.5) this.heading = Math.sign(this.heading || 1) * Math.PI / 4; // sentado, olha para quem joga
@@ -155,25 +167,33 @@ export class Cat {
 
   /** Um lugar livre, com caminho reto livre até ele. */
   chooseGoal({ cols, rows, left, top }, spotCost) {
-    // Preso em cima de algo que chegou depois, ele pode sair por qualquer lado.
-    const stuck = spotCost(this.cat.col, this.cat.row) === Infinity;
     for (let i = 0; i < 12; i++) {
       const goal = { col: Math.random() * (cols - 1) - left, row: Math.random() * (rows - 1) - top };
-      if (spotCost(goal.col, goal.row) > 0) continue;
-      const length = distance(this.cat, goal), steps = Math.ceil(length / 0.35);
-      let clear = length > 1;
-      for (let s = 1; s < steps && clear && !stuck; s++) {
-        clear = spotCost(this.cat.col + (goal.col - this.cat.col) * s / steps, this.cat.row + (goal.row - this.cat.row) * s / steps) < Infinity;
-      }
-      if (clear) return goal;
+      if (spotCost(goal.col, goal.row) > 0 || distance(this.cat, goal) <= 1) continue;
+      if (this.reachable(goal, spotCost)) return goal;
     }
     return null;
   }
 
+  /** Devolve o lugar se o caminho reto até ele está livre. `margin`: final do caminho que não conta. */
+  reachable(goal, spotCost, margin = 0) {
+    // Preso em cima de algo que chegou depois, ele pode sair por qualquer lado.
+    if (spotCost(this.cat.col, this.cat.row) === Infinity) return goal;
+    const length = distance(this.cat, goal), steps = Math.ceil(length / 0.35);
+    for (let s = 1; s < steps && length * (1 - s / steps) > margin; s++) {
+      if (spotCost(this.cat.col + (goal.col - this.cat.col) * s / steps, this.cat.row + (goal.row - this.cat.row) * s / steps) === Infinity) return null;
+    }
+    return goal;
+  }
+
+  /** Altura da almofada, quando está nela. */
+  get lift() { return this.inBed ? CUSHION : 0; }
+
   pet(now = performance.now()) { this.pettedAt = now; }
 
   draw(c, sprites, x, y, scale, now = performance.now()) {
-    sprites.draw(c, "cat", x, y, scale, this, now);
+    y -= this.lift * scale;
+    sprites.draw(c, "cat", x, y, scale, { heading: this.heading, moving: this.moving, stride: this.stride }, now);
     const petted = (now - this.pettedAt) / PET_MS;
     if (petted >= 1 && !this.hunting) return;
     c.save();

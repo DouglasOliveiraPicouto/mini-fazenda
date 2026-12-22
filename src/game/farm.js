@@ -6,7 +6,8 @@ import { animalCellFree, animalReady, AnimalSprites, bubbleOffset } from "./anim
 import { Dog } from "./dog.js";
 import { Cat, CritterSprites, HenFlock } from "./critters.js";
 import { Dangers, distance } from "../systems/dangers.js";
-import { fenceStock, isGate, itemCenter, itemReady, itemSize, ItemSprites } from "./items.js";
+import { Wildlife, farScale } from "../systems/wildlife.js";
+import { fenceStock, isGate, itemCenter, itemReady, itemSize, ItemSprites, petSpots } from "./items.js";
 import { plotReady } from "../systems/economy.js";
 import { PlantSprites } from "./plants.js";
 
@@ -100,7 +101,9 @@ export class FarmRenderer {
     this.critters = new CritterSprites(() => this.draw());
     this.cat = new Cat();
     this.hens = new HenFlock();
+    this.wildlife = new Wildlife({ still: this.critters.still });
     this.dangers = new Dangers({
+      wildlife: this.wildlife,
       grid: () => this.gridSize(),
       blocked: (col, row) => this.dogSpotCost(col, row) > 0,
       onEvent: (name, data) => this.onDanger?.(name, data)
@@ -1139,7 +1142,7 @@ export class FarmRenderer {
     const c = this.ctx;
     const { cols, rows, left, top } = this.gridSize();
     this.updateCritters();
-    this.dog.update(this.state.dog, this.state.player, { walking: !!this.playerMove, busy: !!(this.playerMove || this.playerAction) }, (col, row) => this.dogSpotCost(col, row));
+    this.dog.update(this.state.dog, this.state.player, { walking: !!this.playerMove, busy: !!(this.playerMove || this.playerAction) }, (col, row) => this.dogSpotCost(col, row), petSpots(this.state, "doghouse"));
     this.drawBackground(c, cols, rows);
     c.save();
     // Uma única câmera transforma toda a paisagem: o céu, as nuvens,
@@ -1276,10 +1279,22 @@ export class FarmRenderer {
       const p=this.tileGround(hen.col+left,hen.row+top);
       addLayer(p.y,()=>this.critters.draw(c,"hen",p.x,p.y,this.scale,hen),"hen");
     }
+    // Os bichos da mata ficam entre as árvores e, mais ao fundo, parecem menores.
+    this.wildlifeMoving=false;
+    const view=this.sceneryView();
+    for(const one of this.wildlife.shown){
+      const p=this.tileGround(one.col,one.row),perched=!!one.tree&&!one.trip,x=(p.x-this.origin.x)/this.scale;
+      if(x<view.left-60||x>view.right+60)continue;
+      this.wildlifeMoving||=one.moving;
+      // Chegando ao galho, o pássaro já passa pela frente da copa.
+      const depth=one.tree?Math.max(p.y,this.tileGround(one.tree.col,one.tree.row).y+1):p.y;
+      addLayer(depth,()=>this.critters.draw(c,one.kind,p.x,p.y,this.scale*farScale(one),{...one,perched}),"wildlife");
+    }
     for(const actor of this.dangers.actors){
-      if(actor.delay>0)continue;
-      const p=this.tileGround(actor.col+left,actor.row+top);
-      addLayer(p.y,()=>actor.carrying?this.critters.drawThief(c,p.x,p.y,this.scale,actor):this.critters.draw(c,actor.kind,p.x,p.y,this.scale,{...actor,moving:actor.mode!=="busy",phase:actor.index*3}),actor.kind);
+      const p=this.tileGround(actor.col+left,actor.row+top),size=this.scale*farScale(this.dangers.toForest(actor));
+      // Esperando a vez, o segundo corvo continua no galho.
+      if(actor.delay>0){addLayer(p.y+1,()=>this.critters.draw(c,actor.kind,p.x,p.y,size,{...actor,moving:false,perched:actor.z>1}),actor.kind);continue;}
+      addLayer(p.y,()=>actor.carrying?this.critters.drawThief(c,p.x,p.y,size,actor):this.critters.draw(c,actor.kind,p.x,p.y,size,{...actor,moving:actor.mode!=="busy",phase:actor.index*3}),actor.kind);
     }
 
     // Ordem estável para elementos na mesma profundidade.
@@ -1545,6 +1560,7 @@ export class FarmRenderer {
     this.crittersAt=now;
     if(!seconds||!this.canvas.offsetParent)return;
     const {state,dangers}=this,spotCost=(col,row)=>this.dogSpotCost(col,row);
+    this.wildlife.update(seconds,{trees:(state.trees||[]).filter(tree=>tree.fixed),pond:state.pond?.fixed?state.pond:null,view:this.sceneryView(),night:this.isNight?.()});
     if(!state.plotMode&&!state.fenceMode&&!this.itemGhost){
       dangers.update(state,seconds,{player:state.player,cat:state.cat,dog:state.dog,night:this.isNight?.()});
     }
@@ -1552,7 +1568,7 @@ export class FarmRenderer {
     // O cachorro deixa o lobo chegar perto do galinheiro e então parte para cima.
     const alarmed=wolf&&dangers.onLand(wolf,.6)&&(wolf.mode!=="coming"||distance(wolf,wolf.coop)<4);
     this.dog.chase(state.dog&&alarmed?wolf:null);
-    this.cat.update(state.cat,seconds,mouse&&dangers.onLand(mouse,.3)?mouse:null,this.gridSize(),spotCost,now);
+    this.cat.update(state.cat,seconds,mouse&&dangers.onLand(mouse,.3)?mouse:null,this.gridSize(),spotCost,petSpots(state,"catbed"),now);
     this.hens.update(state,seconds,!!wolf&&wolf.mode!=="leaving"&&dangers.onLand(wolf,1.5),spotCost,now);
   }
 
@@ -1589,7 +1605,7 @@ export class FarmRenderer {
     const pet=this.state?.[kind];
     if(!pet||others.some(other=>other&&itemDepth(other)>pet.col+pet.row))return false;
     const p=this.petPosition(kind),dx=((screenX-this.camera.x)/this.camera.zoom-p.x)/this.scale,dy=((screenY-this.camera.y)/this.camera.zoom-p.y)/this.scale;
-    return kind==="dog"?this.dog.hit(dx,dy):this.critters.hit(kind,dx,dy);
+    return kind==="dog"?this.dog.hit(dx,dy):this.critters.hit(kind,dx,dy+this.cat.lift);
   }
 
   /** Quanto um lugar é ruim para o cachorro sentar. */
@@ -2083,7 +2099,7 @@ export class FarmRenderer {
       // Andar e trabalhar já redesenham a fazenda a cada quadro.
       if(this.playerMove||this.playerAction||!this.canvas.offsetParent)return;
       if(still&&!this.dangers.visit)return;
-      if(now-last<(this.dangers.visit||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.hens.shown?.some(hen=>hen.moving)?32:this.greetingStarted===null?80:32))return;
+      if(now-last<(this.dangers.visit||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.wildlifeMoving||this.hens.shown?.some(hen=>hen.moving)?32:this.greetingStarted===null?80:32))return;
       last=now;this.draw();
     };
     requestAnimationFrame(animate);

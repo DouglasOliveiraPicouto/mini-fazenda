@@ -7,6 +7,7 @@ import { CONFIG } from "../config.js";
 import { plotReady } from "./economy.js";
 import { reaches } from "../game/items.js";
 import { hensIn, isScared, loseHen, scareHens } from "../game/coop.js";
+import { aroundPond } from "./wildlife.js";
 
 export const distance = (a, b) => Math.hypot(a.col - b.col, a.row - b.row);
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -16,7 +17,7 @@ const PLAYER_REACH = 1.7, CAT_REACH = 0.8, DOG_REACH = 1.5;
 const SPEED = { crow: 4.2, mouse: 3.4, wolf: 2.6 }, FLEE = { crow: 6, mouse: 6.5, wolf: 5.6 };
 const CARRYING = 2.2;              // com a galinha na boca, o lobo corre menos e dá para ver
 const FLIGHT = 3.4;               // altura de voo dos corvos, em espaços
-const FAR = { crow: 9, mouse: 1.5, wolf: 3.5 }; // de quão longe da fazenda cada um vem
+const CLIMB = 5;                  // espaços por segundo, para subir e descer
 /** Lugar do corvo e do ratinho no canteiro: na frente da planta, um de cada lado. */
 const BESIDE = [{ col: 0.36, row: -0.1 }, { col: -0.1, row: 0.36 }];
 export const KINDS = ["crow", "mouse", "wolf"];
@@ -24,10 +25,12 @@ export const KINDS = ["crow", "mouse", "wolf"];
 export class Dangers {
   /**
    * grid(): {cols, rows, left, top} da fazenda.  blocked(col, row): o lugar está ocupado?
+   * wildlife: os bichos da mata (src/systems/wildlife.js), de onde cada um sai e para onde volta.
    * onEvent(nome, dados): "coming", "eaten", "hens" e "scared". Chega fora do desenho.
    */
-  constructor({ grid, blocked, onEvent }) {
+  constructor({ grid, blocked, wildlife, onEvent }) {
     this.grid = grid;
+    this.wildlife = wildlife;
     this.blocked = blocked;
     this.tell = (name, data) => queueMicrotask(() => onEvent(name, data));
     this.visit = null;            // { kind, actors, warned }
@@ -37,7 +40,7 @@ export class Dangers {
   /** Quem ainda está atacando, e não indo embora. */
   get threats() { return this.actors.filter(actor => actor.mode !== "leaving"); }
 
-  reset() { this.visit = null; }
+  reset() { this.visit = null; this.wildlife.reset(); }
 
   /* ---------- quem vem, e quando ---------- */
   plotsFor(state, kind) {
@@ -123,17 +126,13 @@ export class Dangers {
   }
 
   newActor(kind, data) {
-    return { kind, index: 0, ...data, ...this.outside(kind, data.spot), z: kind === "crow" ? FLIGHT : 0, mode: "coming", done: 0, heading: 0, stride: 0, delay: 0, fade: 1 };
+    const { one, col, row, ...start } = this.wildlife.take(kind);
+    return { kind, index: 0, heading: 0, ...data, ...start, ...this.fromForest({ col, row }), one, mode: "coming", done: 0, stride: 0, delay: 0 };
   }
 
-  /** Ponto fora da fazenda por onde o bicho entra e sai: a borda de trás ou a mais próxima. */
-  outside(kind, spot) {
-    const { cols, rows, left, top } = this.grid(), far = FAR[kind];
-    if (kind === "crow") return spot.col - spot.row > (cols - rows) / 2 - left + top ? { col: spot.col + far * 0.35, row: spot.row - far } : { col: spot.col - far, row: spot.row + far * 0.35 };
-    const exits = [{ col: -left - far, row: spot.row }, { col: spot.col, row: -top - far }];
-    if (kind === "mouse") exits.push({ col: cols - left - 1 + far, row: spot.row }, { col: spot.col, row: rows - top - 1 + far });
-    return exits.sort((a, b) => distance(a, spot) - distance(b, spot))[0];
-  }
+  /** A mata conta os espaços do canto de trás; a fazenda, do canteiro inicial. */
+  fromForest({ col, row }) { const { left, top } = this.grid(); return { col: col - left, row: row - top }; }
+  toForest({ col, row }) { const { left, top } = this.grid(); return { col: col + left, row: row + top }; }
 
   /* ---------- cada quadro ---------- */
   move(state, actor, seconds, { player, cat, dog }) {
@@ -141,24 +140,30 @@ export class Dangers {
     if (actor.delay > 0) { actor.delay -= seconds; return; }
     if (actor.mode === "leaving") {
       const left = this.walk(actor, actor.exit, (actor.carrying ? CARRYING : FLEE[actor.kind]) * seconds);
-      if (actor.kind === "crow") actor.z = Math.min(FLIGHT, actor.z + 3.2 * seconds);
-      actor.fade = Math.min(1, left / 1.2);
-      if (left < 0.05) actor.gone = true;
+      if (actor.kind === "crow") this.fly(actor, actor.exit.z + left * 0.6, seconds);
+      else actor.fade = Math.min(1, left / 1.2);
+      if (left < 0.05) {
+        actor.gone = true;
+        this.wildlife.giveBack(actor.one, { ...actor, ...this.toForest(actor) }, actor.exit);
+      }
       return;
     }
+    actor.fade = Math.min(1, actor.fade + 1.5 * seconds);
     if (!this.visit.warned && this.onLand(actor, 1)) {
       this.visit.warned = true;
       this.tell("coming", { kind: actor.kind, crop: actor.plot?.crop, count: this.actors.length, guarded: !!actor.guarded });
     }
     // Alguém por perto põe o bicho para correr.
     const near = (who, reach) => who && distance(who, actor) < reach && actor.z < 1.2 && this.onLand(actor, 0.8);
-    if (near(player, PLAYER_REACH)) return this.scare(actor, "player");
+    // Vindo da mata, o lobo cruza a fazenda: só o personagem perto do galinheiro o assusta.
+    const passing = actor.kind === "wolf" && actor.mode === "coming" && distance(actor, actor.spot) > 2.5;
+    if (!passing && near(player, PLAYER_REACH)) return this.scare(actor, "player");
     if (actor.kind === "mouse" && near(cat, CAT_REACH)) return this.scare(actor, "cat");
     if (actor.kind === "wolf" && near(dog, DOG_REACH)) return this.scare(actor, "dog");
 
     if (actor.mode === "coming") {
       const left = this.walk(actor, actor.spot, SPEED[actor.kind] * seconds);
-      if (actor.kind === "crow") actor.z = Math.min(FLIGHT, left * 0.6);
+      if (actor.kind === "crow") this.fly(actor, left * 0.6, seconds);
       if (actor.guarded && left < 2.2) return this.scare(actor, "scarecrow");
       if (left < 0.02) { actor.mode = "busy"; actor.z = 0; actor.heading = this.restHeading(actor); }
       return;
@@ -202,7 +207,8 @@ export class Dangers {
 
   leave(actor) {
     actor.mode = "leaving";
-    actor.exit = this.outside(actor.kind, actor);
+    const refuge = this.wildlife.refuge(actor.kind, actor.one);
+    actor.exit = { ...refuge, ...this.fromForest(refuge) };
   }
 
   onLand({ col, row }, margin = 0) {
@@ -211,7 +217,9 @@ export class Dangers {
   }
 
   /** Anda até `target` e devolve quanto falta. */
-  walk(actor, target, step) {
+  walk(actor, goal, step) {
+    let target = goal;
+    if (actor.kind !== "crow") target = this.fromForest(aroundPond(this.toForest(actor), this.toForest(goal), this.wildlife.pond));
     const left = distance(actor, target);
     if (left > 0.02) actor.heading = Math.atan2((target.col - actor.col) - (target.row - actor.row), (target.col - actor.col) + (target.row - actor.row));
     const moved = Math.min(left, step);
@@ -220,7 +228,12 @@ export class Dangers {
       actor.row += (target.row - actor.row) * moved / left;
     }
     actor.stride += moved;
-    return left - moved;
+    return distance(actor, goal);
+  }
+  /** Leva o corvo até a altura pedida, sem saltos. */
+  fly(actor, height, seconds) {
+    const change = Math.min(FLIGHT, height) - actor.z;
+    actor.z += Math.sign(change) * Math.min(Math.abs(change), CLIMB * seconds);
   }
 
   /** Parado, fica de lado, virado para o que veio atacar. */

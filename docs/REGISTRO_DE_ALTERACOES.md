@@ -507,3 +507,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 ### 2026-12-22 — O lobo leva uma galinha (cache v221)
 - A pedido, o lobo que não é espantado a tempo sai correndo com uma galinha na boca, e as outras ficam 5 min sem botar. Ele nunca leva a última: com uma só, apenas assusta. `CONFIG.dangers.wolf.harm` volta para `"scare"` se for preciso.
 - Testado em Chromium simulando iPhone: levar uma galinha, não levar a última e a contagem no galinheiro. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Bichos vivendo na mata e casinhas (cache v222)
+- A pedido, a mata atrás da fazenda ganhou vida: o lobo passeia e espia entre as árvores, o ratinho corre de um lugar a outro, e corvos e passarinhos (bem-te-vis, novos) voam, pousam nas copas e ciscam no chão. Regras em `src/systems/wildlife.js`. Aparecem em qualquer nível; os ataques seguem os níveis de antes.
+- O bicho que ataca é o mesmo que estava na mata: sai de onde está e, espantado ou não, volta para lá. Lobo e ratinho dão a volta na lagoa. Quem está mais ao fundo é desenhado menor.
+- O personagem parado na plantação não assusta o lobo que só está passando; perto do galinheiro, sim.
+- Casinha do cachorro (180 moedas, nível 5) e Cantinho do gato (160, nível 6), na Loja, em Animais. O cachorro descansa no tapete depois de 8 s com o personagem parado e volta quando ele anda; o gato tira sonecas no cesto. O campo `pet` em `CONFIG.items` põe o item nessa aba.
+- Com movimento reduzido, os bichos da mata ficam parados. Fora da tela, não são desenhados.
+- Imagens novas: `passarinho-sprites.webp` (180 KB) e `casinhas.webp` (19 KB); `loja.webp` ganhou os dois desenhos.
+- Testado em Chromium simulando iPhone, em pé e deitado: vida na mata, ataques, espantar, terreno maior, compra, carinho, guardar e movimento reduzido. No WebKitGTK 2.52.6 (motor do Safari): abrir fazenda antiga, corvos, espantar, lobo, mata e casinhas. Desenhar os bichos somou cerca de 2 ms por quadro, de 49 para 50, em um computador sem placa de vídeo. Teste em aparelho real ainda não executado.

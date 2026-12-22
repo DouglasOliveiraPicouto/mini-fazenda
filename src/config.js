@@ -104,6 +104,7 @@ export const CONFIG = {
    *   size: espaços de cada lado; `col` e `row` do item são os do canto de trás
    *   slots: quantas receitas cabem na fila da fábrica, contando as prontas
    *   growth/bonusHarvest: efeito nos canteiros dentro do alcance
+   *   pet: é do cachorro ou do gato, e aparece na aba Animais
    *   walkable: o personagem passa por cima
    */
   items: {
@@ -114,6 +115,8 @@ export const CONFIG = {
     coop: { name: "Galinheiro", level: 3, price: 150, text: "Vem vazio e abriga até 6 galinhas. Guarda até 10 ovos.", hens: 6, makes: { product: "egg", seconds: 240, max: 10 } },
     beehive: { name: "Colmeia", level: 7, price: 300, text: "Um pote de mel a cada 5 min. Guarda até 6.", makes: { product: "honey", seconds: 300, max: 6 } },
     gate: { name: "Porteira", price: 25, text: "Entra no lugar de uma cerca e abre quando você chega perto.", edge: true },
+    doghouse: { name: "Casinha do cachorro", level: 5, price: 180, text: "Ele descansa no tapete quando você fica parado.", pet: "dog" },
+    catbed: { name: "Cantinho do gato", level: 6, price: 160, text: "Um cesto com almofada para as sonecas dele.", pet: "cat" },
     flowers: { name: "Flores", price: 25, text: "Um jardim colorido.", decor: true, walkable: true },
     hay: { name: "Feno", price: 35, text: "Fardos empilhados.", decor: true },
     bench: { name: "Banco", level: 2, price: 45, text: "Um descanso com almofada.", decor: true },
