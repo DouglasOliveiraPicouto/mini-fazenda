@@ -493,7 +493,36 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Se mesmo assim o jogo não abrir em 4 segundos, a página apaga só os arquivos guardados e baixa tudo de novo, uma vez por sessão. O progresso não é tocado.
 - Testado em Chromium simulando iPhone, com um servidor que imita as duas falhas. Teste em aparelho real ainda não executado.
 
-### 2026-12-22 — Conta opcional para jogar em outros aparelhos (cache v227)
+### 2026-12-22 — Perigos da fazenda (cache v221)
+- Visitas de corvos (milho, trigo e girassol, nível 5), ratinho (cenoura e batata, nível 6) e lobo (galinheiro com galinhas, nível 7), uma a cada 2 min 30 s a 5 min 30 s de fazenda aberta na tela. Com o jogo fechado, em outra aba ou escolhendo o lugar de algo, tudo espera. Regras em `src/systems/dangers.js` e números em `CONFIG.dangers`.
+- Prejuízo pequeno: no máximo duas plantas por visita (uma, se houver menos de quatro). O lobo deixa as galinhas 5 min sem botar; com `harm: "take"` ele também leva uma, nunca a última.
+- Tocar no bicho, ou no aviso vermelho, manda o personagem espantar, na frente das outras tarefas. Com o bicho fora da tela, o aviso fica na beirada.
+- Proteções: o espantalho afasta os corvos dos canteiros a até 2 espaços (a colheita em dobro continua), o gato (novo, 350 moedas, nível 6) corre atrás do ratinho e o cachorro corre atrás do lobo.
+- Galinheiro passa a vir vazio, por 150 moedas, com lugar para 6 galinhas de 50 moedas. Uma galinha bota um ovo a cada 4 min; com duas, a produção e o custo são os de antes. Galinheiros já comprados ganham duas galinhas, e os guardados também (`spareHens`).
+- Bichos gravados de modelos 3D feitos no Blender (`src/game/critters.js`), 0,8 MB ao todo. O galinheiro ganhou imagem sem a galinha pintada.
+- Avisos longos agora quebram em duas linhas. Uma tarefa pedida enquanto o personagem andava pelo gramado ficava parada na fila até a próxima; agora começa quando ele chega.
+- Ferramentas de teste: botões para mandar corvos, ratinho e lobo.
+- Testado em Chromium simulando iPhone, em pé, deitado e em tela de 320 pontos: ataques, espantar, proteções, prejuízo, compra de galinhas, fazenda antiga, recomeçar e movimento reduzido. No WebKitGTK 2.52.6 (motor do Safari): abrir fazenda antiga, corvos, espantar e lobo. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — O lobo leva uma galinha (cache v221)
+- A pedido, o lobo que não é espantado a tempo sai correndo com uma galinha na boca, e as outras ficam 5 min sem botar. Ele nunca leva a última: com uma só, apenas assusta. `CONFIG.dangers.wolf.harm` volta para `"scare"` se for preciso.
+- Testado em Chromium simulando iPhone: levar uma galinha, não levar a última e a contagem no galinheiro. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Bichos vivendo na mata e casinhas (cache v222)
+- A pedido, a mata atrás da fazenda ganhou vida: o lobo passeia e espia entre as árvores, o ratinho corre de um lugar a outro, e corvos e passarinhos (bem-te-vis, novos) voam, pousam nas copas e ciscam no chão. Regras em `src/systems/wildlife.js`. Aparecem em qualquer nível; os ataques seguem os níveis de antes.
+- O bicho que ataca é o mesmo que estava na mata: sai de onde está e, espantado ou não, volta para lá. Lobo e ratinho dão a volta na lagoa. Quem está mais ao fundo é desenhado menor.
+- O personagem parado na plantação não assusta o lobo que só está passando; perto do galinheiro, sim.
+- Casinha do cachorro (180 moedas, nível 5) e Cantinho do gato (160, nível 6), na Loja, em Animais. O cachorro descansa no tapete depois de 8 s com o personagem parado e volta quando ele anda; o gato tira sonecas no cesto. O campo `pet` em `CONFIG.items` põe o item nessa aba.
+- Com movimento reduzido, os bichos da mata ficam parados. Fora da tela, não são desenhados.
+- Imagens novas: `passarinho-sprites.webp` (180 KB) e `casinhas.webp` (19 KB); `loja.webp` ganhou os dois desenhos.
+- Testado em Chromium simulando iPhone, em pé e deitado: vida na mata, ataques, espantar, terreno maior, compra, carinho, guardar e movimento reduzido. No WebKitGTK 2.52.6 (motor do Safari): abrir fazenda antiga, corvos, espantar, lobo, mata e casinhas. Desenhar os bichos somou cerca de 2 ms por quadro, de 49 para 50, em um computador sem placa de vídeo. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Bichos só de passagem (cache v223)
+- A pedido, a mata fica vazia quase o tempo todo. A cada 25 a 60 s um bicho aparece, um por vez: um passarinho ou corvo cruza a tela voando, às vezes pousando um pouco em uma árvore; o ratinho corre entre os arbustos; o lobo espia atrás de uma árvore e vai embora. Substitui o comportamento da v222.
+- Quem ataca vem de fora da tela (corvos) ou do fundo da mata (ratinho e lobo) e foge por lá; se estiver passando na hora, parte de onde está. Com movimento reduzido, só os ataques aparecem.
+- Testado em Chromium simulando iPhone: mata vazia, cada bicho passando, ataques dos três e movimento reduzido. No WebKitGTK 2.52.6 (motor do Safari): corvos, espantar, lobo e um passarinho passando. Em simulação, a mata teve alguém à vista em 12% do tempo. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Conta opcional para jogar em outros aparelhos (cache v228)
 - Em Mais, "Minha conta": a pessoa escreve o e-mail, recebe um código de 6 números e entra, sem senha. Quem não quiser conta joga como antes. Na primeira abertura, a tela de boas-vindas pergunta isso antes da escolha do personagem.
 - Também dá para entrar com o Google. O mesmo e-mail abre a mesma conta pelas duas formas; contas Google com e-mail de outra empresa (Outlook, por exemplo) usam o código.
 - A fazenda do aparelho vai para a conta no primeiro acesso. Depois, uma cópia é enviada a cada 20 segundos de uso e ao sair do jogo; ao voltar, o aparelho recebe o que foi jogado em outro.

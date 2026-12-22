@@ -4,7 +4,10 @@ import * as scenery from "./scenery.js";
 import { screenPoint, screenRect } from "../ui/screen.js";
 import { animalCellFree, animalReady, AnimalSprites, bubbleOffset } from "./animals.js";
 import { Dog } from "./dog.js";
-import { fenceStock, isGate, itemCenter, itemReady, itemSize, ItemSprites } from "./items.js";
+import { Cat, CritterSprites, HenFlock } from "./critters.js";
+import { Dangers, distance } from "../systems/dangers.js";
+import { Wildlife, farScale } from "../systems/wildlife.js";
+import { fenceStock, isGate, itemCenter, itemReady, itemSize, ItemSprites, petSpots } from "./items.js";
 import { plotReady } from "../systems/economy.js";
 import { PlantSprites } from "./plants.js";
 
@@ -94,6 +97,22 @@ export class FarmRenderer {
     this.animals = new AnimalSprites(() => { this.draw(); this.startAmbientAnimation(); });
     this.dog = new Dog(() => { this.draw(); this.startAmbientAnimation(); });
     this.onDogTap = null;
+    // Bichos pequenos e os perigos (corvos, ratinho e lobo).
+    this.critters = new CritterSprites(() => this.draw());
+    this.cat = new Cat();
+    this.hens = new HenFlock();
+    this.wildlife = new Wildlife({ still: this.critters.still });
+    this.dangers = new Dangers({
+      wildlife: this.wildlife,
+      grid: () => this.gridSize(),
+      blocked: (col, row) => this.dogSpotCost(col, row) > 0,
+      onEvent: (name, data) => this.onDanger?.(name, data)
+    });
+    this.onDanger = null;
+    this.onThreatTap = null;
+    this.onCatTap = null;
+    // Devolve se é noite no jogo; enquanto não existir, o lobo vem a qualquer hora.
+    this.isNight = null;
     this.items = new ItemSprites(() => this.draw());
     this.plants = new PlantSprites(() => this.draw());
     this.character = null;
@@ -402,6 +421,8 @@ export class FarmRenderer {
         this.gesture = { type: "item-placement", pointerId: e.pointerId };
       } else {
       this.selectedTreeIndex=null;
+      // Um bicho atacando recebe o toque antes de tudo: é preciso ser rápido.
+      if(this.threatAt(point.x,point.y)){this.gesture={type:"threat-tap",pointerId:e.pointerId};return;}
       // O que está pronto aparece por cima dos canteiros, então o toque nele vale primeiro.
       const bubbleIndex=this.armedPlotIndex==null?this.animalBubbleAt(point.x,point.y):-1;
       if(this.armedPlotIndex==null&&bubbleIndex===-1&&this.coolerBubbleAt(point.x,point.y)){this.gesture={type:"cooler-collect",pointerId:e.pointerId};return;}
@@ -414,7 +435,7 @@ export class FarmRenderer {
         if(inFront&&itemDepth(inFront)>plot.col+plot.row)plotIndex=-1;
       }
       // A parte alta de uma planta, acima do canteiro, também recebe o toque.
-      if(plotIndex===-1&&bubbleIndex===-1&&this.armedPlotIndex==null&&!coolerHit&&this.animalAt(point.x,point.y)===-1&&!this.itemAt(point.x,point.y)&&!this.dogAt(point.x,point.y,null,null))plotIndex=this.plantAt(point.x,point.y);
+      if(plotIndex===-1&&bubbleIndex===-1&&this.armedPlotIndex==null&&!coolerHit&&this.animalAt(point.x,point.y)===-1&&!this.itemAt(point.x,point.y)&&!this.dogAt(point.x,point.y,null,null)&&!this.petAt("cat",point.x,point.y,null,null))plotIndex=this.plantAt(point.x,point.y);
       if(plotIndex!==-1){
         const plot=this.state.plots[plotIndex];
         this.selectedPlotIndex=plotIndex;
@@ -447,6 +468,11 @@ export class FarmRenderer {
       if (bubbleIndex === -1 && this.dogAt(point.x, point.y, item, animal)) {
         this.selectedAnimalIndex = null;
         this.gesture = { type: "dog-tap", pointerId: e.pointerId };
+        return;
+      }
+      if (bubbleIndex === -1 && this.petAt("cat", point.x, point.y, item, animal)) {
+        this.selectedAnimalIndex = null;
+        this.gesture = { type: "cat-tap", pointerId: e.pointerId };
         return;
       }
       if (item && !(animal && animal.col + animal.row > itemDepth(item))) {
@@ -729,6 +755,10 @@ export class FarmRenderer {
         if (!p.moved) this.onItemCollect?.(finishedGesture.item);
       } else if (finishedGesture?.type === "dog-tap") {
         if (!p.moved) { this.dog.pet(); this.onDogTap?.(); }
+      } else if (finishedGesture?.type === "cat-tap") {
+        if (!p.moved) { this.cat.pet(); this.onCatTap?.(); }
+      } else if (finishedGesture?.type === "threat-tap") {
+        if (!p.moved) this.onThreatTap?.();
       } else if (finishedGesture?.type === "item-tap") {
         if (!p.moved) this.onItemTap?.(finishedGesture.item);
       } else if(finishedGesture?.type==="land-sign"&&!p.moved){
@@ -1111,7 +1141,8 @@ export class FarmRenderer {
     if (!this.ctx || !this.state) return;
     const c = this.ctx;
     const { cols, rows, left, top } = this.gridSize();
-    this.dog.update(this.state.dog, this.state.player, { walking: !!this.playerMove, busy: !!(this.playerMove || this.playerAction) }, (col, row) => this.dogSpotCost(col, row));
+    this.updateCritters();
+    this.dog.update(this.state.dog, this.state.player, { walking: !!this.playerMove, busy: !!(this.playerMove || this.playerAction) }, (col, row) => this.dogSpotCost(col, row), petSpots(this.state, "doghouse"));
     this.drawBackground(c, cols, rows);
     c.save();
     // Uma única câmera transforma toda a paisagem: o céu, as nuvens,
@@ -1237,8 +1268,29 @@ export class FarmRenderer {
     }
 
     if(this.state.dog){
-      const p=this.dogScreenPosition();
+      const p=this.petPosition("dog");
       addLayer(p.y,()=>this.dog.draw(c,p.x,p.y,this.scale),"dog");
+    }
+    if(this.state.cat){
+      const p=this.petPosition("cat");
+      addLayer(p.y,()=>this.cat.draw(c,this.critters,p.x,p.y,this.scale),"cat");
+    }
+    for(const hen of this.hens.shown||[]){
+      const p=this.tileGround(hen.col+left,hen.row+top);
+      addLayer(p.y,()=>this.critters.draw(c,"hen",p.x,p.y,this.scale,hen),"hen");
+    }
+    // Quem passa pela mata fica entre as árvores e, mais ao fundo, parece menor.
+    const {guest}=this.wildlife;
+    if(guest){
+      const p=this.tileGround(guest.col,guest.row),perched=!!guest.tree&&!guest.moving;
+      // Chegando ao galho, o pássaro já passa pela frente da copa.
+      const depth=guest.tree?Math.max(p.y,this.tileGround(guest.tree.col,guest.tree.row).y+1):p.y;
+      addLayer(depth,()=>this.critters.draw(c,guest.kind,p.x,p.y,this.scale*farScale(guest),{...guest,perched}),"wildlife");
+    }
+    for(const actor of this.dangers.actors){
+      if(actor.delay>0)continue;
+      const p=this.tileGround(actor.col+left,actor.row+top),size=this.scale*farScale(this.dangers.toForest(actor));
+      addLayer(p.y,()=>actor.carrying?this.critters.drawThief(c,p.x,p.y,size,actor):this.critters.draw(c,actor.kind,p.x,p.y,size,{...actor,moving:actor.mode!=="busy",phase:actor.index*3}),actor.kind);
     }
 
     // Ordem estável para elementos na mesma profundidade.
@@ -1261,6 +1313,11 @@ export class FarmRenderer {
       if(item===ghost?.item)continue;
       const center=itemCenter(item),p=this.tileGround(center.col+left,center.row+top);
       this.items.drawBubble(c,p.x,p.y,this.scale,item);
+    }
+
+    for(const actor of this.shownThreats()){
+      const at=this.alertPosition(actor);
+      this.critters.drawAlert(c,at.x,at.y,this.scale,actor);
     }
 
     if(this.gesture?.type==="plot-drag" && this.plotMovePreview){
@@ -1493,17 +1550,58 @@ export class FarmRenderer {
     c.stroke();
   }
 
-  dogScreenPosition() {
+  /** Move os bichos. Fora da tela, ou escolhendo o lugar de algo, os perigos esperam. */
+  updateCritters() {
+    const now=performance.now(),seconds=Math.min(.1,(now-(this.crittersAt??now))/1000);
+    this.crittersAt=now;
+    if(!seconds||!this.canvas.offsetParent)return;
+    const {state,dangers}=this,spotCost=(col,row)=>this.dogSpotCost(col,row);
+    this.wildlife.update(seconds,{trees:(state.trees||[]).filter(tree=>tree.fixed),pond:state.pond?.fixed?state.pond:null,view:this.sceneryView(),night:this.isNight?.(),busy:!!dangers.visit});
+    if(!state.plotMode&&!state.fenceMode&&!this.itemGhost){
+      dangers.update(state,seconds,{player:state.player,cat:state.cat,dog:state.dog,night:this.isNight?.()});
+    }
+    const wolf=dangers.actors.find(({kind})=>kind==="wolf"),mouse=dangers.actors.find(({kind})=>kind==="mouse");
+    // O cachorro deixa o lobo chegar perto do galinheiro e então parte para cima.
+    const alarmed=wolf&&dangers.onLand(wolf,.6)&&(wolf.mode!=="coming"||distance(wolf,wolf.coop)<4);
+    this.dog.chase(state.dog&&alarmed?wolf:null);
+    this.cat.update(state.cat,seconds,mouse&&dangers.onLand(mouse,.3)?mouse:null,this.gridSize(),spotCost,petSpots(state,"catbed"),now);
+    this.hens.update(state,seconds,!!wolf&&wolf.mode!=="leaving"&&dangers.onLand(wolf,1.5),spotCost,now);
+  }
+
+  /** Bichos atacando que já entraram na fazenda. */
+  shownThreats() { return this.dangers.threats.filter(actor=>!(actor.delay>0)&&!actor.guarded&&this.dangers.onLand(actor,1)); }
+
+  /** Centro do aviso. Com o bicho fora da tela, ele fica na beirada, para ninguém ser pego de surpresa. */
+  alertPosition(actor) {
+    const {left,top}=this.gridSize(),p=this.tileGround(actor.col+left,actor.row+top),{x,y,zoom}=this.camera,margin=26;
+    const within=(value,from,to,offset)=>Math.max((from-offset)/zoom,Math.min((to-offset)/zoom,value));
+    return {
+      x:within(p.x,this.insets.left+margin,this.width-margin,x),
+      y:within(p.y-this.critters.alertHeight(actor)*this.scale,this.insets.top+margin,this.height-this.insets.bottom-margin,y)
+    };
+  }
+
+  /** O toque é em um bicho atacando, ou no aviso dele? */
+  threatAt(screenX,screenY) {
+    const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom,{left,top}=this.gridSize();
+    return this.shownThreats().some(actor=>{
+      const at=this.alertPosition(actor),p=this.tileGround(actor.col+left,actor.row+top);
+      return Math.hypot(x-at.x,y-at.y)<=Math.max(20*this.scale,24/this.camera.zoom)||this.critters.hit(actor.kind,(x-p.x)/this.scale,(y-p.y)/this.scale,actor.z);
+    });
+  }
+
+  petPosition(pet) {
     const {left,top}=this.gridSize();
-    return this.tileGround(this.state.dog.col+left,this.state.dog.row+top);
+    return this.tileGround(this.state[pet].col+left,this.state[pet].row+top);
   }
 
   /** O toque é no cachorro? O item ou animal que estiver na frente dele vale primeiro. */
-  dogAt(screenX,screenY,...others) {
-    const dog=this.state?.dog;
-    if(!dog||others.some(other=>other&&itemDepth(other)>dog.col+dog.row))return false;
-    const p=this.dogScreenPosition();
-    return this.dog.hit(((screenX-this.camera.x)/this.camera.zoom-p.x)/this.scale,((screenY-this.camera.y)/this.camera.zoom-p.y)/this.scale);
+  dogAt(screenX,screenY,...others) { return this.petAt("dog",screenX,screenY,...others); }
+  petAt(kind,screenX,screenY,...others) {
+    const pet=this.state?.[kind];
+    if(!pet||others.some(other=>other&&itemDepth(other)>pet.col+pet.row))return false;
+    const p=this.petPosition(kind),dx=((screenX-this.camera.x)/this.camera.zoom-p.x)/this.scale,dy=((screenY-this.camera.y)/this.camera.zoom-p.y)/this.scale;
+    return kind==="dog"?this.dog.hit(dx,dy):this.critters.hit(kind,dx,dy+this.cat.lift);
   }
 
   /** Quanto um lugar é ruim para o cachorro sentar. */
@@ -1989,13 +2087,15 @@ export class FarmRenderer {
   startAmbientAnimation() {
     if(this.ambientStarted)return;
     this.ambientStarted=true;
-    if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
+    // Com movimento reduzido, a fazenda só se anima enquanto há um perigo acontecendo.
+    const still=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let last=0;
     const animate=now=>{
       requestAnimationFrame(animate);
       // Andar e trabalhar já redesenham a fazenda a cada quadro.
       if(this.playerMove||this.playerAction||!this.canvas.offsetParent)return;
-      if(now-last<(this.dog.moving?0:this.greetingStarted===null?80:32))return;
+      if(still&&!this.dangers.visit)return;
+      if(now-last<(this.dangers.visit||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.wildlife.guest?.moving||this.hens.shown?.some(hen=>hen.moving)?32:this.greetingStarted===null?80:32))return;
       last=now;this.draw();
     };
     requestAnimationFrame(animate);

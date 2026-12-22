@@ -13,18 +13,19 @@ const PICTURES = [
   "cow", "sheep", "pig", "dog", "trough",
   "well", "scarecrow", "coop", "beehive", "factory",
   "cooler", "flowers", "hay", "bench", "lamp",
-  "soil", "fence", "gate", "land"
+  "soil", "fence", "gate", "land", "cat",
+  "hen", "doghouse", "catbed"
 ];
 const SEED_AMOUNTS = [1, 5, 10, 50];
 const FENCE_PRICE = 5;
 
 const itemsWhere = test => Object.keys(CONFIG.items).filter(key => test(CONFIG.items[key]));
 const CATEGORIES = {
-  animals: { name: "Animais", picture: "cow", cards: state => Object.keys(CONFIG.animals).map(key => animalCard(state, key)) },
+  animals: { name: "Animais", picture: "cow", cards: state => [...Object.keys(CONFIG.animals).map(key => animalCard(state, key)), ...itemsWhere(item => item.pet).map(key => itemCard(state, key))] },
   seeds: { name: "Sementes", emoji: "🌾", cards: state => Object.keys(CONFIG.crops).map(key => seedCard(state, key)) },
   produce: {
     name: "Produção", picture: "coop",
-    cards: state => [...itemsWhere(item => !item.decor && !item.edge).map(key => itemCard(state, key)), coolerCard(state)]
+    cards: state => [...itemsWhere(item => !item.decor && !item.edge && !item.pet).map(key => itemCard(state, key)), coolerCard(state)]
   },
   decor: { name: "Enfeites", picture: "flowers", cards: state => itemsWhere(item => item.decor).map(key => itemCard(state, key)) },
   land: {
@@ -60,7 +61,9 @@ function card({ art, name, text, owned = 0, locked = false, actions }) {
 /* ---------- cartões ---------- */
 function animalCard(state, key) {
   const animal = CONFIG.animals[key], locked = !isUnlocked(state, "animals", key);
-  const owned = key === "dog" ? Number(!!state.dog) : state.animals.filter(({ type }) => type === key).length;
+  const owned = animal.unique ? Number(!!state[key])
+    : key === "hen" ? state.items.reduce((sum, item) => sum + (item.hens || 0), 0)
+    : state.animals.filter(({ type }) => type === key).length;
   const done = animal.unique && owned > 0;
   return card({
     art: picture(key), name: animal.name, text: animal.text, locked: locked && !done, owned: done ? 0 : owned,

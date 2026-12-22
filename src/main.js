@@ -8,6 +8,7 @@ import { FarmRenderer } from "./game/farm.js";
 import { animalCellFree, facesRight, findAnimalCell, tendingCell } from "./game/animals.js";
 import { edgeKey, feedCows, fenceStock, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, reaches, takeProducts } from "./game/items.js";
 import { cleanJobs, isFactory, isWorking, startJobs, takeJobs } from "./game/factory.js";
+import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime, prepareCoops } from "./game/coop.js";
 import { renderUI } from "./ui/interface.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { setCoinText } from "./ui/coin.js";
@@ -62,8 +63,11 @@ const initial={
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0,milk:0},
   dairyCooler:null,
-  fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],dog:null,plotMode:false,
+  fenceInventory:0,fenceMode:false,fenceDirection:0,fences:[],animals:[],dog:null,cat:null,plotMode:false,
   items:[],itemStock:{},
+  // spareHens: galinhas de galinheiros guardados (null: fazenda de antes das galinhas).
+  // dangerWait: segundos de jogo até a próxima visita de corvos, ratinho ou lobo.
+  spareHens:null,dangerWait:null,
   player:{col:1,row:2},
   // null: ainda não escolheu. Fazendas salvas antes da escolha também passam por aqui.
   character:null,
@@ -86,7 +90,7 @@ state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value
 state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=(Array.isArray(state.animals)?state.animals:[]).filter(animal=>CONFIG.animals[animal?.type]);
-if(!Number.isFinite(state.dog?.col)||!Number.isFinite(state.dog?.row))state.dog=null;
+for(const pet of ["dog","cat"])if(!Number.isFinite(state[pet]?.col)||!Number.isFinite(state[pet]?.row))state[pet]=null;
 state.items=(Array.isArray(state.items)?state.items:[]).filter(item=>CONFIG.items[item?.type]);
 state.items.filter(isFactory).forEach(cleanJobs);
 state.itemStock=state.itemStock&&typeof state.itemStock==="object"?state.itemStock:{};
@@ -104,6 +108,7 @@ state.animals.forEach(animal=>{if(animal.type==="cow"&&!Number.isFinite(Number(a
 state.trees=structuredClone(SHARED_SCENERY.trees);
 state.pond=structuredClone(SHARED_SCENERY.pond);
 prepareLevels(state);
+prepareCoops(state);
 prepareOrders(state);
 state.fenceMode=false;
 state.fenceKind="fence";
@@ -118,7 +123,7 @@ function recordDiagnostic(entry){diagnosticLog.push({at:new Date().toISOString()
 window.addEventListener("farm:diagnostic",event=>recordDiagnostic(event.detail||{}));
 window.addEventListener("error",event=>recordDiagnostic({type:"javascript-error",message:String(event.message||"Erro desconhecido"),source:event.filename||"",line:event.lineno||0,column:event.colno||0,stack:event.error?.stack||""}));
 window.addEventListener("unhandledrejection",event=>recordDiagnostic({type:"unhandled-rejection",reason:String(event.reason?.stack||event.reason||"Rejeição sem detalhe")}));
-function notify(message){setCoinText(toast,message);toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),1900);}
+function notify(message,duration=1900){setCoinText(toast,message);toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),duration);}
 function persist(){
   refreshOrders(state);
   saveGame(state);
@@ -374,11 +379,12 @@ function moveCooler(position){
 }
 function buyAnimal(type){
   if(lockedByLevel("animals",type))return;
-  const {name,one,emoji,price,makes}=CONFIG.animals[type];
-  if(type==="dog"&&state.dog)return;
+  if(type==="hen"){buyHen();return;}
+  const {name,one,emoji,price,makes,unique}=CONFIG.animals[type];
+  if(unique&&state[type])return;
   if(state.coins<price){notify(`Faltam ${price-state.coins} moedas para comprar ${one}.`);return;}
-  if(type==="dog"){
-    state.dog={col:state.player.col+.55,row:state.player.row-.55};
+  if(unique){
+    state[type]={col:state.player.col+.55,row:state.player.row-.55};
   }else{
     const cell=findAnimalCell(state,renderer.gridSize());
     if(!cell){notify(`Não há espaço livre para mais ${one}. Compre mais terreno.`);return;}
@@ -387,8 +393,21 @@ function buyAnimal(type){
     state.animals.push({type,...cell,...(makes?{since:Date.now()-makes.seconds*1000}:{milkReadyAt:Date.now()+60000})});
   }
   state.coins-=price;
-  notify(type==="dog"?"O cachorro agora segue você! 🐶":`${name} na fazenda! ${emoji}`);
+  notify(type==="dog"?"O cachorro agora segue você! 🐶":type==="cat"?"O gato já está passeando pela fazenda! 🐱":`${name} na fazenda! ${emoji}`);
   persist();
+}
+/** A galinha vai para o galinheiro indicado ou para o que tem mais lugar. */
+function buyHen(coop=null){
+  if(lockedByLevel("animals","hen"))return;
+  const {price,emoji}=CONFIG.animals.hen,coops=state.items.filter(isCoop);
+  if(!coops.length){notify("Primeiro coloque um galinheiro na fazenda. 🐔");return;}
+  const home=coop||coops.sort((a,b)=>freePerches(b)-freePerches(a))[0];
+  if(!freePerches(home)){notify(`Cabem ${CONFIG.items.coop.hens} galinhas em cada galinheiro. Compre outro para ter mais.`,2600);return;}
+  if(state.coins<price){notify(`Faltam ${price-state.coins} moedas para comprar uma galinha.`);return;}
+  state.coins-=price;
+  addHens(home,1);
+  persist();
+  notify(`Galinha no galinheiro! ${emoji} ${hensIn(home)} de ${CONFIG.items.coop.hens}.`);
 }
 /** Uma fábrica salva quando ocupava um espaço só muda de lugar se não couber mais. */
 function settleFactories(){
@@ -527,11 +546,12 @@ function moveSelectedFence(){
 const actionQueue=[];
  let activeFarmAction=null;
  const queuedFarmKeys=new Set();
- function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.type==="cooler"?"cooler":action.type==="collect"?action.key:action.col+":"+action.row;}
+ function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.type==="cooler"||action.type==="shoo"?action.type:action.type==="collect"?action.key:action.col+":"+action.row;}
  const stillOnFarm=thing=>state.items.includes(thing)||state.animals.includes(thing);
  const catalog=thing=>CONFIG.items[thing.type]||CONFIG.animals[thing.type];
  const isPlotAction=action=>action.type==="plant"||action.type==="harvest";
  function animateFarmAction(action){
+   if(action.type==="shoo"){renderer.dangers.shoo();renderer.greet();finishFarmAction();return;}
    const move=action.type==="plant"?"planting":action.type==="milk"||action.type==="cooler"?"milking":"harvesting";
    renderer.playPlantingAnimation(move,action.item||state.animals[action.animalIndex]);
  }
@@ -600,7 +620,9 @@ const actionQueue=[];
    const action=actionQueue.shift();
         const animal=action.type==="milk"?state.animals[action.animalIndex]:null;
         const plot=!isPlotAction(action)?null:state.plots.find(p=>p.col===action.col&&p.row===action.row);
-        if(action.type==="cooler"){
+        if(action.type==="shoo"){
+          if(!renderer.dangers.threats.length){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
+        }else if(action.type==="cooler"){
           if(!state.dairyCooler?.installed||Math.max(0,Number(state.dairyCooler.milk)||0)<=0){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
         }else if(action.type==="collect"){
           if(!stillOnFarm(action.item)||!itemReady(action.item)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
@@ -619,7 +641,7 @@ const actionQueue=[];
         const path=renderer.findPlayerPath({col:action.col,row:action.row});
         if(!alreadyThere&&!path.length){
           queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;
-          notify(action.type==="milk"?"Não foi possível chegar até essa vaca.":action.type==="cooler"?"Não foi possível chegar até o resfriador.":action.type==="collect"?`Não foi possível chegar até ${catalog(action.item).name}.`:"Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
+          notify(action.type==="shoo"?"Não há caminho livre até lá.":action.type==="milk"?"Não foi possível chegar até essa vaca.":action.type==="cooler"?"Não foi possível chegar até o resfriador.":action.type==="collect"?`Não foi possível chegar até ${catalog(action.item).name}.`:"Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
         }
         const destination=path.length?path[path.length-1]:{col:action.col,row:action.row};
         if(alreadyThere){animateFarmAction(action);return;}
@@ -628,9 +650,11 @@ const actionQueue=[];
  }
  function queueFarmAction(action){
    const key=farmActionKey(action);if(queuedFarmKeys.has(key))return;
-   queuedFarmKeys.add(key);actionQueue.push(action);
+   queuedFarmKeys.add(key);
+   // Espantar um bicho passa na frente das outras tarefas.
+   if(action.type==="shoo")actionQueue.unshift(action);else actionQueue.push(action);
    // Com mais de uma tarefa, o fazendeiro aperta o passo.
-   if(activeFarmAction||actionQueue.length>1)renderer.pace=.4;
+   if(activeFarmAction||actionQueue.length>1||action.type==="shoo")renderer.pace=.4;
    processFarmQueue();
    showQueuedPlots();
  }
@@ -732,6 +756,17 @@ document.querySelector("#addTestLevelsBtn").addEventListener("click",()=>{
   for(let i=0;i<5;i++)addXp(state,xpToNext(state.level)-state.xp);
   persist();
 });
+document.querySelectorAll("[data-test-danger]").forEach(button=>button.addEventListener("click",()=>{
+  const kind=button.dataset.testDanger;
+  devToolsPanel.hidden=true;devToolsBtn.setAttribute("aria-expanded","false");
+  if(renderer.dangers.visit){notify("Espere a visita de agora terminar.");return;}
+  if(!renderer.dangers.canSend(state,kind)){
+    notify({crow:"Plante milho, trigo ou girassol primeiro.",mouse:"Plante cenoura ou batata primeiro.",wolf:"Primeiro ponha um galinheiro com galinhas que não estejam assustadas."}[kind],2600);
+    return;
+  }
+  if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
+  renderer.dangers.send(state,kind,state.player);
+}));
 async function copyDiagnosticText(value){
   if(navigator.clipboard?.writeText && window.isSecureContext){await navigator.clipboard.writeText(value);return;}
   const field=document.createElement("textarea");field.value=value;field.setAttribute("readonly","");field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();
@@ -928,6 +963,7 @@ function confirmItemPlacement(){
     const item={type,col,row,flip};
     if(type==="trough")item.feed=0;
     if(CONFIG.items[type].makes)item.since=Date.now();
+    if(isCoop(item)){item.hens=0;state.spareHens-=addHens(item,state.spareHens);}
     if(isFactory(item))item.jobs=[];
     state.items.push(item);
     state.itemStock[type]--;
@@ -936,13 +972,21 @@ function confirmItemPlacement(){
   endItemPlacement();
   stepOutOf({type,col,row});
   persist();
-  notify(`${CONFIG.items[type].name} no lugar!`);
+  const emptyCoop=type==="coop"&&!ghost.item&&!hensIn(state.items.at(-1));
+  notify(emptyCoop?"Galinheiro no lugar! Toque nele para comprar galinhas. 🐔":`${CONFIG.items[type].name} no lugar!`,emptyCoop?3200:undefined);
   // Com mais do mesmo guardado, segue colocando.
   if(!ghost.item&&state.itemStock[type]>0)startItemPlacement({type,flip});
 }
 function describeItem(item){
   const {name,text,capacity,makes,decor}=CONFIG.items[item.type];
   if(item.type==="trough")return `${name} · ração ${item.feed} de ${capacity}`;
+  if(isCoop(item)){
+    const hens=hensIn(item),home=`${name} · 🐔 ${hens}/${CONFIG.items.coop.hens}`;
+    if(!hens)return `${name} vazio`;
+    if(isScared(item))return `${home} · assustadas, voltam em ${formatTime((item.scare.until-Date.now())/1000)}`;
+    if(itemReady(item)>=makes.max)return `${home} · cheio 🥚`;
+    return `${home} · 🥚 em ${formatTime(eggSeconds(item)-(layingTime(item)/1000)%eggSeconds(item))}`;
+  }
   if(makes){
     const ready=itemReady(item),product=CONFIG.products[makes.product];
     if(ready>=makes.max)return `${name} · cheio, recolha ${product.emoji}`;
@@ -957,10 +1001,23 @@ function showItemActions(item){
   if(isFactory(item)){openFactory(item);return;}
   document.querySelector("#itemActionsLabel").textContent=describeItem(item);
   document.querySelector("#itemFillBtn").hidden=item.type!=="trough";
+  showHenButton(item);
   itemActions.hidden=false;
   hint.hidden=true;
   renderer.draw();
 }
+const itemHenBtn=document.querySelector("#itemHenBtn");
+function showHenButton(item){
+  itemHenBtn.hidden=!isCoop(item)||!freePerches(item);
+  setCoinText(itemHenBtn,`+ 🐔 🪙 ${CONFIG.animals.hen.price}`);
+  itemHenBtn.setAttribute("aria-label",`Comprar uma galinha por ${CONFIG.animals.hen.price} moedas`);
+}
+itemHenBtn.addEventListener("click",()=>{
+  if(!selectedItem)return;
+  buyHen(selectedItem);
+  document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
+  showHenButton(selectedItem);
+});
 function hideItemActions(){
   if(itemActions.hidden&&!factoryPanel.open)return;
   selectedItem=renderer.selectedItem=null;
@@ -1003,6 +1060,8 @@ function storeSelectedItem(){
   if(item.feed>0){notify("Ainda tem ração no cocho. Espere as vacas comerem.");return;}
   state.items.splice(state.items.indexOf(item),1);
   state.itemStock[item.type]=(state.itemStock[item.type]||0)+1;
+  // As galinhas esperam pelo próximo galinheiro.
+  state.spareHens+=hensIn(item);
   hideItemActions();
   persist();
   notify(`${CONFIG.items[item.type].name}: guardado na Loja.`);
@@ -1133,6 +1192,47 @@ renderer.itemCellFree=(col,row)=>!itemSpotBlocker(renderer.itemGhost.type,col,ro
 renderer.itemCellEmpty=(col,row)=>!plotCellBlocker(col,row,renderer.itemGhost.item);
 renderer.onItemTap=showItemActions;
 renderer.onDogTap=()=>notify("Au au! 🐶");
+renderer.onCatTap=()=>notify("Miau! 🐱");
+/* Perigos: corvos, ratinho e lobo. As regras estão em src/systems/dangers.js. */
+renderer.isNight=null; // noite: trocar por isNight de src/systems/weather.js quando existir
+renderer.onThreatTap=()=>{
+  const [threat]=renderer.dangers.threats;
+  if(!threat)return;
+  const place=threat.plot||cellBeside(threat.coop);
+  if(!place){notify("Não há caminho livre até lá.");return;}
+  queueFarmAction({type:"shoo",col:place.col,row:place.row});
+};
+const cropName=key=>CONFIG.crops[key].name.toLowerCase();
+const DANGER_NEWS={
+  crow:{
+    coming:({crop})=>`Corvos na plantação de ${cropName(crop)}! Toque neles para espantar. 🐦`,
+    eaten:({crop})=>`Os corvos comeram um pé de ${cropName(crop)}. Um espantalho por perto protege. 🐦`,
+    scared:{player:"Xô, corvos! Plantação salva. 👏",scarecrow:"O espantalho pôs os corvos para correr! 👏"}
+  },
+  mouse:{
+    coming:({crop})=>`Um ratinho na plantação de ${cropName(crop)}! Toque nele para espantar. 🐭`,
+    eaten:({crop})=>`O ratinho comeu um pé de ${cropName(crop)}. Com um gato na fazenda, ele não fica. 🐭`,
+    scared:{player:"Xô, ratinho! Plantação salva. 👏",cat:"O gato pôs o ratinho para correr! 🐱"}
+  },
+  wolf:{
+    coming:()=>"Um lobo está rondando o galinheiro! Toque nele para espantar. 🐺",
+    scared:{player:"Xô, lobo! As galinhas estão a salvo. 👏",dog:"O cachorro pôs o lobo para correr! 🐶"}
+  }
+};
+renderer.onDanger=(name,data)=>{
+  if(name==="hens"){
+    persist();
+    const minutes=Math.round(CONFIG.dangers.wolf.scareSeconds/60);
+    notify(`${data.taken?"O lobo levou uma galinha! As outras":"O lobo assustou as galinhas, e elas"} ficam ${minutes} min sem botar. Um cachorro protege. 🐺`,4200);
+    return;
+  }
+  const news=DANGER_NEWS[data.kind];
+  if(name==="scared"){notify(news.scared[data.by],2600);return;}
+  // Quem já está protegido recebe só a boa notícia.
+  if(name==="coming"){if(!data.guarded&&!(data.kind==="mouse"&&state.cat)&&!(data.kind==="wolf"&&state.dog))notify(news.coming(data),3400);return;}
+  persist();
+  notify(news.eaten(data),4200);
+};
 renderer.onItemCollect=collectItem;
 renderer.onPlotStrokeEnd=finishPlotStroke;
 renderer.onGroundTap=()=>{if(seedPicker.open)closeSeedPicker();};
@@ -1180,7 +1280,7 @@ function showHint(){hint.classList.remove("faded");clearTimeout(hintTimer);hintT
 new MutationObserver(showHint).observe(hint,{childList:true});
 if(state.xp>0||state.level>1)hint.classList.add("faded");else showHint();
 
-window.addEventListener("farm:player-moved",()=>{if(activeFarmAction)animateFarmAction(activeFarmAction);saveGame(state);});
+window.addEventListener("farm:player-moved",()=>{if(activeFarmAction)animateFarmAction(activeFarmAction);else processFarmQueue();saveGame(state);});
  window.addEventListener("farm:planting-finished",finishFarmAction);
 
 const pondActions=document.querySelector("#pondActions");
@@ -1248,6 +1348,8 @@ function resetFarm(){
   state.pond=structuredClone(SHARED_SCENERY.pond);
   state.buildings=structuredClone(SHARED_SCENERY.buildings);
   prepareLevels(state);
+  prepareCoops(state);
+  renderer.dangers.reset();
   prepareOrders(state);
   ordersPanel.restart(state);
   selected=null;
