@@ -10,7 +10,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 ## Funcionalidades atuais
 - Fazenda isométrica desenhada em Canvas.
 - Seleção de sementes (trigo, milho e cenoura).
-- Plantio, crescimento em tempo real e colheita.
+- Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
 - Moedas, experiência, níveis e inventário.
 - Salvamento automático no navegador (localStorage).
 - Interface responsiva para desktop e celular.

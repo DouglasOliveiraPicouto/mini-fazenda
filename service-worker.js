@@ -1,19 +1,25 @@
-const CACHE_NAME = "mini-fazenda-shell-v197";
+const CACHE_NAME = "mini-fazenda-shell-v203";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./assets/farm-icon.svg",
-  "./assets/farmer-3d-sprites.webp",
+  "./assets/fazendeiro-sprites.webp",
+  "./assets/fazendeiro.glb",
+  "./assets/vaca-sprites.webp",
   "./styles/game.css",
   "./src/main.js",
   "./src/config.js",
   "./src/systems/save.js",
   "./src/systems/economy.js",
   "./src/game/farm.js",
+  "./src/game/cow.js",
   "./src/game/farmer3d.js",
+  "./src/game/scenery.js",
   "./src/game/tiles.js",
-  "./src/ui/interface.js"
+  "./src/vendor/three-fazendeiro.min.js",
+  "./src/ui/interface.js",
+  "./src/ui/seedPicker.js"
 ];
 
 self.addEventListener("install", event => {
