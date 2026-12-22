@@ -71,8 +71,9 @@ function seedCard(state, key) {
   const crop = CONFIG.crops[key], locked = !isUnlocked(state, "crops", key), stock = state.seeds[key] || 0;
   return card({
     art: emoji(crop.emoji), name: crop.name, locked,
-    text: `Cresce em ${formatTime(crop.seconds)}<br>Vende por ${crop.sell}<br><em>${stock ? `Tem ${stock}` : "&nbsp;"}</em>`,
-    actions: locked ? lockedLabel("crops", key) : priceButton(state, "buySeeds", key, crop.price * seedAmount, `Comprar ${seedAmount} de ${crop.name}`)
+    text: `Cresce em ${formatTime(crop.seconds)}<br>Vende por ${crop.sell}`,
+    actions: (stock && !locked ? button("plantSeeds", key, `Plantar (${stock})`, { kind: "use", aria: `Plantar ${crop.name}. ${stock} em estoque` }) : "") +
+      (locked ? lockedLabel("crops", key) : priceButton(state, "buySeeds", key, crop.price * seedAmount, `Comprar ${seedAmount} de ${crop.name}`))
   });
 }
 function itemCard(state, key) {

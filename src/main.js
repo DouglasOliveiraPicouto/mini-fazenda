@@ -53,7 +53,7 @@ const SHARED_SCENERY={
   buildings:{}
 };
 
-const uiHandlers={chooseLand,shopCategoryChanged,select,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem};
+const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem};
 
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
@@ -122,7 +122,7 @@ function persist(){
   saveGame(state);
   // Uma única renderização central mantém moedas, experiência, estoques,
   // compras e botões sincronizados após qualquer alteração do estado.
-  renderUI(state,selected,uiHandlers);
+  renderUI(state,uiHandlers);
   renderer.setState(state);
   seedPicker.update(state,armedSeed);
   if(factoryPanel.open)factoryPanel.update(state,selectedItem);
@@ -134,7 +134,8 @@ function lockedByLevel(group,key){
   notify(`${CONFIG[group][key].name}: libera no nível ${requiredLevel(group,key)}. ⭐`);
   return true;
 }
-function select(key){
+/** Botão Plantar da Loja: leva à fazenda com a semente pronta para passar o dedo. */
+function plantSeeds(key){
   if(lockedByLevel("crops",key))return;
   const crop=CONFIG.crops[key];
   selected=key;
@@ -142,31 +143,10 @@ function select(key){
   hint.textContent=(state.seeds[key]||0)>0
     ? `${crop.name} selecionado: toque ou passe o dedo nos canteiros.`
     : `${crop.name} selecionado. Cada semente custa ${crop.price} moedas ao plantar.`;
-  armSeed(key);
   persist();
-}
-function refreshPurchaseDisplay(){
-  const coins=document.querySelector("#coins");
-  if(coins) coins.textContent=String(state.coins);
-  const seedList=document.querySelector("#seedList");
-  if(!seedList) return;
-  seedList.querySelectorAll("button[data-seed-key]").forEach(button=>{
-    const key=button.dataset.seedKey;
-    const active=key===selected;
-    button.classList.toggle("active",active);
-    const label=button.querySelector(".seed-use-label");
-    if(label) label.textContent=active?"EM USO":"USAR";
-    const stock=button.querySelector(".seed-info small");
-    if(stock){
-      const crop=CONFIG.crops[key];
-      stock.innerHTML=`Estoque: ${state.seeds[key]||0}<br>Pronto em ${formatTime(crop.seconds)}`;
-    }
-  });
-  seedList.querySelectorAll("button[data-buy-seed-key]").forEach(button=>{
-    const crop=CONFIG.crops[button.dataset.buySeedKey];
-    const amount=Math.max(1,Number(button.dataset.quantity)||1);
-    button.disabled=state.coins<crop.price*amount;
-  });
+  if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
+  armSeed(key);
+  seedPicker.reveal(key);
 }
 function buySeeds(key,quantity){
   if(lockedByLevel("crops",key))return;
@@ -180,10 +160,7 @@ function buySeeds(key,quantity){
   state.selectedSeed=key;
   hint.textContent=`${crop.name} selecionado: toque ou passe o dedo nos canteiros.`;
   armSeed(key);
-  // Atualiza os valores visíveis imediatamente, além de persistir o estado.
-  refreshPurchaseDisplay();
   persist();
-  refreshPurchaseDisplay();
   notify(`${amount} sementes de ${crop.name} compradas! 🌱`);
 }
 function buyLand(side){
@@ -455,7 +432,7 @@ function toggleFenceMode(){
   state.fenceMode=!state.fenceMode;
   hint.textContent=state.fenceMode?"Arraste a cerca até o local desejado e solte para instalar. Toque para instalar onde ela aparece.":"Toque em um canteiro vazio para plantar.";
   hint.classList.toggle("fence-active",state.fenceMode);
-  renderUI(state,selected,uiHandlers);
+  renderUI(state,uiHandlers);
   // No celular, leva primeiro à fazenda e só então redesenha o canvas já visível.
   if(state.fenceMode && window.matchMedia(MOBILE_QUERY).matches) setMobileView("farm");
   requestAnimationFrame(()=>{
@@ -468,7 +445,7 @@ function rotateFence(){
   state.fenceDirection=(state.fenceDirection+1)%4;
   const directions=["diagonal ↘","diagonal ↙","diagonal ↗","diagonal ↖"];
   notify(`Direção da cerca: ${directions[state.fenceDirection]}.`);
-  renderUI(state,selected,uiHandlers);
+  renderUI(state,uiHandlers);
   renderer.setState(state);
 }
 function placeFence(col,row,side){
@@ -1222,7 +1199,7 @@ document.querySelector("#fenceStoreBtn").addEventListener("click",storeSelectedF
 document.querySelector("#fenceCancelBtn").addEventListener("click",hideFenceActions);
 const mobileNavItems=document.querySelectorAll(".mobile-nav-item");
 function setMobileView(view){
-  document.body.classList.remove("mobile-view-farm","mobile-view-planting","mobile-view-shop","mobile-view-warehouse","mobile-view-orders","mobile-view-help");
+  document.body.classList.remove("mobile-view-farm","mobile-view-shop","mobile-view-warehouse","mobile-view-orders","mobile-view-help");
   document.body.classList.add(`mobile-view-${view}`);
   if(view!=="farm"){
     if(seedPicker.open)closeSeedPicker();
@@ -1239,7 +1216,7 @@ function setMobileView(view){
     else button.removeAttribute("aria-current");
   });
   // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
-  if(view!=="farm") renderUI(state,selected,uiHandlers);
+  if(view!=="farm") renderUI(state,uiHandlers);
   window.scrollTo({top:0,behavior:"smooth"});
   document.querySelector(".app").scrollTo({top:0});
 }
@@ -1253,7 +1230,7 @@ mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView
 
 function tick(){transferReadyMilk();refreshOrders(state);ordersPanel.update(state);renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
 function persistAndDraw(){saveGame(state);tick();}
-renderUI(state,selected,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();setInterval(persistAndDraw,1000);
+renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 document.querySelector("#resetBtnMobile").addEventListener("click",resetFarm);
 function resetFarm(){

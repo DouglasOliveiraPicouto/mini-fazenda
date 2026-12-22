@@ -465,6 +465,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A Loja, que era uma lista comprida, virou cinco abas: Animais, Sementes, Produção, Enfeites e Terreno. Tocar em uma mostra todos os itens dela em cartões, com desenho, preço e quantos a fazenda já tem. As abas acompanham a rolagem.
 - Tudo sai de `src/config.js`: um animal, semente ou item novo entra sozinho na aba certa (`src/ui/shop.js`). O desenho entra em `assets/loja.webp` e na lista `PICTURES`.
 - Desenhos dos itens gravados de novo no Blender, maiores e do mesmo tamanho; cerca, canteiro e placa de terreno ganharam desenho. `animais-loja.webp` saiu.
-- Sementes também podem ser compradas na Loja; a aba Plantio não mudou. Terreno pode ser comprado pela Loja, além das plaquinhas.
+- Sementes também podem ser compradas na Loja; a aba Plantio saiu na v218. Terreno pode ser comprado pela Loja, além das plaquinhas.
 - Preços, níveis, regras e progresso salvo não mudaram. As ferramentas de teste continuam em Mais.
 - Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, e em janela de computador. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Sem a aba Plantio (cache v218)
+- A aba Plantio saiu, a pedido: as sementes já ficam na Loja, em Sementes. O menu volta a ter cinco botões.
+- O que só existia nela foi para o cartão da semente na Loja: com sementes guardadas, o botão Plantar mostra quantas são e leva à fazenda com ela pronta para passar o dedo.
+- Tocar em um canteiro vazio continua abrindo a escolha de sementes. Sementes guardadas não mudam.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão. Teste no motor do Safari e em aparelho real ainda não executado.
