@@ -26,7 +26,7 @@ export function createFriendsPanel({ notify, openLogin, visit, onHelped }) {
   const panel = document.querySelector("#friendsPanel"), badge = document.querySelector("#friendsBadge");
   const part = name => panel.querySelector(`[data-friends="${name}"]`);
   const nameForm = part("name"), addForm = part("add"), message = part("message");
-  let cloud, email = null, data = null, failed = false, renaming = false, busy = false, checkedAt = 0;
+  let cloud, email = null, data = null, failed = false, renaming = false, busy = false, announcing = false, checkedAt = 0;
 
   function make(tag, text, more = {}) {
     const element = Object.assign(document.createElement(tag), more);
@@ -69,19 +69,25 @@ export function createFriendsPanel({ notify, openLogin, visit, onHelped }) {
       button("Cancelar", () => change("DELETE", "", { id })))));
   }
 
-  /** Guarda a resposta e mostra quem ajudou enquanto a pessoa estava fora. */
+  /** Conta quem ajudou enquanto a pessoa estava fora, depois que as janelas da chegada se fecham. */
+  function announce() {
+    if (document.hidden || document.querySelector("dialog[open],.character-choice:not([hidden]),.visit:not([hidden])")) { setTimeout(announce, 1000); return; }
+    announcing = false;
+    if (!data?.news.length) return;
+    const { news } = data, names = [...new Set(news.map(({ name }) => name))];
+    const who = names.length > 2 ? `${names[0]} e mais ${names.length - 1} amigos` : names.join(" e ");
+    notify(`${who} ${names.length > 1 ? "espantaram" : "espantou"} os corvos da sua fazenda! Por um tempo, eles não voltam. 💚`, 5200);
+    data.news = [];
+    onHelped();
+    cloud.friends("POST", "seen", { at: news.at(-1).at });
+  }
+
+  /** Guarda a resposta da conta. */
   function receive({ status, ...next }) {
     failed = status !== 200;
     if (!failed) {
       data = next;
-      const { news } = data;
-      if (news.length) {
-        const names = [...new Set(news.map(({ name }) => name))];
-        const who = names.length > 2 ? `${names[0]} e mais ${names.length - 1} amigos` : names.join(" e ");
-        notify(`${who} ${names.length > 1 ? "espantaram" : "espantou"} os corvos da sua fazenda! Por um tempo, eles não voltam. 💚`, 5200);
-        onHelped();
-        cloud.friends("POST", "seen", { at: news.at(-1).at });
-      }
+      if (data.news.length && !announcing) { announcing = true; setTimeout(announce, 2500); }
     }
     draw();
   }

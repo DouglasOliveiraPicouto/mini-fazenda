@@ -567,7 +567,18 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Fica guardada no aparelho, em `mini-fazenda-tempo-escolhido-v1`, fora do progresso, e vale ao reabrir o jogo. Automático volta ao tempo de verdade.
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, e no computador: escolher, reabrir, voltar ao automático e abrir o clima da cidade; e, com o relógio em um momento seco, que a chuva escolhida não rega. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-22 — Visitar a fazenda de um amigo (cache v234)
+### 2026-12-22 — Presente diário (cache v234)
+- A pedido, um presente por dia, em voltas de sete: moedas nos dias 1, 3 e 5, sementes nos dias 2, 4 e 6 e um enfeite raro no sétimo. Moedas e sementes acompanham o nível. Valores em `CONFIG.dailyGift`.
+- Enfeites raros, um por volta: cata-vento, carrinho de flores, gnomo e fonte (`rare` em `CONFIG.items`). Não têm preço; na Loja, em Enfeites, aparecem para colocar ou com "No 7º presente".
+- A janela abre sozinha ao chegar no jogo com um presente esperando, nunca no meio de uma tarefa. Depois fica no botão da caixa, na fazenda. O primeiro presente vem depois da primeira colheita, para uma fazenda nova continuar sem disputa com a da conta ao entrar.
+- Faltar um dia não zera a sequência.
+- O dia vem da hora do site (`src/systems/clock.js`), então mudar a data do aparelho não rende presentes. Sem internet, vale um presente; o próximo espera a conexão, e um presente adiantado conta como o do primeiro dia livre.
+- O controle fica em `state.dailyGift`, junto com o que foi ganho, e segue com a fazenda na conta. Antes de abrir, o jogo confere a conta (`cloud.refresh`); depois, envia na hora (`cloud.changed`).
+- Ferramentas de teste: "Receber o próximo presente".
+- Imagens novas: `enfeites-raros.webp` e `presentes.webp`.
+- Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, com o serviço de contas rodando no computador: oito dias seguidos com falta no meio, data adiantada e atrasada, sem internet, dois aparelhos na mesma conta, toque duplo, virada do dia com o jogo aberto, colocar o enfeite e recomeçar. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Visitar a fazenda de um amigo (cache v235)
 - Em Mais, "Amigos", para quem tem conta: a pessoa dá um nome à fazenda, recebe um código de 8 letras e números e troca com quem conhece. A visita só abre depois que o pedido é aceito. Qualquer um dos dois desfaz a amizade, e o código pode ser trocado.
 - A visita mostra a última cópia guardada na conta do amigo, em tela inteira, com o personagem de quem visita. Ela usa um desenho e uma cópia separados: não dá para colher, gastar nem mudar nada, nem na fazenda do amigo nem na própria.
 - Até três corvos pousam nos canteiros do amigo e só bicam, sem comer. Espantar rende 30 moedas e 10 XP, uma vez por amigo por dia e no máximo cinco por dia, limite contado no servidor. O dono recebe um aviso e fica 10 minutos de jogo sem ataques. Valores em `CONFIG.visits`; limites em `functions/_lib/friends.js`.

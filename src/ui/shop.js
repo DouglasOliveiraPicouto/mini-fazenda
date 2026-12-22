@@ -6,6 +6,7 @@ import { CONFIG } from "../config.js";
 import { formatTime } from "../systems/economy.js";
 import { isUnlocked, requiredLevel } from "../systems/levels.js";
 import { COIN } from "./coin.js";
+import { giftPicture } from "./giftPicture.js";
 
 const SHEET_COLS = 5;
 /** Ordem dos desenhos em assets/loja.webp, da esquerda para a direita e de cima para baixo. */
@@ -84,6 +85,13 @@ function itemCard(state, key) {
   const owned = item.edge
     ? (state.fences || []).filter(fence => fence.kind === key).length
     : (state.items || []).filter(({ type }) => type === key).length;
+  if (item.rare) {
+    const stock = state.itemStock?.[key] || 0;
+    return card({
+      art: `<span class="shop-rare">${giftPicture(key)}</span>`, name: item.name, text: item.text, locked: !stock && !owned, owned,
+      actions: placeButton("useStoredItem", key, stock, item.name) || (owned ? doneLabel("Na fazenda") : `<span class="shop-status">🎁 No 7º presente</span>`)
+    });
+  }
   return card({
     art: picture(key), name: item.name, text: item.text, locked, owned,
     actions: placeButton("useStoredItem", key, state.itemStock?.[key] || 0, item.name) +

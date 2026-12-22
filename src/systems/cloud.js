@@ -4,6 +4,7 @@
 // tem um número de versão, que só sobe se partiu da última. Assim, um aparelho atrasado nunca
 // apaga o que foi jogado em outro: ele recebe a fazenda nova ou, se também foi usado sem
 // internet, a pessoa escolhe com qual continuar.
+import { noteServerTime } from "./clock.js";
 import { isNewGame, replaceGame } from "./save.js";
 
 const KEY = "mini-fazenda-conta-v1";
@@ -24,10 +25,11 @@ async function call(method, path, body, keepalive = false) {
       method, keepalive, cache: "no-store",
       ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
     });
+    noteServerTime(response);
     // Sem o serviço de contas, o site responde com a própria página do jogo.
     if (!response.headers.get("Content-Type")?.includes("json")) return { status: 503, error: "off" };
     return { status: response.status, ...await response.json() };
-  } catch { return { status: 0, error: "offline" }; }
+  } catch { noteServerTime(null); return { status: 0, error: "offline" }; }
 }
 
 /**
@@ -38,7 +40,7 @@ async function call(method, path, body, keepalive = false) {
  */
 export function createCloud({ getState, startingCoins, onChange }) {
   // meta: { email, version, dirty, device }. dirty: a pessoa mexeu no jogo desde a última cópia.
-  let meta = null, busy = null, touches = 0, lastTouch = Date.now(), gameVersion = 0;
+  let meta = null, busy = null, touches = 0, lastTouch = Date.now(), gameVersion = 0, replaced = false;
   const view = { phase: "off", email: null, sync: "saved", savedAt: null, spare: null, rival: null, methods: {} };
   try { meta = JSON.parse(localStorage.getItem(KEY)); } catch { /* começa sem conta */ }
   if (meta?.email) Object.assign(view, { phase: "in", email: meta.email, sync: "saving" });
@@ -71,6 +73,7 @@ export function createCloud({ getState, startingCoins, onChange }) {
       return;
     }
     setMeta({ ...meta, version: farm.version, dirty: false });
+    replaced = true;
     replaceGame(farm.state);
   }
   function signedOutElsewhere() { show({ sync: "expired" }); }
@@ -164,8 +167,24 @@ export function createCloud({ getState, startingCoins, onChange }) {
     },
     /** Pedidos da parte Amigos (src/ui/friendsPanel.js). */
     friends: (method, path = "", body) => call(method, `friends${path && `/${path}`}`, body),
-    /** Algo mudou na fazenda sem um toque nela, como o agrado de uma visita. */
-    changed() { touches++; if (meta && !meta.dirty) setMeta({ ...meta, dirty: true }); },
+    /** Espera terminar a conversa em andamento com a conta. */
+    async settled() { while (busy) await busy; },
+    /**
+     * Confere a conta antes de algo que só pode acontecer uma vez, como o presente do dia.
+     * Devolve false se esta fazenda está dando lugar a outra ou espera a escolha da pessoa.
+     */
+    async refresh() {
+      if (paused()) return true; // cada fazenda leva o próprio controle, então nada sai em dobro
+      await alone(check);
+      return !replaced && !["conflict", "update"].includes(view.sync);
+    },
+    /** Algo mudou fora de um toque comum: envia já, sem esperar os 20 segundos. */
+    changed() {
+      if (!meta) return;
+      touches++;
+      setMeta({ ...meta, dirty: true });
+      save();
+    },
     requestCode: email => call("POST", "code", { email }),
     async login(email, code) {
       const result = await call("POST", "login", { email, code });
