@@ -357,3 +357,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Novo botão de girar a tela, abaixo do ⌂, no celular em pé. O iPhone não deixa uma página travar a orientação, então o próprio jogo se desenha girado e converte os toques (`src/ui/screen.js`). Assim funciona com a rotação bloqueada.
 - A escolha fica salva no aparelho. Se o celular virar de verdade, o giro do botão deixa de ser aplicado.
 - Testado em navegador de computador simulando iPhone, em pé, deitado e girado pelo botão, com e sem internet; teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Tela deitada com mais espaço e mata contínua (cache v205)
+- Com o celular deitado, o menu virou uma coluna estreita na lateral, e a fazenda usa toda a altura que o navegador deixa livre.
+- A câmera abre perto dos canteiros mesmo em telas baixas e se reajusta enquanto o jogador não mexe nela. O iPhone muda o tamanho da tela em etapas ao virar.
+- A palavra PRONTO acompanha o tamanho do canteiro, sem se sobrepor quando a câmera está longe.
+- A mata continua por toda a parte de cima, de um lado ao outro, com arbustos espaçados nas laterais (`forest`, em `src/game/scenery.js`). A frente fica livre.
+- Corrigida a atualização do jogo: na primeira abertura após uma mudança, a página nova aparecia com o estilo e o código antigos. Agora tudo sai do mesmo cache, e a página recarrega sozinha quando a versão nova termina de baixar.
+- Testado em navegador de computador com as medidas do iPhone do Douglas (852 × 283 no Safari com abas, 852 × 393 sem barras), incluindo a atualização a partir da v203 e sem internet; teste em aparelho real ainda não executado.

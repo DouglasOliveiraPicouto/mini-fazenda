@@ -46,8 +46,10 @@ export class FarmRenderer {
     this.landscape = null;
     this.sprites = new Map();
     // Faixas da tela cobertas por botões, para a fazenda nunca se esconder nelas.
-    this.insets = { top: 0, bottom: 0 };
+    this.insets = { top: 0, bottom: 0, left: 0 };
     this.cameraReady = false;
+    // Enquanto o jogador não mexe na câmera, ela acompanha o tamanho da tela.
+    this.framed = false;
     // Canteiro liberado para mudar de lugar no próximo arrasto.
     this.armedPlotIndex = null;
     // Canteiros na fila do fazendeiro: "coluna:linha" -> semente ou null (colheita).
@@ -131,11 +133,13 @@ export class FarmRenderer {
     const mapWidth = (cols + rows - 2) * tileW / 2 + tileW + 20;
     const contentHeight = scenery.HORIZON + (cols + rows) * tileH / 2;
     const hintSpace = this.insets.bottom + 58;
-    this.scale = Math.min(
+    // Em uma tela baixa (celular deitado com as barras do navegador) o cenário
+    // não encolhe junto: ele passa das bordas e a câmera mostra os canteiros.
+    this.scale = Math.max(0.6, Math.min(
       (this.width - 24) / mapWidth,
       (this.height * 0.77 - hintSpace) / contentHeight,
       1
-    );
+    ));
     this.tileW = tileW * this.scale;
     this.tileH = tileH * this.scale;
     const horizonY = Math.min(this.height * 0.4, this.height - hintSpace - contentHeight * this.scale);
@@ -156,6 +160,8 @@ export class FarmRenderer {
       this.camera.y = this.height / 2 - (this.origin.y + localY * this.scale) * zoom;
     }
 
+    // O iPhone muda o tamanho da tela em etapas ao virar ou esconder as barras.
+    if (this.framed) return this.resetCamera();
     this.clampCamera();
     this.draw();
   }
@@ -229,6 +235,7 @@ export class FarmRenderer {
     // Mantém o ponto escolhido estável durante o zoom, mesmo na área inicial.
     const worldX = (x - this.camera.x) / oldZoom;
     const worldY = (y - this.camera.y) / oldZoom;
+    this.framed = false;
     this.camera.zoom = newZoom;
     this.camera.x = x - worldX * newZoom;
     this.camera.y = y - worldY * newZoom;
@@ -246,15 +253,16 @@ export class FarmRenderer {
       const xs = spots.map(spot => spot.x), ys = spots.map(spot => spot.y);
       const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
       // Célula com 88 pontos de largura; se os canteiros estiverem espalhados, até 64.
-      const fit = this.width * 0.94 / (maxX - minX + this.tileW);
+      const fit = (this.width - this.insets.left) * 0.94 / (maxX - minX + this.tileW);
       const zoom = Math.max(1, 64 / this.tileW, Math.min(88 / this.tileW, fit));
       const visible = this.height - this.insets.top - this.insets.bottom;
       this.camera = {
         zoom,
-        x: this.width / 2 - (minX + maxX) / 2 * zoom,
+        x: (this.insets.left + this.width) / 2 - (minX + maxX) / 2 * zoom,
         y: this.insets.top + visible * 0.62 - (minY + maxY) / 2 * zoom
       };
     }
+    this.framed = true;
     this.clampCamera();
     this.draw();
   }
@@ -268,6 +276,7 @@ export class FarmRenderer {
     const room = target - this.insets.top - 2 * this.tileH * this.camera.zoom;
     const lift = Math.max(target - limit, Math.min(front - limit, room));
     if (lift <= 0) return;
+    this.framed = false;
     this.camera.y -= lift;
     this.clampCamera();
     this.draw();
@@ -581,12 +590,14 @@ export class FarmRenderer {
       // do terreno quando os dedos se movem durante o gesto.
       const worldX = (this.gesture.midX - this.gesture.cameraX) / this.gesture.zoom;
       const worldY = (this.gesture.midY - this.gesture.cameraY) / this.gesture.zoom;
+      this.framed = false;
       this.camera.zoom = targetZoom;
       this.camera.x = midX - worldX * targetZoom;
       this.camera.y = midY - worldY * targetZoom;
     } else if (this.pointers.size === 1 && this.gesture?.type === "pan" && this.canPan()) {
       const dx = x - this.gesture.lastX;
       const dy = y - this.gesture.lastY;
+      this.framed = false;
       this.camera.x += dx;
       this.camera.y += dy;
       this.gesture.lastX = x;
@@ -1144,7 +1155,7 @@ export class FarmRenderer {
     c.fillStyle = stage === 0 ? "#42a83b" : stage === 1 ? "#258b36" : "#ffffff";
     c.fillText(stage === 0 ? "🌱" : stage === 1 ? "🌿" : crop.emoji, p.x, p.y + this.tileH * 0.34 - depth);
     if (progress >= 1) {
-      c.font = `${Math.max(8, Math.round(9 * this.scale))}px Nunito`;
+      c.font = `${9 * this.scale}px Nunito`;
       c.fillStyle = "#fff";
       c.fillText("PRONTO", p.x, p.y + this.tileH * 0.75 - depth);
     }
@@ -1437,6 +1448,11 @@ export class FarmRenderer {
       g.scale(pixel*view.unit,pixel*view.unit);
       g.translate(-view.left,-view.top);
       scenery.drawLandscape(g,view,cols,rows);
+      // A mata usa as mesmas peças prontas das árvores, aqui em unidades de cenário.
+      scenery.forest(view,({x,y,size,type,variant})=>{
+        if(type==="bush")this.drawSceneryFlora(g,x,y,variant,size/this.scale);
+        else this.drawTree(g,x,y,size/this.scale,variant,type);
+      });
       this.landscape={key,canvas};
     }
     c.drawImage(this.landscape.canvas,0,0,this.width,this.height);

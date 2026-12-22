@@ -692,9 +692,11 @@ renderer.onGroundTap=()=>{if(seedPicker.open)closeSeedPicker();};
 function updateInsets(){
   const mobile=window.matchMedia(MOBILE_QUERY).matches&&!!renderer.canvas.offsetParent;
   if(!mobile&&window.matchMedia(MOBILE_QUERY).matches)return;
+  const nav=screenRect(document.querySelector(".mobile-nav"));
+  const wide=document.documentElement.classList.contains("wide");
   renderer.insets=mobile
-    ? {top:screenRect(document.querySelector(".stats")).bottom,bottom:screenHeight()-screenRect(document.querySelector(".mobile-nav")).top}
-    : {top:0,bottom:0};
+    ? {top:screenRect(document.querySelector(".stats")).bottom,bottom:wide?8:screenHeight()-nav.top,left:wide?nav.right:0}
+    : {top:0,bottom:0,left:0};
   renderer.resize();
 }
 
