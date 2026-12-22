@@ -327,3 +327,6 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 ### 2026-12-22 — Terreno sem estradinha em volta (cache v200)
 - Removido o caminho de terra que contornava o terreno; a grama do campo agora encosta no terreno.
 - Mantida a estradinha que chega pela frente da fazenda.
+
+### 2026-12-22 — Terreno plano (cache v201)
+- Removidos a borda elevada, a sombra e o filete de luz: o terreno agora é um losango plano de um único verde, no nível do campo.

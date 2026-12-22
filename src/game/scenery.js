@@ -220,22 +220,19 @@ function drawMeadow(c, view) {
 
 // ---------------------------------------------------------------- Terreno
 
-const LAND_DEPTH = 9;
-
-/** Losango do terreno, com `grow` unidades de folga para fora e `drop` a mais na frente. */
-function landCorners(cols, rows, grow = 0, drop = 0) {
+/** Pontas do losango do terreno: trás, direita, frente e esquerda. */
+function landCorners(cols, rows) {
   const at = (col, row) => [(col - row) * 38, (col + row) * 19];
-  const [bottomX, bottomY] = at(cols, rows), [rightX, rightY] = at(cols, 0), [leftX, leftY] = at(0, rows);
-  return [[0, -grow], [rightX + grow * 2, rightY + drop / 2], [bottomX, bottomY + grow + drop], [leftX - grow * 2, leftY + drop / 2]];
+  return [at(0, 0), at(cols, 0), at(cols, rows), at(0, rows)];
 }
 
 function drawLand(c, cols, rows) {
-  const [, , front] = landCorners(cols, rows);
+  const corners = landCorners(cols, rows), front = corners[2];
 
   // Caminho de terra que chega pela frente da fazenda.
   const lane = () => {
     c.beginPath();
-    c.moveTo(front[0], front[1] + 4);
+    c.moveTo(front[0], front[1] - 6);
     c.bezierCurveTo(front[0] + 6, front[1] + 60, front[0] - 70, front[1] + 90, front[0] - 60, front[1] + 170);
     c.bezierCurveTo(front[0] - 50, front[1] + 260, front[0] + 60, front[1] + 320, front[0] + 40, front[1] + 1400);
     c.stroke();
@@ -251,47 +248,12 @@ function drawLand(c, cols, rows) {
   c.lineWidth = 17;
   lane();
 
-  // Sombra curta na grama, só para o terreno assentar no campo.
+  // Terreno plano, no nível do campo, em um único verde.
   c.beginPath();
-  landCorners(cols, rows, 3, LAND_DEPTH).forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+  corners.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
   c.closePath();
-  c.fillStyle = "rgba(52,104,42,.32)";
+  c.fillStyle = "#97d968";
   c.fill();
-
-  // O terreno é um degrau de grama lisa com a terra aparecendo na frente.
-  const slab = landCorners(cols, rows, 1.5), [back, right, bottom, left] = slab;
-  const wall = (from, to, top, base) => {
-    c.beginPath();
-    c.moveTo(from[0], from[1]);
-    c.lineTo(to[0], to[1]);
-    c.lineTo(to[0], to[1] + LAND_DEPTH);
-    c.lineTo(from[0], from[1] + LAND_DEPTH);
-    c.closePath();
-    c.fillStyle = base;
-    c.fill();
-    c.strokeStyle = top;
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(from[0], from[1] + 1);
-    c.lineTo(to[0], to[1] + 1);
-    c.stroke();
-  };
-  wall(left, bottom, "#5f9f3e", "#a8733f");
-  wall(right, bottom, "#528f38", "#8b5c33");
-  c.beginPath();
-  slab.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
-  c.closePath();
-  c.fillStyle = "#8bcb5e";
-  c.fill();
-  // Filete de luz nas bordas de trás.
-  c.strokeStyle = "#b9e57e";
-  c.lineWidth = 2;
-  c.lineJoin = "round";
-  c.beginPath();
-  c.moveTo(left[0], left[1]);
-  c.lineTo(back[0], back[1]);
-  c.lineTo(right[0], right[1]);
-  c.stroke();
 
   // Flores dos dois lados da entrada.
   drawBush(c, front[0] - 52, front[1] + 22, 0, 0.95);
