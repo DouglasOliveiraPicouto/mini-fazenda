@@ -18,13 +18,14 @@ const PICTURES = [
   "well", "scarecrow", "coop", "beehive", "factory",
   "cooler", "flowers", "hay", "bench", "lamp",
   "soil", "fence", "gate", "land", "cat",
-  "hen", "doghouse", "catbed", "house", "barn"
+  "hen", "doghouse", "catbed", "house", "barn",
+  "bull"
 ];
 const SEED_AMOUNTS = [1, 5, 10, 50];
 
 const itemsWhere = test => Object.keys(CONFIG.items).filter(key => test(CONFIG.items[key]));
 const CATEGORIES = {
-  animals: { name: "Animais", picture: "cow", cards: state => [...Object.keys(CONFIG.animals).map(key => animalCard(state, key)), ...itemsWhere(item => item.pet).map(key => itemCard(state, key))] },
+  animals: { name: "Animais", picture: "cow", cards: state => [...Object.keys(CONFIG.animals).filter(key => !CONFIG.animals[key].born).map(key => animalCard(state, key)), ...itemsWhere(item => item.pet).map(key => itemCard(state, key))] },
   seeds: { name: "Sementes", emoji: "🌾", cards: state => Object.keys(CONFIG.crops).map(key => seedCard(state, key)) },
   build: { name: "Construir", picture: "house", cards: state => itemsWhere(item => item.stages).map(key => itemCard(state, key)) },
   produce: {
