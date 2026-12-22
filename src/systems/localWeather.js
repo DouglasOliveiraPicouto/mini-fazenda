@@ -1,34 +1,27 @@
 // Clima da cidade de quem joga, só quando a pessoa pede. A posição é arredondada para cerca
 // de 10 km antes de sair do aparelho e vai apenas para o serviço de clima. Ela fica guardada
 // neste aparelho, separada do progresso da fazenda.
-// Dados: Open-Meteo (https://open-meteo.com), CC BY 4.0, grátis para uso não comercial.
+// Os serviços consultados ficam em src/systems/weatherSources.js.
+import { askWeather } from "./weatherSources.js";
+
 const KEY = "mini-fazenda-clima-v1";
+const FORMAT = 2; // muda quando o que está guardado precisa ser buscado de novo
 const REFRESH_MS = 30 * 60 * 1000;
 const RETRY_MS = 2 * 60 * 1000;
-const TIMEOUT_MS = 6000;
+const KEEP_HOURS = 72;
 const HOUR = 3600;
-
-/** Código de tempo da OMM: garoa, chuva, neve, pancadas e trovoada. */
-const isWet = code => code >= 51;
-const LIGHT_RAIN = [51, 53, 56, 61, 66, 71, 80, 85];
-function describe(code, cover) {
-  const rain = isWet(code) ? (LIGHT_RAIN.includes(code) ? 0.55 : 1) : 0;
-  // 45 e 48 são nevoeiro. Até um terço do céu com nuvens ainda parece um dia limpo.
-  const clouds = code >= 45 ? 1 : Math.max(0, Math.min(1, (cover - 30) / 60));
-  return { rain, clouds };
-}
 
 function read() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    if (saved && typeof saved === "object") return saved;
+    if (saved && typeof saved === "object") return saved.format === FORMAT ? saved : { ...saved, format: FORMAT, fetchedAt: 0 };
   } catch { /* guardado ilegível: começa de novo */ }
-  return {};
+  return { format: FORMAT };
 }
 
 /** onChange(real): recebe { place, hours } quando há notícia, ou null ao desligar. */
 export function createLocalWeather(onChange) {
-  // { asked, place: {lat, lon}, hours: [[hora, {rain, clouds}]], fetchedAt, temperature }
+  // { asked, place: {lat, lon}, hours: [[hora, {rain, clouds}]], fetchedAt, temperature, source, at }
   let saved = read(), triedAt = 0, loading = null;
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* sem espaço: vale só agora */ } };
   const announce = () => onChange(saved.place ? { place: saved.place, hours: new Map(saved.hours || []) } : null);
@@ -36,29 +29,21 @@ export function createLocalWeather(onChange) {
   async function download() {
     const { place } = saved;
     triedAt = Date.now();
-    const query = new URLSearchParams({
-      latitude: place.lat, longitude: place.lon, current: "weather_code,cloud_cover,temperature_2m",
-      hourly: "weather_code,cloud_cover", past_days: 3, forecast_days: 3, timeformat: "unixtime"
-    });
-    const abort = new AbortController(), timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
     try {
-      const response = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`, { signal: abort.signal, credentials: "omit", referrerPolicy: "no-referrer" });
-      if (!response.ok) throw new Error(`clima: ${response.status}`);
-      const { current, hourly } = await response.json();
-      const hours = hourly.time.map((time, i) => [Math.floor(time / HOUR), describe(hourly.weather_code[i], hourly.cloud_cover[i])]);
-      // O que se observa agora vale mais que a previsão desta hora.
-      const now = hours.find(([hour]) => hour === Math.floor(Date.now() / 1000 / HOUR));
-      if (now) now[1] = describe(current.weather_code, current.cloud_cover);
+      const { hours, ...news } = await askWeather(place, REFRESH_MS / 1000);
       // A pessoa pode ter desligado ou mudado de cidade durante a espera.
       if (saved.place !== place) return false;
-      Object.assign(saved, { hours, fetchedAt: Date.now(), temperature: Math.round(current.temperature_2m) });
+      // Nem todo serviço conta o passado: o que já se sabia dos últimos dias continua valendo.
+      const oldest = Math.floor(Date.now() / 1000 / HOUR) - KEEP_HOURS;
+      const known = new Map([...(saved.hours || []).filter(([hour]) => hour >= oldest), ...hours]);
+      Object.assign(saved, news, { hours: [...known], fetchedAt: Date.now() });
       store();
       announce();
       return true;
     } catch (error) {
       console.warn("Não foi possível consultar o clima; valem a última previsão e o tempo do jogo.", error);
       return false;
-    } finally { clearTimeout(timer); }
+    }
   }
 
   /** Busca notícias se as guardadas estiverem velhas. */
@@ -80,7 +65,11 @@ export function createLocalWeather(onChange) {
     get asked() { return !!saved.asked; },
     /** Há notícia para agora? Sem ela, vale o tempo do jogo. */
     get known() { return !!saved.place && (saved.hours || []).some(([hour]) => hour === Math.floor(Date.now() / 1000 / HOUR)); },
-    get temperature() { return saved.fetchedAt > Date.now() - 2 * REFRESH_MS ? saved.temperature : null; },
+    get temperature() { return saved.fetchedAt > Date.now() - 2 * REFRESH_MS && Number.isFinite(saved.temperature) ? Math.round(saved.temperature) : null; },
+    /** Posição aproximada guardada, ou null. */
+    get place() { return saved.place || null; },
+    /** De onde veio e de quando é a última notícia: { source, at }. */
+    get news() { return saved.fetchedAt ? { source: saved.source, at: saved.at } : null; },
     markAsked() { saved.asked = true; store(); },
     /** Pede a posição ao aparelho. Devolve "ok", "denied", "unavailable" ou "offline". */
     async turnOn() {
@@ -88,11 +77,11 @@ export function createLocalWeather(onChange) {
       try { ({ coords } = await locate()); }
       catch (error) { return error?.code === 1 ? "denied" : "unavailable"; }
       const round = value => Math.round(value * 10) / 10;
-      saved = { asked: true, place: { lat: round(coords.latitude), lon: round(coords.longitude) } };
+      saved = { format: FORMAT, asked: true, place: { lat: round(coords.latitude), lon: round(coords.longitude) } };
       store();
       announce();
       return await download() ? "ok" : "offline";
     },
-    turnOff() { saved = { asked: true }; store(); announce(); }
+    turnOff() { saved = { format: FORMAT, asked: true }; store(); announce(); }
   };
 }
