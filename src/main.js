@@ -709,7 +709,7 @@ const actionQueue=[];
           if(action.type==="harvest"&&!plotReady(plot)){queuedFarmKeys.delete(farmActionKey(action));notify("Uma colheita da fila ainda não está pronta.");processFarmQueue();return;}
         }
         activeFarmAction=action;
-        const alreadyThere=action.type==="fish"?Math.hypot(state.player.col-action.col,state.player.row-action.row)<.05:Math.round(state.player.col)===action.col&&Math.round(state.player.row)===action.row;
+        const alreadyThere=action.type==="fish"?Math.hypot(state.player.col-action.col,state.player.row-action.row)<.05:(Math.round(state.player.col)===action.col&&Math.round(state.player.row)===action.row)||renderer.playerReached(action);
         const path=renderer.findPlayerPath({col:action.col,row:action.row});
         if(!alreadyThere&&!path.length){
           queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;

@@ -12,12 +12,14 @@ import { drawBadge, itemOnCell, itemReady } from "./items.js";
  *   emptyFrom: primeiro quadro sem produto pronto (a ovelha tosada)
  */
 const LOOKS = {
-  cow: { file: "vaca-sprites.webp", frame: 320, cols: 6, box: 88, feet: { x: 0.5615, y: 0.769 }, shadow: [29, 10.5], bubble: { x: 14, y: -58 } },
+  cow: { file: "vaca-sprites.webp", frame: 320, cols: 6, box: 88, feet: { x: 0.5615, y: 0.769 }, shadow: [29, 10.5], bubble: { x: 14, y: -62 } },
   sheep: { file: "ovelha-sprites.webp", frame: 256, cols: 8, box: 80, feet: { x: 0.54, y: 0.8 }, shadow: [23, 9], bubble: { x: 12, y: -62 }, emptyFrom: 33 },
   pig: { file: "porco-sprites.webp", frame: 256, cols: 6, box: 75, feet: { x: 0.55, y: 0.738 }, shadow: [23, 9], bubble: { x: 12, y: -52 } }
 };
 const BUCKET_FRAME = 33;
-const BUCKET_BOX = 24;
+const BUCKET_BOX = 31;
+/** Raio do balão do balde, em unidades da fazenda. O toque em src/game/farm.js usa o mesmo. */
+export const BUCKET_RADIUS = 20;
 
 // Quadros de cada movimento.
 const IDLE = Array.from({ length: 20 }, (_, i) => i);
@@ -113,7 +115,7 @@ export class AnimalSprites {
     c.translate(x + offset.x * scale, y + (offset.y + bob) * scale);
     c.scale(scale, scale);
     c.fillStyle = "rgba(255,255,255,.88)"; c.strokeStyle = "rgba(88,122,66,.35)"; c.lineWidth = 1;
-    c.beginPath(); c.arc(0, 0, 15, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.beginPath(); c.arc(0, 0, BUCKET_RADIUS, 0, Math.PI * 2); c.fill(); c.stroke();
     this.drawFrame(c, "cow", BUCKET_FRAME, -BUCKET_BOX / 2, -BUCKET_BOX / 2, BUCKET_BOX);
     c.restore();
   }

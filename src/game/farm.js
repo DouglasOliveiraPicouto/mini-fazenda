@@ -1,7 +1,7 @@
 import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 import * as scenery from "./scenery.js";
-import { animalCellFree, animalReady, AnimalSprites, bubbleOffset } from "./animals.js";
+import { animalCellFree, animalReady, BUCKET_RADIUS, AnimalSprites, bubbleOffset } from "./animals.js";
 import { Dog } from "./dog.js";
 import { Cat, CritterSprites, HenFlock, hopSpaces } from "./critters.js";
 import { Dangers, distance } from "../systems/dangers.js";
@@ -695,7 +695,9 @@ export class FarmRenderer {
     // O primeiro toque apenas seleciona. O movimento da câmera continua
     // disponível até que o jogador toque novamente no mesmo objeto.
     // Objetos já selecionados iniciam o arrasto no segundo gesto.
-    if (this.pointers.size === 1 && distanceFromStart > 10 &&
+    // Recolher o que está pronto aceita o dedo escorregar um pouco mais antes de virar arrasto.
+    const collecting = ["animal-milk-tap", "item-collect", "cooler-collect"].includes(this.gesture?.type);
+    if (this.pointers.size === 1 && distanceFromStart > (collecting ? 18 : 10) &&
         !this.state?.fenceMode && !this.state?.plotMode && !this.itemGhost &&
         this.gesture?.type !== "fence-armed-drag" &&
         this.gesture?.type !== "plot-drag" &&
@@ -875,7 +877,7 @@ export class FarmRenderer {
           this.onAnimalMove?.(free ? "finish" : "blocked", animal);
         }
         this.animalMovePreview = null;
-      } else if ((finishedGesture?.type === "animal-select-pending" || finishedGesture?.type === "animal-milk-tap") && !p.moved) {
+      } else if ((finishedGesture?.type === "animal-select-pending" || finishedGesture?.type === "animal-milk-tap" || finishedGesture?.type === "animal-press-pending") && !p.moved) {
         this.selectedAnimalIndex = finishedGesture.animalIndex;
         this.onAnimalTap?.(finishedGesture.animalIndex);
       } else if (finishedGesture?.type === "fence-armed-drag") {
@@ -1806,17 +1808,17 @@ export class FarmRenderer {
     const y=(screenY-this.camera.y)/this.camera.zoom;
     const {left,top}=this.gridSize();
     const animals=this.state?.animals||[];
-    for(let index=animals.length-1;index>=0;index--){
-      const animal=animals[index];
-      if(!animalReady(animal)) continue;
-      const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      const offset=bubbleOffset(animal,index);
-      const centerX=p.x+offset.x*this.scale;
-      const centerY=p.y+offset.y*this.scale;
-      const radius=Math.max(17*this.scale,18/this.camera.zoom);
-      if(Math.abs(x-centerX)<=radius&&Math.abs(y-centerY)<=radius)return index;
-    }
-    return -1;
+    const drawn=BUCKET_RADIUS*this.scale;
+    // O dedo quase nunca acerta o meio: vale uma folga em volta, menos sobre um canteiro.
+    const radius=this.plotAt(screenX,screenY)===-1?Math.max(drawn,30/this.camera.zoom):Math.max(drawn,22/this.camera.zoom);
+    let best=-1,nearest=radius;
+    animals.forEach((animal,index)=>{
+      if(!animalReady(animal))return;
+      const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top),offset=bubbleOffset(animal,index);
+      const distance=Math.hypot(x-p.x-offset.x*this.scale,y-p.y-offset.y*this.scale);
+      if(distance<=nearest){nearest=distance;best=index;}
+    });
+    return best;
   }
 
   animalAt(screenX,screenY) {
@@ -2183,6 +2185,27 @@ export class FarmRenderer {
     return this.playerCellBlocked(col,row,left,top)?[]:[shore,{col,row}];
   }
 
+  /** A própria célula ou, se estiver ocupada, a livre mais perto dela. */
+  nearestFreeCell(target) {
+    const {cols,rows,left,top}=this.gridSize();
+    if(!this.playerCellBlocked(target.col,target.row,left,top))return target;
+    for(let radius=1;radius<=4;radius++){
+      for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
+        if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
+        const p={col:target.col+dx,row:target.row+dy};
+        if(p.col>=-left&&p.row>=-top&&p.col<cols-left&&p.row<rows-top&&!this.playerCellBlocked(p.col,p.row,left,top))return p;
+      }
+    }
+    return null;
+  }
+
+  /** O personagem já está no lugar de onde cuida desta célula, mesmo quando ela está ocupada? */
+  playerReached({col,row}) {
+    const {cols,rows,left,top}=this.gridSize(),{player}=this.state;
+    const spot=this.nearestFreeCell({col:Math.max(-left,Math.min(cols-left-1,col)),row:Math.max(-top,Math.min(rows-top-1,row))});
+    return !!spot&&Math.round(player.col)===spot.col&&Math.round(player.row)===spot.row;
+  }
+
   findLandPath(destination,start=this.state.player||{col:0,row:4}) {
     const {cols,rows,left,top}=this.gridSize();
     const to={col:Math.max(-left,Math.min(cols-left-1,Math.round(destination.col))),
@@ -2191,18 +2214,7 @@ export class FarmRenderer {
     const startNode={col:Math.round(start.col),row:Math.round(start.row)};
     if(startNode.col===to.col&&startNode.row===to.row)return [];
     const blocked=(p)=>this.playerCellBlocked(p.col,p.row,left,top);
-    const nearestFree=(target)=>{
-      if(!blocked(target))return target;
-      for(let radius=1;radius<=4;radius++){
-        for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
-          if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
-          const p={col:target.col+dx,row:target.row+dy};
-          if(p.col>=-left&&p.row>=-top&&p.col<cols-left&&p.row<rows-top&&!blocked(p))return p;
-        }
-      }
-      return null;
-    };
-    const goal=nearestFree(to);
+    const goal=this.nearestFreeCell(to);
     if(!goal)return [];
     const directions=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
     const open=[startNode],came=new Map(),g=new Map([[key(startNode),0]]),fScore=new Map([[key(startNode),Math.hypot(goal.col-startNode.col,goal.row-startNode.row)]]);

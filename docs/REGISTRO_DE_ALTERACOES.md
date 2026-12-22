@@ -641,3 +641,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - As placas de terreno mostram o preço e uma seta maior. O preço sai de um só lugar, `landPrice` em `src/systems/economy.js`.
 - As moedas aparecem com ponto de milhar.
 - Testado em Chromium simulando iPhone deitado e em pé, tela de 360 pontos e computador: menu, câmera, Loja, compra de terreno e escolha de sementes. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Balde de leite mais fácil de tocar (cache v242)
+- O balde da vaca ficou um terço maior, e o toque vale também em volta dele: pelo menos 30 pontos do centro, ou 22 quando há um canteiro embaixo. Com dois animais juntos, vale o mais perto do dedo. A folga serve também para a lã e os cogumelos.
+- O dedo pode escorregar até 18 pontos (eram 10) sem o toque virar arrasto da câmera; vale também para o resfriador e os itens.
+- Correção: tocar no corpo de uma vaca que já estava selecionada não fazia nada; agora também recolhe.
+- Correção: com o lugar ao lado da vaca ocupado (outro animal, por exemplo), o personagem que já estava perto dizia não conseguir chegar e não recolhia. Vale para todas as tarefas (`playerReached` em `src/game/farm.js`).
+- Testado em Chromium simulando iPhone deitado: toque no centro, na beirada, com o dedo escorregando e duas vezes no corpo da mesma vaca. Teste em aparelho real ainda não executado.
