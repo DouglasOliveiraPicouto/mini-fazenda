@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v214";
+const CACHE_NAME = "mini-fazenda-shell-v216";
 const APP_SHELL = [
   "./",
   "./manifest.json",
@@ -10,16 +10,26 @@ const APP_SHELL = [
   "./assets/fazendeira.glb",
   "./assets/personagens.webp",
   "./assets/vaca-sprites.webp",
+  "./assets/ovelha-sprites.webp",
+  "./assets/porco-sprites.webp",
+  "./assets/cachorro-sprites.webp",
+  "./assets/animais-loja.webp",
   "./assets/itens-sprites.webp",
   "./assets/resfriador.webp",
+  "./assets/fabrica.webp",
+  "./assets/produtos.webp",
   "./styles/game.css",
   "./src/main.js",
   "./src/config.js",
   "./src/systems/save.js",
   "./src/systems/economy.js",
+  "./src/systems/levels.js",
+  "./src/systems/orders.js",
   "./src/game/farm.js",
-  "./src/game/cow.js",
+  "./src/game/animals.js",
+  "./src/game/dog.js",
   "./src/game/items.js",
+  "./src/game/factory.js",
   "./src/game/farmer3d.js",
   "./src/game/scenery.js",
   "./src/game/tiles.js",
@@ -27,6 +37,9 @@ const APP_SHELL = [
   "./src/ui/coin.js",
   "./src/ui/characterPicker.js",
   "./src/ui/interface.js",
+  "./src/ui/factoryPanel.js",
+  "./src/ui/productPicture.js",
+  "./src/ui/ordersPanel.js",
   "./src/ui/screen.js",
   "./src/ui/seedPicker.js"
 ];

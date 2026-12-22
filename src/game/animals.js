@@ -1,0 +1,167 @@
+// Desenho, movimentos e lugar das vacas, ovelhas e porcos. Os quadros são gravados a
+// partir de modelos 3D, então vários animais na tela custam pouco até em celular.
+import { CONFIG } from "../config.js";
+import { drawBadge, itemOnCell, itemReady } from "./items.js";
+
+/**
+ * Todos usam a mesma rotina de quadros e a mesma escala.
+ *   frame: pixels de cada quadro na imagem    cols: quadros por linha
+ *   box: tamanho do quadro na fazenda (uma célula tem 76)
+ *   feet: ponto de apoio dentro do quadro     shadow: sombra no chão
+ *   bubble: onde flutua o que está pronto, em relação aos pés: sobre o lombo, longe do rosto
+ *   emptyFrom: primeiro quadro sem produto pronto (a ovelha tosada)
+ */
+const LOOKS = {
+  cow: { file: "vaca-sprites.webp", frame: 320, cols: 6, box: 88, feet: { x: 0.5615, y: 0.769 }, shadow: [29, 10.5], bubble: { x: 14, y: -58 } },
+  sheep: { file: "ovelha-sprites.webp", frame: 256, cols: 8, box: 80, feet: { x: 0.54, y: 0.8 }, shadow: [23, 9], bubble: { x: 12, y: -62 }, emptyFrom: 33 },
+  pig: { file: "porco-sprites.webp", frame: 256, cols: 6, box: 75, feet: { x: 0.55, y: 0.738 }, shadow: [23, 9], bubble: { x: 12, y: -52 } }
+};
+const BUCKET_FRAME = 33;
+const BUCKET_BOX = 24;
+
+// Quadros de cada movimento.
+const IDLE = Array.from({ length: 20 }, (_, i) => i);
+const LOWER = [20, 21, 22, 23, 24];
+const GRAZE = Array.from({ length: 8 }, (_, i) => 25 + i);
+const ROUTINE = [
+  ...IDLE, ...IDLE, ...IDLE,
+  ...LOWER, ...GRAZE, ...GRAZE, ...GRAZE, ...GRAZE, ...[...LOWER].reverse()
+];
+const FRAME_MS = 100;
+
+
+/** Tem leite, lã ou cogumelo esperando? */
+export function animalReady(animal, now = Date.now()) {
+  if (animal.type !== "cow") return itemReady(animal, now) > 0;
+  const readyAt = Number(animal.milkReadyAt) || 0;
+  return readyAt > 0 && now >= readyAt;
+}
+
+/**
+ * O jogador escolhe o lado ao girar o animal (animal.facing). Sem escolha, elas se
+ * alternam: uma olha para a esquerda, a seguinte para a direita.
+ */
+export const facesRight = (animal, index) => animal?.facing ? animal.facing === "right" : index % 2 === 1;
+
+/** Onde flutua o que está pronto, em relação aos pés. */
+export function bubbleOffset(animal, index) {
+  const { x, y } = LOOKS[animal.type].bubble;
+  return { x: facesRight(animal, index) ? -x : x, y };
+}
+
+/** Célula ao lado do corpo do animal, longe da cabeça, de onde se cuida dele. */
+export function tendingCell(animal, index) {
+  const col = Math.round(animal.col), row = Math.round(animal.row);
+  return facesRight(animal, index) ? { col, row: row + 1 } : { col: col + 1, row };
+}
+
+export class AnimalSprites {
+  constructor(onReady) {
+    this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    this.sheets = {};
+    this.masks = {};
+    for (const [type, { file }] of Object.entries(LOOKS)) {
+      const sheet = this.sheets[type] = new Image();
+      sheet.onload = () => { this.buildMask(type); onReady(); };
+      sheet.onerror = () => console.warn(`Não foi possível carregar a imagem ${file}.`);
+      sheet.src = new URL(`../../assets/${file}`, import.meta.url).href;
+    }
+  }
+
+  // Silhueta reduzida do animal parado, para o toque valer só em cima dele.
+  buildMask(type) {
+    const size = 40, canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const g = canvas.getContext("2d", { willReadFrequently: true });
+    const { frame } = LOOKS[type];
+    g.drawImage(this.sheets[type], 0, 0, frame, frame, 0, 0, size, size);
+    this.masks[type] = { size, alpha: g.getImageData(0, 0, size, size).data };
+  }
+
+  drawFrame(c, type, index, x, y, box) {
+    if (!this.masks[type]) return;
+    const { frame, cols } = LOOKS[type];
+    c.drawImage(this.sheets[type], (index % cols) * frame, Math.floor(index / cols) * frame, frame, frame, x, y, box, box);
+  }
+
+  /** x, y: ponto de apoio no chão. scale: escala da fazenda. */
+  draw(c, x, y, scale, animal, index, { selected = false, preview = false, now = performance.now() } = {}) {
+    const { box, feet, shadow: [width, height], emptyFrom = 0 } = LOOKS[animal.type];
+    c.save();
+    c.translate(x, y);
+    c.scale(facesRight(animal, index) ? -scale : scale, scale);
+    if (preview) c.globalAlpha = 0.78;
+
+    // Sombra no chão, acompanhando a direção do corpo.
+    c.fillStyle = "rgba(52,78,40,.24)";
+    c.beginPath(); c.ellipse(-1, 0, width, height, -0.3, 0, Math.PI * 2); c.fill();
+    if (selected) {
+      c.strokeStyle = "#fff6a8"; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(-1, 0, width + 5, height + 4, -0.3, 0, Math.PI * 2); c.stroke();
+    }
+    // Cada animal está em um ponto diferente da rotina.
+    const step = this.still ? 0 : Math.floor(now / FRAME_MS) + index * 37;
+    const first = animalReady(animal) ? 0 : emptyFrom;
+    this.drawFrame(c, animal.type, first + ROUTINE[step % ROUTINE.length], -box * feet.x, -box * feet.y, box);
+    c.restore();
+  }
+
+  drawBucket(c, x, y, scale, animal, index, now = performance.now()) {
+    const bob = this.still ? 0 : Math.sin(now / 420 + index) * 1.6;
+    const offset = bubbleOffset(animal, index);
+    c.save();
+    c.translate(x + offset.x * scale, y + (offset.y + bob) * scale);
+    c.scale(scale, scale);
+    c.fillStyle = "rgba(255,255,255,.88)"; c.strokeStyle = "rgba(88,122,66,.35)"; c.lineWidth = 1;
+    c.beginPath(); c.arc(0, 0, 15, 0, Math.PI * 2); c.fill(); c.stroke();
+    this.drawFrame(c, "cow", BUCKET_FRAME, -BUCKET_BOX / 2, -BUCKET_BOX / 2, BUCKET_BOX);
+    c.restore();
+  }
+
+  /** Lã ou cogumelos prontos, no mesmo balão dos ovos e do mel. */
+  drawProducts(c, x, y, scale, animal, index, now = performance.now()) {
+    const bob = this.still ? 0 : Math.sin(now / 420 + index) * 1.6;
+    const offset = bubbleOffset(animal, index), { product, max } = CONFIG.animals[animal.type].makes, amount = itemReady(animal);
+    drawBadge(c, x + offset.x * scale, y + (offset.y + bob) * scale, scale, CONFIG.products[product], amount, amount >= max);
+  }
+
+  /** dx, dy: distância do toque até os pés, em unidades da fazenda. */
+  hit(dx, dy, animal, index) {
+    const { box, feet } = LOOKS[animal.type], mask = this.masks[animal.type];
+    if (!mask) return Math.abs(dx) < box / 3 && dy > -box * 0.64 && dy < 8;
+    const { size, alpha } = mask;
+    const px = Math.floor(((facesRight(animal, index) ? -dx : dx) / box + feet.x) * size);
+    const py = Math.floor((dy / box + feet.y) * size);
+    if (px < 0 || py < 0 || px >= size || py >= size) return false;
+    return alpha[(py * size + px) * 4 + 3] > 60;
+  }
+}
+
+/** O animal cabe na célula? Precisa estar no terreno, sem canteiro, resfriador, item ou outro animal. */
+export function animalCellFree(state, grid, col, row, self = null) {
+  if (col < -grid.left || row < -grid.top || col >= grid.cols - grid.left || row >= grid.rows - grid.top) return false;
+  const here = item => Math.round(item.col) === col && Math.round(item.row) === row;
+  if ((state.plots || []).some(here)) return false;
+  if (state.dairyCooler && here(state.dairyCooler)) return false;
+  if (itemOnCell(state, col, row)) return false;
+  return !(state.animals || []).some(animal => animal !== self && here(animal));
+}
+
+/** Melhor célula para um animal novo, ou null se a fazenda estiver cheia. */
+export function findAnimalCell(state, grid, self = null) {
+  let best = null, bestScore = Infinity;
+  for (let row = -grid.top; row < grid.rows - grid.top; row++) {
+    for (let col = -grid.left; col < grid.cols - grid.left; col++) {
+      if (!animalCellFree(state, grid, col, row, self)) continue;
+      const near = item => Math.max(Math.abs(Math.round(item.col) - col), Math.abs(Math.round(item.row) - row)) <= 1;
+      let score = Math.hypot(col - 5, row - 4) * 0.5;
+      // Espaço entre os animais, sem tampar os canteiros que ficam atrás.
+      score += (state.animals || []).filter(animal => animal !== self && near(animal)).length * 3;
+      score += (state.plots || []).filter(plot => col - plot.col >= 0 && col - plot.col <= 1 && row - plot.row >= 0 && row - plot.row <= 1).length * 4;
+      if ((state.fences || []).some(fence => fence.col === col && fence.row === row)) score += 6;
+      if (state.player && near(state.player)) score += 2;
+      if (score < bestScore) { bestScore = score; best = { col, row }; }
+    }
+  }
+  return best;
+}

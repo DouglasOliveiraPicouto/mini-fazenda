@@ -428,3 +428,35 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagem de reserva para aparelhos sem 3D (`assets/fazendeira-sprites.webp`) e retratos dos botões (`assets/personagens.webp`).
 - Textos que falavam do fazendeiro agora servem para os dois.
 - Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, e em janela de computador: fazenda nova, fazenda salva, troca, recomeço, sem internet e sem 3D. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Fábrica de pão, queijo e geleia (cache v215)
+- Novo item da loja, a Fábrica (500 moedas): 3 trigos viram pão (1 min, vende por 60), 3 leites viram queijo (2 min, 45) e 2 morangos viram geleia (5 min, 330). Os ingredientes sozinhos valeriam 36, 24 e 220.
+- Tocar nela recolhe o que ficou pronto e abre as receitas. A fila tem 8 lugares, contando os prontos, e continua com o jogo fechado: cada pedido guarda a hora em que termina (`item.jobs`).
+- Receitas em `CONFIG.recipes`; uma receita nova é uma linha ali e o produto em `CONFIG.products`. Regras em `src/game/factory.js` e janela em `src/ui/factoryPanel.js`.
+- Visual realista, como o resfriador: tijolo aparente, telha colonial, tacho de inox. Com a produção ligada, as janelas acendem e a chaminé solta fumaça (`assets/fabrica.webp`). Produtos em `assets/produtos.webp`.
+- Progresso antigo continua valendo; fábrica e produtos só aparecem no progresso depois de comprados ou feitos.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, e em janela de computador; no WebKitGTK 2.52.6 (motor do Safari), a atualização a partir da v212 com o progresso mantido, a compra, a abertura sem internet e a produção. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Pedidos dos vizinhos e níveis (cache v215)
+- Aba nova, Pedidos: três pedidos comuns, que pagam 1,5 vez o valor do Armazém, e um especial por dia, que paga 2,5 vezes. Os dois dão experiência. Regras em `src/systems/orders.js`, tela em `src/ui/ordersPanel.js`, valores em `CONFIG.orders`.
+- Os vizinhos pedem só o que a fazenda consegue produzir. Produtos novos em `CONFIG.products` entram sozinhos depois que passam pelo Armazém pela primeira vez (a chave aparece em `state.inventory`).
+- Cada nível libera sementes e itens. O campo `level` em qualquer grupo de `src/config.js` define o nível; a lista e os bloqueios saem dele (`src/systems/levels.js`). A experiência por nível não mudou.
+- Fazendas salvas: na primeira abertura, `state.unlocked` guarda tudo o que a fazenda já tinha ou já usou acima do nível dela, e isso continua liberado. O que ela nunca usou passa a depender do nível.
+- O botão de moedas de teste continua visível, a pedido.
+- Testado em Chromium simulando iPhone, em pé, deitado e em tela de 320 pontos, e em janela de computador: fazenda nova, fazenda salva de antes dos níveis, entrega, dispensa, subida de nível e recomeço. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Ovelhas, porcos e cachorro (cache v215)
+- Loja de animais com vaca, ovelha (lã), porco (cogumelos) e cachorro. Preços, tempos e textos ficam em `CONFIG.animals`; lã e cogumelo, em `CONFIG.products`.
+- A ovelha aparece tosada depois que a lã é recolhida e volta a ficar peluda quando há lã nova. Ovelhas e porcos chegam com o primeiro produto pronto e podem ser girados e arrastados como a vaca.
+- O cachorro segue o personagem, senta perto dele e reage ao toque (`src/game/dog.js`). Ele não ocupa espaço, e só cabe um por fazenda.
+- `src/game/cow.js` virou `src/game/animals.js`, com o desenho e as regras de lugar de todos os animais. O leite não mudou.
+- Imagens gravadas de modelos 3D feitos no Blender, na escala da vaca: `ovelha-sprites.webp`, `porco-sprites.webp`, `cachorro-sprites.webp` e os retratos da loja, `animais-loja.webp`.
+- Progresso antigo continua valendo: `state.dog` começa vazio e as vacas salvas não mudam.
+- `CONFIG.animals.*.level` já traz o nível sugerido para cada animal; o bloqueio da compra veio na v216.
+- Testado em Chromium simulando iPhone, em pé e deitado, e em janela de computador: compra, coleta, venda, girar, arrastar, fazenda nova, fazenda salva, movimento reduzido e sem internet. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Fábrica, pedidos, níveis e animais juntos (cache v216)
+- As três novidades em uma versão só. A fábrica libera no nível 3 e é o primeiro item da Loja; cachorro, ovelha e porco liberam nos níveis 5, 9 e 11.
+- O que ainda está bloqueado continua à vista na Loja, com o cadeado e o nível, e uma linha no alto explica como liberar.
+- Ferramentas de teste: novo botão "Subir 5 níveis", para experimentar tudo sem esperar.
+- Fábrica bem maior, a pedido: ocupa 2 × 2 espaços (`size` em `CONFIG.items`; `col` e `row` são o canto de trás). Ao comprar, o jogo sugere um lugar que não esconda canteiros, itens nem animais. Imagem refeita com definição maior.
