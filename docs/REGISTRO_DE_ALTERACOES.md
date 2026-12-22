@@ -385,3 +385,33 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Não prepara mais em cima do resfriador de leite.
 - Girar a vaca: tocar nela mostra o botão Girar, que troca o lado para onde ela olha. O lado fica salvo em `animal.facing`; sem escolha, vale a alternância anterior. O balde, o toque e o lugar da ordenha acompanham.
 - Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão. No WebKitGTK 2.52.6: abertura, giro da tela, atualização a partir da v207 e sem internet. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Mais sementes e itens na loja (cache v209)
+- Oito sementes novas: batata, tomate, morango, girassol, berinjela, melancia, abacaxi e uva, de 2 minutos a 4 horas. As mais demoradas rendem mais por canteiro. A escolha no canteiro rola para os lados.
+- Nova aba Loja no menu; canteiros, cercas, animais e equipamentos saíram da aba Mais.
+- Itens com função: cocho (leite em dobro enquanto houver ração de trigo ou milho), poço (20% mais rápido, decidido ao plantar e salvo em `plot.seconds`), espantalho (1 em 4 colheitas em dobro), galinheiro (ovos), colmeia (mel) e porteira (entra no lugar de uma cerca e deixa o fazendeiro passar).
+- Enfeites: flores, feno, banco e lampião.
+- Comprar já abre a escolha do lugar na fazenda, com Girar e Colocar. Tocar no item permite mover ou guardar; cercas também podem ser guardadas.
+- Preços, tempos e efeitos ficam em `src/config.js`; regras e desenho em `src/game/items.js`; imagens em `assets/itens-sprites.webp`, gravadas de modelos 3D na escala da vaca.
+- Progresso antigo continua valendo: os campos novos (`items`, `itemStock`) começam vazios.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, com um progresso antigo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Resfriador de leite novo (cache v210)
+- Resfriador redesenhado como tanque de inox, na mesma escala da vaca e dos itens. O desenho desta versão foi trocado na v211.
+- O leite guardado aparece em um balão, como os ovos e o mel; o número fica laranja com 50, a capacidade. Tocar no balão ou no resfriador recolhe.
+- Corrigido: com o resfriador já selecionado, o toque não recolhia o leite.
+- Corrigido: ao arrastar, o resfriador parava um espaço abaixo do dedo.
+- Tocar em um item ou no resfriador que está na frente de um canteiro não colhe mais o canteiro de trás.
+- Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari), incluindo a v209 e a atualização a partir da v208. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Resfriador de leite realista (cache v211)
+- Resfriador refeito, a pedido, com aparência realista: tanque aberto a granel em inox escovado, tampa em duas metades, motor do agitador, quadro de comando, registro de saída e unidade condensadora ao lado (quadro 13 de `assets/itens-sprites.webp`).
+- Proporções de tanques de 500 a 1.000 litros, tiradas de fichas técnicas. Balão do leite, toque e arrasto não mudaram.
+- Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari). Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Resfriador maior (cache v212)
+- Resfriador 50% maior, a pedido (`SIZE` em `src/game/items.js`). Ele continua ocupando uma célula, agora de ponta a ponta; posição e leite de fazendas salvas não mudam.
+- Imagem própria com o dobro da definição, `assets/resfriador.webp`; o quadro 13 da folha segue na loja e como reserva.
+- Sombra, seleção, área de toque e balão acompanham o tamanho novo.
+- Vaca ou item na frente do resfriador, e o balde pronto por cima dele, recebem o toque.
+- Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari). Teste em aparelho real ainda não executado.

@@ -73,7 +73,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   .footer{padding:12px 10px 4px;font-size:9px}
   .mobile-nav{
     position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;
-    grid-template-columns:repeat(4,1fr);gap:3px;
+    grid-template-columns:repeat(5,1fr);gap:3px;
     padding:7px 8px calc(7px + var(--safe-bottom));
     background:#ffffffed;border-top:1px solid #dfe9d8;
     box-shadow:0 -5px 20px #314b3510;backdrop-filter:blur(16px);
@@ -86,28 +86,13 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   .mobile-nav-item span{font-size:19px;line-height:1.15}
   .mobile-nav-item small{font-size:9px;font-weight:800}
   .mobile-nav-item.active{color:#426d36;background:#eff7e9}
-  body.mobile-view-farm #landPanel,
-  body.mobile-view-planting #landPanel,
-  body.mobile-view-warehouse #landPanel,
-  body.mobile-view-farm #plantingPanel,
-  body.mobile-view-farm #warehousePanel,
-  body.mobile-view-farm #helpPanel{display:none}
-  body.mobile-view-planting .world-panel,
-  body.mobile-view-warehouse .world-panel,
-  body.mobile-view-help .world-panel{display:none}
-  body.mobile-view-planting #warehousePanel,
-  body.mobile-view-planting #helpPanel,
-  body.mobile-view-warehouse #plantingPanel,
-  body.mobile-view-warehouse #helpPanel,
-  body.mobile-view-help #plantingPanel,
-  body.mobile-view-help #warehousePanel{display:none}
-  body.mobile-view-planting .side-panel,
-  body.mobile-view-warehouse .side-panel,
-  body.mobile-view-help .side-panel{padding-top:16px}
+  .side-panel>.panel-card{display:none}
+  body:not(.mobile-view-farm) .world-panel{display:none}
+  body:not(.mobile-view-farm) .side-panel{padding-top:16px}
   body.mobile-view-planting #plantingPanel,
+  body.mobile-view-shop #landPanel,
   body.mobile-view-warehouse #warehousePanel,
   body.mobile-view-help #helpPanel{display:block}
-  body.mobile-view-help #landPanel{display:block}
   body.mobile-view-help .mobile-reset{display:inline-block;margin-top:14px;padding:10px 0}
   body.farm-expanded-active .mobile-nav{display:none}
   body.farm-expanded-active{padding-bottom:0}
@@ -120,7 +105,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   .mobile-nav{
     box-sizing:border-box;
     width:100%;
-    grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-template-columns:repeat(5,minmax(0,1fr));
     align-items:stretch;
     gap:4px;
     padding-left:max(8px,var(--safe-left));
@@ -253,8 +238,8 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .seed-option{position:relative;min-height:62px}
 .seed-use-label{flex:0 0 auto;padding:7px 9px;border-radius:9px;background:#e8f1e2;color:#55784a;font-size:10px;font-weight:900;letter-spacing:.3px}
 .seed-option.active .seed-use-label{background:#78a95a;color:#fff}
-.seed-buy{min-width:104px}
-@media(max-width:650px),(orientation:landscape) and (max-height:500px){.seed-option{min-height:68px}.seed-use-label{font-size:11px;padding:8px 10px}.seed-buy{min-width:112px}}
+.seed-buy{min-width:84px}
+@media(max-width:650px),(orientation:landscape) and (max-height:500px){.seed-option{min-height:68px}.seed-use-label{font-size:11px;padding:8px 10px}.seed-buy{min-width:104px}}
 
 
 
@@ -311,8 +296,9 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .seed-picker[hidden]{display:none}
 .seed-picker-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px 6px;color:#3e6038;font-size:13px}
 .seed-picker-close{flex:0 0 auto;width:44px;height:32px;border:0;border-radius:10px;background:#eef5e8;color:#496b3d;font-weight:900;cursor:pointer}
-.seed-picker-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.seed-pick{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:84px;padding:7px 4px;border:2px solid #e3ecdc;border-radius:15px;background:#f8fbf5;color:#3e6038;cursor:grab;touch-action:none}
+.seed-picker-list{position:relative;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.seed-picker-list::-webkit-scrollbar{display:none}
+.seed-pick{flex:0 0 86px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:84px;padding:7px 4px;border:2px solid #e3ecdc;border-radius:15px;background:#f8fbf5;color:#3e6038;cursor:grab;touch-action:none;white-space:nowrap}
 .seed-pick.active{border-color:#6fae48;background:#e9f6dd}
 .seed-pick:disabled{opacity:.45;cursor:not-allowed}
 .seed-pick-emoji{font-size:28px;line-height:1.15}
@@ -327,6 +313,25 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .mode-bar button{flex:0 0 auto;min-width:44px;min-height:44px;padding:7px 12px;border:1px solid #dfe9d8;border-radius:13px;background:#f4f8ef;color:#496b3d;font-size:13px;font-weight:900;cursor:pointer}
 .mode-bar button.primary{border-color:#6fa14e;background:#5f9140;color:#fff}
 .mode-bar button:disabled{opacity:.45;cursor:not-allowed}
+
+/* No computador a fazenda acompanha a rolagem, para o item comprado aparecer nela */
+@media(min-width:851px) and (min-height:501px){.world-panel:not(.farm-expanded){position:sticky;top:18px;align-self:start}}
+
+/* Itens da loja: no celular em pé, o texto fica em cima e os botões embaixo */
+.item-shop{display:grid;gap:7px}
+.item-picture{flex:none;width:60px;height:60px;background:url("../assets/itens-sprites.webp") calc(var(--col)*-84px - 12px) calc(var(--row)*-84px - 14px)/420px 252px no-repeat}
+.item-buttons{display:grid;gap:5px}
+.item-buttons .use{border-color:#6fa14e;background:#5f9140;color:#fff}
+.item-bar{flex-wrap:wrap;justify-content:flex-end;padding:10px}
+.item-bar strong{flex:1 1 100%;padding-left:4px}
+.item-bar button[hidden]{display:none}
+html.wide .item-bar{flex-wrap:nowrap}
+html.wide .item-bar strong{flex:0 1 auto}
+@media(max-width:650px),(orientation:landscape) and (max-height:500px){
+  .animal-shop-info b{font-size:14px}
+  .animal-shop-info small{font-size:12px;line-height:1.35}
+  .animal-shop-item button{min-height:44px;font-size:13px}
+}
 
 .hint[hidden]{display:none}
 
@@ -370,7 +375,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
    e as sementes ficam em uma linha. screen.js liga html.wide com o aparelho virado
    de verdade ou girado pelo botão. */
 html.wide{--side:calc(max(8px,var(--safe-left)) + 58px)}
-html.wide .mobile-nav{left:max(8px,var(--safe-left));right:auto;top:8px;bottom:auto;width:58px;height:min(236px,calc(100% - 16px));grid-template-columns:1fr;grid-template-rows:repeat(4,minmax(0,1fr));gap:2px;padding:4px;border:1px solid #fff;border-radius:20px;background:#fffffff0;box-shadow:0 3px 12px #203b2b30}
+html.wide .mobile-nav{left:max(8px,var(--safe-left));right:auto;top:8px;bottom:auto;width:58px;height:min(290px,calc(100% - 16px));grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr));gap:2px;padding:4px;border:1px solid #fff;border-radius:20px;background:#fffffff0;box-shadow:0 3px 12px #203b2b30}
 html.wide .mobile-nav-item{min-height:0;padding:2px 0;border-radius:15px;gap:1px}
 html.wide .mobile-nav-item small{font-size:10px}
 html.wide body{padding-bottom:0}
@@ -385,8 +390,8 @@ html.wide body.mobile-view-farm .seed-picker[hidden]{display:none}
 html.wide .seed-picker-title{display:none}
 html.wide .seed-picker-head{order:1;margin:0}
 html.wide .seed-picker-close{height:44px}
-html.wide .seed-picker-list{flex:1}
-html.wide .seed-pick{display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;column-gap:8px;min-height:50px;padding:3px 6px;text-align:left}
+html.wide .seed-picker-list{flex:1;min-width:0}
+html.wide .seed-pick{flex:0 0 auto;display:grid;grid-template-columns:auto auto;justify-content:center;align-content:center;column-gap:8px;min-height:50px;padding:3px 6px;text-align:left}
 html.wide .seed-pick-emoji{grid-row:1/3}
 html.wide .land-confirm-card{padding:12px 18px 14px}
 html.wide .land-confirm-icon{display:none}
