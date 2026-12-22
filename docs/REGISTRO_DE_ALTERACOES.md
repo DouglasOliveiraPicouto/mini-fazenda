@@ -586,7 +586,17 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - As tabelas novas do banco (`profiles`, `links`, `helps` e `tries`) são criadas sozinhas. Nenhuma configuração nova na Cloudflare.
 - Testado com o serviço e o banco rodando no computador: pedidos, aceitar, recusar, pedidos cruzados, quem não é amigo, limite por dia, resposta perdida, troca de código, muitas tentativas e apagar a conta. Em Chromium simulando iPhone em pé, deitado e girado pelo botão, com duas contas: do código até o aviso da ajuda, fazenda vazia, canteiro cercado e fazenda com dados estragados. Teste no motor do Safari, na Cloudflare e em aparelho real ainda não executado.
 
-### 2026-12-22 — Lago com pesca (cache v236)
+### 2026-12-22 — Cercas novas e porteira que combina (cache v236)
+- A pedido, quatro estilos baixos na Loja, em Terreno: Tela de galinheiro (4 moedas por peça), Cerquinha branca (8), Cerca viva (10) e Mureta de pedra (12). A de madeira continua igual, com o mesmo preço e o mesmo estoque. Estilos em `CONFIG.fences`, regras e desenho em `src/game/fences.js`.
+- Cada peça nova é salva em `state.fences` com o campo `style`; sem ele, é a de madeira. O estoque fica em `state.itemStock`. Fazendas antigas abrem sem mudança.
+- A porteira fica com o jeito da cerca que substitui ou das vizinhas, também ao mudar de lugar.
+- As galinhas não atravessam as cercas baixas nem a porteira delas; quem ficar de fora volta para casa batendo as asas. O personagem usa a porteira ou dá a volta e, sem outro caminho, pula. Cachorro, gato, ratinho e lobo pulam: a tela não protege do lobo, quem protege é o cachorro. A cerca de madeira bloqueia como antes.
+- Instalar ficou contínuo: a peça vai para a borda mais perto do dedo, e uma barra mostra quantas restam, compra mais 5, desfaz e termina. Substitui o botão Girar da Loja, que instalava uma peça por vez. Colocar um estilo sobre outro troca a cerca e devolve a antiga ao estoque.
+- Correção: os botões Guardar, Mudar de lugar e ✕ da cerca paravam com erro (`pendingFenceTarget` não existia), e a peça guardada se perdia.
+- Imagens novas, gravadas de modelos 3D: `cercas.webp` e `loja-cercas.webp`.
+- Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos: comprar, instalar, desfazer, trocar, mover, guardar, porteira nos dois tipos, reabrir com o progresso mantido, galinhas presas em 4 minutos simulados, recolher ovos com a tela fechada e lobo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Lago com pesca (cache v237)
 - A pedido, um lago com píer à esquerda da fazenda, no lugar da poça antiga. Fica fora do terreno e do lado para onde ele não cresce, então não ocupa espaço de quem joga. Três árvores do cenário compartilhado mudaram de lugar para abrir espaço; `state.pond` agora guarda só o ponto do lago (`LAKE_SPOT`).
 - Toque no lago ou no botão da vara: o personagem vai até o píer, e a câmera se aproxima. Um toque joga a linha, outro fisga; segurar puxa, e soltar quando o botão fica vermelho evita que a linha arrebente. Sair da pesca, trocar de aba ou mandar outra tarefa traz o personagem de volta.
 - Seis peixes: lambari e tilápia desde o começo, tucunaré (nível 4, mais de dia), pintado (6, mais à noite), dourado (8, mais na chuva) e pirarucu (12, raro). O maior de cada tipo fica anotado. Valores em `CONFIG.products` e `CONFIG.fishing`.
@@ -594,6 +604,5 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Os peixes vão para o Armazém. Os vizinhos pedem os que a pessoa já pescou, no máximo três de cada.
 - `state.lake` guarda os peixes que restam e os recordes, e segue com a fazenda na conta. Quem fecha o jogo no píer volta em terra firme.
 - Nenhuma visita perigosa começa durante a pesca, e o presente diário não abre por cima dela.
-- Corrigido: Fechar e Guardar da cerca paravam com erro por uma variável que não existia (`pendingFenceTarget`).
 - Ferramentas de teste: "Encher o lago de peixes". Imagens novas: `lago.webp`, `agua.webp` e `peixes.webp`.
-- Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, e no computador: pescar os seis peixes, chuva e noite, lago vazio, vender, entregar, reabrir o jogo durante a pesca, terreno cercado com e sem porteira, interromper a caminhada, visitar um amigo e abrir sem internet. Teste no motor do Safari e em aparelho real ainda não executado.
+- Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, e no computador: pescar os seis peixes, chuva e noite, lago vazio, vender, entregar, reabrir o jogo durante a pesca, terreno cercado com e sem porteira, interromper a caminhada, visitar um amigo e abrir sem internet; e, com as cercas novas, pular a tela no caminho. Teste no motor do Safari e em aparelho real ainda não executado.
