@@ -57,10 +57,10 @@
           <p class="shop-help" id="shopHelp" hidden>O que está com 🔒 libera quando você sobe de nível, colhendo e entregando pedidos.</p>
         </section>
         <section class="panel-card inventory" id="warehousePanel"><div class="panel-title"><span>🧺</span><div><h2>Armazém</h2><p>O que você já colheu</p></div></div><div id="inventoryList" class="inventory-list"></div></section>
-        <section class="panel-card" id="helpPanel"><div class="panel-title"><span>📋</span><div><h2>Como jogar</h2><p>Passo a passo</p></div></div><ol class="instructions"><li>Toque em um canteiro vazio e escolha a semente.</li><li>Passe o dedo pelos canteiros para plantar em vários.</li><li>Aguarde o crescimento.</li><li>Toque ou passe o dedo nas plantas prontas para colher e ganhar XP.</li><li>Na Loja, compre itens como o cocho, o poço e o galinheiro para produzir mais.</li><li>Com a fábrica, transforme trigo em pão, leite em queijo e morango em geleia, que valem mais.</li><li>Vacas dão leite, ovelhas dão lã e porcos acham cogumelos. O cachorro segue você.</li><li>Em Pedidos, entregue o que os vizinhos querem: eles pagam mais e dão XP.</li><li>Suba de nível para liberar sementes e itens novos.</li><li>Para mudar algo de lugar, toque nele e arraste. No canteiro, segure o dedo um pouco antes.</li><li>Abra o Armazém para vender seus produtos e receber moedas.</li></ol><div class="character-setting"><h3 id="characterSettingTitle">Personagem</h3><div class="character-list" data-character-list role="group" aria-labelledby="characterSettingTitle"></div></div><div class="dev-tools-wrap"><button id="devToolsBtn" class="expand-button" type="button" aria-expanded="false" aria-controls="devToolsPanel">⚙ Ferramentas</button><div class="dev-tools-panel" id="devToolsPanel" hidden role="group" aria-label="Ferramentas de desenvolvimento"><strong>Ferramentas de teste</strong><button id="addTestCoinsBtn" type="button"><i class="coin" aria-hidden="true"></i> Adicionar 1.000.000 de moedas</button><button id="addTestLevelsBtn" type="button">⭐ Subir 5 níveis</button><strong>Diagnóstico do jogo</strong><button id="copySceneBtn" type="button">🌳 Copiar cenário</button><button id="copyDiagnosticBtn" type="button">🐞 Copiar relatório de erro</button><small>O relatório fica neste aparelho até você copiar e enviar.</small></div></div><button id="resetBtnMobile" class="text-button mobile-reset" type="button">Recomeçar fazenda</button></section>
+        <section class="panel-card" id="helpPanel"><div class="panel-title"><span>📋</span><div><h2>Como jogar</h2><p>Passo a passo</p></div></div><ol class="instructions"><li>Toque em um canteiro vazio e escolha a semente.</li><li>Passe o dedo pelos canteiros para plantar em vários.</li><li>Aguarde o crescimento.</li><li>Toque ou passe o dedo nas plantas prontas para colher e ganhar XP.</li><li>Na Loja, compre itens como o cocho, o poço e o galinheiro para produzir mais.</li><li>Com a fábrica, transforme trigo em pão, leite em queijo e morango em geleia, que valem mais.</li><li>Vacas dão leite, ovelhas dão lã e porcos acham cogumelos. O cachorro segue você.</li><li>Em Pedidos, entregue o que os vizinhos querem: eles pagam mais e dão XP.</li><li>Suba de nível para liberar sementes e itens novos.</li><li>Para mudar algo de lugar, toque nele e arraste. No canteiro, segure o dedo um pouco antes.</li><li>Abra o Armazém para vender seus produtos e receber moedas.</li></ol><div class="account-panel" id="accountPanel" data-account hidden role="group" aria-labelledby="accountTitle"><h3 id="accountTitle">☁️ Minha conta</h3><div id="accountContent"></div></div><div class="character-setting"><h3 id="characterSettingTitle">Personagem</h3><div class="character-list" data-character-list role="group" aria-labelledby="characterSettingTitle"></div></div><div class="dev-tools-wrap"><button id="devToolsBtn" class="expand-button" type="button" aria-expanded="false" aria-controls="devToolsPanel">⚙ Ferramentas</button><div class="dev-tools-panel" id="devToolsPanel" hidden role="group" aria-label="Ferramentas de desenvolvimento"><strong>Ferramentas de teste</strong><button id="addTestCoinsBtn" type="button"><i class="coin" aria-hidden="true"></i> Adicionar 1.000.000 de moedas</button><button id="addTestLevelsBtn" type="button">⭐ Subir 5 níveis</button><strong>Diagnóstico do jogo</strong><button id="copySceneBtn" type="button">🌳 Copiar cenário</button><button id="copyDiagnosticBtn" type="button">🐞 Copiar relatório de erro</button><small>O relatório fica neste aparelho até você copiar e enviar.</small></div></div><button id="resetBtnMobile" class="text-button mobile-reset" type="button">Recomeçar fazenda</button></section>
       </aside>
     </section>
-    <footer class="footer">Mini Fazenda · Seu progresso fica salvo neste dispositivo.</footer>
+    <footer class="footer">Mini Fazenda · <span id="saveNote">Seu progresso fica salvo neste dispositivo.</span></footer>
   </main>
   <nav class="mobile-nav" aria-label="Navegação do jogo">
     <button class="mobile-nav-item active" type="button" data-view="farm" aria-current="page"><span>🏡</span><small>Fazenda</small></button>
@@ -74,8 +74,36 @@
       <h2 id="characterChoiceTitle">Quem vai cuidar da fazenda?</h2>
       <div class="character-list" data-character-list></div>
       <p>Você pode trocar quando quiser na aba Mais.</p>
+      <button id="characterLogin" class="account-enter" type="button" data-account hidden>Já tenho uma fazenda: entrar na conta</button>
     </div>
   </div>
+  <dialog class="account-dialog" id="loginDialog" data-account aria-labelledby="loginTitle">
+    <h2 id="loginTitle">Entrar na conta</h2>
+    <form id="loginEmailForm">
+      <p>Escreva seu e-mail. Vamos enviar um código para você entrar, sem senha. Se ainda não tem conta, ela é criada na hora.</p>
+      <input name="email" type="email" required maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="voce@exemplo.com" aria-label="Seu e-mail">
+      <button class="primary" type="submit">Receber código</button>
+      <small>O e-mail serve só para você entrar.</small>
+    </form>
+    <form id="loginCodeForm" hidden>
+      <p>Enviamos um código de 6 números para <b id="loginSentTo"></b>. Se não achar, olhe no spam.</p>
+      <input class="code" name="code" type="text" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,9}" maxlength="9" placeholder="000000" aria-label="Código de 6 números">
+      <button class="primary" type="submit">Entrar</button>
+      <button id="loginBack" class="text-button" type="button">Pedir outro código ou mudar o e-mail</button>
+    </form>
+    <p class="account-message" id="loginMessage" role="alert"></p>
+    <button id="loginClose" class="text-button" type="button">Agora não</button>
+  </dialog>
+  <dialog class="account-dialog" id="rivalDialog" data-account aria-labelledby="rivalTitle">
+    <h2 id="rivalTitle">Com qual fazenda você quer continuar?</h2>
+    <div class="rival-farms">
+      <div><h3>Neste aparelho</h3><div class="rival-info" id="rivalDeviceInfo"></div><button id="rivalDevice" class="primary" type="button">Ficar com esta</button></div>
+      <div><h3>Na sua conta</h3><div class="rival-info" id="rivalAccountInfo"></div><button id="rivalAccount" class="primary" type="button">Ficar com esta</button></div>
+    </div>
+    <p id="rivalSpare"></p>
+    <p class="account-message" id="rivalMessage" role="alert"></p>
+    <button id="rivalLater" class="text-button" type="button">Decidir depois</button>
+  </dialog>
   <button id="levelUp" class="level-up" type="button" hidden aria-live="polite"></button>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="src/main.js"></script>
