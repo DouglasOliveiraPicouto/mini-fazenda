@@ -557,5 +557,6 @@ html.wide .shop-list[data-category="seeds"]{grid-template-columns:repeat(5,minma
 /* Uma janela de cada vez: os personagens esperam a escolha da conta */
 .account-checking .character-choice-card,body:has(#loginDialog[open]) .character-choice-card{visibility:hidden}
 .account-dialog:focus{outline:none}
+.account-dialog .login-again{padding:8px 10px;border-radius:12px;background:#f0f7e9}
 .account-dialog #loginIntro[hidden]{display:none}
 #loginClose{width:100%;margin:14px 0 8px}

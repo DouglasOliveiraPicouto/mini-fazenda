@@ -493,7 +493,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Se mesmo assim o jogo não abrir em 4 segundos, a página apaga só os arquivos guardados e baixa tudo de novo, uma vez por sessão. O progresso não é tocado.
 - Testado em Chromium simulando iPhone, com um servidor que imita as duas falhas. Teste em aparelho real ainda não executado.
 
-### 2026-12-22 — Conta opcional para jogar em outros aparelhos (cache v225)
+### 2026-12-22 — Conta opcional para jogar em outros aparelhos (cache v226)
 - Em Mais, "Minha conta": a pessoa escreve o e-mail, recebe um código de 6 números e entra, sem senha. Quem não quiser conta joga como antes. Na primeira abertura, a tela de boas-vindas pergunta isso antes da escolha do personagem.
 - Também dá para entrar com o Google. O mesmo e-mail abre a mesma conta pelas duas formas; contas Google com e-mail de outra empresa (Outlook, por exemplo) usam o código.
 - A fazenda do aparelho vai para a conta no primeiro acesso. Depois, uma cópia é enviada a cada 20 segundos de uso e ao sair do jogo; ao voltar, o aparelho recebe o que foi jogado em outro.
