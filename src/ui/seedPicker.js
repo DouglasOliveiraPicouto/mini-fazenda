@@ -1,4 +1,5 @@
 import { formatTime } from "../systems/economy.js";
+import { setCoinText } from "./coin.js";
 import { screenPoint, screenRect } from "./screen.js";
 
 /**
@@ -115,7 +116,7 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
         button.classList.toggle("active", key === active);
         button.setAttribute("aria-pressed", String(key === active));
         button.disabled = stock <= 0 && state.coins < crop.price;
-        button.querySelector("small").textContent = `${stock > 0 ? `Tem ${stock}` : `🪙 ${crop.price}`} · ${formatTime(crop.seconds)}`;
+        setCoinText(button.querySelector("small"), `${stock > 0 ? `Tem ${stock}` : `🪙 ${crop.price}`} · ${formatTime(crop.seconds)}`);
       }
     }
   };
