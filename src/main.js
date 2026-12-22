@@ -19,6 +19,8 @@ import { createOrdersPanel } from "./ui/ordersPanel.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
 import { createLocalWeather } from "./systems/localWeather.js";
 import { createWeatherPanel } from "./ui/weatherPanel.js";
+import { createFriendsPanel } from "./ui/friendsPanel.js";
+import { createVisitView } from "./ui/visitView.js";
 import { createMoreMenu } from "./ui/moreMenu.js";
 import { applyTurn, onScreenShape, screenRect, toggleTurn } from "./ui/screen.js";
 
@@ -1283,7 +1285,7 @@ function showHint(){hint.classList.remove("faded");clearTimeout(hintTimer);hintT
 new MutationObserver(showHint).observe(hint,{childList:true});
 if(state.xp>0||state.level>1)hint.classList.add("faded");else showHint();
 
-window.addEventListener("farm:player-moved",()=>{if(activeFarmAction)animateFarmAction(activeFarmAction);else processFarmQueue();saveGame(state);});
+window.addEventListener("farm:player-moved",event=>{if(event.detail!==renderer)return;if(activeFarmAction)animateFarmAction(activeFarmAction);else processFarmQueue();saveGame(state);});
  window.addEventListener("farm:planting-finished",finishFarmAction);
 
 const pondActions=document.querySelector("#pondActions");
@@ -1392,7 +1394,7 @@ document.querySelectorAll("[data-weather]").forEach(group=>{
   show();
 });
 
-function tick(){followWeather();transferReadyMilk();refreshOrders(state);ordersPanel.update(state);renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
+function tick(){followWeather();transferReadyMilk();refreshOrders(state);ordersPanel.update(state);if(!visitView.open)renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
 function persistAndDraw(){saveGame(state);tick();}
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
@@ -1423,8 +1425,42 @@ function resetFarm(){
   requestAnimationFrame(()=>renderer.resetCamera());
 }
 
+/* Amigos: visitar a fazenda deles e espantar os corvos. A visita nunca mexe no `state` do dono. */
+const friendsPanel=createFriendsPanel({
+  notify,
+  openLogin:()=>accountPanel.openLogin(),
+  visit:visitFriend,
+  // Um amigo ajudou enquanto a pessoa estava fora: os bichos demoram mais para voltar.
+  onHelped(){
+    state.dangerWait=Math.max(Number(state.dangerWait)||0,CONFIG.visits.calmSeconds);
+    saveGame(state);
+  }
+});
+function visitFriend(friend,visit){
+  visitView.show({
+    ...visit,scenery:{trees:state.trees,pond:state.pond},character:state.character||"man",farmer:renderer,
+    help:token=>cloud.friends("POST","help",{id:friend.id,token}),
+    onReward(){
+      const {coins,xp}=CONFIG.visits;
+      state.coins+=coins;
+      addXp(state,xp);
+      persist();
+      cloud.changed();
+    }
+  });
+}
+const visitView=createVisitView({
+  notify,
+  onClose(){
+    renderer.resize();
+    renderer.setState(state);
+    friendsPanel.refresh();
+  }
+});
+
 // Conta opcional, para abrir a mesma fazenda em outros aparelhos.
 const accountPanel=createAccountPanel({getState:()=>state,notify});
-const cloud=createCloud({getState:()=>state,startingCoins:CONFIG.startingCoins,onChange:accountPanel.update});
+const cloud=createCloud({getState:()=>state,startingCoins:CONFIG.startingCoins,onChange:view=>{accountPanel.update(view);friendsPanel.update(view);}});
+friendsPanel.start(cloud);
 accountPanel.start(cloud);
 window.gameReady=true; // index.html confere se o jogo abriu

@@ -566,3 +566,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A escolha é só visual: não acelera as plantas, e o lobo segue a noite de verdade (`isNaturalNight`). Com a noite escolhida, os passarinhos da mata dormem.
 - Fica guardada no aparelho, em `mini-fazenda-tempo-escolhido-v1`, fora do progresso, e vale ao reabrir o jogo. Automático volta ao tempo de verdade.
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, e no computador: escolher, reabrir, voltar ao automático e abrir o clima da cidade; e, com o relógio em um momento seco, que a chuva escolhida não rega. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Visitar a fazenda de um amigo (cache v234)
+- Em Mais, "Amigos", para quem tem conta: a pessoa dá um nome à fazenda, recebe um código de 8 letras e números e troca com quem conhece. A visita só abre depois que o pedido é aceito. Qualquer um dos dois desfaz a amizade, e o código pode ser trocado.
+- A visita mostra a última cópia guardada na conta do amigo, em tela inteira, com o personagem de quem visita. Ela usa um desenho e uma cópia separados: não dá para colher, gastar nem mudar nada, nem na fazenda do amigo nem na própria.
+- Até três corvos pousam nos canteiros do amigo e só bicam, sem comer. Espantar rende 30 moedas e 10 XP, uma vez por amigo por dia e no máximo cinco por dia, limite contado no servidor. O dono recebe um aviso e fica 10 minutos de jogo sem ataques. Valores em `CONFIG.visits`; limites em `functions/_lib/friends.js`.
+- O e-mail, a conta Google, as moedas, o Armazém, as sementes e os pedidos nunca saem do servidor para um amigo. A página de privacidade explica o que passa a ser visto.
+- As tabelas novas do banco (`profiles`, `links`, `helps` e `tries`) são criadas sozinhas. Nenhuma configuração nova na Cloudflare.
+- Testado com o serviço e o banco rodando no computador: pedidos, aceitar, recusar, pedidos cruzados, quem não é amigo, limite por dia, resposta perdida, troca de código, muitas tentativas e apagar a conta. Em Chromium simulando iPhone em pé, deitado e girado pelo botão, com duas contas: do código até o aviso da ajuda, fazenda vazia, canteiro cercado e fazenda com dados estragados. Teste no motor do Safari, na Cloudflare e em aparelho real ainda não executado.

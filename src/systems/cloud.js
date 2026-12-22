@@ -162,6 +162,10 @@ export function createCloud({ getState, startingCoins, onChange }) {
       setInterval(() => { if (!document.hidden) save(); }, SAVE_EVERY);
       await once(check);
     },
+    /** Pedidos da parte Amigos (src/ui/friendsPanel.js). */
+    friends: (method, path = "", body) => call(method, `friends${path && `/${path}`}`, body),
+    /** Algo mudou na fazenda sem um toque nela, como o agrado de uma visita. */
+    changed() { touches++; if (meta && !meta.dirty) setMeta({ ...meta, dirty: true }); },
     requestCode: email => call("POST", "code", { email }),
     async login(email, code) {
       const result = await call("POST", "login", { email, code });
