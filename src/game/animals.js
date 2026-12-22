@@ -1,4 +1,4 @@
-// Desenho, movimentos e lugar das vacas, ovelhas e porcos. Os quadros são gravados a
+// Desenho, movimentos e lugar das vacas, bois, bezerros, ovelhas e porcos. Os quadros são gravados a
 // partir de modelos 3D, então vários animais na tela custam pouco até em celular.
 import { CONFIG } from "../config.js";
 import { drawBadge, itemOnCell, itemReady } from "./items.js";
@@ -14,8 +14,13 @@ import { drawBadge, itemOnCell, itemReady } from "./items.js";
 const LOOKS = {
   cow: { file: "vaca-sprites.webp", frame: 320, cols: 6, box: 88, feet: { x: 0.5615, y: 0.769 }, shadow: [29, 10.5], bubble: { x: 14, y: -62 } },
   sheep: { file: "ovelha-sprites.webp", frame: 256, cols: 8, box: 80, feet: { x: 0.54, y: 0.8 }, shadow: [23, 9], bubble: { x: 12, y: -62 }, emptyFrom: 33 },
-  pig: { file: "porco-sprites.webp", frame: 256, cols: 6, box: 75, feet: { x: 0.55, y: 0.738 }, shadow: [23, 9], bubble: { x: 12, y: -52 } }
+  pig: { file: "porco-sprites.webp", frame: 256, cols: 6, box: 75, feet: { x: 0.55, y: 0.738 }, shadow: [23, 9], bubble: { x: 12, y: -52 } },
+  bull: { file: "boi-sprites.webp", frame: 320, cols: 6, box: 96, feet: { x: 0.5615, y: 0.769 }, shadow: [33, 12], bubble: { x: 14, y: -70 } },
+  calf: { file: "bezerro-sprites.webp", frame: 256, cols: 6, box: 62, feet: { x: 0.5615, y: 0.769 }, shadow: [19, 7], bubble: { x: 10, y: -46 } }
 };
+// A vaca prenhe só muda de desenho: o resto é igual ao da vaca.
+LOOKS.pregnant = { ...LOOKS.cow, file: "vaca-prenhe-sprites.webp" };
+const lookOf = animal => animal.type === "cow" && animal.pregnantUntil ? "pregnant" : animal.type;
 const BUCKET_FRAME = 33;
 const BUCKET_BOX = 31;
 /** Raio do balão do balde, em unidades da fazenda. O toque em src/game/farm.js usa o mesmo. */
@@ -47,7 +52,7 @@ export const facesRight = (animal, index) => animal?.facing ? animal.facing === 
 
 /** Onde flutua o que está pronto, em relação aos pés. */
 export function bubbleOffset(animal, index) {
-  const { x, y } = LOOKS[animal.type].bubble;
+  const { x, y } = LOOKS[lookOf(animal)].bubble;
   return { x: facesRight(animal, index) ? -x : x, y };
 }
 
@@ -88,7 +93,7 @@ export class AnimalSprites {
 
   /** x, y: ponto de apoio no chão. scale: escala da fazenda. */
   draw(c, x, y, scale, animal, index, { selected = false, preview = false, now = performance.now() } = {}) {
-    const { box, feet, shadow: [width, height], emptyFrom = 0 } = LOOKS[animal.type];
+    const look = lookOf(animal), { box, feet, shadow: [width, height], emptyFrom = 0 } = LOOKS[look];
     c.save();
     c.translate(x, y);
     c.scale(facesRight(animal, index) ? -scale : scale, scale);
@@ -104,7 +109,7 @@ export class AnimalSprites {
     // Cada animal está em um ponto diferente da rotina.
     const step = this.still ? 0 : Math.floor(now / FRAME_MS) + index * 37;
     const first = animalReady(animal) ? 0 : emptyFrom;
-    this.drawFrame(c, animal.type, first + ROUTINE[step % ROUTINE.length], -box * feet.x, -box * feet.y, box);
+    this.drawFrame(c, look, first + ROUTINE[step % ROUTINE.length], -box * feet.x, -box * feet.y, box);
     c.restore();
   }
 
@@ -127,9 +132,15 @@ export class AnimalSprites {
     drawBadge(c, x + offset.x * scale, y + (offset.y + bob) * scale, scale, CONFIG.products[product], amount, amount >= max);
   }
 
+  /** Aviso sobre a gestação (src/game/herd.js), acima do balão do leite. */
+  drawSign(c, x, y, scale, animal, emoji, now = performance.now()) {
+    const bob = this.still ? 0 : Math.sin(now / 300) * 2;
+    drawBadge(c, x, y + (LOOKS[lookOf(animal)].bubble.y - 38 + bob) * scale, scale, { emoji }, 1);
+  }
+
   /** dx, dy: distância do toque até os pés, em unidades da fazenda. */
   hit(dx, dy, animal, index) {
-    const { box, feet } = LOOKS[animal.type], mask = this.masks[animal.type];
+    const look = lookOf(animal), { box, feet } = LOOKS[look], mask = this.masks[look];
     if (!mask) return Math.abs(dx) < box / 3 && dy > -box * 0.64 && dy < 8;
     const { size, alpha } = mask;
     const px = Math.floor(((facesRight(animal, index) ? -dx : dx) / box + feet.x) * size);

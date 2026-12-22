@@ -1,6 +1,7 @@
 import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 import * as scenery from "./scenery.js";
+import { herdSign } from "./herd.js";
 import { animalCellFree, animalReady, BUCKET_RADIUS, AnimalSprites, bubbleOffset } from "./animals.js";
 import { Dog } from "./dog.js";
 import { Cat, CritterSprites, HenFlock, hopSpaces } from "./critters.js";
@@ -1561,8 +1562,11 @@ export class FarmRenderer {
     // O que os animais têm pronto fica por cima de tudo, para ser fácil de ver e tocar.
     // Em visita não aparece, porque só o dono recolhe.
     if(!this.visiting)(this.state.animals||[]).forEach((animal,index)=>{
-      if(!animalReady(animal) || (this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index)) return;
+      const sign=herdSign(animal),ready=animalReady(animal);
+      if((!ready&&!sign) || (this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index)) return;
       const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
+      if(sign)this.animals.drawSign(c,p.x,p.y,this.scale,animal,sign);
+      if(!ready)return;
       if(animal.type==="cow")this.animals.drawBucket(c,p.x,p.y,this.scale,animal,index);
       else this.animals.drawProducts(c,p.x,p.y,this.scale,animal,index);
     });

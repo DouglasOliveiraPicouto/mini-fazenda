@@ -680,3 +680,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Na fazenda de um amigo, de noite aparece um ratinho no lugar dos corvos, para o agrado do dia não depender da hora. Só quem visita o espanta: o gato e o cachorro de lá não. Se anoitecer durante a visita, os corvos vão embora e o ratinho vem.
 - Os textos da ajuda e dos amigos acompanham a mudança. Nas ferramentas de teste, mandar corvos de noite só avisa que eles dormem.
 - Testado com as regras simuladas por uma hora de noite e em Chromium simulando iPhone: anoitecer com corvo na plantação e com passarinho na árvore, ratinho de noite e a visita a um amigo de dia, de noite e anoitecendo no meio. A resposta do servidor na visita foi simulada. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Boi, gestação e bezerros (cache v250)
+- A pedido, a Loja vende o boi (300 moedas, nível 4). Em espaços vizinhos, contando a diagonal, e sem cerca no meio, a vaca fica prenhe. O bezerro nasce em 10 minutos, perto dela, e em mais 15 minutos vira vaca (75%) ou boi (25%). Tudo anda com o jogo fechado.
+- A vaca prenhe tem barriga e continua dando leite. Ela só fica prenhe de novo depois que o bezerro cresce, e só se ainda estiver ao lado de um boi.
+- Sem espaço livre a até 2 espaços da mãe, do mesmo lado da cerca, o nascimento espera, com um aviso e um balão de mamadeira.
+- Tocar no animal mostra quanto falta para nascer ou crescer. Nas ferramentas de teste, um botão adianta uma fase.
+- Regras em `src/game/herd.js`, valores em `CONFIG.breeding`. Bezerro (`calf`) e boi (`bull`) são tipos de `state.animals`, então já vão para a conta e para a visita de amigos. `separated` (`src/game/fences.js`) aceita outra lista de cercas. Imagens novas: `boi-sprites.webp`, `bezerro-sprites.webp` e `vaca-prenhe-sprites.webp`; `loja.webp` ganhou uma linha.
+- Testado: regras em Node (tempos, cercas, falta de espaço, horas fora, progresso salvo com erro) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador, comprar o boi, arrastar até a vaca, nascer, crescer, tocar em cada animal e reabrir o jogo. Teste no motor do Safari e em aparelho real ainda não executado.
