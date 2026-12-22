@@ -1,12 +1,13 @@
-const CACHE_NAME = "mini-fazenda-shell-v203";
+const CACHE_NAME = "mini-fazenda-shell-v212";
 const APP_SHELL = [
   "./",
-  "./index.html",
   "./manifest.json",
   "./assets/farm-icon.svg",
   "./assets/fazendeiro-sprites.webp",
   "./assets/fazendeiro.glb",
   "./assets/vaca-sprites.webp",
+  "./assets/itens-sprites.webp",
+  "./assets/resfriador.webp",
   "./styles/game.css",
   "./src/main.js",
   "./src/config.js",
@@ -14,31 +15,49 @@ const APP_SHELL = [
   "./src/systems/economy.js",
   "./src/game/farm.js",
   "./src/game/cow.js",
+  "./src/game/items.js",
   "./src/game/farmer3d.js",
   "./src/game/scenery.js",
   "./src/game/tiles.js",
   "./src/vendor/three-fazendeiro.min.js",
   "./src/ui/interface.js",
+  "./src/ui/screen.js",
   "./src/ui/seedPicker.js"
 ];
 
+/**
+ * Baixa um arquivo do site, e não de cópias antigas guardadas pelo navegador.
+ * O Safari não abre uma página que o service worker recebeu por redirecionamento
+ * (o Cloudflare Pages redireciona /index.html para /), então guarda só o conteúdo.
+ */
+async function download(path) {
+  const response = await fetch(new Request(path, { cache: "reload" }));
+  if (!response.ok) throw new Error(`${path}: ${response.status}`);
+  if (!response.redirected) return response;
+  return new Response(await response.blob(), { status: response.status, headers: { "Content-Type": response.headers.get("Content-Type") } });
+}
+
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all(APP_SHELL.map(async path => cache.put(path, await download(path))));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys.filter(key => key.startsWith("mini-fazenda-shell-") && key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const old = (await caches.keys()).filter(key => key.startsWith("mini-fazenda-shell-") && key !== CACHE_NAME);
+    await Promise.all(old.map(key => caches.delete(key)));
+    await self.clients.claim();
+    // Quem estava com a versão anterior aberta passa para a nova inteira. O
+    // progresso fica salvo a cada segundo, então nada se perde. Sem esperar: a
+    // página só recarrega depois que esta ativação termina.
+    if (old.length) {
+      const pages = await self.clients.matchAll({ type: "window" });
+      pages.forEach(page => page.navigate(page.url).catch(() => {}));
+    }
+  })());
 });
 
 self.addEventListener("fetch", event => {
@@ -46,28 +65,17 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
-          }
-          return response;
-        })
-        .catch(() => caches.match("./index.html"))
-    );
-    return;
-  }
-
+  // Página, estilos e código saem sempre do mesmo cache. Buscar só a página na
+  // rede misturava a tela nova com o estilo antigo na primeira abertura após uma
+  // atualização. A versão nova chega pelo próprio service worker.
+  const wanted = request.mode === "navigate" ? "./" : request;
   event.respondWith(
-    caches.match(request).then(cached => cached || fetch(request).then(response => {
-      if (response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-      }
+    caches.open(CACHE_NAME).then(async cache => {
+      const cached = await cache.match(wanted);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok && request.mode !== "navigate") cache.put(request, response.clone());
       return response;
-    }))
+    })
   );
 });

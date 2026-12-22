@@ -485,6 +485,38 @@ export function drawTree(c, x, y, size, variant, type) {
   c.restore();
 }
 
+// ---------------------------------------------------------------- Mata
+
+/**
+ * Mata que continua atrás da fazenda, de um lado ao outro, e arbustos soltos nas
+ * laterais. O terreno só cresce para a frente (y > |x| / 2), então nada daqui
+ * fica no caminho dele. Chama `place` de trás para a frente.
+ */
+export function forest(view, place) {
+  const items = [];
+  // O meio já tem as árvores e a lagoa da fazenda.
+  const outside = x => x < -330 || x > 370;
+  for (const [y, spacing, size] of [[-97, 56, 0.6], [-66, 74, 0.72], [-30, 92, 0.8]]) {
+    repeat(view, spacing, 90, (x, random) => {
+      const px = x + (random() - 0.5) * spacing * 0.55, py = y + (random() - 0.5) * 18;
+      const kind = random(), variant = Math.floor(random() * 3), gap = random();
+      if (!outside(px) || gap < 0.1) return;
+      items.push({ x: px, y: py, size: size * (0.92 + random() * 0.2), variant, type: kind < 0.2 ? "palm" : "tree" });
+    });
+  }
+  repeat(view, 48, 30, (x, random) => {
+    const px = x + random() * 30;
+    if (outside(px)) items.push({ x: px, y: -14 + random() * 18, size: 0.8, variant: Math.floor(random() * 3), type: "bush" });
+  });
+  for (const row of [70, 150, 240]) {
+    repeat(view, 210, 60, (x, random) => {
+      const px = x + random() * 140, py = row + random() * 50;
+      if (py < Math.abs(px) / 2 - 60) items.push({ x: px, y: py, size: 0.9, variant: Math.floor(random() * 3), type: "bush" });
+    });
+  }
+  items.sort((a, b) => a.y - b.y).forEach(place);
+}
+
 // ---------------------------------------------------------------- Lagoa
 
 const POND_SHAPE = [

@@ -351,3 +351,67 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Vacas já salvas fora do terreno, ou em cima de canteiros, vão para um espaço livre. As que nunca saíram do lugar de nascimento são espalhadas uma única vez.
 - Vacas e canteiros não podem mais ocupar o mesmo espaço.
 - Testado em navegador de computador simulando iPhone 13, com e sem internet; teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Jogar com o celular deitado (cache v204)
+- Com o celular deitado, a navegação fica mais baixa e a escolha de sementes cabe em uma linha, para sobrar mais fazenda.
+- Novo botão de girar a tela, abaixo do ⌂, no celular em pé. O iPhone não deixa uma página travar a orientação, então o próprio jogo se desenha girado e converte os toques (`src/ui/screen.js`). Assim funciona com a rotação bloqueada.
+- A escolha fica salva no aparelho. Se o celular virar de verdade, o giro do botão deixa de ser aplicado.
+- Testado em navegador de computador simulando iPhone, em pé, deitado e girado pelo botão, com e sem internet; teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Tela deitada com mais espaço e mata contínua (cache v205)
+- Com o celular deitado, o menu virou uma coluna estreita na lateral, e a fazenda usa toda a altura que o navegador deixa livre.
+- A câmera abre perto dos canteiros mesmo em telas baixas e se reajusta enquanto o jogador não mexe nela. O iPhone muda o tamanho da tela em etapas ao virar.
+- A palavra PRONTO acompanha o tamanho do canteiro, sem se sobrepor quando a câmera está longe.
+- A mata continua por toda a parte de cima, de um lado ao outro, com arbustos espaçados nas laterais (`forest`, em `src/game/scenery.js`). A frente fica livre.
+- Corrigida a atualização do jogo: na primeira abertura após uma mudança, a página nova aparecia com o estilo e o código antigos. Agora tudo sai do mesmo cache, e a página recarrega sozinha quando a versão nova termina de baixar.
+- Testado em navegador de computador com as medidas do iPhone do Douglas (852 × 283 no Safari com abas, 852 × 393 sem barras), incluindo a atualização a partir da v203 e sem internet; teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Jogo volta a abrir no Safari (cache v206)
+- A v205, só na versão de teste, não abria no Safari: "Response served by service worker has redirections". O Cloudflare Pages redireciona `/index.html` para `/`, e o Safari recusa uma página guardada com redirecionamento.
+- O service worker agora guarda a página como `./` e nunca guarda uma resposta redirecionada. Não voltar a colocar `./index.html` no APP_SHELL.
+- A versão publicada (v203) abre normalmente. O mesmo defeito só aparece nela sem internet, em quem abriu o jogo uma única vez.
+- Testado no WebKitGTK 2.52.6 (motor do Safari) com um servidor que imita o redirecionamento: erro reproduzido com a v205, recuperação sozinha na segunda abertura após a v206, atualização a partir da v203 e abertura sem internet. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Abertura sempre nos canteiros e céu limitado (cache v207)
+- Na primeira abertura, a câmera podia parar no céu. O menu era medido pela altura informada pela janela, que pode vir errada enquanto a página abre. Agora ele é medido em relação ao próprio desenho, a cada mudança de tamanho, com limite para medidas absurdas (`measureInsets`).
+- Do horizonte para cima, no máximo um quarto da tela, em qualquer zoom, em pé ou deitado. O terreno sempre fica à vista ao arrastar.
+- O enquadramento também é refeito quando o aparelho avisa que virou e ao voltar para a página.
+- Testado em Chromium e no WebKitGTK 2.52.6 (motor do Safari): primeira abertura, recarga, giro, atualização a partir da v203 e sem internet. A tela azul foi reproduzida em Chromium simulando a altura errada; teste em aparelho real ainda não executado.
+- No WebKitGTK, em janela de computador, a v203 abre com a câmera colada nos canteiros. Nesta versão isso não acontece.
+
+### 2026-12-22 — Preparar a terra com o dedo e girar a vaca (cache v208)
+- Preparar terra: o botão da loja liga um modo que continua ativo até tocar em Pronto. O dedo prepara todos os espaços livres por onde passa, e um toque prepara um só. Continua grátis.
+- Uma barra mostra quantos canteiros foram feitos, com Desfazer (a última passada) e Pronto. Os espaços livres ficam contornados, o terreno inteiro aparece na tela, e dois dedos movem a câmera sem preparar nada.
+- Não prepara mais em cima do resfriador de leite.
+- Girar a vaca: tocar nela mostra o botão Girar, que troca o lado para onde ela olha. O lado fica salvo em `animal.facing`; sem escolha, vale a alternância anterior. O balde, o toque e o lugar da ordenha acompanham.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão. No WebKitGTK 2.52.6: abertura, giro da tela, atualização a partir da v207 e sem internet. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Mais sementes e itens na loja (cache v209)
+- Oito sementes novas: batata, tomate, morango, girassol, berinjela, melancia, abacaxi e uva, de 2 minutos a 4 horas. As mais demoradas rendem mais por canteiro. A escolha no canteiro rola para os lados.
+- Nova aba Loja no menu; canteiros, cercas, animais e equipamentos saíram da aba Mais.
+- Itens com função: cocho (leite em dobro enquanto houver ração de trigo ou milho), poço (20% mais rápido, decidido ao plantar e salvo em `plot.seconds`), espantalho (1 em 4 colheitas em dobro), galinheiro (ovos), colmeia (mel) e porteira (entra no lugar de uma cerca e deixa o fazendeiro passar).
+- Enfeites: flores, feno, banco e lampião.
+- Comprar já abre a escolha do lugar na fazenda, com Girar e Colocar. Tocar no item permite mover ou guardar; cercas também podem ser guardadas.
+- Preços, tempos e efeitos ficam em `src/config.js`; regras e desenho em `src/game/items.js`; imagens em `assets/itens-sprites.webp`, gravadas de modelos 3D na escala da vaca.
+- Progresso antigo continua valendo: os campos novos (`items`, `itemStock`) começam vazios.
+- Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, com um progresso antigo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Resfriador de leite novo (cache v210)
+- Resfriador redesenhado como tanque de inox, na mesma escala da vaca e dos itens. O desenho desta versão foi trocado na v211.
+- O leite guardado aparece em um balão, como os ovos e o mel; o número fica laranja com 50, a capacidade. Tocar no balão ou no resfriador recolhe.
+- Corrigido: com o resfriador já selecionado, o toque não recolhia o leite.
+- Corrigido: ao arrastar, o resfriador parava um espaço abaixo do dedo.
+- Tocar em um item ou no resfriador que está na frente de um canteiro não colhe mais o canteiro de trás.
+- Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari), incluindo a v209 e a atualização a partir da v208. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Resfriador de leite realista (cache v211)
+- Resfriador refeito, a pedido, com aparência realista: tanque aberto a granel em inox escovado, tampa em duas metades, motor do agitador, quadro de comando, registro de saída e unidade condensadora ao lado (quadro 13 de `assets/itens-sprites.webp`).
+- Proporções de tanques de 500 a 1.000 litros, tiradas de fichas técnicas. Balão do leite, toque e arrasto não mudaram.
+- Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari). Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Resfriador maior (cache v212)
+- Resfriador 50% maior, a pedido (`SIZE` em `src/game/items.js`). Ele continua ocupando uma célula, agora de ponta a ponta; posição e leite de fazendas salvas não mudam.
+- Imagem própria com o dobro da definição, `assets/resfriador.webp`; o quadro 13 da folha segue na loja e como reserva.
+- Sombra, seleção, área de toque e balão acompanham o tamanho novo.
+- Vaca ou item na frente do resfriador, e o balde pronto por cima dele, recebem o toque.
+- Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari). Teste em aparelho real ainda não executado.
