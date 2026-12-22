@@ -8,7 +8,9 @@ import { styleOf, styleStock } from "../game/fences.js";
 import { isGate } from "../game/items.js";
 import { formatTime, landPrice } from "../systems/economy.js";
 import { isUnlocked, requiredLevel } from "../systems/levels.js";
+import { isWearing, owns, piecesFor, wearer } from "../systems/wardrobe.js";
 import { COIN } from "./coin.js";
+import { bindDresser, closeDresser, skinSwatches, updateDresser } from "./dresser.js";
 import { giftPicture } from "./giftPicture.js";
 
 const SHEET_COLS = 5;
@@ -37,10 +39,14 @@ const CATEGORIES = {
   land: {
     name: "Terreno", picture: "fence",
     cards: state => [soilCard(state), landCard(state), ...Object.keys(CONFIG.fences).map(style => fenceCard(state, style)), ...itemsWhere(item => item.edge).map(key => itemCard(state, key))]
-  }
+  },
+  clothes: { name: "Roupas", art: () => clothesPicture("strawhat", "woman"), cards: state => piecesFor(slot).map(key => clothesCard(state, key)) }
 };
+const SLOT_NAMES = { hat: "Chapéus", outfit: "Roupas", boots: "Botas" };
 
 let category = "animals", seedAmount = 10;
+/** No provador: o tipo de peça à mostra e as que a pessoa está só provando, { hat: "cap" }. */
+let slot = "hat", trying = {};
 
 /* ---------- peças dos cartões ---------- */
 function picture(name) {
@@ -163,6 +169,21 @@ function fenceCard(state, style) {
   });
 }
 
+/** Uma linha de desenhos para cada personagem, na ordem de CONFIG.characters. */
+const clothesPicture = (key, who) =>
+  `<span class="shop-picture shop-clothes" style="--col:${CONFIG.clothes[key].picture};--row:${CONFIG.characters[who].portrait}" aria-hidden="true"></span>`;
+function clothesCard(state, key) {
+  const { name, text, price } = CONFIG.clothes[key], own = owns(state, key), locked = !own && !isUnlocked(state, "clothes", key);
+  const trial = trying[slot] === key;
+  return card({
+    art: clothesPicture(key, wearer(state)), name, text, locked,
+    actions: own
+      ? (isWearing(state, key) ? doneLabel("Usando") : button("wearClothes", key, "Usar", { kind: "use", aria: `Usar: ${name}` }))
+      : button("tryClothes", key, trial ? "✓ Provando" : "Provar", { kind: "use", aria: trial ? `Parar de provar: ${name}` : `Provar: ${name}` }) +
+        (locked ? lockedLabel("clothes", key) : priceButton(state, "buyClothes", key, price, `Comprar ${name}`))
+  });
+}
+
 /* ---------- tela ---------- */
 /** Troca o conteúdo só quando ele muda, para não perder um toque nem o foco no meio do caminho. */
 function fill(element, html) {
@@ -173,6 +194,20 @@ function fill(element, html) {
   if (action) element.querySelector(`[data-action="${action}"][data-value="${value}"]`)?.focus({ preventScroll: true });
 }
 
+function renderDresser(root, state, handlers) {
+  const dresser = root.querySelector("#dresser"), open = category === "clothes";
+  dresser.hidden = !open;
+  root.classList.toggle("dressing", open);
+  if (!open) { closeDresser(); return; }
+  fill(root.querySelector("#shopSkins"), skinSwatches(state));
+  fill(root.querySelector("#dresserSlots"), Object.entries(SLOT_NAMES).map(([key, name]) =>
+    `<button type="button" data-action="slot" data-value="${key}" aria-pressed="${key === slot}">${name}</button>`).join(""));
+  const names = Object.values(trying).map(key => CONFIG.clothes[key].name);
+  root.querySelector("#dresserNote").textContent = names.length ? `Provando: ${names.join(", ")}` : "Arraste para girar. O que você compra serve para os dois personagens.";
+  // Com a Loja fechada não há o que desenhar; ela é atualizada ao abrir.
+  if (root.offsetParent) updateDresser(state, trying, handlers.farmer());
+}
+
 export function renderShop(state, handlers) {
   const root = document.querySelector("#landPanel");
   const tabs = root.querySelector("#shopTabs"), amounts = root.querySelector("#shopAmounts"), list = root.querySelector("#shopList");
@@ -181,25 +216,40 @@ export function renderShop(state, handlers) {
   root.shop = { state, handlers };
   if (!root.dataset.actionsBound) {
     root.dataset.actionsBound = "true";
+    bindDresser();
     root.addEventListener("click", event => {
       const target = event.target instanceof Element ? event.target.closest("button[data-action]") : null;
       if (!target) return;
       const { action, value } = target.dataset, { state, handlers } = root.shop;
-      if (action === "category" || action === "amount") {
-        if (action === "category") category = value;
+      if (action === "tryClothes") {
+        trying = { ...trying, [slot]: trying[slot] === value ? undefined : value };
+        if (!trying[slot]) delete trying[slot];
+        renderShop(state, handlers);
+        // No celular, o provador pode ter ficado para cima da tela.
+        if (trying[slot]) handlers.shopCategoryChanged();
+      } else if (action === "slot") {
+        slot = value;
+        renderShop(state, handlers);
+      } else if (action === "category" || action === "amount") {
+        if (action === "category") { category = value; trying = {}; }
         else seedAmount = Number(value);
         renderShop(state, handlers);
         if (action === "category") handlers.shopCategoryChanged();
       } else if (action === "buySeeds") handlers.buySeeds(value, seedAmount);
-      else handlers[action](value);
+      else {
+        // Vestir ou comprar encerra a prova daquele tipo de peça.
+        if (action === "buyClothes" || action === "wearClothes") delete trying[slot];
+        handlers[action](value);
+      }
     });
   }
   const current = CATEGORIES[category];
-  fill(tabs, Object.entries(CATEGORIES).map(([key, { name, picture: art, emoji: symbol }]) =>
-    `<button type="button" data-action="category" data-value="${key}" aria-pressed="${key === category}">${symbol ? emoji(symbol) : picture(art)}<span>${name}</span></button>`).join(""));
+  fill(tabs, Object.entries(CATEGORIES).map(([key, { name, picture: at, emoji: symbol, art }]) =>
+    `<button type="button" data-action="category" data-value="${key}" aria-pressed="${key === category}">${art ? art() : symbol ? emoji(symbol) : picture(at)}<span>${name}</span></button>`).join(""));
   amounts.hidden = category !== "seeds";
   fill(amounts, `<span>Quantas por compra?</span>` + SEED_AMOUNTS.map(amount =>
     `<button type="button" data-action="amount" data-value="${amount}" aria-pressed="${amount === seedAmount}" aria-label="${amount} por compra">${amount}</button>`).join(""));
+  renderDresser(root, state, handlers);
   list.dataset.category = category;
   list.setAttribute("aria-label", current.name);
   const cards = current.cards(state).join("");

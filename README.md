@@ -10,7 +10,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 ## Funcionalidades atuais
 - Fazenda isométrica desenhada em Canvas.
 - Onze sementes, de 18 segundos a 4 horas para crescer.
-- Loja em sete abas (Animais, Sementes, Árvores, Construir, Produção, Enfeites e Terreno), com todos os itens de cada uma à vista.
+- Loja em oito abas (Roupas, Animais, Sementes, Árvores, Construir, Produção, Enfeites e Terreno), com todos os itens de cada uma à vista.
 - Itens para a fazenda: cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
 - Cinco estilos de cerca: a de madeira, a tela que segura as galinhas, a cerquinha branca, a cerca viva e a mureta de pedra, com porteira que combina com cada um.
 - Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, ovelhas e porcos; a casa tem uma cozinha com quatro receitas.
@@ -26,6 +26,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
 - Onze plantas com desenho próprio em cinco fases, do broto à colheita, com o fruto preso ao pé.
 - Escolha entre fazendeiro e fazendeira, com troca a qualquer momento em Mais, Personagem.
+- Oito cores de pele, grátis, e chapéus, roupas e botas na aba Roupas da Loja, com provador (`skins` e `clothes` em `src/config.js`, regras em `src/systems/wardrobe.js`). Cada peça tem um modelo para cada personagem, em `assets/fazendeir*-roupas.glb`.
 - Aba Mais em lista: como jogar, conta, personagem, clima (com a opção de ver dia, noite, sol ou chuva), ferramentas de teste e recomeçar, cada parte abre ao toque.
 - Pedidos dos vizinhos, com um especial por dia, que pagam em moedas e experiência.
 - Presente diário, um por dia em voltas de sete, com um enfeite raro no sétimo (`src/systems/dailyGift.js`).
