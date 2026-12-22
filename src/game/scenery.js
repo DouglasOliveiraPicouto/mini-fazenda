@@ -229,17 +229,6 @@ function landCorners(cols, rows, grow = 0, drop = 0) {
   return [[0, -grow], [rightX + grow * 2, rightY + drop / 2], [bottomX, bottomY + grow + drop], [leftX - grow * 2, leftY + drop / 2]];
 }
 
-function roundedPolygon(c, points, radius) {
-  const last = points[points.length - 1];
-  c.beginPath();
-  c.moveTo((last[0] + points[0][0]) / 2, (last[1] + points[0][1]) / 2);
-  points.forEach((point, i) => {
-    const next = points[(i + 1) % points.length];
-    c.arcTo(point[0], point[1], (point[0] + next[0]) / 2, (point[1] + next[1]) / 2, radius);
-  });
-  c.closePath();
-}
-
 function drawLand(c, cols, rows) {
   const [, , front] = landCorners(cols, rows);
 
@@ -255,32 +244,19 @@ function drawLand(c, cols, rows) {
   c.strokeStyle = "rgba(74,126,50,.4)";
   c.lineWidth = 42;
   lane();
-  roundedPolygon(c, landCorners(cols, rows, 18, LAND_DEPTH), 26);
-  c.fillStyle = "rgba(74,126,50,.4)";
-  c.fill();
-
   c.strokeStyle = "#e2c48c";
   c.lineWidth = 35;
   lane();
-  roundedPolygon(c, landCorners(cols, rows, 15, LAND_DEPTH), 24);
-  c.fillStyle = "#e2c48c";
-  c.fill();
   c.strokeStyle = "#ecd5a4";
   c.lineWidth = 17;
   lane();
 
-  // Pedrinhas soltas no caminho, sempre nos mesmos lugares.
-  const random = seeded(cols * 97 + rows);
-  const ring = landCorners(cols, rows, 9, LAND_DEPTH);
-  ring.forEach((from, side) => {
-    const to = ring[(side + 1) % 4];
-    const count = Math.round(Math.hypot(to[0] - from[0], to[1] - from[1]) / 24);
-    for (let i = 0; i < count; i++) {
-      const t = (i + random()) / count;
-      ellipse(c, from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + (random() - 0.5) * 6,
-        1.2 + random() * 1.5, 0.8 + random() * 0.8, random() > 0.5 ? "#c9a670" : "#f5e6c2");
-    }
-  });
+  // Sombra curta na grama, só para o terreno assentar no campo.
+  c.beginPath();
+  landCorners(cols, rows, 3, LAND_DEPTH).forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+  c.closePath();
+  c.fillStyle = "rgba(52,104,42,.32)";
+  c.fill();
 
   // O terreno é um degrau de grama lisa com a terra aparecendo na frente.
   const slab = landCorners(cols, rows, 1.5), [back, right, bottom, left] = slab;

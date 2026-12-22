@@ -323,3 +323,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Canteiros com sulcos arados na direção do terreno; formato e tamanho mantidos.
 - Nuvens e água se movem devagar. O fundo e as peças ficam guardados prontos, para a tela continuar leve.
 - Testado em navegador de computador simulando iPhone 13; teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Terreno sem estradinha em volta (cache v200)
+- Removido o caminho de terra que contornava o terreno; a grama do campo agora encosta no terreno.
+- Mantida a estradinha que chega pela frente da fazenda.
