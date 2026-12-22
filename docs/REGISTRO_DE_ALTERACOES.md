@@ -567,7 +567,18 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Fica guardada no aparelho, em `mini-fazenda-tempo-escolhido-v1`, fora do progresso, e vale ao reabrir o jogo. Automático volta ao tempo de verdade.
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, e no computador: escolher, reabrir, voltar ao automático e abrir o clima da cidade; e, com o relógio em um momento seco, que a chuva escolhida não rega. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-22 — Cercas novas e porteira que combina (cache v234)
+### 2026-12-22 — Presente diário (cache v234)
+- A pedido, um presente por dia, em voltas de sete: moedas nos dias 1, 3 e 5, sementes nos dias 2, 4 e 6 e um enfeite raro no sétimo. Moedas e sementes acompanham o nível. Valores em `CONFIG.dailyGift`.
+- Enfeites raros, um por volta: cata-vento, carrinho de flores, gnomo e fonte (`rare` em `CONFIG.items`). Não têm preço; na Loja, em Enfeites, aparecem para colocar ou com "No 7º presente".
+- A janela abre sozinha ao chegar no jogo com um presente esperando, nunca no meio de uma tarefa. Depois fica no botão da caixa, na fazenda. O primeiro presente vem depois da primeira colheita, para uma fazenda nova continuar sem disputa com a da conta ao entrar.
+- Faltar um dia não zera a sequência.
+- O dia vem da hora do site (`src/systems/clock.js`), então mudar a data do aparelho não rende presentes. Sem internet, vale um presente; o próximo espera a conexão, e um presente adiantado conta como o do primeiro dia livre.
+- O controle fica em `state.dailyGift`, junto com o que foi ganho, e segue com a fazenda na conta. Antes de abrir, o jogo confere a conta (`cloud.refresh`); depois, envia na hora (`cloud.changed`).
+- Ferramentas de teste: "Receber o próximo presente".
+- Imagens novas: `enfeites-raros.webp` e `presentes.webp`.
+- Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, com o serviço de contas rodando no computador: oito dias seguidos com falta no meio, data adiantada e atrasada, sem internet, dois aparelhos na mesma conta, toque duplo, virada do dia com o jogo aberto, colocar o enfeite e recomeçar. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Cercas novas e porteira que combina (cache v236)
 - A pedido, quatro estilos baixos na Loja, em Terreno: Tela de galinheiro (4 moedas por peça), Cerquinha branca (8), Cerca viva (10) e Mureta de pedra (12). A de madeira continua igual, com o mesmo preço e o mesmo estoque. Estilos em `CONFIG.fences`, regras e desenho em `src/game/fences.js`.
 - Cada peça nova é salva em `state.fences` com o campo `style`; sem ele, é a de madeira. O estoque fica em `state.itemStock`. Fazendas antigas abrem sem mudança.
 - A porteira fica com o jeito da cerca que substitui ou das vizinhas, também ao mudar de lugar.

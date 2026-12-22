@@ -56,6 +56,17 @@ export const CONFIG = {
    *   nextAfter/dismissedAfter: segundos até chegar outro pedido no lugar
    */
   orders: { slots: 3, reward: 1.5, dailyReward: 2.5, xpRate: 0.25, nextAfter: 60, dismissedAfter: 180 },
+  /**
+   * Presente diário (src/systems/dailyGift.js), um por dia, em voltas de sete.
+   *   days: coins multiplica o valor do nível (base + perLevel por nível); seeds dá sementes da
+   *     planta mais cara já liberada (1), da segunda (2) ou da terceira (3); rare, um enfeite
+   *   rares: um por volta, na ordem; depois do último, recomeça
+   */
+  dailyGift: {
+    coins: { base: 20, perLevel: 10 },
+    days: [{ coins: 1 }, { seeds: 3 }, { coins: 1.5 }, { seeds: 2 }, { coins: 2 }, { seeds: 1 }, { rare: true }],
+    rares: ["pinwheel", "flowercart", "gnome", "fountain"]
+  },
   neighbors: {
     rosa: { name: "Dona Rosa", emoji: "👵🏽", text: "O almoço de domingo é lá em casa." },
     joao: { name: "Seu João", emoji: "👴🏻", text: "A despensa ficou vazia!" },
@@ -129,6 +140,7 @@ export const CONFIG = {
    *   slots: quantas receitas cabem na fila da fábrica, contando as prontas
    *   growth/bonusHarvest: efeito nos canteiros dentro do alcance
    *   pet: é do cachorro ou do gato, e aparece na aba Animais
+   *   rare: só vem no presente do sétimo dia; não tem preço
    *   walkable: o personagem passa por cima
    */
   items: {
@@ -144,6 +156,10 @@ export const CONFIG = {
     flowers: { name: "Flores", price: 25, text: "Um jardim colorido.", decor: true, walkable: true },
     hay: { name: "Feno", price: 35, text: "Fardos empilhados.", decor: true },
     bench: { name: "Banco", level: 2, price: 45, text: "Um descanso com almofada.", decor: true },
-    lamp: { name: "Lampião", level: 4, price: 70, text: "Acende sozinho e ilumina a fazenda à noite.", decor: true }
+    lamp: { name: "Lampião", level: 4, price: 70, text: "Acende sozinho e ilumina a fazenda à noite.", decor: true },
+    pinwheel: { name: "Cata-vento", text: "Raro. Colorido e com flores no pé.", decor: true, rare: true },
+    flowercart: { name: "Carrinho de flores", text: "Raro. Um jardim em cima da roda.", decor: true, rare: true },
+    gnome: { name: "Gnomo da sorte", text: "Raro. Vigia os cogumelos dele.", decor: true, rare: true },
+    fountain: { name: "Fonte dos passarinhos", text: "Raro. Pedra branca e água fresca.", decor: true, rare: true }
   }
 };
