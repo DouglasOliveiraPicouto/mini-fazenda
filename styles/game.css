@@ -73,7 +73,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   .footer{padding:12px 10px 4px;font-size:9px}
   .mobile-nav{
     position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;
-    grid-template-columns:repeat(5,1fr);gap:3px;
+    grid-template-columns:repeat(6,1fr);gap:3px;
     padding:7px 8px calc(7px + var(--safe-bottom));
     background:#ffffffed;border-top:1px solid #dfe9d8;
     box-shadow:0 -5px 20px #314b3510;backdrop-filter:blur(16px);
@@ -89,6 +89,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   .side-panel>.panel-card{display:none}
   body:not(.mobile-view-farm) .world-panel{display:none}
   body:not(.mobile-view-farm) .side-panel{padding-top:16px}
+  body.mobile-view-orders #ordersPanel,
   body.mobile-view-planting #plantingPanel,
   body.mobile-view-shop #landPanel,
   body.mobile-view-warehouse #warehousePanel,
@@ -105,7 +106,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   .mobile-nav{
     box-sizing:border-box;
     width:100%;
-    grid-template-columns:repeat(5,minmax(0,1fr));
+    grid-template-columns:repeat(6,minmax(0,1fr));
     align-items:stretch;
     gap:4px;
     padding-left:max(8px,var(--safe-left));
@@ -375,7 +376,7 @@ html.wide .item-bar strong{flex:0 1 auto}
    e as sementes ficam em uma linha. screen.js liga html.wide com o aparelho virado
    de verdade ou girado pelo botão. */
 html.wide{--side:calc(max(8px,var(--safe-left)) + 58px)}
-html.wide .mobile-nav{left:max(8px,var(--safe-left));right:auto;top:8px;bottom:auto;width:58px;height:min(290px,calc(100% - 16px));grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr));gap:2px;padding:4px;border:1px solid #fff;border-radius:20px;background:#fffffff0;box-shadow:0 3px 12px #203b2b30}
+html.wide .mobile-nav{left:max(8px,var(--safe-left));right:auto;top:8px;bottom:auto;width:58px;height:min(340px,calc(100% - 16px));grid-template-columns:1fr;grid-template-rows:repeat(6,minmax(0,1fr));gap:2px;padding:4px;border:1px solid #fff;border-radius:20px;background:#fffffff0;box-shadow:0 3px 12px #203b2b30}
 html.wide .mobile-nav-item{min-height:0;padding:2px 0;border-radius:15px;gap:1px}
 html.wide .mobile-nav-item small{font-size:10px}
 html.wide body{padding-bottom:0}
@@ -426,3 +427,55 @@ html.wide .character-choice-card{padding:12px 16px}
 html.wide .character-choice-card h2{margin-bottom:10px}
 html.wide .character-choice-card p{margin-top:8px}
 html.wide .character-choice .character-portrait{max-width:130px}
+
+/* Pedidos dos vizinhos e níveis */
+button.stat{border:0;color:inherit;cursor:pointer}
+body.mobile-view-farm button.stat{pointer-events:auto}
+.order-list{display:grid;gap:9px}
+.order-card{padding:11px;border:1px solid #e3ecdc;border-radius:15px;background:#fbfcf9}
+.order-card.ready{border-color:#8fc46a;background:#f1f8e9}
+.order-card.daily{border-color:#ecd48a;background:#fffaea}
+.order-card.waiting{display:flex;align-items:center;gap:9px;border-style:dashed;color:#6f8067;font-size:12px}
+.order-head{display:flex;align-items:center;gap:9px}
+.order-face{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#e6f1dc;font-size:25px}
+.daily .order-face{background:#fbeec2}
+.order-head div{min-width:0;flex:1}
+.order-head b{display:block;color:#3e6038;font-size:13px}
+.order-head small{display:block;color:#6f8067;font-size:11px;line-height:1.35}
+.order-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:8px;background:#f3cf5e;color:#614a0c;font-size:10px}
+.order-wants{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.order-want{padding:5px 9px;border-radius:10px;background:#eef3ea;color:#5d6f55;font-size:12px;font-weight:800;white-space:nowrap}
+.order-want.ok{background:#dcefcc;color:#3f6d2b}
+.order-foot{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.order-pay{flex:1;color:#4a6a3d;font-size:12px;font-weight:900;white-space:nowrap}
+.order-dismiss{flex:none;align-self:flex-start;width:44px;height:44px;margin:-8px -8px -8px 0;border:0;border-radius:12px;background:none;color:#6f8067;font-size:15px;font-weight:900;cursor:pointer}
+.order-foot button{min-height:38px;padding:7px 11px;border:1px solid #dfe9d8;border-radius:11px;background:#f4f8ef;color:#496b3d;font-size:12px;font-weight:900;cursor:pointer}
+.order-foot button.primary{border-color:#6fa14e;background:#5f9140;color:#fff}
+.order-foot button:disabled{border-color:#dfe9d8;background:#edf1ea;color:#6f7d68;cursor:not-allowed}
+.level-next{margin-top:14px;padding:11px;border-radius:15px;background:#f3f7ef;color:#5d6f55;font-size:12px;line-height:1.5}
+.level-next b{display:block;color:#3e6038;font-size:13px}
+.level-all{margin-top:10px;color:#5d6f55;font-size:12px}
+.level-all summary{padding:8px 0;color:#496b3d;font-weight:900;cursor:pointer}
+.level-all ol{display:grid;gap:7px;margin:4px 0 0;padding:0;list-style:none}
+.level-all li{display:flex;gap:9px;line-height:1.45}
+.level-all li b{flex:0 0 58px;color:#3e6038}
+.level-all li.done{opacity:.6}
+.order-note{color:#a06a12!important}
+.seed-card.locked .seed-emoji{filter:grayscale(1);opacity:.6}
+.seed-card.locked .seed-option{cursor:not-allowed}
+.mobile-nav-item span{position:relative}
+.nav-badge{position:absolute;top:-4px;left:calc(50% + 7px);display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#d9622b;color:#fff;font:900 11px/1 Nunito,sans-serif}
+.nav-badge[hidden]{display:none}
+.level-up{position:fixed;z-index:1200;left:50%;top:22%;width:min(330px,calc(100% - 32px));padding:18px;transform:translateX(-50%);border:2px solid #f3cf5e;border-radius:22px;background:#fffdf4;box-shadow:0 14px 38px #203b2b55;color:#5d6f55;font-size:14px;line-height:1.5;text-align:center;cursor:pointer;animation:level-up .35s ease-out}
+.level-up[hidden]{display:none}
+.level-up strong{display:block;color:#3e6038;font-size:21px}
+.level-up em{display:block;margin-top:6px;font-size:12px;font-style:normal}
+html.wide .level-up{top:12%;padding:12px}
+@media(max-width:350px){.mobile-nav-item small{font-size:9px}}
+@keyframes level-up{from{opacity:0;transform:translate(-50%,16px) scale(.94)}}
+@media(prefers-reduced-motion:reduce){.level-up{animation:none}}
+@media(max-width:650px),(orientation:landscape) and (max-height:500px){
+  .order-foot button{min-height:44px;font-size:13px}
+  .order-head b,.level-next b{font-size:15px}
+  .order-head small,.order-want,.order-pay,.level-next,.level-all{font-size:13px}
+}

@@ -7,12 +7,16 @@ export function buySeed(state, crop, quantity = 1) {
   state.seeds[crop.key] = (state.seeds[crop.key] || 0) + quantity;
   return true;
 }
+/** Experiência para passar do nível atual para o próximo. */
+export const xpToNext = level => level * 50;
+export const LEVEL_COINS = 25;
+
 export function addXp(state, amount) {
   state.xp += amount;
-  while (state.xp >= state.level * 50) {
-    state.xp -= state.level * 50;
+  while (state.xp >= xpToNext(state.level)) {
+    state.xp -= xpToNext(state.level);
     state.level += 1;
-    state.coins += 25;
+    state.coins += LEVEL_COINS;
   }
 }
 

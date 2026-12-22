@@ -1,4 +1,5 @@
 import { formatTime } from "../systems/economy.js";
+import { isUnlocked, requiredLevel } from "../systems/levels.js";
 import { setCoinText } from "./coin.js";
 import { screenPoint, screenRect } from "./screen.js";
 
@@ -115,8 +116,9 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
         const crop = crops[key], stock = state.seeds[key] || 0;
         button.classList.toggle("active", key === active);
         button.setAttribute("aria-pressed", String(key === active));
-        button.disabled = stock <= 0 && state.coins < crop.price;
-        setCoinText(button.querySelector("small"), `${stock > 0 ? `Tem ${stock}` : `🪙 ${crop.price}`} · ${formatTime(crop.seconds)}`);
+        const unlocked = isUnlocked(state, "crops", key);
+        button.disabled = !unlocked || (stock <= 0 && state.coins < crop.price);
+        setCoinText(button.querySelector("small"), !unlocked ? `🔒 Nível ${requiredLevel("crops", key)}` : `${stock > 0 ? `Tem ${stock}` : `🪙 ${crop.price}`} · ${formatTime(crop.seconds)}`);
       }
     }
   };

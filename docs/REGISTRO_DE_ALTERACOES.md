@@ -428,3 +428,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagem de reserva para aparelhos sem 3D (`assets/fazendeira-sprites.webp`) e retratos dos botões (`assets/personagens.webp`).
 - Textos que falavam do fazendeiro agora servem para os dois.
 - Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, e em janela de computador: fazenda nova, fazenda salva, troca, recomeço, sem internet e sem 3D. Teste no motor do Safari e em aparelho real ainda não executado.
+
+
+### 2026-12-22 — Pedidos dos vizinhos e níveis (cache v215)
+- Aba nova, Pedidos: três pedidos comuns, que pagam 1,5 vez o valor do Armazém, e um especial por dia, que paga 2,5 vezes. Os dois dão experiência. Regras em `src/systems/orders.js`, tela em `src/ui/ordersPanel.js`, valores em `CONFIG.orders`.
+- Os vizinhos pedem só o que a fazenda consegue produzir. Produtos novos em `CONFIG.products` entram sozinhos depois que passam pelo Armazém pela primeira vez (a chave aparece em `state.inventory`).
+- Cada nível libera sementes e itens. O campo `level` em qualquer grupo de `src/config.js` define o nível; a lista e os bloqueios saem dele (`src/systems/levels.js`). A experiência por nível não mudou.
+- Fazendas salvas: na primeira abertura, `state.unlocked` guarda tudo o que a fazenda já tinha ou já usou acima do nível dela, e isso continua liberado. O que ela nunca usou passa a depender do nível.
+- O botão de moedas de teste continua visível, a pedido.
+- Testado em Chromium simulando iPhone, em pé, deitado e em tela de 320 pontos, e em janela de computador: fazenda nova, fazenda salva de antes dos níveis, entrega, dispensa, subida de nível e recomeço. Teste no motor do Safari e em aparelho real ainda não executado.
