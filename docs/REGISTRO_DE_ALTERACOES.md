@@ -578,6 +578,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagens novas: `enfeites-raros.webp` e `presentes.webp`.
 - Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, com o serviço de contas rodando no computador: oito dias seguidos com falta no meio, data adiantada e atrasada, sem internet, dois aparelhos na mesma conta, toque duplo, virada do dia com o jogo aberto, colocar o enfeite e recomeçar. Teste no motor do Safari e em aparelho real ainda não executado.
 
+### 2026-12-22 — Visitar a fazenda de um amigo (cache v235)
+- Em Mais, "Amigos", para quem tem conta: a pessoa dá um nome à fazenda, recebe um código de 8 letras e números e troca com quem conhece. A visita só abre depois que o pedido é aceito. Qualquer um dos dois desfaz a amizade, e o código pode ser trocado.
+- A visita mostra a última cópia guardada na conta do amigo, em tela inteira, com o personagem de quem visita. Ela usa um desenho e uma cópia separados: não dá para colher, gastar nem mudar nada, nem na fazenda do amigo nem na própria.
+- Até três corvos pousam nos canteiros do amigo e só bicam, sem comer. Espantar rende 30 moedas e 10 XP, uma vez por amigo por dia e no máximo cinco por dia, limite contado no servidor. O dono recebe um aviso e fica 10 minutos de jogo sem ataques. Valores em `CONFIG.visits`; limites em `functions/_lib/friends.js`.
+- O e-mail, a conta Google, as moedas, o Armazém, as sementes e os pedidos nunca saem do servidor para um amigo. A página de privacidade explica o que passa a ser visto.
+- As tabelas novas do banco (`profiles`, `links`, `helps` e `tries`) são criadas sozinhas. Nenhuma configuração nova na Cloudflare.
+- Testado com o serviço e o banco rodando no computador: pedidos, aceitar, recusar, pedidos cruzados, quem não é amigo, limite por dia, resposta perdida, troca de código, muitas tentativas e apagar a conta. Em Chromium simulando iPhone em pé, deitado e girado pelo botão, com duas contas: do código até o aviso da ajuda, fazenda vazia, canteiro cercado e fazenda com dados estragados. Teste no motor do Safari, na Cloudflare e em aparelho real ainda não executado.
+
 ### 2026-12-22 — Cercas novas e porteira que combina (cache v236)
 - A pedido, quatro estilos baixos na Loja, em Terreno: Tela de galinheiro (4 moedas por peça), Cerquinha branca (8), Cerca viva (10) e Mureta de pedra (12). A de madeira continua igual, com o mesmo preço e o mesmo estoque. Estilos em `CONFIG.fences`, regras e desenho em `src/game/fences.js`.
 - Cada peça nova é salva em `state.fences` com o campo `style`; sem ele, é a de madeira. O estoque fica em `state.itemStock`. Fazendas antigas abrem sem mudança.

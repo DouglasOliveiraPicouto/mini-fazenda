@@ -66,10 +66,27 @@
               <h3>🐮 Animais</h3><ul><li>Vacas dão leite, ovelhas dão lã e porcos acham cogumelos. Toque no animal para recolher.</li><li>O galinheiro vem vazio: compre galinhas para ele. Quanto mais galinhas, mais ovos.</li><li>O cachorro segue você. Na Loja, em Animais, há uma casinha para ele e um cantinho para o gato.</li></ul>
               <h3>🏭 Fábrica</h3><ul><li>Transforme trigo em pão, leite em queijo e morango em geleia, que valem mais.</li></ul>
               <h3>🐺 Visitas perigosas</h3><ul><li>A partir do nível 5 aparecem corvos no milho, no trigo e no girassol. Depois vêm o ratinho, na cenoura e na batata, e o lobo, no galinheiro.</li><li>Toque no bicho e o personagem corre para espantar.</li><li>O espantalho protege a plantação por perto, o gato cuida do ratinho e o cachorro, do lobo.</li></ul>
+              <h3>🤝 Amigos</h3><ul><li>Em Mais, Amigos, troque códigos com quem você conhece e visite a fazenda da pessoa.</li><li>Espante os corvos de lá para ganhar um agrado, uma vez por dia em cada fazenda.</li></ul>
               <h3>🏡 Arrumar a fazenda</h3><ul><li>Na Loja, em Terreno, prepare canteiros e compre mais espaço.</li><li>Para mudar algo de lugar, toque nele e arraste. No canteiro, segure o dedo um pouco antes.</li><li>À noite, os lampiões da Loja iluminam a fazenda.</li></ul>
             </div></details>
             <details class="more-item" id="accountPanel" data-account hidden><summary><span class="more-icon" aria-hidden="true">☁️</span><span class="more-name"><b>Minha conta</b><small id="accountNote"></small></span></summary><div class="more-body account-panel">
               <div id="accountContent"></div>
+            </div></details>
+            <details class="more-item" id="friendsPanel" data-account hidden><summary><span class="more-icon" aria-hidden="true">🤝</span><span class="more-name"><b>Amigos</b><small id="friendsNote"></small></span></summary><div class="more-body account-panel friends-panel">
+              <div data-friends="out"><p>Visite a fazenda dos seus amigos e ajude a espantar os corvos deles. Para isso, é preciso ter uma conta.</p><button type="button" class="primary" data-friends-action="login">Entrar ou criar conta</button></div>
+              <p data-friends="loading">Procurando seus amigos…</p>
+              <div data-friends="offline"><p>Sem conexão agora. Os amigos aparecem quando a internet voltar.</p><button type="button" data-friends-action="refresh">Tentar de novo</button></div>
+              <form data-friends="name"><label for="friendsName"><b>Que nome seus amigos vão ver na sua fazenda?</b></label><input id="friendsName" name="name" type="text" required minlength="2" maxlength="20" autocomplete="off" placeholder="Sítio da Lua"><p>Use um apelido, sem nome completo, telefone ou endereço. Seu e-mail nunca aparece.</p><button type="submit" class="primary">Salvar nome</button></form>
+              <div data-friends="ready">
+                <ul class="friend-list" data-friends="requests" aria-label="Pedidos de amizade"></ul>
+                <ul class="friend-list" data-friends="list" aria-label="Seus amigos"></ul>
+                <div class="friend-code"><span>Seu código de amigo</span><b data-friends="code"></b><button type="button" class="primary" data-friends-action="share">Enviar para um amigo</button></div>
+                <form data-friends="add"><label for="friendsCode"><b>Tem o código de um amigo?</b></label><div class="friend-add"><input id="friendsCode" name="code" type="text" required maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345"><button type="submit" class="primary">Pedir</button></div></form>
+                <ul class="friend-list" data-friends="sent" aria-label="Pedidos enviados"></ul>
+                <p>Só visita quem você aceitar. O amigo vê o nome, o nível e o que está na sua fazenda. Moedas, Armazém e e-mail não aparecem.</p>
+                <div class="account-links"><button type="button" class="text-button" data-friends-action="rename">Mudar o nome da fazenda</button><button type="button" class="text-button" data-friends-action="newCode">Trocar meu código</button></div>
+              </div>
+              <p class="account-message" data-friends="message" role="alert"></p>
             </div></details>
             <details class="more-item"><summary><span class="more-icon" aria-hidden="true">🧑‍🌾</span><span class="more-name"><b>Personagem</b><small id="characterNote"></small></span></summary><div class="more-body">
               <div class="character-list" data-character-list role="group" aria-label="Personagem"></div>
@@ -94,7 +111,7 @@
     <button class="mobile-nav-item" type="button" data-view="orders"><span>📋<i class="nav-badge" id="ordersBadge" hidden></i></span><small>Pedidos</small></button>
     <button class="mobile-nav-item" type="button" data-view="shop"><span>🛒</span><small>Loja</small></button>
     <button class="mobile-nav-item" type="button" data-view="warehouse"><span>🧺</span><small>Armazém</small></button>
-    <button class="mobile-nav-item" type="button" data-view="help"><span>☰</span><small>Mais</small></button>
+    <button class="mobile-nav-item" type="button" data-view="help"><span>☰<i class="nav-badge" id="friendsBadge" hidden></i></span><small>Mais</small></button>
   </nav>
   <div class="character-choice" id="characterChoice" hidden role="dialog" aria-modal="true" aria-labelledby="characterChoiceTitle" tabindex="-1">
     <div class="character-choice-card">
@@ -144,6 +161,11 @@
       <small class="weather-privacy">O aparelho vai pedir sua localização. Só a região aproximada vai para o serviço de clima, e ela fica guardada apenas neste aparelho. Dados de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>.</small>
     </div>
   </div>
+  <section class="visit" id="visitView" hidden aria-labelledby="visitName">
+    <canvas id="visitCanvas" aria-label="Fazenda do amigo. Toque no terreno para andar e nos corvos para espantar."></canvas><div class="rain" hidden aria-hidden="true"><i></i><i></i></div>
+    <header class="visit-bar"><button id="visitBack" type="button">← Voltar</button><div><b id="visitName"></b><small id="visitLevel"></small></div></header>
+    <p class="visit-note" id="visitNote" role="status"></p>
+  </section>
   <div class="character-choice" id="giftDialog" data-account hidden role="dialog" aria-modal="true" aria-labelledby="giftTitle" tabindex="-1">
     <div class="character-choice-card gift-card">
       <div class="gift-today"><h2 id="giftTitle" data-gift="title"></h2><div class="gift-stage"><div class="gift-box" data-gift="box"></div><div class="gift-prize" data-gift="prize" hidden></div></div><p data-gift="text" role="status"></p></div>

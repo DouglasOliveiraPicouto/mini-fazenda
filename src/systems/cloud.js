@@ -165,6 +165,8 @@ export function createCloud({ getState, startingCoins, onChange }) {
       setInterval(() => { if (!document.hidden) save(); }, SAVE_EVERY);
       await once(check);
     },
+    /** Pedidos da parte Amigos (src/ui/friendsPanel.js). */
+    friends: (method, path = "", body) => call(method, `friends${path && `/${path}`}`, body),
     /** Espera terminar a conversa em andamento com a conta. */
     async settled() { while (busy) await busy; },
     /**
