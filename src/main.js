@@ -4,6 +4,7 @@ import { createCloud } from "./systems/cloud.js";
 import { addXp, buySeed, formatTime, plotAge, plotReady, plotSeconds, xpToNext } from "./systems/economy.js";
 import { isUnlocked, prepareLevels, requiredLevel } from "./systems/levels.js";
 import { deliverOrder, dismissOrder, prepareOrders, refreshOrders } from "./systems/orders.js";
+import { giftStatus, prepareGift, takeGift } from "./systems/dailyGift.js";
 import { FarmRenderer } from "./game/farm.js";
 import { animalCellFree, facesRight, findAnimalCell, tendingCell } from "./game/animals.js";
 import { edgeKey, feedCows, fenceStock, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, reaches, takeProducts } from "./game/items.js";
@@ -16,6 +17,7 @@ import { setCoinText } from "./ui/coin.js";
 import { createCharacterPicker } from "./ui/characterPicker.js";
 import { createAccountPanel } from "./ui/accountPanel.js";
 import { createOrdersPanel } from "./ui/ordersPanel.js";
+import { createGiftPanel } from "./ui/giftPanel.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
 import { createLocalWeather } from "./systems/localWeather.js";
 import { createWeatherPanel } from "./ui/weatherPanel.js";
@@ -78,6 +80,7 @@ const initial={
   // null: fazenda de antes dos níveis; prepareLevels guarda aqui o que ela já usava.
   unlocked:null,
   orders:[],dailyOrder:null,
+  dailyGift:null, // presente diário (src/systems/dailyGift.js)
   // Até quando a chuva já foi contada nas plantas (src/systems/weather.js).
   wateredAt:null,
   // Cenário oficial compartilhado, igual para todas as contas.
@@ -116,6 +119,7 @@ state.pond=structuredClone(SHARED_SCENERY.pond);
 prepareLevels(state);
 prepareCoops(state);
 prepareOrders(state);
+prepareGift(state);
 state.fenceMode=false;
 state.fenceKind="fence";
 state.plotMode=false;
@@ -140,6 +144,7 @@ function persist(){
   seedPicker.update(state,armedSeed);
   if(factoryPanel.open)factoryPanel.update(state,selectedItem);
   ordersPanel.update(state);
+  giftPanel.update(state);
 }
 /** Avisa e devolve true quando o nível ainda não libera a compra. */
 function lockedByLevel(group,key){
@@ -868,7 +873,7 @@ const itemPlaceBar=document.querySelector("#itemPlaceBar"),itemActions=document.
 let selectedItem=null;
 function buyItem(type){
   const item=CONFIG.items[type];
-  if(!item||lockedByLevel("items",type))return;
+  if(!item||item.rare||lockedByLevel("items",type))return;
   if(state.coins<item.price){notify(`Faltam ${item.price-state.coins} moedas para comprar: ${item.name}.`);return;}
   state.coins-=item.price;
   state.itemStock[type]=(state.itemStock[type]||0)+1;
@@ -1184,6 +1189,35 @@ document.querySelector("#levelStat").addEventListener("click",()=>{
   document.querySelector("#ordersPanel").scrollIntoView({block:"nearest"});
 });
 
+/* Presente diário. A janela se abre sozinha só quando a pessoa chega, nunca no meio do jogo. */
+const GIFT_WAIT=6000; // com sinal ruim, o presente não fica preso esperando a conta
+const giftPanel=createGiftPanel({
+  async onTake(){
+    // Outro aparelho da mesma conta pode já ter aberto o de hoje.
+    const free=await Promise.race([cloud.refresh(),new Promise(resolve=>setTimeout(resolve,GIFT_WAIT,true))]);
+    if(!free){giftPanel.close();return null;}
+    const reward=takeGift(state);
+    if(reward){persist();cloud.changed();}
+    return reward;
+  },
+  onPlace:useStoredItem
+});
+document.querySelector("#testGiftBtn").addEventListener("click",()=>{
+  Object.assign(state.dailyGift,{day:0,before:0,checked:true});
+  persist();
+  giftPanel.open();
+});
+let giftOffer=false;
+function offerGift(){
+  if(!giftOffer||document.querySelector("dialog[open],.character-choice:not([hidden])"))return;
+  giftOffer=false;
+  const busy=activeFarmAction||seedPicker.open||state.plotMode||state.fenceMode||renderer.itemGhost||selectedItem||selectedAnimal;
+  if(!busy&&document.body.classList.contains("mobile-view-farm")&&giftStatus(state)==="ready")giftPanel.open();
+}
+/** Depois que a conta respondeu, para não oferecer o que já foi aberto em outro aparelho. */
+async function arrive(){await cloud.settled();giftOffer=true;}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(arrive);});
+
 renderer.sweepTask=plot=>plotReady(plot)?"harvest":!plot.crop&&armedSeed?"plant":null;
 renderer.onPlotSweep=(plot,task)=>{
   if(task==="plant")plantSeed(plot);
@@ -1392,7 +1426,7 @@ document.querySelectorAll("[data-weather]").forEach(group=>{
   show();
 });
 
-function tick(){followWeather();transferReadyMilk();refreshOrders(state);ordersPanel.update(state);renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
+function tick(){followWeather();transferReadyMilk();refreshOrders(state);ordersPanel.update(state);giftPanel.update(state);offerGift();renderer.setState(state);if(factoryPanel.open)factoryPanel.update(state,selectedItem);}
 function persistAndDraw(){saveGame(state);tick();}
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
@@ -1413,6 +1447,7 @@ function resetFarm(){
   prepareCoops(state);
   renderer.dangers.reset();
   prepareOrders(state);
+  prepareGift(state);
   ordersPanel.restart(state);
   selected=null;
   closeSeedPicker();
@@ -1426,5 +1461,5 @@ function resetFarm(){
 // Conta opcional, para abrir a mesma fazenda em outros aparelhos.
 const accountPanel=createAccountPanel({getState:()=>state,notify});
 const cloud=createCloud({getState:()=>state,startingCoins:CONFIG.startingCoins,onChange:accountPanel.update});
-accountPanel.start(cloud);
+accountPanel.start(cloud).finally(arrive);
 window.gameReady=true; // index.html confere se o jogo abriu
