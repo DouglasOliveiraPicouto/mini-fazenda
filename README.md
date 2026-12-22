@@ -33,13 +33,15 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Conta opcional: Google ou código por e-mail, sem senha, para abrir a mesma fazenda em outros aparelhos.
 - Amigos, para quem tem conta: troca de códigos, visita à fazenda um do outro e ajuda para espantar os corvos, com um agrado por amigo por dia.
 - A mesma tela no celular e no computador: a fazenda ocupa tudo, com o menu embaixo. No computador, Pedidos, Loja, Armazém e Mais abrem em janelas, uma de cada vez, que fecham no ✕, clicando fora ou com Esc.
+- Abertura com JOGAR, tela cheia e instalação como aplicativo.
 - Manifesto PWA e ícone próprio.
 - Service Worker com cache dos arquivos essenciais para abrir o jogo offline após o primeiro carregamento.
 
-## Instalar
-- **iPhone/iPad:** abra o endereço pelo Safari, toque em Compartilhar e escolha Adicionar à Tela de Início.
-- **Android:** abra pelo navegador compatível e use a opção Instalar aplicativo ou Adicionar à tela inicial.
-- **Computador:** use a opção de instalação exibida pelo navegador, quando disponível.
+## Tela cheia e instalação
+O navegador só deixa entrar em tela cheia durante um toque. Por isso o jogo começa em uma abertura (`src/ui/opening.js`): tocar em JOGAR entra em tela cheia no computador, no Android e no iPad. Instalado, o jogo pula a abertura.
+- **iPhone:** o Safari só permite tela cheia para vídeos. Pelo Safari, toque em Compartilhar e em Adicionar à Tela de Início: o ícone abre o jogo sem as barras. A abertura mostra esses passos uma vez.
+- **Android e computador:** use Instalar o jogo, na abertura ou em Mais, quando o navegador oferecer.
+- Perguntas de sim ou não usam `ask` (`src/ui/ask.js`), porque o `confirm()` do navegador tira o jogo da tela cheia.
 
 ## Conta e fazenda na nuvem
 O jogo funciona sem conta. Quem entra tem uma cópia da fazenda guardada na internet.

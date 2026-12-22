@@ -1,9 +1,8 @@
 /**
  * Conta: a parte "Minha conta" em Mais, a janela de entrada com o código do e-mail e a
  * escolha entre duas fazendas. A lógica fica em src/systems/cloud.js.
- *
- * As janelas são <dialog>: com o jogo girado por CSS, elas abrem em pé, junto com o teclado.
  */
+import { ask } from "./ask.js";
 import { COIN } from "./coin.js";
 
 const PENDING = "mini-fazenda-codigo-v1", CODE_TIME = 10 * 60_000;
@@ -26,7 +25,7 @@ function formatDate(time) {
 const count = (list, one, many) => `${list?.length || 0} ${list?.length === 1 ? one : many}`;
 
 export function createAccountPanel({ getState, notify }) {
-  let cloud, postponed = false, email = "", welcome = false;
+  let cloud, entered = false, postponed = false, email = "", welcome = false;
   const $ = selector => document.querySelector(selector);
   const panel = $("#accountPanel"), login = $("#loginDialog"), rival = $("#rivalDialog");
   const emailForm = $("#loginEmailForm"), codeForm = $("#loginCodeForm"), message = $("#loginMessage");
@@ -35,17 +34,17 @@ export function createAccountPanel({ getState, notify }) {
     choose: () => { postponed = false; update(cloud.view); },
     reload: () => location.reload(),
     async swap() {
-      if (!confirm("Trocar para a outra fazenda? A que está aberta agora fica guardada no lugar dela.")) return;
+      if (!await ask("Trocar para a outra fazenda? A que está aberta agora fica guardada no lugar dela.", "Trocar")) return;
       const result = await cloud.swap();
       if (result.status !== 200) notify(errorText(result));
     },
     async logout() {
-      if (!confirm("Sair da conta? Sua fazenda fica guardada na conta e sai deste aparelho.")) return;
+      if (!await ask("Sair da conta? Sua fazenda fica guardada na conta e sai deste aparelho.", "Sair")) return;
       const result = await cloud.logout();
       if (result.status !== 200) notify("Para sair, a fazenda precisa ser guardada antes. Tente com internet.");
     },
     async remove() {
-      if (!confirm("Apagar sua conta e as fazendas guardadas nela? Isso não pode ser desfeito. A fazenda deste aparelho continua aqui.")) return;
+      if (!await ask("Apagar sua conta e as fazendas guardadas nela? Isso não pode ser desfeito. A fazenda deste aparelho continua aqui.", "Apagar")) return;
       const result = await cloud.remove();
       notify(result.status === 200 ? "Conta apagada." : errorText(result));
     }
@@ -167,7 +166,7 @@ export function createAccountPanel({ getState, notify }) {
     if (html !== drawn) { $("#accountContent").innerHTML = html; drawn = html; }
     if (signedIn) $("#accountContent .account-email").textContent = view.email;
 
-    if (sync === "conflict" && signedIn && !postponed) {
+    if (sync === "conflict" && signedIn && !postponed && entered) {
       if (login.open) login.close();
       $("#rivalDeviceInfo").innerHTML = describe(getState(), "Jogada neste aparelho");
       $("#rivalAccountInfo").innerHTML = describe(view.rival.state, `Guardada ${formatDate(view.rival.savedAt)}`);
@@ -179,8 +178,8 @@ export function createAccountPanel({ getState, notify }) {
   return {
     update,
     openLogin: () => openLogin(),
-    /** Liga a tela à conta. */
-    async start(nextCloud) {
+    /** Liga a tela à conta. As janelas esperam `opened`, quando a pessoa toca em JOGAR. */
+    async start(nextCloud, opened) {
       cloud = nextCloud;
       const back = new URLSearchParams(location.search).get("conta");
       if (back) history.replaceState(null, "", location.pathname);
@@ -190,6 +189,9 @@ export function createAccountPanel({ getState, notify }) {
       if (!getState().character) { root.classList.add("account-checking"); setTimeout(ready, 2500); }
       await cloud.start();
       ready();
+      await opened;
+      entered = true;
+      update(cloud.view);
       if (back === "entrou" && cloud.view.sync === "saved") notify("Pronto! Sua fazenda está na sua conta. ☁️");
       if (back === "google-erro" && cloud.view.phase !== "off") {
         openLogin();

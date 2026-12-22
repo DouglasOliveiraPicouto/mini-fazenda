@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v238";
+const CACHE_NAME = "mini-fazenda-shell-v239";
 const APP_SHELL = [
   "./",
   "./manifest.json",
@@ -66,6 +66,7 @@ const APP_SHELL = [
   "./src/game/tiles.js",
   "./src/vendor/three-fazendeiro.min.js",
   "./src/ui/accountPanel.js",
+  "./src/ui/ask.js",
   "./src/ui/coin.js",
   "./src/ui/characterPicker.js",
   "./src/ui/giftPanel.js",
@@ -75,6 +76,7 @@ const APP_SHELL = [
   "./src/ui/fishingPanel.js",
   "./src/ui/friendsPanel.js",
   "./src/ui/moreMenu.js",
+  "./src/ui/opening.js",
   "./src/ui/productPicture.js",
   "./src/ui/ordersPanel.js",
   "./src/ui/screen.js",
@@ -115,12 +117,13 @@ self.addEventListener("activate", event => {
     const old = (await caches.keys()).filter(key => key.startsWith("mini-fazenda-shell-") && key !== CACHE_NAME);
     await Promise.all(old.map(key => caches.delete(key)));
     await self.clients.claim();
-    // Quem estava com a versão anterior aberta passa para a nova inteira. O
-    // progresso fica salvo a cada segundo, então nada se perde. Sem esperar: a
-    // página só recarrega depois que esta ativação termina.
+    // Quem está com o jogo aberto é avisado, e ele recarrega sozinho em uma boa hora
+    // (src/main.js). Até a v238 a página não conhecia o aviso, então recarrega na hora.
+    // Sem esperar: a página só recarrega depois que esta ativação termina.
     if (old.length) {
+      const deaf = old.some(key => Number(key.split("-v")[1]) < 239);
       const pages = await self.clients.matchAll({ type: "window" });
-      pages.forEach(page => page.navigate(page.url).catch(() => {}));
+      pages.forEach(page => deaf ? page.navigate(page.url).catch(() => {}) : page.postMessage("mini-fazenda-nova-versao"));
     }
   })());
 });

@@ -4,6 +4,8 @@
  *
  * Os nomes são escritos por outras pessoas: entram sempre com textContent, nunca como HTML.
  */
+import { ask } from "./ask.js";
+
 const EVERY = 5 * 60_000; // de quanto em quanto tempo procurar novidades, ao voltar ao jogo
 const ERRORS = {
   name: "Use de 2 a 20 letras, sem e-mail nem telefone.",
@@ -60,8 +62,8 @@ export function createFriendsPanel({ notify, openLogin, visit, onHelped }) {
       const notes = [friend.level && `⭐ Nível ${friend.level}`, friend.helped && "você já ajudou hoje", friend.helpedMe && "ajudou você hoje 💚"];
       return row(friend.name, notes.filter(Boolean).join(" · "),
         button("Visitar", () => open(friend), "primary"),
-        Object.assign(button("✕", () => {
-          if (confirm(`Desfazer a amizade com ${friend.name}? Vocês deixam de visitar a fazenda um do outro.`)) change("DELETE", "", { id: friend.id });
+        Object.assign(button("✕", async () => {
+          if (await ask(`Desfazer a amizade com ${friend.name}? Vocês deixam de visitar a fazenda um do outro.`, "Desfazer")) change("DELETE", "", { id: friend.id });
         }), { ariaLabel: `Desfazer a amizade com ${friend.name}` }));
     }));
     part("sent").replaceChildren(...data.sent.map(({ id, at }) => row("Pedido enviado",
@@ -136,8 +138,8 @@ export function createFriendsPanel({ notify, openLogin, visit, onHelped }) {
     login: openLogin,
     refresh, share,
     rename() { renaming = true; nameForm.elements.name.value = data.me.name; message.textContent = ""; draw(); nameForm.elements.name.focus(); },
-    newCode() {
-      if (confirm("Trocar seu código? O antigo para de funcionar. Quem já é seu amigo continua.")) change("POST", "code", {}, "Código novo pronto!");
+    async newCode() {
+      if (await ask("Trocar seu código? O antigo para de funcionar. Quem já é seu amigo continua.", "Trocar")) change("POST", "code", {}, "Código novo pronto!");
     }
   };
   panel.addEventListener("click", event => {

@@ -1,7 +1,6 @@
 import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 import * as scenery from "./scenery.js";
-import { screenPoint, screenRect } from "../ui/screen.js";
 import { animalCellFree, animalReady, AnimalSprites, bubbleOffset } from "./animals.js";
 import { Dog } from "./dog.js";
 import { Cat, CritterSprites, HenFlock, hopSpaces } from "./critters.js";
@@ -147,8 +146,8 @@ export class FarmRenderer {
     canvas.addEventListener("wheel", e => {
       this.reportDiagnostic("wheel",{deltaX:e.deltaX,deltaY:e.deltaY});
       e.preventDefault();
-      const rect = screenRect(canvas), at = screenPoint(e);
-      this.zoomAt(at.x - rect.left, at.y - rect.top, Math.exp(-e.deltaY * 0.001));
+      const rect = canvas.getBoundingClientRect();
+      this.zoomAt(e.clientX - rect.left, e.clientY - rect.top, Math.exp(-e.deltaY * 0.001));
     }, { passive: false });
     const controls = canvas.parentElement?.querySelector(".zoom-controls");
     controls?.querySelector('[data-zoom="in"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height / 2, 1.2));
@@ -157,7 +156,7 @@ export class FarmRenderer {
   }
 
   resize() {
-    const rect = screenRect(this.canvas);
+    const rect = this.canvas.getBoundingClientRect();
     // O canvas fica com tamanho zero quando a navegação mobile abre
     // Plantio/Armazém. Não recalcula a câmera enquanto estiver oculto.
     if (rect.width < 1 || rect.height < 1) return;
@@ -468,8 +467,8 @@ export class FarmRenderer {
   pointerDown(e) {
     e.preventDefault();
     this.canvas.setPointerCapture(e.pointerId);
-    const rect = screenRect(this.canvas);
-    const at = screenPoint(e);
+    const rect = this.canvas.getBoundingClientRect();
+    const at = { x: e.clientX, y: e.clientY };
     const point = { x: at.x - rect.left, y: at.y - rect.top, startX: at.x, startY: at.y, moved: false };
     const coolerHit=!this.visiting&&this.coolerAt(point.x,point.y);
     if(!coolerHit && this.selectedCooler){this.selectedCooler=false;this.draw();}
@@ -665,9 +664,9 @@ export class FarmRenderer {
 
   pointerMove(e) {
     if (!this.pointers.has(e.pointerId) || this.gesture?.type === "fishing") return;
-    const rect = screenRect(this.canvas);
+    const rect = this.canvas.getBoundingClientRect();
     const p = this.pointers.get(e.pointerId);
-    const at = screenPoint(e);
+    const at = { x: e.clientX, y: e.clientY };
     const x = at.x - rect.left;
     const y = at.y - rect.top;
     const distanceFromStart = Math.hypot(at.x - p.startX, at.y - p.startY);

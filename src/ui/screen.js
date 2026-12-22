@@ -1,48 +1,35 @@
-// Tela deitada no celular.
-//
-// Com a rotação do aparelho liberada, basta virar o celular: o navegador gira a
-// página. Com ela travada, o iPhone não deixa um site girar a tela, então o jogo
-// gira o próprio conteúdo por CSS (html.turned, em game.css). Nesse caso o toque
-// continua chegando nas coordenadas do aparelho em pé, e as funções abaixo
-// convertem tudo para as coordenadas de quem está vendo o jogo deitado.
-
-const KEY = "mini-fazenda-tela-deitada";
-const portrait = window.matchMedia("(orientation:portrait) and (max-width:650px)");
-const landscape = window.matchMedia("(orientation:landscape) and (max-height:500px)");
+/** Forma da tela (html.wide com o celular deitado) e tela cheia. */
+const landscape = matchMedia("(orientation:landscape) and (max-height:500px)");
+const appFullscreen = matchMedia("(display-mode:fullscreen)");
 const root = document.documentElement;
-let wanted = false;
-try { wanted = localStorage.getItem(KEY) === "1"; } catch { /* sem armazenamento, começa em pé */ }
 
-export const isTurned = () => root.classList.contains("turned");
-
-/** Aplica o giro só enquanto o aparelho está em pé; virado de verdade, não precisa. */
-export function applyTurn() {
-  root.classList.toggle("turned", wanted && portrait.matches);
-  root.classList.toggle("wide", isTurned() || landscape.matches);
-}
-
-export function toggleTurn() {
-  wanted = !wanted;
-  try { localStorage.setItem(KEY, wanted ? "1" : "0"); } catch { /* vale só até fechar */ }
-  applyTurn();
-  return isTurned();
-}
-
-export function screenPoint({ clientX, clientY }) {
-  return isTurned() ? { x: clientY, y: root.clientWidth - clientX } : { x: clientX, y: clientY };
-}
-
-export function screenRect(element) {
-  const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
-  if (!isTurned()) return { left, top, right, bottom, width, height };
-  const wide = root.clientWidth;
-  return { left: top, top: wide - right, right: bottom, bottom: wide - left, width: height, height: width };
-}
+export function applyShape() { root.classList.toggle("wide", landscape.matches); }
 
 /** Avisa quando o aparelho vira; o iPhone às vezes só muda a orientação depois do resize. */
-export function onScreenShape(callback) {
-  portrait.addEventListener("change", callback);
-  landscape.addEventListener("change", callback);
+export const onScreenShape = callback => landscape.addEventListener("change", callback);
+
+/** No iPhone é falso: o Safari só deixa vídeos. Se a Apple liberar, passa a valer sozinho. */
+export const canFullscreen = !!(root.requestFullscreen && document.fullscreenEnabled);
+/** Também conta o jogo instalado que já abre em tela cheia (manifest.json) e o F11. */
+export const isFullscreen = () => !!document.fullscreenElement || appFullscreen.matches;
+
+/** Só funciona durante um toque ou clique: é regra dos navegadores. */
+export async function enterFullscreen() {
+  if (!canFullscreen || isFullscreen()) return;
+  try {
+    await root.requestFullscreen({ navigationUI: "hide" });
+    // No Chrome e no Edge, o Esc continua fechando as janelas do jogo; segurar o Esc sai da tela cheia.
+    await navigator.keyboard?.lock?.(["Escape"]);
+  } catch { /* o navegador não deixou: o jogo segue na janela */ }
+}
+export function leaveFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+/** Chama na hora e a cada mudança. */
+export function onFullscreenChange(callback) {
+  document.addEventListener("fullscreenchange", callback);
+  appFullscreen.addEventListener("change", callback);
+  callback();
 }
 
-applyTurn();
+applyShape();
