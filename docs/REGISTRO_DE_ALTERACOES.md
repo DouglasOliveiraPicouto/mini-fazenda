@@ -566,3 +566,26 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A escolha é só visual: não acelera as plantas, e o lobo segue a noite de verdade (`isNaturalNight`). Com a noite escolhida, os passarinhos da mata dormem.
 - Fica guardada no aparelho, em `mini-fazenda-tempo-escolhido-v1`, fora do progresso, e vale ao reabrir o jogo. Automático volta ao tempo de verdade.
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, e no computador: escolher, reabrir, voltar ao automático e abrir o clima da cidade; e, com o relógio em um momento seco, que a chuva escolhida não rega. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Presente diário (cache v234)
+- A pedido, um presente por dia, em voltas de sete: moedas nos dias 1, 3 e 5, sementes nos dias 2, 4 e 6 e um enfeite raro no sétimo. Moedas e sementes acompanham o nível. Valores em `CONFIG.dailyGift`.
+- Enfeites raros, um por volta: cata-vento, carrinho de flores, gnomo e fonte (`rare` em `CONFIG.items`). Não têm preço; na Loja, em Enfeites, aparecem para colocar ou com "No 7º presente".
+- A janela abre sozinha ao chegar no jogo com um presente esperando, nunca no meio de uma tarefa. Depois fica no botão da caixa, na fazenda. O primeiro presente vem depois da primeira colheita, para uma fazenda nova continuar sem disputa com a da conta ao entrar.
+- Faltar um dia não zera a sequência.
+- O dia vem da hora do site (`src/systems/clock.js`), então mudar a data do aparelho não rende presentes. Sem internet, vale um presente; o próximo espera a conexão, e um presente adiantado conta como o do primeiro dia livre.
+- O controle fica em `state.dailyGift`, junto com o que foi ganho, e segue com a fazenda na conta. Antes de abrir, o jogo confere a conta (`cloud.refresh`); depois, envia na hora (`cloud.changed`).
+- Ferramentas de teste: "Receber o próximo presente".
+- Imagens novas: `enfeites-raros.webp` e `presentes.webp`.
+- Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, com o serviço de contas rodando no computador: oito dias seguidos com falta no meio, data adiantada e atrasada, sem internet, dois aparelhos na mesma conta, toque duplo, virada do dia com o jogo aberto, colocar o enfeite e recomeçar. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Lago com pesca (cache v236)
+- A pedido, um lago com píer à esquerda da fazenda, no lugar da poça antiga. Fica fora do terreno e do lado para onde ele não cresce, então não ocupa espaço de quem joga. Três árvores do cenário compartilhado mudaram de lugar para abrir espaço; `state.pond` agora guarda só o ponto do lago (`LAKE_SPOT`).
+- Toque no lago ou no botão da vara: o personagem vai até o píer, e a câmera se aproxima. Um toque joga a linha, outro fisga; segurar puxa, e soltar quando o botão fica vermelho evita que a linha arrebente. Sair da pesca, trocar de aba ou mandar outra tarefa traz o personagem de volta.
+- Seis peixes: lambari e tilápia desde o começo, tucunaré (nível 4, mais de dia), pintado (6, mais à noite), dourado (8, mais na chuva) e pirarucu (12, raro). O maior de cada tipo fica anotado. Valores em `CONFIG.products` e `CONFIG.fishing`.
+- Pescar é de graça. O lago tem até 12 peixes e um volta a cada 90 segundos, ou 45 na chuva, que também faz morder mais rápido. Contam a noite e a chuva de verdade, como nas plantas; a escolha visual do Clima não muda os peixes.
+- Os peixes vão para o Armazém. Os vizinhos pedem os que a pessoa já pescou, no máximo três de cada.
+- `state.lake` guarda os peixes que restam e os recordes, e segue com a fazenda na conta. Quem fecha o jogo no píer volta em terra firme.
+- Nenhuma visita perigosa começa durante a pesca, e o presente diário não abre por cima dela.
+- Corrigido: Fechar e Guardar da cerca paravam com erro por uma variável que não existia (`pendingFenceTarget`).
+- Ferramentas de teste: "Encher o lago de peixes". Imagens novas: `lago.webp`, `agua.webp` e `peixes.webp`.
+- Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, e no computador: pescar os seis peixes, chuva e noite, lago vazio, vender, entregar, reabrir o jogo durante a pesca, terreno cercado com e sem porteira e interromper a caminhada. Teste no motor do Safari e em aparelho real ainda não executado.

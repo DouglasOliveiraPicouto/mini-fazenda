@@ -22,6 +22,8 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Escolha entre fazendeiro e fazendeira, com troca a qualquer momento em Mais, Personagem.
 - Aba Mais em lista: como jogar, conta, personagem, clima (com a opção de ver dia, noite, sol ou chuva), ferramentas de teste e recomeçar, cada parte abre ao toque.
 - Pedidos dos vizinhos, com um especial por dia, que pagam em moedas e experiência.
+- Presente diário, um por dia em voltas de sete, com um enfeite raro no sétimo (`src/systems/dailyGift.js`).
+- Lago com pesca, à esquerda da fazenda: seis peixes para vender no Armazém e entregar nos pedidos (`src/systems/fishing.js`, `src/game/lake.js`).
 - Níveis que liberam sementes e itens novos.
 - Dia e noite pela hora de verdade, com lampiões que acendem, e chuva que faz as plantas crescerem duas vezes mais rápido.
 - Clima da cidade de quem joga, opcional: pede a localização, envia só a região aproximada ao [Open-Meteo](https://open-meteo.com) (dados CC BY 4.0, grátis para uso não comercial). Sem ela, a chuva é inventada pelo jogo.
