@@ -23,7 +23,7 @@ const errorText = result => ERRORS[result.error] || "Não deu certo agora. Tente
 const showCode = code => `${code.slice(0, 4)}-${code.slice(4)}`;
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-/** visit(friend, visita): abre a fazenda. onHelped(): alguém espantou os corvos daqui. */
+/** visit(friend, visita): abre a fazenda. onHelped(): alguém espantou os bichos daqui. */
 export function createFriendsPanel({ notify, openLogin, visit, onHelped }) {
   const panel = document.querySelector("#friendsPanel"), badge = document.querySelector("#friendsBadge");
   const part = name => panel.querySelector(`[data-friends="${name}"]`);
@@ -78,7 +78,7 @@ export function createFriendsPanel({ notify, openLogin, visit, onHelped }) {
     if (!data?.news.length) return;
     const { news } = data, names = [...new Set(news.map(({ name }) => name))];
     const who = names.length > 2 ? `${names[0]} e mais ${names.length - 1} amigos` : names.join(" e ");
-    notify(`${who} ${names.length > 1 ? "espantaram" : "espantou"} os corvos da sua fazenda! Por um tempo, eles não voltam. 💚`, 5200);
+    notify(`${who} ${names.length > 1 ? "espantaram" : "espantou"} os bichos da sua fazenda! Por um tempo, eles não voltam. 💚`, 5200);
     data.news = [];
     onHelped();
     cloud.friends("POST", "seen", { at: news.at(-1).at });

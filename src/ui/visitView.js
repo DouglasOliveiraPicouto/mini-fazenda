@@ -12,6 +12,11 @@ import { isNaturalNight, isNight } from "../systems/weather.js";
 import { setCoinText } from "./coin.js";
 
 const RETRIES = [0, 1500, 4000];
+/** Quem aparece na visita: corvos de dia, um ratinho de noite. */
+const GUESTS = {
+  crow: { coming: name => `Corvos na fazenda! Toque neles para ajudar ${name}. 🐦`, gone: "Xô, corvos! 👏", done: "Corvos espantados!" },
+  mouse: { coming: name => `Um ratinho na fazenda! Toque nele para ajudar ${name}. 🐭`, gone: "Xô, ratinho! 👏", done: "Ratinho espantado!" }
+};
 const wait = time => new Promise(done => setTimeout(done, time));
 
 export function createVisitView({ notify, onClose }) {
@@ -46,7 +51,7 @@ export function createVisitView({ notify, onClose }) {
     renderer.greet();
     renderer.dangers.shoo();
   }
-  /** Corre até os corvos. Se não houver caminho, espanta de longe mesmo. */
+  /** Corre até o bicho. Se não houver caminho, espanta de longe mesmo. */
   function goShoo() {
     const [threat] = renderer.dangers.threats;
     if (!threat || current.chasing) return;
@@ -60,7 +65,7 @@ export function createVisitView({ notify, onClose }) {
     const visit = current;
     if (!visit || visit.helped) return;
     visit.helped = true;
-    say("Xô, corvos! 👏");
+    say(GUESTS[visit.guest].gone);
     let result;
     for (const pause of RETRIES) {
       await wait(pause);
@@ -73,12 +78,12 @@ export function createVisitView({ notify, onClose }) {
     if (done && result.rewarded) say(`Você ajudou ${visit.name}! +${coins} 🪙 +${xp} XP`);
     else if (done) say(`Você ajudou ${visit.name}! O agrado de hoje já acabou, amanhã tem mais.`);
     else if (result.error === "helped") say("Você já tinha ajudado aqui hoje. Volte amanhã!");
-    else say("Corvos espantados! Sem conexão, o agrado não pôde ser contado.");
+    else say(`${GUESTS[visit.guest].done} Sem conexão, o agrado não pôde ser contado.`);
   }
 
   const say = text => setCoinText(note, text);
 
-  /** Onde quem visita aparece: um espaço livre à frente dos canteiros, à vista, sem espantar os corvos de cara. */
+  /** Onde quem visita aparece: um espaço livre à frente dos canteiros, à vista, sem espantar os bichos de cara. */
   function enterFarm(state) {
     const { cols, rows, left, top } = renderer.gridSize();
     const { plots } = state, middle = key => plots.length ? plots.reduce((sum, plot) => sum + plot[key], 0) / plots.length : 1;
@@ -92,6 +97,15 @@ export function createVisitView({ notify, onClose }) {
       if (score < bestScore) { best = cell; bestScore = score; }
     }
     return best || { col: 0, row: 4 };
+  }
+
+  /** Chama os bichos, se ainda falta ajudar. Os corvos vão embora ao anoitecer, e vem o ratinho. */
+  function callGuests() {
+    if (!current || current.helped || renderer.dangers.visit) return;
+    const kind = renderer.dangers.sendHarmless(renderer.state, renderer.state.player, isNight());
+    if (!kind) return;
+    current.guest = kind;
+    say(GUESTS[kind].coming(current.name));
   }
 
   function close() {
@@ -143,8 +157,8 @@ export function createVisitView({ notify, onClose }) {
         notify("Não foi possível mostrar essa fazenda agora.");
         return;
       }
-      if (!helped && renderer.dangers.sendHarmless(state, state.player)) say(`Corvos na fazenda! Toque neles para ajudar ${name}. 🐦`);
-      timer = setInterval(() => renderer.draw(), 1000);
+      callGuests();
+      timer = setInterval(() => { renderer.draw(); callGuests(); }, 1000);
       $("#visitBack").focus({ preventScroll: true });
     }
   };
