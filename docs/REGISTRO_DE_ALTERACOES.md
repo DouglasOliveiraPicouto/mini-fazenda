@@ -351,3 +351,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Vacas já salvas fora do terreno, ou em cima de canteiros, vão para um espaço livre. As que nunca saíram do lugar de nascimento são espalhadas uma única vez.
 - Vacas e canteiros não podem mais ocupar o mesmo espaço.
 - Testado em navegador de computador simulando iPhone 13, com e sem internet; teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Jogar com o celular deitado (cache v204)
+- Com o celular deitado, a navegação fica mais baixa e a escolha de sementes cabe em uma linha, para sobrar mais fazenda.
+- Novo botão de girar a tela, abaixo do ⌂, no celular em pé. O iPhone não deixa uma página travar a orientação, então o próprio jogo se desenha girado e converte os toques (`src/ui/screen.js`). Assim funciona com a rotação bloqueada.
+- A escolha fica salva no aparelho. Se o celular virar de verdade, o giro do botão deixa de ser aplicado.
+- Testado em navegador de computador simulando iPhone, em pé, deitado e girado pelo botão, com e sem internet; teste em aparelho real ainda não executado.

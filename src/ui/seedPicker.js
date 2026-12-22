@@ -1,3 +1,5 @@
+import { screenPoint } from "./screen.js";
+
 /**
  * Escolha de sementes sobre a própria fazenda.
  *
@@ -31,13 +33,14 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
     button.addEventListener("pointerdown", event => {
       dragged = false;
       if (button.disabled) return;
-      start = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      start = { id: event.pointerId, ...screenPoint(event) };
       button.setPointerCapture(event.pointerId);
     });
     button.addEventListener("pointermove", event => {
       if (start?.id !== event.pointerId) return;
+      const { x, y } = screenPoint(event);
       if (!ghost) {
-        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) < 12) return;
+        if (Math.hypot(x - start.x, y - start.y) < 12) return;
         dragged = true;
         ghost = document.createElement("span");
         ghost.className = "seed-ghost";
@@ -45,8 +48,8 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
         document.body.append(ghost);
         onDragStart(key);
       }
-      ghost.style.transform = `translate(${event.clientX}px,${event.clientY}px)`;
-      onDragOver(event.clientX, event.clientY);
+      ghost.style.transform = `translate(${x}px,${y}px)`;
+      onDragOver(x, y);
     });
     button.addEventListener("pointerup", finish);
     button.addEventListener("pointercancel", finish);

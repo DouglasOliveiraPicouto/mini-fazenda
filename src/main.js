@@ -5,6 +5,7 @@ import { FarmRenderer } from "./game/farm.js";
 import { cowCellFree, findCowCell, milkingCell } from "./game/cow.js";
 import { renderUI } from "./ui/interface.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
+import { applyTurn, screenHeight, screenRect, toggleTurn } from "./ui/screen.js";
 
 // Celular em pé ou deitado: a fazenda ocupa a tela inteira. Igual ao game.css.
 const MOBILE_QUERY="(max-width:650px),(orientation:landscape) and (max-height:500px)";
@@ -504,10 +505,10 @@ const seedPicker=createSeedPicker(seedPickerElement,CONFIG.crops,{
     if(target&&!target.crop)plantSeed(target);
   },
   onDragStart(key){armSeed(key);seedDragPoint=null;},
-  onDragOver(clientX,clientY){
-    const rect=renderer.canvas.getBoundingClientRect(),point={x:clientX-rect.left,y:clientY-rect.top};
+  onDragOver(x,y){
+    const rect=screenRect(renderer.canvas),point={x:x-rect.left,y:y-rect.top};
     // Enquanto o dedo está sobre a escolha, os canteiros atrás dela não contam.
-    if(clientY>=seedPickerElement.getBoundingClientRect().top){seedDragPoint=null;return;}
+    if(y>=screenRect(seedPickerElement).top){seedDragPoint=null;return;}
     renderer.sweep(seedDragPoint||point,point,"plant");
     seedDragPoint=point;
   },
@@ -521,7 +522,7 @@ function openSeedPicker(target){
   seedPicker.show();
   if(!target)return;
   renderer.selectedPlotIndex=state.plots.findIndex(plot=>plot.col===target.col&&plot.row===target.row);
-  const limit=seedPickerElement.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-8;
+  const limit=screenRect(seedPickerElement).top-screenRect(renderer.canvas).top-8;
   renderer.revealPlot(target,limit);
 }
 function closeSeedPicker(){
@@ -692,12 +693,32 @@ function updateInsets(){
   const mobile=window.matchMedia(MOBILE_QUERY).matches&&!!renderer.canvas.offsetParent;
   if(!mobile&&window.matchMedia(MOBILE_QUERY).matches)return;
   renderer.insets=mobile
-    ? {top:document.querySelector(".stats").getBoundingClientRect().bottom,bottom:innerHeight-document.querySelector(".mobile-nav").getBoundingClientRect().top}
+    ? {top:screenRect(document.querySelector(".stats")).bottom,bottom:screenHeight()-screenRect(document.querySelector(".mobile-nav")).top}
     : {top:0,bottom:0};
   renderer.resize();
 }
-updateInsets();
-window.addEventListener("resize",updateInsets);
+
+// Virar o aparelho ou usar o botão de girar muda a forma da tela: enquadra os canteiros de novo.
+const turnBtn=document.querySelector("#turnBtn");
+let wideScreen=null;
+function fitScreen(){
+  applyTurn();
+  updateInsets();
+  const turned=document.documentElement.classList.contains("turned");
+  const wide=document.documentElement.classList.contains("wide");
+  if(wide!==wideScreen&&wideScreen!==null&&renderer.canvas.offsetParent)renderer.resetCamera();
+  wideScreen=wide;
+  turnBtn.setAttribute("aria-pressed",String(turned));
+  turnBtn.setAttribute("aria-label",turned?"Voltar a jogar com o celular em pé":"Jogar com o celular deitado");
+}
+fitScreen();
+window.addEventListener("resize",fitScreen);
+turnBtn.addEventListener("click",()=>{
+  if(seedPicker.open)closeSeedPicker();
+  const turned=toggleTurn();
+  fitScreen();
+  notify(turned?"Vire o celular para a esquerda ↺":"Tela em pé de novo.");
+});
 
 // No celular a dica aparece, dá o recado e sai da frente.
 let hintTimer;
@@ -737,6 +758,7 @@ function setMobileView(view){
   // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
   if(view==="planting"||view==="warehouse") renderUI(state,selected,{select,buySeeds,buyLand,buyFences,buyCow,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop});
   window.scrollTo({top:0,behavior:"smooth"});
+  document.querySelector(".app").scrollTo({top:0});
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
 
