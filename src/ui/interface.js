@@ -8,7 +8,7 @@ import { productPicture } from "./productPicture.js";
 /** Avisa no Armazém quanto os vizinhos estão pedindo, para não vender sem querer. */
 const orderNote=(needed,key)=>needed[key]?`<small class="order-note">📋 ${needed[key]} em pedidos</small>`:"";
 export function renderUI(state, handlers) {
-  document.querySelector("#coins").textContent=state.coins;
+  document.querySelector("#coins").textContent=state.coins.toLocaleString("pt-BR");
   document.querySelector("#level").textContent=state.level;
   const xpGoal=xpToNext(state.level);
   document.querySelector("#xpText").textContent=`${state.xp} / ${xpGoal}`;

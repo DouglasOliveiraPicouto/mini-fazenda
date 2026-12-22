@@ -33,3 +33,7 @@ export function formatTime(seconds) {
   const rest = minutes % 60;
   return `${Math.floor(minutes / 60)}h${rest ? ` ${rest}min` : ""}`;
 }
+/** Preço do próximo terreno: 80 moedas a mais a cada compra. */
+export function landPrice(state) {
+  return 80 + Object.values(state.landExpansionsBySide || {}).reduce((sum, value) => sum + value, 0) * 80;
+}

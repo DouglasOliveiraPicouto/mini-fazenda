@@ -15,14 +15,18 @@ const RIPE = STAGE_STARTS.length - 1;
 const SPARKLES = [[-17, -20, 5], [14, -32, 6], [20, -7, 4.5]];
 const SPARKLE_MS = 2400;
 
+/** O milho é o mais alto: um pouco menor, não cobre o canteiro de trás. */
+const CROP_SIZE = { corn: 0.86 };
+
 /** Fase da planta e tamanho do desenho: ela cresce um pouco também dentro de cada fase. */
 export function plantLook(plot) {
-  if (plotReady(plot)) return { stage: RIPE, size: 1 };
+  const full = CROP_SIZE[plot.crop] || 1;
+  if (plotReady(plot)) return { stage: RIPE, size: full };
   const progress = Math.max(0, plotAge(plot) / plotSeconds(plot));
   let stage = RIPE - 1;
   while (progress < STAGE_STARTS[stage]) stage--;
   const within = (progress - STAGE_STARTS[stage]) / (STAGE_STARTS[stage + 1] - STAGE_STARTS[stage]);
-  return { stage, size: 0.88 + 0.12 * Math.min(1, within) };
+  return { stage, size: full * (0.88 + 0.12 * Math.min(1, within)) };
 }
 
 export class PlantSprites {

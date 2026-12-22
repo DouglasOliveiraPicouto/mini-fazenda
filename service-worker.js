@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v240";
+const CACHE_NAME = "mini-fazenda-shell-v241";
 const APP_SHELL = [
   "./",
   "./manifest.json",

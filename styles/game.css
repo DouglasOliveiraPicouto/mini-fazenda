@@ -251,9 +251,14 @@ html.wide .item-bar strong{flex:0 1 auto}
   body.mobile-view-farm .xp-label b{font-size:12px}
   .side-panel{max-width:650px;margin:auto}
 
+  /* Tela estreita: com milhões de moedas, a faixa de cima não pode chegar aos botões da direita */
+  @media(max-width:392px){body.mobile-view-farm #levelStat small{display:none}}
   .zoom-controls [data-zoom="in"],.zoom-controls [data-zoom="out"]{display:none}
   body.mobile-view-farm .zoom-controls{top:calc(10px + var(--safe-top));right:max(12px,var(--safe-right))}
   body.mobile-view-farm .zoom-controls button{width:44px;height:44px;border-radius:22px}
+  /* Centralizar só aparece depois que a pessoa mexe na câmera, por último, para não empurrar os outros */
+  .zoom-controls [data-zoom="reset"]{order:1}
+  .zoom-controls.framed [data-zoom="reset"]{display:none}
 
   body.mobile-view-farm .hint{bottom:var(--dock);padding:10px 16px;font-size:13px;white-space:normal;text-align:center;width:max-content;transition:opacity .4s}
   body.mobile-view-farm .hint.faded:not(.fence-active){opacity:0}
@@ -275,10 +280,17 @@ html.wide body{padding-bottom:0}
 html.wide body.mobile-view-farm{--hud:calc(56px + var(--safe-top));--dock:calc(8px + var(--safe-bottom))}
 html.wide body.mobile-view-farm .topbar{padding-top:calc(8px + var(--safe-top));padding-left:calc(var(--side) + 10px)}
 html.wide body.mobile-view-farm .zoom-controls{top:calc(8px + var(--safe-top))}
+/* Na fazenda o menu fica recolhido em um botão (src/main.js liga html.menu-open) e a tela fica livre */
+.menu-toggle{display:none}
+html.wide body.mobile-view-farm{--side:calc(max(8px,var(--safe-left)) + 44px)}
+html.wide:not(.menu-open) body.mobile-view-farm .mobile-nav{display:block;width:44px;height:44px;padding:0;border-radius:22px}
+html.wide:not(.menu-open) body.mobile-view-farm .mobile-nav-item{display:none}
+html.wide:not(.menu-open) body.mobile-view-farm .menu-toggle{position:relative;display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;border-radius:22px;background:none;color:#496d3d;cursor:pointer}
+html.wide .mobile-nav:has(.nav-badge:not([hidden])) .menu-toggle::after{content:"";position:absolute;top:1px;right:1px;width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:#d9622b}
 html.wide body:not(.mobile-view-farm) .app{padding-left:var(--side)}
-html.wide body.mobile-view-farm .hint{left:calc(50% + var(--side) / 2);padding:7px 14px}
-html.wide body.mobile-view-farm .mode-bar{padding:4px 4px 4px 12px;bottom:max(4px,calc(var(--safe-bottom) - 8px));left:calc(50% + var(--side) / 2);max-width:calc(100% - var(--side) - 20px)}
-html.wide body.mobile-view-farm .seed-picker{left:calc(50% + var(--side) / 2);display:flex;align-items:center;gap:8px;width:min(540px,calc(100% - var(--side) - 20px));padding:6px}
+html.wide body.mobile-view-farm .hint{padding:7px 14px}
+html.wide body.mobile-view-farm .mode-bar{padding:4px 4px 4px 12px;bottom:max(4px,calc(var(--safe-bottom) - 8px));max-width:calc(100% - var(--side) - 20px)}
+html.wide body.mobile-view-farm .seed-picker{display:flex;align-items:center;gap:8px;width:min(540px,calc(100% - var(--side) - 20px));padding:6px}
 html.wide body.mobile-view-farm .seed-picker[hidden]{display:none}
 html.wide .seed-picker-title{display:none}
 html.wide .seed-picker-head{order:1;margin:0}
@@ -343,7 +355,7 @@ html.wide .character-choice .character-portrait{max-width:130px}
 .factory-foot{display:flex;justify-content:flex-end;gap:8px}
 @media(max-width:650px),(orientation:landscape) and (max-height:500px){body.mobile-view-farm .factory-panel{bottom:var(--dock)}}
 /* Deitado: a fila e os botões ficam em uma coluna, ao lado das receitas */
-html.wide body.mobile-view-farm .factory-panel{left:calc(50% + var(--side) / 2);grid-template-columns:186px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:7px 10px;width:min(620px,calc(100% - var(--side) - 20px));padding:8px}
+html.wide body.mobile-view-farm .factory-panel{grid-template-columns:186px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:7px 10px;width:min(620px,calc(100% - var(--side) - 20px));padding:8px}
 html.wide .factory-recipes{grid-column:2;grid-row:1/4;max-height:190px}
 html.wide .factory-head{padding-left:4px;flex-wrap:wrap;gap:0 6px}
 html.wide .factory-head span{order:3;flex:1 1 100%}

@@ -631,3 +631,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 
 ### 2026-12-22 — Baixar a versão nova por inteiro (cache v240)
 - Nos primeiros minutos da publicação da v239, alguns servidores do Cloudflare ainda entregavam arquivos antigos, como o estilo, junto com a página nova. A instalação só reconhece arquivos que ainda não existem, não os que estão velhos, e podia guardar a mistura. Esta versão tem o mesmo conteúdo e faz todos baixarem de novo.
+
+### 2026-12-22 — Tela livre no celular deitado e acabamento da fazenda (cache v241)
+- A pedido, com o celular deitado o menu lateral fica recolhido em um botão ☰ no canto da fazenda. Abre ao toque e fecha ao escolher, ao tocar fora ou com Esc; um ponto avisa quando há pedido ou amigo esperando. Na Loja, nos Pedidos, no Armazém e em Mais a coluna continua inteira. Em pé, nada mudou no menu.
+- O botão de centralizar virou uma casinha colorida e, no celular, só aparece depois que a câmera sai do lugar (`.zoom-controls.framed`).
+- A planta que esconde o personagem fica meio transparente enquanto ele está atrás dela (`plantAlpha` em `src/game/farm.js`).
+- O terreno ganhou faixas de grama aparada, capim e borda que se mistura ao gramado (`drawLandGrass` em `src/game/scenery.js`).
+- O milho ficou 14% menor (`CROP_SIZE` em `src/game/plants.js`).
+- As placas de terreno mostram o preço e uma seta maior. O preço sai de um só lugar, `landPrice` em `src/systems/economy.js`.
+- As moedas aparecem com ponto de milhar.
+- Testado em Chromium simulando iPhone deitado e em pé, tela de 360 pontos e computador: menu, câmera, Loja, compra de terreno e escolha de sementes. Teste no motor do Safari e em aparelho real ainda não executado.

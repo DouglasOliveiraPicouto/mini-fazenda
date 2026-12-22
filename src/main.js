@@ -1,7 +1,7 @@
 import { CONFIG } from "./config.js";
 import { loadGame, saveGame } from "./systems/save.js";
 import { createCloud } from "./systems/cloud.js";
-import { addXp, buySeed, formatTime, plotAge, plotReady, plotSeconds, xpToNext } from "./systems/economy.js";
+import { addXp, buySeed, formatTime, landPrice, plotAge, plotReady, plotSeconds, xpToNext } from "./systems/economy.js";
 import { isUnlocked, prepareLevels, requiredLevel } from "./systems/levels.js";
 import { deliverOrder, dismissOrder, prepareOrders, refreshOrders } from "./systems/orders.js";
 import { giftStatus, prepareGift, takeGift } from "./systems/dailyGift.js";
@@ -201,7 +201,7 @@ function buySeeds(key,quantity){
 function buyLand(side){
   if(!["right","bottom"].includes(side)){notify("A fazenda só pode ser expandida para a direita ou para a parte de baixo.");return;}
   const total=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
-  const cost=80+total*80;
+  const cost=landPrice(state);
   if(state.coins<cost){notify("Moedas insuficientes para comprar terreno.");return;}
   state.coins-=cost;
   state.landExpansionsBySide[side]++;
@@ -1161,10 +1161,9 @@ const landConfirmBuy=document.querySelector("#landConfirmBuy");
 function showLandPurchase(side){
   if(!["right","bottom"].includes(side))return;
   pendingLandSide=side;
-  const total=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
-  const cost=80+total*80;
+  const cost=landPrice(state);
   landConfirmTitle.textContent=`Deseja comprar terreno ${side==="right"?"à direita":"na parte de baixo"}?`;
-  setCoinText(landConfirmPrice,`🪙 ${cost} moedas`);
+  setCoinText(landConfirmPrice,`🪙 ${cost.toLocaleString("pt-BR")} moedas`);
   landConfirmBuy.disabled=state.coins<cost;
   landConfirmBuy.textContent=state.coins<cost?"Moedas insuficientes":"Sim, comprar";
   landConfirm.hidden=false;
@@ -1410,7 +1409,8 @@ renderer.measureInsets=canvas=>{
   return {
     top:stats.height?stats.bottom-canvas.top:0,
     bottom:wide?8:nav.height?canvas.bottom-nav.top:0,
-    left:wide&&nav.width?nav.right-canvas.left:0
+    // Deitado, o menu fica recolhido em um botão no canto e só passa por cima enquanto está aberto.
+    left:0
   };
 };
 
@@ -1460,6 +1460,7 @@ document.querySelector("#fenceStoreBtn").addEventListener("click",storeSelectedF
 document.querySelector("#fenceCancelBtn").addEventListener("click",hideFenceActions);
 const mobileNavItems=document.querySelectorAll(".mobile-nav-item");
 function setMobileView(view){
+  closeMenu();
   document.body.classList.remove("mobile-view-farm","mobile-view-shop","mobile-view-warehouse","mobile-view-orders","mobile-view-help");
   document.body.classList.add(`mobile-view-${view}`);
   if(view!=="farm"){
@@ -1494,6 +1495,17 @@ function shopCategoryChanged(){
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
 
+// Celular deitado: na fazenda, o menu fica recolhido e abre no botão ☰. Fecha ao escolher ou ao tocar fora.
+const mobileNav=document.querySelector("#mobileNav"),menuToggle=document.querySelector("#menuToggle");
+const menuOpen=()=>document.documentElement.classList.contains("menu-open");
+function closeMenu(){document.documentElement.classList.remove("menu-open");}
+menuToggle.addEventListener("click",()=>{
+  document.documentElement.classList.add("menu-open");
+  mobileNavItems[0].focus({preventScroll:true});
+});
+document.addEventListener("pointerdown",event=>{if(menuOpen()&&!mobileNav.contains(event.target))closeMenu();},true);
+onScreenShape(closeMenu);
+
 // No computador cada parte é uma janela por cima da fazenda: fecha no ✕, clicando fora dela ou com Esc.
 const sidePanel=document.querySelector(".side-panel");
 sidePanel.addEventListener("click",event=>{
@@ -1501,7 +1513,8 @@ sidePanel.addEventListener("click",event=>{
 });
 /** Esc fecha uma coisa de cada vez, a que está mais na frente. */
 function closeFront(){
-  if(visitView.open)document.querySelector("#visitBack").click();
+  if(menuOpen()){closeMenu();menuToggle.focus({preventScroll:true});}
+  else if(visitView.open)document.querySelector("#visitBack").click();
   else if(!document.body.classList.contains("mobile-view-farm"))setMobileView("farm");
   else if(!landConfirm.hidden)document.querySelector("#landConfirmCancel").click();
   else if(lakeTrip)stopFishing();

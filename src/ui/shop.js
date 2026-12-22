@@ -5,7 +5,7 @@
 import { CONFIG } from "../config.js";
 import { styleOf, styleStock } from "../game/fences.js";
 import { isGate } from "../game/items.js";
-import { formatTime } from "../systems/economy.js";
+import { formatTime, landPrice } from "../systems/economy.js";
 import { isUnlocked, requiredLevel } from "../systems/levels.js";
 import { COIN } from "./coin.js";
 import { giftPicture } from "./giftPicture.js";
@@ -115,7 +115,7 @@ function soilCard(state) {
   });
 }
 function landCard(state) {
-  const { left, right, top, bottom } = state.landExpansionsBySide, price = 80 + (left + right + top + bottom) * 80;
+  const { left, right, top, bottom } = state.landExpansionsBySide, price = landPrice(state);
   return card({
     art: picture("land"), name: "Mais terreno", text: `A fazenda tem ${7 + (left + right) * 2} × ${6 + (top + bottom) * 2} espaços. Escolha o lado.`,
     actions: priceButton(state, "chooseLand", "right", price, "Comprar terreno à direita", "→ ") +

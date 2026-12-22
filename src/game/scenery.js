@@ -273,6 +273,51 @@ function landCorners(cols, rows) {
   return [at(0, 0), at(cols, 0), at(cols, rows), at(0, rows)];
 }
 
+/** Grama aparada: faixas claras, capim miúdo nas células e tufos na borda. */
+function drawLandGrass(c, cols, rows) {
+  const at = (col, row) => [(col - row) * 38, (col + row) * 19];
+  // Uma faixa sim, outra não, no sentido das colunas.
+  c.beginPath();
+  for (let row = 0; row < rows; row += 2) {
+    [at(0, row), at(cols, row), at(cols, row + 1), at(0, row + 1)].forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+    c.closePath();
+  }
+  c.fillStyle = "rgba(214,242,140,.2)";
+  c.fill();
+
+  // Todo o capim de uma cor sai em um traço só, para a câmera andar leve em fazendas grandes.
+  const blades = [[], []], edge = [];
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const random = seeded(col * 73856093 ^ row * 19349663 ^ 5);
+      for (let i = 0; i < 3; i++) blades[i % 2].push([...at(col + random(), row + random()), 0.4 + random() * 0.25]);
+    }
+  }
+  const border = (count, place) => {
+    for (let i = 0; i < count * 5; i++) {
+      const random = seeded(i * 83492791 ^ count * 7 ^ Math.round(place(0)[0]));
+      const [x, y] = place((i + random()) / 5);
+      edge.push([x + (random() - 0.5) * 7, y + (random() - 0.5) * 5, 0.55 + random() * 0.45]);
+    }
+  };
+  border(cols, t => at(t, 0));
+  border(cols, t => at(t, rows));
+  border(rows, t => at(0, t));
+  border(rows, t => at(cols, t));
+  for (const [list, color] of [[blades[0], "rgba(84,156,62,.38)"], [blades[1], "rgba(226,248,160,.6)"], [edge, "rgba(84,150,60,.55)"]]) {
+    c.strokeStyle = color;
+    c.lineWidth = 1;
+    c.beginPath();
+    for (const [x, y, size] of list) {
+      for (const [dx, dy] of [[-4, -5], [-0.5, -7.5], [3.6, -5.5]]) {
+        c.moveTo(x + dx * 0.25, y);
+        c.lineTo(x + dx * size, y + dy * size);
+      }
+    }
+    c.stroke();
+  }
+}
+
 function drawLand(c, cols, rows) {
   const corners = landCorners(cols, rows), front = corners[2];
 
@@ -295,12 +340,23 @@ function drawLand(c, cols, rows) {
   c.lineWidth = 17;
   lane();
 
-  // Terreno plano, no nível do campo, em um único verde.
-  c.beginPath();
-  corners.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
-  c.closePath();
+  // Terreno plano, no nível do campo: a borda some aos poucos no gramado em volta.
+  const outline = () => {
+    c.beginPath();
+    corners.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+    c.closePath();
+  };
+  c.lineJoin = "round";
+  for (const [width, color] of [[20, "rgba(151,217,104,.22)"], [13, "rgba(151,217,104,.35)"], [6, "rgba(151,217,104,.6)"]]) {
+    outline();
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.stroke();
+  }
+  outline();
   c.fillStyle = "#97d968";
   c.fill();
+  drawLandGrass(c, cols, rows);
 
   // Flores dos dois lados da entrada.
   drawBush(c, front[0] - 52, front[1] + 22, 0, 0.95);

@@ -8,8 +8,8 @@ import { Dangers, distance } from "../systems/dangers.js";
 import { Wildlife, farScale } from "../systems/wildlife.js";
 import { edgeBetween, FenceSprites, hopLift, isLow, jumpEdges, nearFence, neighborStyle, separated, styled, styleOf } from "./fences.js";
 import { edgeKey, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots } from "./items.js";
-import { plotReady } from "../systems/economy.js";
-import { PlantSprites } from "./plants.js";
+import { landPrice, plotReady } from "../systems/economy.js";
+import { PlantSprites, plantLook } from "./plants.js";
 import { Sky } from "./sky.js";
 import { CAST, inLake, Lake, PIER, pierLift } from "./lake.js";
 
@@ -62,6 +62,9 @@ export class FarmRenderer {
     this.camera = { x: 0, y: 0, zoom: 1 };
     this.landscape = null;
     this.sprites = new Map();
+    this.plantFades = new WeakMap();
+    this.coinImage = new Image();
+    this.coinImage.src = new URL("../../assets/moeda.svg", import.meta.url).href;
     // Faixas da tela cobertas por botões, para a fazenda nunca se esconder nelas.
     this.insets = { top: 0, bottom: 0, left: 0 };
     this.measureInsets = null;
@@ -153,6 +156,7 @@ export class FarmRenderer {
     controls?.querySelector('[data-zoom="in"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height / 2, 1.2));
     controls?.querySelector('[data-zoom="out"]')?.addEventListener("click", () => this.zoomAt(this.width / 2, this.height / 2, 1 / 1.2));
     controls?.querySelector('[data-zoom="reset"]')?.addEventListener("click", () => this.resetCamera());
+    this.controls = controls;
   }
 
   resize() {
@@ -1201,28 +1205,40 @@ export class FarmRenderer {
 
   landSignAt(screenX,screenY){
     const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
-    const positions=this.landSignPositions(),halfW=21*this.scale,halfH=9.5*this.scale;
+    const positions=this.landSignPositions(),halfW=26*this.scale,halfH=15*this.scale;
     for(const side of ["right","bottom"]){const p=positions[side];if(Math.abs(x-p.x)<=halfW&&Math.abs(y-p.y)<=halfH)return side;}
     return null;
   }
 
   drawLandSign(c,side,x,y){
-    const s=this.scale,boardW=40*s,boardH=15*s;
+    const s=this.scale,boardW=50*s,boardH=25*s;
     c.save();c.translate(x,y);
-    c.fillStyle="rgba(42,56,30,.2)";c.beginPath();c.ellipse(0,9*s,boardW*.42,2.5*s,0,0,Math.PI*2);c.fill();
-    c.fillStyle="#80512f";c.fillRect(-1.7*s,2.5*s,3.4*s,12*s);
+    c.fillStyle="rgba(42,56,30,.2)";c.beginPath();c.ellipse(0,20*s,boardW*.36,2.5*s,0,0,Math.PI*2);c.fill();
+    c.fillStyle="#80512f";c.fillRect(-1.8*s,boardH/2-s,3.6*s,9*s);
     const wood=c.createLinearGradient(-boardW/2,-boardH/2,boardW/2,boardH/2);
     wood.addColorStop(0,"#bd8950");wood.addColorStop(.5,"#9b6338");wood.addColorStop(1,"#744629");
     c.fillStyle=wood;c.strokeStyle="#684126";c.lineWidth=.9*s;
-    c.beginPath();c.roundRect(-boardW/2,-boardH/2,boardW,boardH,2.5*s);c.fill();c.stroke();
-    c.fillStyle="#fff3d6";c.textAlign="center";c.textBaseline="middle";c.font=`900 ${5*s}px Nunito, sans-serif`;c.fillText("COMPRAR",0,-2.5*s);
-    c.font=`900 ${5.8*s}px Nunito, sans-serif`;c.fillText("TERRENO",0,3*s);
-    c.fillStyle="#ffe5a8";c.font=`900 ${7*s}px Nunito, sans-serif`;c.fillText(side==="right"?"→":"↓",boardW*.39,-boardH*.36);
+    c.beginPath();c.roundRect(-boardW/2,-boardH/2,boardW,boardH,3*s);c.fill();c.stroke();
+    // Texto à esquerda, seta inteira à direita e o preço embaixo.
+    c.fillStyle="#fff3d6";c.textAlign="center";c.textBaseline="middle";
+    c.font=`900 ${4.8*s}px Nunito, sans-serif`;c.fillText("COMPRAR",-6*s,-7.8*s);
+    c.font=`900 ${5.6*s}px Nunito, sans-serif`;c.fillText("TERRENO",-6*s,-2*s);
+    c.save();c.translate(17.5*s,-4.8*s);if(side==="bottom")c.rotate(Math.PI/2);
+    c.strokeStyle="#ffe08a";c.lineWidth=2.1*s;c.lineCap=c.lineJoin="round";
+    c.beginPath();c.moveTo(-4*s,0);c.lineTo(4*s,0);c.moveTo(.8*s,-3.4*s);c.lineTo(4.2*s,0);c.lineTo(.8*s,3.4*s);c.stroke();c.restore();
+    const price=landPrice(this.state).toLocaleString("pt-BR");
+    c.fillStyle="rgba(62,33,16,.55)";c.beginPath();c.roundRect(-boardW*.42,2.7*s,boardW*.84,7.8*s,3.9*s);c.fill();
+    c.font=`900 ${6*s}px Nunito, sans-serif`;
+    const coin=6*s,start=-(coin+1.6*s+c.measureText(price).width)/2;
+    if(this.coinImage.complete&&this.coinImage.naturalWidth)c.drawImage(this.coinImage,start,6.6*s-coin/2,coin,coin);
+    c.textAlign="left";c.fillStyle="#ffe9a8";c.fillText(price,start+coin+1.6*s,6.9*s);
     c.restore();
   }
 
   draw() {
     if (!this.ctx || !this.state) return;
+    // Com a fazenda já centralizada, o botão de centralizar não tem o que fazer (no celular ele some).
+    if (this.shownFramed !== this.framed) { this.shownFramed = this.framed; this.controls?.classList.toggle("framed", this.framed); }
     const c = this.ctx;
     const { cols, rows, left, top } = this.gridSize();
     this.updateCritters();
@@ -1559,9 +1575,29 @@ export class FarmRenderer {
     return { x: p.x, y: p.y - this.tileH * 0.01 - 3 * this.scale };
   }
 
+  /** A planta que esconde o personagem fica meio transparente, aos poucos, até ele sair de trás. */
+  plantAlpha(soil, plot) {
+    let target = 1;
+    if (this.state.player && plantLook(plot).stage >= 2) {
+      const { left, top } = this.gridSize(), { player } = this.state, s = this.scale;
+      const feet = this.tileGround(player.col + left, player.row + top), ahead = soil.y - feet.y;
+      if (Math.abs(soil.x - feet.x) < 30 * s && ahead > -6 * s && ahead < 44 * s) target = 0.42;
+    }
+    const now = performance.now(), last = this.plantFades.get(plot);
+    // Sem movimento contínuo na tela, muda de uma vez.
+    if (!last || this.plants.still) { this.plantFades.set(plot, { alpha: target, now }); return target; }
+    const step = Math.min(1, (now - last.now) / 220);
+    last.alpha += Math.max(-step, Math.min(step, target - last.alpha));
+    last.now = now;
+    return last.alpha;
+  }
+
   drawPlant(c, soil, plot) {
     if (!plot.crop) return;
+    c.save();
+    c.globalAlpha *= this.plantAlpha(soil, plot);
     this.plants.draw(c, soil.x, soil.y, this.scale, plot);
+    c.restore();
     // De noite os brilhos vêm depois da camada escura, em drawWeatherLight.
     if (plotReady(plot) && !this.sky.night) this.plants.drawSparkles(c, soil.x, soil.y, this.scale, plot);
   }
