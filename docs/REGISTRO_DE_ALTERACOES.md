@@ -664,3 +664,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A pedido, o espantalho alcança 3 espaços para cada lado (eram 2): de 24 para 48 canteiros em volta dele. Vale para afastar os corvos e para a colheita em dobro, inclusive nos espantalhos que já estão na fazenda. O preço continua 150.
 - O alcance agora é de cada item (`reach` em `CONFIG.items`), no lugar de `itemReach`. O poço continua com 2.
 - Testado em Chromium, comparando com a v243: canteiros cobertos, área destacada ao tocar no espantalho e um corvo mandado a um canteiro a 3 espaços, que antes comia a planta e agora foge. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Casa e celeiro construídos por etapas (cache v247)
+- A pedido, a Loja ganhou a aba Construir, com a casa (nível 5) e o celeiro (nível 4). A compra marca o lugar da obra, de 2 × 2 espaços; cada uma das três etapas pede moedas e produtos do Armazém, leva alguns minutos e muda o desenho. A obra segue com o jogo fechado.
+- Celeiro pronto: vacas, ovelhas e porcos produzem 25% mais rápido. Casa pronta: cozinha com pão de queijo, bolo de cenoura e peixada, na mesma janela da fábrica. Uma de cada por fazenda.
+- Podem mudar de lugar a qualquer momento, mas não voltam para a Loja, para não perder as etapas.
+- Um balão na obra mostra 🔨 enquanto ela trabalha e 🧱 quando já dá para fazer a próxima etapa.
+- Etapas e valores em `CONFIG.items` (`stages`); outra construção precisa só de uma entrada ali, dos quadros e de uma linha em `src/game/items.js`. Regras em `src/game/buildings.js`, janela em `src/ui/buildPanel.js`.
+- Ferramentas de teste: ganhar o material das obras e terminar a etapa em andamento. Imagens novas: `casa.webp` e `celeiro.webp`; `produtos.webp` e `loja.webp` cresceram.
+- Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos, e no computador: comprar, as três etapas, etapa terminada com o jogo fechado, mover a obra, cozinhar, recolher, celeiro com os animais e noite. Teste no motor do Safari e em aparelho real ainda não executado.
