@@ -717,3 +717,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A pergunta avisa se a vaca está prenhe (o bezerro vai junto) e se é o último animal do tipo. O leite, a lã ou os cogumelos prontos vão para o Armazém.
 - A venda não muda o lado dos outros animais nem as tarefas da fila, que contam pela posição na lista (`removeAnimal` em `src/main.js`).
 - Testado em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos: cancelar, vaca prenhe, último boi, bezerro, e vender uma vaca com leite pronto e outras tarefas na fila. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Cor de pele e roupas do personagem (cache v256)
+- A pedido, o personagem tem oito cores de pele, grátis, em Mais, Personagem e na Loja, e a Loja ganhou a aba Roupas: quatro chapéus à venda e a opção sem chapéu, quatro roupas e três botas, de 90 a 700 moedas, dos níveis 1 a 8. As peças de sempre continuam de graça.
+- Uma compra serve para o fazendeiro e a fazendeira, cada um com o modelo dele. Cada um guarda o próprio visual em `state.wardrobe`, que já vai junto para a conta.
+- O provador mostra o personagem em 3D, gira ao arrastar e deixa provar antes de comprar, mesmo o que ainda está bloqueado pelo nível.
+- Os modelos foram separados em peças (pele, corpo, chapéu, roupa e botas) e compactados. As peças da loja ficam em `fazendeiro-roupas.glb` e `fazendeira-roupas.glb`, carregadas só quando usadas; se faltarem, aparecem as de sempre.
+- Regras em `src/systems/wardrobe.js`, provador em `src/ui/dresser.js`, troca de peças em `src/game/farmer3d.js`, valores em `CONFIG.clothes` e `CONFIG.skins`. Imagem nova: `roupas.webp`.
+- Limites: o cabelo não muda de cor, os retratos da escolha mostram o visual de sempre, e sem 3D a imagem de reserva também.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: progresso de antes das roupas, provar, comprar, vestir, trocar a pele, girar, trocar de personagem, reabrir o jogo e abrir sem o arquivo das roupas. Teste no motor do Safari e em aparelho real ainda não executado.
