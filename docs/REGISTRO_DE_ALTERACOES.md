@@ -460,3 +460,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O que ainda está bloqueado continua à vista na Loja, com o cadeado e o nível, e uma linha no alto explica como liberar.
 - Ferramentas de teste: novo botão "Subir 5 níveis", para experimentar tudo sem esperar.
 - Fábrica bem maior, a pedido: ocupa 2 × 2 espaços (`size` em `CONFIG.items`; `col` e `row` são o canto de trás). Ao comprar, o jogo sugere um lugar que não esconda canteiros, itens nem animais. Imagem refeita com definição maior.
+
+### 2026-12-22 — Loja por categorias (cache v217)
+- A Loja, que era uma lista comprida, virou cinco abas: Animais, Sementes, Produção, Enfeites e Terreno. Tocar em uma mostra todos os itens dela em cartões, com desenho, preço e quantos a fazenda já tem. As abas acompanham a rolagem.
+- Tudo sai de `src/config.js`: um animal, semente ou item novo entra sozinho na aba certa (`src/ui/shop.js`). O desenho entra em `assets/loja.webp` e na lista `PICTURES`.
+- Desenhos dos itens gravados de novo no Blender, maiores e do mesmo tamanho; cerca, canteiro e placa de terreno ganharam desenho. `animais-loja.webp` saiu.
+- Sementes também podem ser compradas na Loja; a aba Plantio não mudou. Terreno pode ser comprado pela Loja, além das plaquinhas.
+- Preços, níveis, regras e progresso salvo não mudaram. As ferramentas de teste continuam em Mais.
+- Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, e em janela de computador. Teste no motor do Safari e em aparelho real ainda não executado.

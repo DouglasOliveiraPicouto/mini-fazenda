@@ -53,7 +53,7 @@ const SHARED_SCENERY={
   buildings:{}
 };
 
-const uiHandlers={select,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem};
+const uiHandlers={chooseLand,shopCategoryChanged,select,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,toggleFenceMode,rotateFence,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem};
 
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
@@ -436,33 +436,13 @@ function settleAnimals(){
     Object.assign(animal,findAnimalCell(state,grid,animal));
   }
 }
-function refreshFencePurchaseDisplay(){
-  const coins=document.querySelector("#coins");
-  if(coins) coins.textContent=String(state.coins);
-  const count=document.querySelector("#fenceCount");
-  if(count) count.textContent=String(state.fenceInventory||0);
-  const one=document.querySelector("#buyFenceOne");
-  if(one) one.disabled=state.coins<5;
-  const five=document.querySelector("#buyFenceFive");
-  if(five) five.disabled=state.coins<25;
-  const mode=document.querySelector("#fenceMode");
-  if(mode){
-    mode.disabled=(state.fenceInventory||0)<=0;
-    mode.classList.toggle("active",!!state.fenceMode);
-    mode.textContent=state.fenceMode?"✓ Posicionando cerca":"＋ Posicionar cerca";
-  }
-}
 function buyFences(quantity){
   const amount=Math.max(1,Math.min(10,Number(quantity)||1));
   const cost=amount*5;
   if(state.coins<cost){notify("Moedas insuficientes para comprar cercas.");return;}
   state.coins-=cost;
   state.fenceInventory+=amount;
-  // Atualiza a interface mobile antes de salvar ou redesenhar a fazenda.
-  refreshFencePurchaseDisplay();
   persist();
-  // Confirma a atualização depois da renderização geral da interface.
-  refreshFencePurchaseDisplay();
   notify(`${amount} peça(s) de cerca comprada(s)! Estoque: ${state.fenceInventory}.`);
 }
 function toggleFenceMode(){
@@ -1096,6 +1076,11 @@ function showLandPurchase(side){
   landConfirmBuy.textContent=state.coins<cost?"Moedas insuficientes":"Sim, comprar";
   landConfirm.hidden=false;
 }
+/** A Loja mostra a pergunta na própria fazenda, com o terreno à vista. */
+function chooseLand(side){
+  if(window.matchMedia(MOBILE_QUERY).matches)setMobileView("farm");
+  showLandPurchase(side);
+}
 landConfirmBuy.addEventListener("click",()=>{
   const side=pendingLandSide;pendingLandSide=null;landConfirm.hidden=true;
   if(side)buyLand(side);
@@ -1256,6 +1241,12 @@ function setMobileView(view){
   // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
   if(view!=="farm") renderUI(state,selected,uiHandlers);
   window.scrollTo({top:0,behavior:"smooth"});
+  document.querySelector(".app").scrollTo({top:0});
+}
+/** Outra aba da Loja começa do primeiro item. */
+function shopCategoryChanged(){
+  if(!window.matchMedia(MOBILE_QUERY).matches)return;
+  window.scrollTo({top:0});
   document.querySelector(".app").scrollTo({top:0});
 }
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));

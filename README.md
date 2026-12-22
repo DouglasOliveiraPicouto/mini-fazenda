@@ -10,7 +10,8 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 ## Funcionalidades atuais
 - Fazenda isométrica desenhada em Canvas.
 - Onze sementes, de 18 segundos a 4 horas para crescer.
-- Loja com cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
+- Loja em cinco abas (Animais, Sementes, Produção, Enfeites e Terreno), com todos os itens de cada uma à vista.
+- Itens para a fazenda: cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
 - Fábrica que transforma trigo em pão, leite em queijo e morango em geleia (receitas em `src/config.js`).
 - Vacas, ovelhas que dão lã, porcos que acham cogumelos e um cachorro que segue o personagem.
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.

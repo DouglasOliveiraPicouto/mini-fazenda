@@ -160,16 +160,6 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .zoom-controls [data-zoom="reset"]{font-size:18px}
 @media(max-width:520px){.zoom-controls{top:9px;right:9px}.zoom-controls button{width:35px;height:35px}}
 
-.fence-shop{margin-top:14px;padding-top:13px;border-top:1px solid #edf1e9}
-.fence-shop-heading{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#496b3d}
-.fence-shop-heading span{font-size:10px;color:#87947e}
-.fence-shop-heading strong{color:#496b3d;font-size:12px}
-.fence-shop p{margin:5px 0 9px;color:#87947e;font-size:10px}
-.fence-shop-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
-.fence-shop-actions button{min-height:38px;border:1px solid #dfe9d8;border-radius:10px;background:#f7faf4;color:#496b3d;font-size:10px;font-weight:900;cursor:pointer}
-.fence-shop-actions button.active{background:#e8f4df;border-color:#8fc46a}
-.fence-shop-actions button:disabled{opacity:.45;cursor:not-allowed}
-.fence-shop>small{display:block;margin-top:8px;color:#87947e;font-size:10px;line-height:1.5}
 
 /* Indicação visível do modo de posicionamento de cercas */
 .hint.fence-active{background:#eaf6df;border-color:#9acb78;color:#355d2e;box-shadow:0 0 0 3px #8fc46a35,0 4px 14px #304d2625}
@@ -201,21 +191,6 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 }
 
 
-/* Loja de animais */
-.animal-shop{margin-top:14px;padding-top:13px;border-top:1px solid #edf1e9}
-.animal-shop-heading{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#496b3d}
-.animal-shop-heading span{font-size:10px;color:#87947e}
-.animal-shop-heading strong{color:#496b3d;font-size:12px}
-.animal-shop>p{margin:5px 0 9px;color:#87947e;font-size:10px}
-.animal-shop-item{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #e8eee3;background:#fbfcf9;border-radius:12px}
-.animal-shop-emoji{font-size:26px}
-.animal-picture{flex:none;width:60px;height:60px;background:url("../assets/animais-loja.webp") calc(var(--animal)*-60px) 0/240px 60px no-repeat}
-.animal-shop-info{flex:1;min-width:0}
-.animal-shop-info b{display:block;font-size:12px}
-.animal-shop-info small{display:block;color:#8b9983;font-size:10px}
-.animal-shop-item button{min-height:38px;padding:7px 10px;border:1px solid #d4e5c9;border-radius:10px;background:#edf6e7;color:#496d3d;font-size:10px;font-weight:900;white-space:nowrap;cursor:pointer}
-.animal-shop-item button:disabled{opacity:.45;cursor:not-allowed}
-.animal-shop+.animal-shop{margin-top:12px}
 /* Evita que os gestos na fazenda selecionem texto ou acionem o menu de toque do navegador. */
 .canvas-wrap,
 .canvas-wrap *{
@@ -278,7 +253,6 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .inventory-row{align-items:center;gap:8px;flex-wrap:wrap}.inventory-row>span{flex:1;min-width:90px}.inventory-row>span small{display:block;color:#9aa694;font-size:9px}.crop-sell-button,.milk-sell-button{min-height:34px;padding:6px 9px;border:1px solid #d4e5c9;border-radius:9px;background:#edf6e7;color:#496d3d;font-size:10px;font-weight:900;white-space:nowrap;cursor:pointer}.crop-sell-button:disabled,.milk-sell-button:disabled{opacity:.4;cursor:not-allowed}.inventory-row>b{min-width:18px;text-align:right}
 
 /* Plaquinhas de expansão e confirmação de compra dentro da fazenda */
-.land-sign-help{margin:0;color:#82917a;font-size:11px;line-height:1.6}
 .land-confirm{position:absolute;inset:0;z-index:12;display:grid;place-items:center;padding:16px;background:#1e342d70;backdrop-filter:blur(3px)}
 .land-confirm[hidden]{display:none}
 .land-confirm-card{width:min(330px,100%);padding:22px 18px 18px;border:1px solid #e1ead9;border-radius:20px;background:#fff;box-shadow:0 14px 38px #203b2b45;text-align:center}
@@ -318,21 +292,12 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 /* No computador a fazenda acompanha a rolagem, para o item comprado aparecer nela */
 @media(min-width:851px) and (min-height:501px){.world-panel:not(.farm-expanded){position:sticky;top:18px;align-self:start}}
 
-/* Itens da loja: no celular em pé, o texto fica em cima e os botões embaixo */
-.item-shop{display:grid;gap:7px}
-.item-picture{flex:none;width:60px;height:60px;background:url("../assets/itens-sprites.webp") calc(var(--col)*-84px - 12px) calc(var(--row)*-84px - 14px)/420px 252px no-repeat}
-.item-buttons{display:grid;gap:5px}
-.item-buttons .use{border-color:#6fa14e;background:#5f9140;color:#fff}
+/* Barra do item na fazenda: no celular em pé, o texto fica em cima e os botões embaixo */
 .item-bar{flex-wrap:wrap;justify-content:flex-end;padding:10px}
 .item-bar strong{flex:1 1 100%;padding-left:4px}
 .item-bar button[hidden]{display:none}
 html.wide .item-bar{flex-wrap:nowrap}
 html.wide .item-bar strong{flex:0 1 auto}
-@media(max-width:650px),(orientation:landscape) and (max-height:500px){
-  .animal-shop-info b{font-size:14px}
-  .animal-shop-info small{font-size:12px;line-height:1.35}
-  .animal-shop-item button{min-height:44px;font-size:13px}
-}
 
 .hint[hidden]{display:none}
 
@@ -524,3 +489,57 @@ html.wide .level-up{top:12%;padding:12px}
   .order-head b,.level-next b{font-size:15px}
   .order-head small,.order-want,.order-pay,.level-next,.level-all{font-size:13px}
 }
+
+/* Loja: uma aba por tipo de compra e os itens em cartões, todos à vista */
+.shop-tabs{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0 -6px 12px;padding:6px;border-radius:0 0 18px 18px;background:#fff}
+.shop-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-width:0;padding:5px 2px 7px;border:2px solid transparent;border-radius:16px;background:#f2f7ec;color:#54694b;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer}
+.shop-tabs button[aria-pressed="true"]{border-color:#6fae48;background:#dff0cf;color:#2f5426;font-weight:900}
+.shop-picture{--size:96px;flex:none;width:var(--size);height:var(--size);background:url("../assets/loja.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*5) calc(var(--size)*4) no-repeat}
+.shop-emoji{font-size:54px;line-height:1.2}
+.shop-tabs .shop-picture{--size:42px}
+.shop-tabs .shop-emoji{height:42px;font-size:31px;line-height:42px}
+.shop-amounts{display:flex;align-items:center;gap:6px;margin:0 0 12px;color:#54694b;font-size:13px;font-weight:800}
+.shop-amounts[hidden]{display:none}
+.shop-amounts span{flex:1}
+.shop-amounts button{min-width:46px;min-height:40px;padding:4px 8px;border:2px solid #dfe9d8;border-radius:12px;background:#fff;color:#496b3d;font-weight:900;cursor:pointer}
+.shop-amounts button[aria-pressed="true"]{border-color:#6fae48;background:#dff0cf;color:#2f5426}
+.shop-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.shop-card{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;padding:8px 9px 9px;border:1px solid #dfe9d6;border-radius:20px;background:linear-gradient(#e9f5dc,#fbfdf8 58%);text-align:center}
+.shop-card b{margin-top:3px;color:#314b35;font-size:15px;font-weight:900;line-height:1.2}
+.shop-card small{margin:2px 0 8px;color:#5f7057;font-size:12px;line-height:1.35;text-wrap:balance}
+.shop-card em{color:#3f6d2b;font-style:normal;font-weight:800}
+.shop-owned{position:absolute;right:7px;top:7px;z-index:1;padding:2px 8px;border-radius:10px;background:#fffffff0;color:#3f6d2b;font-size:11px;font-weight:900;box-shadow:0 1px 4px #304d2620}
+.shop-actions{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:auto}
+.shop-actions>*{flex:1 1 40%;display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:4px 6px;border:0;border-radius:13px;font-size:15px;font-weight:900;white-space:nowrap}
+.shop-actions button{cursor:pointer}
+.shop-buy{background:#5a8c3c;color:#fff;box-shadow:0 2px 0 #41692a}
+.shop-buy:active{transform:translateY(2px);box-shadow:none}
+.shop-buy:disabled{background:#e6ebe1;color:#66735f;box-shadow:none;cursor:not-allowed}
+.shop-buy:disabled .coin{opacity:.55}
+.shop-actions .shop-use{flex-basis:100%;border:2px solid #e0b13c;background:#fff3cf;color:#6b4c07;font-size:14px}
+.shop-status{background:#e6ebe1;color:#5b6954;font-size:14px}
+.shop-status.done{background:#dff0cf;color:#3f6d2b}
+.shop-card.locked{background:#f3f5f0}
+.shop-card.locked .shop-picture,.shop-card.locked .shop-emoji{filter:saturate(.45);opacity:.6}
+.shop-help{margin:12px 4px 0;color:#5f7057;font-size:12px;line-height:1.4;text-align:center;text-wrap:balance}
+.shop-list[data-category="seeds"]{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.shop-list[data-category="seeds"] .shop-card{padding:6px 6px 7px}
+@media(max-width:650px),(orientation:landscape) and (max-height:500px){
+  body.mobile-view-shop #landPanel{padding:0;border:0;background:none;box-shadow:none}
+  body.mobile-view-shop #landPanel>.panel-title{display:none}
+  body.mobile-view-shop .side-panel{padding-top:0}
+  /* As abas acompanham a rolagem, logo abaixo do placar */
+  .shop-tabs{top:calc(53px + var(--safe-top));margin:0 -12px 12px;padding:8px 10px;background:#edf4e7f5}
+  .shop-tabs button{background:#fff}
+  .shop-tabs button[aria-pressed="true"]{background:#d3ebbd}
+}
+@media(max-width:350px){.shop-tabs{gap:3px}.shop-tabs button{font-size:11px}.shop-card small{font-size:11px}.shop-list[data-category="seeds"] .shop-actions>*{padding:4px 2px;font-size:13px}}
+@media(min-width:651px) and (min-height:501px){.shop-tabs{gap:3px}.shop-tabs button{padding-left:0;padding-right:0;font-size:10.5px}}
+/* Celular deitado: abas em uma linha só e mais cartões lado a lado */
+html.wide .side-panel{max-width:none}
+html.wide .shop-tabs{padding:5px 10px}
+html.wide .shop-tabs button{flex-direction:row;justify-content:center;gap:5px;padding:2px 6px;font-size:13px}
+html.wide .shop-tabs .shop-picture{--size:34px}
+html.wide .shop-tabs .shop-emoji{height:34px;font-size:25px;line-height:34px}
+html.wide .shop-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+html.wide .shop-list[data-category="seeds"]{grid-template-columns:repeat(5,minmax(0,1fr))}
