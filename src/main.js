@@ -29,11 +29,13 @@ import { createAccountPanel } from "./ui/accountPanel.js";
 import { createOrdersPanel } from "./ui/ordersPanel.js";
 import { createGiftPanel } from "./ui/giftPanel.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
+import { createSound } from "./systems/sound.js";
 import { createLocalWeather } from "./systems/localWeather.js";
 import { createWeatherPanel } from "./ui/weatherPanel.js";
 import { createFriendsPanel } from "./ui/friendsPanel.js";
 import { createVisitView } from "./ui/visitView.js";
 import { createMoreMenu } from "./ui/moreMenu.js";
+import { createSoundButtons } from "./ui/soundButtons.js";
 import { ask } from "./ui/ask.js";
 import { createOpening } from "./ui/opening.js";
 import { applyShape, enterFullscreen, isFullscreen, leaveFullscreen, onFullscreenChange, onScreenShape, canFullscreen } from "./ui/screen.js";
@@ -154,6 +156,7 @@ state.fenceKind="wood";
 state.plotMode=false;
 // Construções decorativas removidas do cenário compartilhado.
 state.buildings={};
+const sound=createSound({onChange:()=>soundButtons.update()}),soundButtons=createSoundButtons(sound);
 const hint=document.querySelector("#hint"),toast=document.querySelector("#toast");
 let toastTimer;
 const diagnosticLog=[];
@@ -164,6 +167,7 @@ window.addEventListener("unhandledrejection",event=>recordDiagnostic({type:"unha
 function notify(message,duration=1900){setCoinText(toast,message);toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),duration);}
 function persist(){
   refreshOrders(state);
+  sound.follow(state);
   saveGame(state);
   // Uma única renderização central mantém moedas, experiência, estoques,
   // compras e botões sincronizados após qualquer alteração do estado.
@@ -300,6 +304,7 @@ function placePlot(col,row,how){
   const plot={col,row,crop:null,plantedAt:null};
   state.plots.push(plot);
   currentStroke.push(plot);
+  sound.play("plantar",{volume:.7});
   showPlotBar();
 }
 function finishPlotStroke(){
@@ -383,7 +388,7 @@ function collectCoolerMilk(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
   transferReadyMilk();const amount=Math.max(0,Math.floor(Number(cooler.milk)||0));
   if(!amount){notify("O resfriador ainda não tem leite armazenado.");return;}
-  cooler.milk=0;state.inventory.milk=(state.inventory.milk||0)+amount;persist();notify(`${amount} ${amount===1?"leite recolhido":"leites recolhidos"} do resfriador! 🥛`);
+  cooler.milk=0;state.inventory.milk=(state.inventory.milk||0)+amount;sound.play("recolher");persist();notify(`${amount} ${amount===1?"leite recolhido":"leites recolhidos"} do resfriador! 🥛`);
 }
 /** Espaço livre mais perto do fazendeiro, ao lado de um objeto da fazenda. */
 function cellBeside(object){
@@ -414,7 +419,7 @@ function moveCooler(position){
   const {cols,rows,left,top}=renderer.gridSize();const gridCol=Math.round(position.col),gridRow=Math.round(position.row),col=gridCol-left,row=gridRow-top;
   const blocked=gridCol<0||gridRow<0||gridCol>=cols||gridRow>=rows||state.plots.some(p=>p.col===col&&p.row===row)||itemOnCell(state,col,row)||renderer.playerCellBlocked(gridCol,gridRow,left,top);
   if(blocked){notify("Esse espaço está ocupado. Escolha um local livre.");return;}
-  cooler.col=col;cooler.row=row;cooler.installed=true;renderer.selectCooler(false);persist();notify("Resfriador instalado! O leite será armazenado automaticamente. 🥛");
+  cooler.col=col;cooler.row=row;cooler.installed=true;sound.play("colocar");renderer.selectCooler(false);persist();notify("Resfriador instalado! O leite será armazenado automaticamente. 🥛");
 }
 function buyAnimal(type){
   if(lockedByLevel("animals",type))return;
@@ -432,6 +437,7 @@ function buyAnimal(type){
     state.animals.push({type,...cell,...(makes?{since:Date.now()-makes.seconds*1000}:type==="cow"?{milkReadyAt:Date.now()+milkTime(state)}:{})});
   }
   state.coins-=price;
+  sound.animal(type);
   notify(type==="dog"?"O cachorro agora segue você! 🐶":type==="cat"?"O gato já está passeando pela fazenda! 🐱":type==="bull"?"Boi na fazenda! Arraste para o lado de uma vaca. 🐂":`${name} na fazenda! ${emoji}`,type==="bull"?3400:1900);
   persist();
 }
@@ -445,6 +451,7 @@ function buyHen(coop=null){
   if(state.coins<price){notify(`Faltam ${price-state.coins} moedas para comprar uma galinha.`);return;}
   state.coins-=price;
   addHens(home,1);
+  sound.animal("hen");
   persist();
   notify(`Galinha no galinheiro! ${emoji} ${hensIn(home)} de ${CONFIG.items.coop.hens}.`);
 }
@@ -550,6 +557,7 @@ function placeFence(col,row,side){
     if(existing){state.fences.splice(index,1,gate);restock(existing);}
     else state.fences.push(gate);
     state.itemStock.gate--;
+    sound.play("colocar");
     finishFences();
     notify(existing?"Porteira instalada! A cerca voltou para o estoque.":"Porteira instalada! Ela abre quando você chega perto.");
     return;
@@ -561,6 +569,7 @@ function placeFence(col,row,side){
   if(existing)state.fences.splice(index,1,fence);else state.fences.push(fence);
   if(!isGate(fence)){addStock(state,kind,-1);if(existing)restock(existing);}
   placedFences.push({fence,replaced:existing});
+  sound.play("colocar");
   persist();
   showFenceBar();
   if(existing)notify(isGate(fence)?"A porteira agora combina com a cerca.":"Cerca trocada! A outra voltou para o estoque.");
@@ -592,6 +601,7 @@ function finishFenceMove(fence){
   state.fences.splice(state.fences.indexOf(fence),1,moved);
   if(under){state.fences.splice(state.fences.indexOf(under),1);restock(under);}
   hideFenceActions();
+  sound.play("colocar");
   hint.classList.remove("fence-active");
   hint.textContent="Toque na cerca para mudar de lugar novamente.";
   persist();
@@ -657,6 +667,7 @@ const actionQueue=[];
       if(amount){
         const {makes}=catalog(action.item),product=CONFIG.products[makes.product],xp=amount*(makes.xp||0);
         if(xp)addXp(state,xp);
+        sound.play(isTree(action.item)?"colher":"recolher");
         if(action.item===selectedItem)document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
         notify(`+${amount} ${amount===1?product.name.toLowerCase():product.plural} no Armazém! ${product.emoji}${xp?` +${xp} XP`:""}`);
       }
@@ -666,6 +677,7 @@ const actionQueue=[];
         const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now;
         if(now>=readyAt){
           const {total,extra}=takeMilk(animal,readyAt,now);
+          sound.play("recolher");
           notify(total+" "+(total===1?"leite recolhido":"leites recolhidos")+"! 🥛"+(extra?` (+${extra} pelo cocho)`:""));
         }
       }
@@ -676,6 +688,7 @@ const actionQueue=[];
           const crop=CONFIG.crops[action.seed];
           // Sem estoque, a semente é comprada na hora de plantar.
           const bought=(state.seeds[action.seed]||0)<=0&&buySeed(state,{...crop,key:action.seed},1);
+          sound.play("plantar");
           state.seeds[action.seed]--;plot.crop=action.seed;plot.plantedAt=Date.now();
           delete plot.seconds;
           if(reaches(state,"well",plot.col,plot.row))plot.seconds=Math.ceil(crop.seconds*CONFIG.items.well.growth);
@@ -686,6 +699,7 @@ const actionQueue=[];
             const double=reaches(state,"scarecrow",plot.col,plot.row)&&Math.random()<CONFIG.items.scarecrow.bonusHarvest;
             state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+(double?2:1);
             addXp(state,crop.xp);
+            sound.play("colher");
             notify(double?`${crop.emoji} Colheita em dobro! O espantalho ajudou. +${crop.xp} XP.`:`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
             plot.crop=null;plot.plantedAt=null;delete plot.seconds;
           }
@@ -925,6 +939,7 @@ function showAnimalActions(index){
   hint.hidden=!!selectedAnimal;
   if(!selectedAnimal)return;
   updateAnimalLabel();
+  sound.animal(selectedAnimal.type);
   if(selectedAnimal.type==="cow")queueCowMilk(index);
   else if(selectedAnimal.type==="bull")notify("Ao lado de uma vaca, sem cerca no meio, o boi faz nascer bezerros. 🐂",3000);
   else if(selectedAnimal.type==="calf")notify("Quando crescer, ele vira vaca ou boi. Quase sempre é vaca! 🐮",3000);
@@ -945,6 +960,7 @@ function followAnimals(){
   const news=followHerd(state,renderer.gridSize(),{milkTime:milkTime(state)});
   updateAnimalLabel();
   if(!news.length)return;
+  if(news.some(({kind})=>kind==="born"))sound.animal("calf");
   persist();
   const {gestation,growth}=CONFIG.breeding,count=kind=>news.filter(entry=>entry.kind===kind).length;
   const cows=news.filter(({type})=>type==="cow").length,bulls=news.filter(({type})=>type==="bull").length;
@@ -1132,6 +1148,7 @@ function confirmItemPlacement(){
   }
   // A câmera continua mostrando o terreno inteiro, com o item novo à vista.
   endItemPlacement();
+  sound.play(isTree({type})?"plantar":"colocar");
   stepOutOf({type,col,row});
   persist();
   if(isBuilding({type})&&!ghost.item){
@@ -1172,6 +1189,7 @@ function describeItem(item){
   return decor?name:`${name} · ${text}`;
 }
 function showItemActions(item){
+  if(isCoop(item)&&hensIn(item))sound.animal("hen");
   if(itemReady(item))collectItem(item);
   closeSeedPicker();
   selectedItem=renderer.selectedItem=item;
@@ -1287,7 +1305,9 @@ function openFactory(item){
 function collectFactory(item){
   const {made,xp}=takeJobs(state,item);
   const parts=Object.entries(made).map(([key,amount])=>`${amount} ${amount===1?CONFIG.products[key].name.toLowerCase():CONFIG.products[key].plural}`);
-  if(parts.length)notify(`+${parts.join(", ")} no Armazém! +${xp} XP`);
+  if(!parts.length)return;
+  sound.play("recolher");
+  notify(`+${parts.join(", ")} no Armazém! +${xp} XP`);
 }
 
 /* Obras: tocar na construção mostra o que falta entregar; o personagem leva o material até lá. */
@@ -1322,7 +1342,7 @@ function openBuilding(item){
 function buildStage(item){
   if(!state.items.includes(item))return;
   const {name,seconds}=nextStage(item)||{};
-  if(startStage(state,item))notify(`${name} em obras! Pronto em ${formatTime(seconds)}. 🔨`,2600);
+  if(startStage(state,item)){sound.play("martelo");notify(`${name} em obras! Pronto em ${formatTime(seconds)}. 🔨`,2600);}
   else if(name)notify("Falta material para esta etapa.");
 }
 /** Fecha as etapas que terminaram, também as que acabaram com o jogo fechado. */
@@ -1331,6 +1351,7 @@ function followBuildings(){
   paceAnimals(state);
   if(!finished.length)return;
   const {item,stage,xp}=finished.at(-1),{name,text}=CONFIG.items[item.type];
+  sound.play("pronto");
   persist();
   notify(isBuilt(item)?`${name}: obra terminada! 🎉 ${text} +${xp} XP`:`${name}: ${stage.toLowerCase()} no lugar! Já pode fazer a próxima etapa. +${xp} XP`,isBuilt(item)?5000:3600);
 }
@@ -1453,7 +1474,7 @@ const giftPanel=createGiftPanel({
     const free=await Promise.race([cloud.refresh(),new Promise(resolve=>setTimeout(resolve,GIFT_WAIT,true))]);
     if(!free){giftPanel.close();return null;}
     const reward=takeGift(state);
-    if(reward){persist();cloud.changed();}
+    if(reward){sound.play("presente");persist();cloud.changed();}
     return reward;
   },
   onPlace:useStoredItem
@@ -1519,8 +1540,8 @@ renderer.plotCellFree=(col,row)=>!plotCellBlocker(col,row);
 renderer.itemCellFree=(col,row)=>!itemSpotBlocker(renderer.itemGhost.type,col,row,renderer.itemGhost.item);
 renderer.itemCellEmpty=(col,row)=>!plotCellBlocker(col,row,renderer.itemGhost.item);
 renderer.onItemTap=showItemActions;
-renderer.onDogTap=()=>notify("Au au! 🐶");
-renderer.onCatTap=()=>notify("Miau! 🐱");
+renderer.onDogTap=()=>{sound.animal("dog");notify("Au au! 🐶");};
+renderer.onCatTap=()=>{sound.animal("cat");notify("Miau! 🐱");};
 /* Perigos: corvos, ratinho e lobo. As regras estão em src/systems/dangers.js. */
 renderer.isNight=isNight; // com a fazenda escura, corvos e passarinhos dormem
 renderer.isNaturalNight=isNaturalNight; // e o lobo ataca mais, mas só na noite de verdade
@@ -1550,13 +1571,15 @@ const DANGER_NEWS={
 };
 renderer.onDanger=(name,data)=>{
   if(name==="hens"){
+    sound.animal("hen");
     persist();
     const minutes=Math.round(CONFIG.dangers.wolf.scareSeconds/60);
     notify(`${data.taken?"O lobo levou uma galinha! As outras":"O lobo assustou as galinhas, e elas"} ficam ${minutes} min sem botar. Um cachorro protege. 🐺`,4200);
     return;
   }
   const news=DANGER_NEWS[data.kind];
-  if(name==="scared"){notify(news.scared[data.by],2600);return;}
+  if(name==="coming")sound.animal(data.kind);
+  if(name==="scared"){if(data.by==="dog"||data.by==="cat")sound.animal(data.by);notify(news.scared[data.by],2600);return;}
   // Quem já está protegido recebe só a boa notícia.
   if(name==="coming"){if(!data.guarded&&!(data.kind==="mouse"&&state.cat)&&!(data.kind==="wolf"&&state.dog))notify(news.coming(data),3400);return;}
   persist();
@@ -1613,6 +1636,8 @@ function startFishing(){
     onPhase(phase){
       if(renderer.fishing!==session)return;
       if(phase==="bite")navigator.vibrate?.(70);
+      const heard={wait:"agua",bite:"fisgada",caught:"pronto"}[phase];
+      if(heard)sound.play(heard);
       showFishing(session);
     }
   });
@@ -1846,8 +1871,14 @@ document.querySelectorAll("[data-weather]").forEach(group=>{
   show();
 });
 
-function tick(){followWeather();transferReadyMilk();refreshOrders(state);ordersPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();offerGift();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
+/** Quem pode chamar de longe: os bichos da fazenda, só com ela na tela. */
+function voices(){
+  if(visitView.open||lakeTrip||!document.body.classList.contains("mobile-view-farm"))return [];
+  return [...state.animals.map(animal=>animal.type),...["dog","cat"].filter(pet=>state[pet]),...state.items.filter(item=>isCoop(item)&&hensIn(item)).map(()=>"hen")];
+}
+function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);ordersPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();offerGift();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
 function persistAndDraw(){saveGame(state);tick();}
+sound.follow(state); // o ponto de partida, sem som
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 async function resetFarm(){

@@ -732,3 +732,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - As mudas já plantadas mantêm o prazo antigo, porque a hora em que ficam adultas (`since`) já estava guardada.
 - Tocar em uma árvore durante a chuva mostra o tempo que falta sem contar com a chuva, que dura muito menos que o crescimento.
 - Testado: regras em Node e, em Chromium simulando iPhone, Loja, plantio, muda antiga e ferramenta de teste.
+
+### 2026-12-22 — Som e música (cache v258)
+- A pedido, o jogo ganhou uma música calma, sons das ações (plantar, colher, moedas, recolher, construir, pescar, presente e nível novo), vozes dos bichos e o ambiente: chuva, passarinhos de dia e grilos à noite.
+- O botão 🔊 na fazenda cala tudo de uma vez. Em Mais, Som, dá para desligar só a música ou só os sons. A escolha fica no aparelho, fora do progresso.
+- Os navegadores só tocam depois do primeiro toque: até lá nada é baixado. Fora da tela, o som para. No iPhone, segue a chave de silêncio.
+- A música dura quase 2 minutos e descansa de 20 a 40 segundos antes de repetir. De vez em quando um bicho da fazenda chama, baixinho.
+- `src/systems/sound.js` cuida de tudo e `src/ui/soundButtons.js`, dos botões. `sound.play("nome")` toca `assets/sons/nome.mp3`; um som novo entra em `EFFECTS` e no service worker. Moedas e nível tocam sozinhos em `persist` (`sound.follow`).
+- Origem e licenças em `assets/sons/CREDITOS.txt`: música composta para o jogo; sons com licença MIT ou CC0, que permitem uso comercial.
+- Testado em Chromium simulando iPhone em pé, tela baixa deitada e computador, conferindo qual som dispara em cada ação. Ninguém ouviu ainda: volume e timbre precisam de um ouvido, e falta o teste no Safari e em aparelho real. Fazendas de amigos têm só a música e o ambiente.

@@ -34,6 +34,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Níveis que liberam sementes e itens novos.
 - Dia e noite pela hora de verdade, com lampiões que acendem, e chuva que faz as plantas crescerem duas vezes mais rápido.
 - Clima da cidade de quem joga, opcional: pede a localização, envia só a região aproximada ao [Open-Meteo](https://open-meteo.com) (dados CC BY 4.0, grátis para uso não comercial). Se ele falhar, consulta a [MET Norway](https://www.met.no/en) (CC BY 4.0). O céu de agora vem do aeroporto mais próximo (METAR da NOAA, por `functions/api/sky.js`), e o nome da cidade, do [GeoNames](https://www.geonames.org) (CC BY 4.0). Sem localização, a chuva é inventada pelo jogo.
+- Música, sons das ações, bichos, chuva e noite, com botão para desligar (`src/systems/sound.js`; origem e licenças em `assets/sons/CREDITOS.txt`).
 - Moedas, experiência e inventário.
 - Salvamento automático no navegador (localStorage).
 - Conta opcional: Google ou código por e-mail, sem senha, para abrir a mesma fazenda em outros aparelhos.
