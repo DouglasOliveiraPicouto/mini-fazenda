@@ -1665,7 +1665,7 @@ export class FarmRenderer {
   drawWeatherLight(c) {
     const { sky } = this, { left, top } = this.gridSize(), { x: cameraX, y: cameraY, zoom } = this.camera;
     if (!sky.night && !sky.grey) return;
-    const lights = [];
+    const lights = [], unit = this.scale * zoom;
     if (sky.night) for (const item of [...(this.state.items || []).filter(item => item !== this.itemGhost?.item), ...(this.itemGhost ? [this.itemGhost] : [])]) {
       const light = itemLight(item);
       if (!light) continue;
@@ -1674,7 +1674,7 @@ export class FarmRenderer {
       lights.push({ x, y, radius: light.radius * unit, power: light.power,
         bulbs: light.bulbs.map(([dx, dy, radius]) => ({ x: x + dx * unit, y: y + dy * unit, radius: radius * unit })) });
     }
-    const unit = this.scale * zoom, lake = this.state.pond && this.lakeCenter();
+    const lake = this.state.pond && this.lakeCenter();
     if (sky.night && lake) {
       const { x, y, radius, power, bulbs } = Lake.light, at = { x: (lake.x + x * this.scale) * zoom + cameraX, y: (lake.y + y * this.scale) * zoom + cameraY };
       lights.push({ ...at, radius: radius * unit, power, bulbs: bulbs.map(([dx, dy, size]) => ({ x: at.x + dx * unit, y: at.y + dy * unit, radius: size * unit })) });
