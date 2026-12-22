@@ -26,7 +26,22 @@ export const CONFIG = {
   // Produzidos por itens da fazenda (veja `makes`, abaixo).
   products: {
     egg: { name: "Ovo", plural: "ovos", emoji: "🥚", sell: 20 },
-    honey: { name: "Mel", plural: "potes de mel", emoji: "🍯", sell: 60 }
+    honey: { name: "Mel", plural: "potes de mel", emoji: "🍯", sell: 60 },
+    wool: { name: "Lã", plural: "novelos de lã", emoji: "🧶", sell: 35 },
+    mushroom: { name: "Cogumelo", plural: "cogumelos", emoji: "🍄", sell: 50 }
+  },
+  /**
+   * Animais da loja, na ordem em que aparecem.
+   *   one: como o jogo fala de um deles
+   *   makes: como nos itens; a vaca segue a regra do leite, em main.js
+   *   waiting: aviso ao tocar antes da hora
+   *   unique: só cabe um na fazenda
+   */
+  animals: {
+    cow: { name: "Vaca", one: "uma vaca", emoji: "🐄", price: 80, level: 1, text: "Dá um leite por minuto." },
+    sheep: { name: "Ovelha", one: "uma ovelha", emoji: "🐑", price: 250, level: 9, text: "Dá lã a cada 3 min, até juntar 3.", waiting: "A lã cresce em", makes: { product: "wool", seconds: 180, max: 3 } },
+    pig: { name: "Porco", one: "um porco", emoji: "🐖", price: 400, level: 11, text: "Acha um cogumelo a cada 4 min, até juntar 3.", waiting: "O porco acha um cogumelo em", makes: { product: "mushroom", seconds: 240, max: 3 } },
+    dog: { name: "Cachorro", one: "um cachorro", emoji: "🐶", price: 300, level: 5, text: "Segue você pela fazenda e adora carinho.", unique: true }
   },
   // Alcance do poço e do espantalho, em espaços para cada lado.
   itemReach: 2,

@@ -35,16 +35,19 @@ export function reaches(state, type, col, row) {
     Math.max(Math.abs(item.col - col), Math.abs(item.row - row)) <= CONFIG.itemReach);
 }
 
-/** Quantos produtos o item tem prontos (galinheiro e colmeia). */
+/** O que um item ou animal produz. */
+const makesOf = ({ type }) => (CONFIG.items[type] || CONFIG.animals[type])?.makes;
+
+/** Quantos produtos estão prontos (galinheiro, colmeia, ovelha e porco). */
 export function itemReady(item, now = Date.now()) {
-  const makes = CONFIG.items[item.type]?.makes;
+  const makes = makesOf(item);
   if (!makes) return 0;
   return Math.max(0, Math.min(makes.max, Math.floor((now - item.since) / (makes.seconds * 1000))));
 }
 
 /** Recolhe o que está pronto e recomeça a contagem. */
 export function takeProducts(state, item, now = Date.now()) {
-  const { product, seconds, max } = CONFIG.items[item.type].makes;
+  const { product, seconds, max } = makesOf(item);
   const amount = itemReady(item, now);
   if (!amount) return 0;
   // Cheio, o item estava parado; senão, o próximo produto continua de onde estava.
@@ -101,6 +104,23 @@ function gateOpen(gate, player) {
 function itemFrame(item) {
   if (item.type !== "trough" || !item.feed) return FRAMES[item.type];
   return item.feed > CONFIG.items.trough.capacity / 2 ? 2 : 1;
+}
+
+/** Balão com um emoji e a quantidade. x, y: centro do balão. */
+export function drawBadge(c, x, y, scale, emoji, amount, full) {
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  c.fillStyle = "rgba(255,255,255,.92)"; c.strokeStyle = "rgba(88,122,66,.35)"; c.lineWidth = 1;
+  c.beginPath(); c.arc(0, 0, BUBBLE.radius, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff";
+  c.font = "16px serif";
+  c.fillText(emoji, 0, 1);
+  if (amount > 1) {
+    c.fillStyle = full ? "#d9772b" : "#5f9140"; c.beginPath(); c.arc(11, -10, 7.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#fff"; c.font = "900 9px Nunito, sans-serif"; c.fillText(String(amount), 11, -9.5);
+  }
+  c.restore();
 }
 
 export class ItemSprites {
@@ -160,27 +180,11 @@ export class ItemSprites {
     const amount = itemReady(item);
     if (!amount) return;
     const { product, max } = CONFIG.items[item.type].makes;
-    this.drawBadge(c, x, y, scale, CONFIG.products[product].emoji, amount, amount >= max);
-  }
-
-  drawBadge(c, x, y, scale, emoji, amount, full) {
-    c.save();
-    c.translate(x, y + BUBBLE.y * scale);
-    c.scale(scale, scale);
-    c.fillStyle = "rgba(255,255,255,.92)"; c.strokeStyle = "rgba(88,122,66,.35)"; c.lineWidth = 1;
-    c.beginPath(); c.arc(0, 0, BUBBLE.radius, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff";
-    c.font = "16px serif";
-    c.fillText(emoji, 0, 1);
-    if (amount > 1) {
-      c.fillStyle = full ? "#d9772b" : "#5f9140"; c.beginPath(); c.arc(11, -10, 7.5, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#fff"; c.font = "900 9px Nunito, sans-serif"; c.fillText(String(amount), 11, -9.5);
-    }
-    c.restore();
+    drawBadge(c, x, y + BUBBLE.y * scale, scale, CONFIG.products[product].emoji, amount, amount >= max);
   }
 
   drawCoolerBubble(c, x, y, scale, milk, full) {
-    this.drawBadge(c, x, y - COOLER_BUBBLE_LIFT * scale, scale, "🥛", milk, full);
+    drawBadge(c, x, y + (BUBBLE.y - COOLER_BUBBLE_LIFT) * scale, scale, "🥛", milk, full);
   }
 
   hitCoolerBubble(dx, dy, radius) { return this.hitBubble(dx, dy + COOLER_BUBBLE_LIFT, radius); }

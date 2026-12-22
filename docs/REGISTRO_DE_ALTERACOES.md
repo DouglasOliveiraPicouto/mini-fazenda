@@ -428,3 +428,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagem de reserva para aparelhos sem 3D (`assets/fazendeira-sprites.webp`) e retratos dos botões (`assets/personagens.webp`).
 - Textos que falavam do fazendeiro agora servem para os dois.
 - Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, e em janela de computador: fazenda nova, fazenda salva, troca, recomeço, sem internet e sem 3D. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Ovelhas, porcos e cachorro (cache v215)
+- Loja de animais com vaca, ovelha (lã), porco (cogumelos) e cachorro. Preços, tempos e textos ficam em `CONFIG.animals`; lã e cogumelo, em `CONFIG.products`.
+- A ovelha aparece tosada depois que a lã é recolhida e volta a ficar peluda quando há lã nova. Ovelhas e porcos chegam com o primeiro produto pronto e podem ser girados e arrastados como a vaca.
+- O cachorro segue o personagem, senta perto dele e reage ao toque (`src/game/dog.js`). Ele não ocupa espaço, e só cabe um por fazenda.
+- `src/game/cow.js` virou `src/game/animals.js`, com o desenho e as regras de lugar de todos os animais. O leite não mudou.
+- Imagens gravadas de modelos 3D feitos no Blender, na escala da vaca: `ovelha-sprites.webp`, `porco-sprites.webp`, `cachorro-sprites.webp` e os retratos da loja, `animais-loja.webp`.
+- Progresso antigo continua valendo: `state.dog` começa vazio e as vacas salvas não mudam.
+- `CONFIG.animals.*.level` já traz o nível sugerido para cada animal, mas ainda não bloqueia a compra.
+- Testado em Chromium simulando iPhone, em pé e deitado, e em janela de computador: compra, coleta, venda, girar, arrastar, fazenda nova, fazenda salva, movimento reduzido e sem internet. Teste no motor do Safari e em aparelho real ainda não executado.
