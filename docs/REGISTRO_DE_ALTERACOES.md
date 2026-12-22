@@ -397,9 +397,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão, com um progresso antigo. Teste no motor do Safari e em aparelho real ainda não executado.
 
 ### 2026-12-22 — Resfriador de leite novo (cache v210)
-- Resfriador redesenhado como tanque de inox, com visor que mostra o leite, tampa, torneira, painel de frio e latão, na mesma escala da vaca e dos itens (quadros 13 a 15 de `assets/itens-sprites.webp`).
+- Resfriador redesenhado como tanque de inox, na mesma escala da vaca e dos itens. O desenho desta versão foi trocado na v211.
 - O leite guardado aparece em um balão, como os ovos e o mel; o número fica laranja com 50, a capacidade. Tocar no balão ou no resfriador recolhe.
 - Corrigido: com o resfriador já selecionado, o toque não recolhia o leite.
 - Corrigido: ao arrastar, o resfriador parava um espaço abaixo do dedo.
 - Tocar em um item ou no resfriador que está na frente de um canteiro não colhe mais o canteiro de trás.
 - Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari), incluindo a v209 e a atualização a partir da v208. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Resfriador de leite realista (cache v211)
+- Resfriador refeito, a pedido, com aparência realista: tanque aberto a granel em inox escovado, tampa em duas metades, motor do agitador, quadro de comando, registro de saída e unidade condensadora ao lado (quadro 13 de `assets/itens-sprites.webp`).
+- Proporções de tanques de 500 a 1.000 litros, tiradas de fichas técnicas. Balão do leite, toque e arrasto não mudaram.
+- Testado em Chromium simulando iPhone e no WebKitGTK 2.52.6 (motor do Safari). Teste em aparelho real ainda não executado.

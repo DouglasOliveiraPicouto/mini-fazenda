@@ -5,7 +5,7 @@ import { CONFIG } from "../config.js";
 const SHEET_URL = new URL("../../assets/itens-sprites.webp", import.meta.url).href;
 const FRAME = 320;              // pixels de cada quadro na imagem
 const SHEET_COLS = 5;
-const SHEET_ROWS = 4;
+const SHEET_ROWS = 3;
 const BOX = 104.5;              // tamanho do quadro na fazenda (uma célula tem 76)
 const FEET = { x: 0.5, y: 0.7706 }; // centro da célula, no chão, dentro do quadro
 const BUBBLE = { y: -74, radius: 15 };
@@ -95,8 +95,6 @@ function gateOpen(gate, player) {
 
 /* ---------- desenho ---------- */
 function itemFrame(item) {
-  // O visor do resfriador mostra vazio, com leite ou quase cheio.
-  if (item.type === "cooler") return FRAMES.cooler + (item.milk < 1 ? 0 : item.milk < 30 ? 1 : 2);
   if (item.type !== "trough" || !item.feed) return FRAMES[item.type];
   return item.feed > CONFIG.items.trough.capacity / 2 ? 2 : 1;
 }

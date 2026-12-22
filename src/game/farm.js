@@ -6,6 +6,8 @@ import { bucketOffset, CowSprites, cowCellFree } from "./cow.js";
 import { fenceStock, isGate, itemReady, ItemSprites } from "./items.js";
 import { plotReady, plotAge, plotSeconds } from "../systems/economy.js";
 
+const COOLER = { type: "cooler" };
+
 export class FarmRenderer {
   constructor(canvas, onPlotClick, onBuildingTap, onBuildingMove, onBuildingMoveStart, onFencePlace, onFenceMove, onFenceTap, onFenceTarget, onFenceDragStart, onAnimalMove, onPlotPlace, onPlotMove, onTreeMove, onPondTap, onPondMove, onAnimalTap, onCoolerTap, onCoolerMove, onLandSignTap, onLandSignMove) {
     this.canvas = canvas;
@@ -986,11 +988,10 @@ export class FarmRenderer {
     const {left,top}=this.gridSize();return this.tileGround(cooler.col+left,cooler.row+top);
   }
   coolerMilk(){return Math.floor(Number(this.state?.dairyCooler?.milk)||0);}
-  coolerItem(){return {type:"cooler",milk:this.coolerMilk()};}
   coolerAt(screenX,screenY){
     const cooler=this.state?.dairyCooler;if(!cooler)return false;
     const {dx,dy}=this.itemOffset(cooler,screenX,screenY);
-    return this.items.hit(dx,dy,this.coolerItem());
+    return this.items.hit(dx,dy,COOLER);
   }
   coolerBubbleAt(screenX,screenY){
     if(!this.coolerMilk())return false;
@@ -1120,7 +1121,7 @@ export class FarmRenderer {
 
     if(this.state.dairyCooler){
       const p=this.coolerMovePreview?this.tileGround(this.coolerMovePreview.col+left,this.coolerMovePreview.row+top):this.coolerScreenPosition();
-      addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,this.coolerItem(),{selected:this.selectedCooler||!!this.coolerMovePreview,preview:!!this.coolerMovePreview}),"milk-cooler");
+      addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,COOLER,{selected:this.selectedCooler||!!this.coolerMovePreview,preview:!!this.coolerMovePreview}),"milk-cooler");
     }
 
     // Itens da loja. O que está mudando de lugar aparece só na posição nova.
