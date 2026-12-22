@@ -75,7 +75,24 @@ export const CONFIG = {
     cow: { name: "Vaca", one: "uma vaca", emoji: "🐄", price: 80, level: 1, text: "Dá um leite por minuto." },
     sheep: { name: "Ovelha", one: "uma ovelha", emoji: "🐑", price: 250, level: 9, text: "Dá lã a cada 3 min, até juntar 3.", waiting: "A lã cresce em", makes: { product: "wool", seconds: 180, max: 3 } },
     pig: { name: "Porco", one: "um porco", emoji: "🐖", price: 400, level: 11, text: "Acha um cogumelo a cada 4 min, até juntar 3.", waiting: "O porco acha um cogumelo em", makes: { product: "mushroom", seconds: 240, max: 3 } },
-    dog: { name: "Cachorro", one: "um cachorro", emoji: "🐶", price: 300, level: 5, text: "Segue você pela fazenda e adora carinho.", unique: true }
+    hen: { name: "Galinha", one: "uma galinha", emoji: "🐔", price: 50, level: 3, text: "Bota ovos no galinheiro. Quanto mais galinhas, mais ovos." },
+    dog: { name: "Cachorro", one: "um cachorro", emoji: "🐶", price: 300, level: 5, text: "Segue você, adora carinho e põe o lobo para correr.", unique: true },
+    cat: { name: "Gato", one: "um gato", emoji: "🐱", price: 350, level: 6, text: "Passeia pela fazenda e não deixa o ratinho em paz.", unique: true }
+  },
+  /**
+   * Perigos (src/systems/dangers.js). Só aparecem com a fazenda aberta na tela.
+   *   every: segundos de jogo entre uma visita e outra, de quanto a quanto
+   *   level: nível em que começam, o mesmo da proteção contra cada um
+   *   crops/most: o que atacam e quantas plantas, no máximo, por visita
+   *   seconds: tempo para espantar antes do prejuízo
+   *   harm: "take" leva uma galinha embora, mas nunca a última, e as outras ficam
+   *         `scareSeconds` sem botar; "scare" só assusta
+   */
+  dangers: {
+    every: [150, 330],
+    crow: { level: 5, crops: ["wheat", "corn", "sunflower"], most: 2, seconds: 14 },
+    mouse: { level: 6, crops: ["carrot", "potato"], most: 2, seconds: 12 },
+    wolf: { level: 7, seconds: 15, harm: "take", scareSeconds: 5 * 60 }
   },
   // Alcance do poço e do espantalho, em espaços para cada lado.
   itemReach: 2,
@@ -83,19 +100,23 @@ export const CONFIG = {
    * Itens da loja. Cada um ocupa um espaço da fazenda; a porteira fica na borda, como as cercas.
    *   feed/capacity: rações que cada colheita rende e quantas cabem no cocho
    *   makes: produto, segundos para cada um e quantos cabem antes de recolher
+   *   hens: quantas galinhas cabem; no galinheiro, `seconds` é o tempo de uma galinha sozinha
    *   size: espaços de cada lado; `col` e `row` do item são os do canto de trás
    *   slots: quantas receitas cabem na fila da fábrica, contando as prontas
    *   growth/bonusHarvest: efeito nos canteiros dentro do alcance
+   *   pet: é do cachorro ou do gato, e aparece na aba Animais
    *   walkable: o personagem passa por cima
    */
   items: {
     factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo e geleia, que valem mais na venda. Ocupa 2 × 2 espaços.", slots: 8, size: 2 },
     trough: { name: "Cocho", level: 2, price: 60, text: "Encha com trigo ou milho: as vacas dão leite em dobro.", feed: { wheat: 3, corn: 5 }, capacity: 30 },
     well: { name: "Poço", level: 6, price: 200, text: "Plantas a até 2 espaços crescem 20% mais rápido.", growth: 0.8 },
-    scarecrow: { name: "Espantalho", level: 5, price: 150, text: "A até 2 espaços, 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25 },
-    coop: { name: "Galinheiro", level: 3, price: 250, text: "Um ovo a cada 2 min. Guarda até 10.", makes: { product: "egg", seconds: 120, max: 10 } },
+    scarecrow: { name: "Espantalho", level: 5, price: 150, text: "Afasta os corvos a até 2 espaços, e 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25 },
+    coop: { name: "Galinheiro", level: 3, price: 150, text: "Vem vazio e abriga até 6 galinhas. Guarda até 10 ovos.", hens: 6, makes: { product: "egg", seconds: 240, max: 10 } },
     beehive: { name: "Colmeia", level: 7, price: 300, text: "Um pote de mel a cada 5 min. Guarda até 6.", makes: { product: "honey", seconds: 300, max: 6 } },
     gate: { name: "Porteira", price: 25, text: "Entra no lugar de uma cerca e abre quando você chega perto.", edge: true },
+    doghouse: { name: "Casinha do cachorro", level: 5, price: 180, text: "Ele descansa no tapete quando você fica parado.", pet: "dog" },
+    catbed: { name: "Cantinho do gato", level: 6, price: 160, text: "Um cesto com almofada para as sonecas dele.", pet: "cat" },
     flowers: { name: "Flores", price: 25, text: "Um jardim colorido.", decor: true, walkable: true },
     hay: { name: "Feno", price: 35, text: "Fardos empilhados.", decor: true },
     bench: { name: "Banco", level: 2, price: 45, text: "Um descanso com almofada.", decor: true },
