@@ -371,3 +371,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O service worker agora guarda a página como `./` e nunca guarda uma resposta redirecionada. Não voltar a colocar `./index.html` no APP_SHELL.
 - A versão publicada (v203) abre normalmente. O mesmo defeito só aparece nela sem internet, em quem abriu o jogo uma única vez.
 - Testado no WebKitGTK 2.52.6 (motor do Safari) com um servidor que imita o redirecionamento: erro reproduzido com a v205, recuperação sozinha na segunda abertura após a v206, atualização a partir da v203 e abertura sem internet. Teste em aparelho real ainda não executado.
+
+### 2026-12-22 — Abertura sempre nos canteiros e céu limitado (cache v207)
+- Na primeira abertura, a câmera podia parar no céu. O menu era medido pela altura informada pela janela, que pode vir errada enquanto a página abre. Agora ele é medido em relação ao próprio desenho, a cada mudança de tamanho, com limite para medidas absurdas (`measureInsets`).
+- Do horizonte para cima, no máximo um quarto da tela, em qualquer zoom, em pé ou deitado. O terreno sempre fica à vista ao arrastar.
+- O enquadramento também é refeito quando o aparelho avisa que virou e ao voltar para a página.
+- Testado em Chromium e no WebKitGTK 2.52.6 (motor do Safari): primeira abertura, recarga, giro, atualização a partir da v203 e sem internet. A tela azul foi reproduzida em Chromium simulando a altura errada; teste em aparelho real ainda não executado.
+- No WebKitGTK, em janela de computador, a v203 abre com a câmera colada nos canteiros. Nesta versão isso não acontece.

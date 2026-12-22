@@ -47,6 +47,7 @@ export class FarmRenderer {
     this.sprites = new Map();
     // Faixas da tela cobertas por botões, para a fazenda nunca se esconder nelas.
     this.insets = { top: 0, bottom: 0, left: 0 };
+    this.measureInsets = null;
     this.cameraReady = false;
     // Enquanto o jogador não mexe na câmera, ela acompanha o tamanho da tela.
     this.framed = false;
@@ -125,6 +126,12 @@ export class FarmRenderer {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.width = rect.width;
     this.height = rect.height;
+    if (this.measureInsets) {
+      const { top, bottom, left } = this.measureInsets(rect);
+      const within = (value, limit) => Math.max(0, Math.min(limit, value || 0));
+      // Uma medida absurda não pode empurrar a fazenda para fora da tela.
+      this.insets = { top: within(top, this.height * 0.4), bottom: within(bottom, this.height * 0.4), left: within(left, this.width * 0.4) };
+    }
 
     const { tileW, tileH } = CONFIG.grid;
     const { cols, rows } = CONFIG.grid;
@@ -226,6 +233,14 @@ export class FarmRenderer {
     };
     this.camera.x = axis(this.camera.x, bounds.minX, bounds.maxX, sideMargin, this.width - sideMargin);
     this.camera.y = axis(this.camera.y, bounds.minY, bounds.maxY, this.insets.top + 8, this.height - this.insets.bottom - 8, pickerSpace);
+    // Com a imagem muito ampliada, sobra só céu ou só campo na tela. O terreno
+    // precisa sempre aparecer: nenhuma ponta dele passa muito do meio.
+    const { zoom } = this.camera;
+    const keep = (offset, min, max, size) => Math.min(size * 0.65 - min * zoom, Math.max(size * 0.35 - max * zoom, offset));
+    this.camera.x = keep(this.camera.x, e.x - this.tileW / 2, b.x + this.tileW / 2, this.width);
+    this.camera.y = keep(this.camera.y, a.y, d.y + this.tileH, this.height);
+    // Do horizonte para cima, no máximo um quarto da tela.
+    this.camera.y = Math.min(this.camera.y, this.height * 0.25 - (entrance.y - scenery.HORIZON * s) * zoom);
   }
 
   zoomAt(x, y, factor) {

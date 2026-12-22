@@ -5,7 +5,7 @@ import { FarmRenderer } from "./game/farm.js";
 import { cowCellFree, findCowCell, milkingCell } from "./game/cow.js";
 import { renderUI } from "./ui/interface.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
-import { applyTurn, screenHeight, screenRect, toggleTurn } from "./ui/screen.js";
+import { applyTurn, onScreenShape, screenRect, toggleTurn } from "./ui/screen.js";
 
 // Celular em pé ou deitado: a fazenda ocupa a tela inteira. Igual ao game.css.
 const MOBILE_QUERY="(max-width:650px),(orientation:landscape) and (max-height:500px)";
@@ -688,24 +688,25 @@ renderer.onPlotSweep=(plot,task)=>{
 };
 renderer.onGroundTap=()=>{if(seedPicker.open)closeSeedPicker();};
 
-// No celular, moedas e navegação ficam por cima da fazenda.
-function updateInsets(){
-  const mobile=window.matchMedia(MOBILE_QUERY).matches&&!!renderer.canvas.offsetParent;
-  if(!mobile&&window.matchMedia(MOBILE_QUERY).matches)return;
-  const nav=screenRect(document.querySelector(".mobile-nav"));
+// No celular, moedas e navegação ficam por cima da fazenda. Tudo é medido em relação ao
+// próprio desenho: durante a abertura, a altura informada pela janela pode vir errada.
+renderer.measureInsets=canvas=>{
+  if(!window.matchMedia(MOBILE_QUERY).matches)return {top:0,bottom:0,left:0};
+  const stats=screenRect(document.querySelector(".stats")),nav=screenRect(document.querySelector(".mobile-nav"));
   const wide=document.documentElement.classList.contains("wide");
-  renderer.insets=mobile
-    ? {top:screenRect(document.querySelector(".stats")).bottom,bottom:wide?8:screenHeight()-nav.top,left:wide?nav.right:0}
-    : {top:0,bottom:0,left:0};
-  renderer.resize();
-}
+  return {
+    top:stats.height?stats.bottom-canvas.top:0,
+    bottom:wide?8:nav.height?canvas.bottom-nav.top:0,
+    left:wide&&nav.width?nav.right-canvas.left:0
+  };
+};
 
 // Virar o aparelho ou usar o botão de girar muda a forma da tela: enquadra os canteiros de novo.
 const turnBtn=document.querySelector("#turnBtn");
 let wideScreen=null;
 function fitScreen(){
   applyTurn();
-  updateInsets();
+  renderer.resize();
   const turned=document.documentElement.classList.contains("turned");
   const wide=document.documentElement.classList.contains("wide");
   if(wide!==wideScreen&&wideScreen!==null&&renderer.canvas.offsetParent)renderer.resetCamera();
@@ -715,6 +716,8 @@ function fitScreen(){
 }
 fitScreen();
 window.addEventListener("resize",fitScreen);
+window.addEventListener("pageshow",fitScreen);
+onScreenShape(fitScreen);
 turnBtn.addEventListener("click",()=>{
   if(seedPicker.open)closeSeedPicker();
   const turned=toggleTurn();

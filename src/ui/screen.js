@@ -39,8 +39,10 @@ export function screenRect(element) {
   return { left: top, top: wide - right, right: bottom, bottom: wide - left, width: height, height: width };
 }
 
-export function screenHeight() {
-  return isTurned() ? root.clientWidth : window.innerHeight;
+/** Avisa quando o aparelho vira; o iPhone às vezes só muda a orientação depois do resize. */
+export function onScreenShape(callback) {
+  portrait.addEventListener("change", callback);
+  landscape.addEventListener("change", callback);
 }
 
 applyTurn();
