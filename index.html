@@ -106,6 +106,20 @@
   </dialog>
   <button id="levelUp" class="level-up" type="button" hidden aria-live="polite"></button>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script>
+    // Se o jogo não abrir por causa de um arquivo guardado com defeito, baixa tudo de novo, uma vez.
+    // O progresso fica em outro lugar (localStorage) e não é apagado.
+    addEventListener("load", () => setTimeout(async () => {
+      if (window.gameReady || !navigator.onLine || !("caches" in window)) return;
+      try {
+        if (sessionStorage.getItem("mini-fazenda-recuperou")) return;
+        sessionStorage.setItem("mini-fazenda-recuperou", "1");
+        for (const registration of await navigator.serviceWorker.getRegistrations()) await registration.unregister();
+        for (const key of await caches.keys()) if (key.startsWith("mini-fazenda-shell-")) await caches.delete(key);
+      } catch { return; }
+      location.reload();
+    }, 4000));
+  </script>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

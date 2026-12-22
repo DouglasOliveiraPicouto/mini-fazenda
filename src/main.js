@@ -1263,3 +1263,4 @@ function resetFarm(){
 const accountPanel=createAccountPanel({getState:()=>state,notify});
 const cloud=createCloud({getState:()=>state,startingCoins:CONFIG.startingCoins,onChange:accountPanel.update});
 accountPanel.start(cloud);
+window.gameReady=true; // index.html confere se o jogo abriu
