@@ -1,0 +1,104 @@
+// Desenho das plantas nos canteiros. Cada cultura tem cinco fases próprias, gravadas
+// de modelos 3D: um canteiro cheio custa um único drawImage, mesmo com a fazenda toda plantada.
+import { plotAge, plotReady, plotSeconds } from "../systems/economy.js";
+
+const SHEET_URL = new URL("../../assets/plantas-sprites.webp", import.meta.url).href;
+const FRAME = 256;                  // pixels de cada quadro na imagem
+const BOX = 83.6;                   // tamanho do quadro na fazenda (uma célula tem 76)
+const FEET = { x: 0.5, y: 0.7075 }; // centro do canteiro, no chão, dentro do quadro
+/** Linha de cada cultura na imagem. As colunas são as fases, do broto à colheita. */
+const ROWS = ["wheat", "corn", "carrot", "potato", "tomato", "strawberry", "sunflower", "eggplant", "watermelon", "pineapple", "grape"];
+/** Parte do tempo de crescimento em que começa cada fase: muda, planta, flor ou fruto verde, pronta. */
+const STAGE_STARTS = [0, 0.15, 0.4, 0.7, 1];
+const RIPE = STAGE_STARTS.length - 1;
+/** Brilhos da planta pronta: posição em relação ao centro do canteiro e tamanho. */
+const SPARKLES = [[-17, -20, 5], [14, -32, 6], [20, -7, 4.5]];
+const SPARKLE_MS = 2400;
+
+/** Fase da planta e tamanho do desenho: ela cresce um pouco também dentro de cada fase. */
+export function plantLook(plot) {
+  if (plotReady(plot)) return { stage: RIPE, size: 1 };
+  const progress = Math.max(0, plotAge(plot) / plotSeconds(plot));
+  let stage = RIPE - 1;
+  while (progress < STAGE_STARTS[stage]) stage--;
+  const within = (progress - STAGE_STARTS[stage]) / (STAGE_STARTS[stage + 1] - STAGE_STARTS[stage]);
+  return { stage, size: 0.88 + 0.12 * Math.min(1, within) };
+}
+
+export class PlantSprites {
+  constructor(onReady) {
+    this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    this.masks = null;
+    this.sheet = new Image();
+    this.sheet.onload = () => { this.buildMasks(); onReady(); };
+    this.sheet.onerror = () => console.warn("Não foi possível carregar a imagem das plantas.");
+    this.sheet.src = SHEET_URL;
+  }
+
+  // Silhuetas reduzidas, para o toque valer só em cima da planta.
+  buildMasks() {
+    const size = 32, canvas = document.createElement("canvas");
+    canvas.width = size * STAGE_STARTS.length; canvas.height = size * ROWS.length;
+    const g = canvas.getContext("2d", { willReadFrequently: true });
+    g.drawImage(this.sheet, 0, 0, canvas.width, canvas.height);
+    this.masks = { size, width: canvas.width, alpha: g.getImageData(0, 0, canvas.width, canvas.height).data };
+  }
+
+  /** x, y: centro do canteiro, na superfície da terra. */
+  drawFrame(c, crop, stage, x, y, scale) {
+    const row = ROWS.indexOf(crop);
+    if (!this.masks || row === -1) return;
+    const box = BOX * scale;
+    c.drawImage(this.sheet, stage * FRAME, row * FRAME, FRAME, FRAME, x - box * FEET.x, y - box * FEET.y, box, box);
+  }
+
+  draw(c, x, y, scale, plot) {
+    const { stage, size } = plantLook(plot);
+    this.drawFrame(c, plot.crop, stage, x, y, scale * size);
+  }
+
+  /** Sementes que o personagem ainda vai plantar: o broto, meio transparente. */
+  drawPlanned(c, x, y, scale, crop) {
+    c.save();
+    c.globalAlpha *= 0.6;
+    this.drawFrame(c, crop, 0, x, y, scale);
+    c.restore();
+  }
+
+  /** Avisa que já dá para colher: brilhos que acendem um de cada vez. */
+  drawSparkles(c, x, y, scale, plot, now = performance.now()) {
+    c.save();
+    c.translate(x, y);
+    c.scale(scale, scale);
+    c.fillStyle = "#fffbe0"; c.strokeStyle = "rgba(240, 176, 40, .75)"; c.lineWidth = 0.8;
+    const alpha = c.globalAlpha;
+    SPARKLES.forEach(([sx, sy, radius], i) => {
+      const turn = (now / SPARKLE_MS + i / SPARKLES.length + (plot.col * 3 + plot.row * 5) * 0.13) % 1;
+      const glow = this.still ? 0.9 : Math.sin(Math.PI * Math.min(1, turn * 1.8));
+      if (glow <= 0.02) return;
+      const r = radius * (0.5 + 0.5 * glow), w = r * 0.2;
+      c.globalAlpha = alpha * glow;
+      c.beginPath();
+      c.moveTo(sx, sy - r); c.lineTo(sx + w, sy - w); c.lineTo(sx + r, sy); c.lineTo(sx + w, sy + w);
+      c.lineTo(sx, sy + r); c.lineTo(sx - w, sy + w); c.lineTo(sx - r, sy); c.lineTo(sx - w, sy - w);
+      c.closePath(); c.stroke(); c.fill();
+    });
+    c.restore();
+  }
+
+  /** dx, dy: distância do toque até o centro do canteiro, em unidades da fazenda. */
+  hit(dx, dy, plot) {
+    const row = ROWS.indexOf(plot.crop);
+    if (!this.masks || row === -1) return false;
+    const { stage, size: drawn } = plantLook(plot), { size, width, alpha } = this.masks;
+    const px = Math.floor((dx / drawn / BOX + FEET.x) * size), py = Math.floor((dy / drawn / BOX + FEET.y) * size);
+    if (px < 0 || py < 0 || px >= size || py >= size) return false;
+    // Uma folga de um ponto fecha os vãos entre as folhas.
+    for (let y = Math.max(0, py - 1); y <= Math.min(size - 1, py + 1); y++) {
+      for (let x = Math.max(0, px - 1); x <= Math.min(size - 1, px + 1); x++) {
+        if (alpha[((row * size + y) * width + stage * size + x) * 4 + 3] > 110) return true;
+      }
+    }
+    return false;
+  }
+}

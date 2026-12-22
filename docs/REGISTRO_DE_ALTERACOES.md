@@ -474,3 +474,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O que só existia nela foi para o cartão da semente na Loja: com sementes guardadas, o botão Plantar mostra quantas são e leva à fazenda com ela pronta para passar o dedo.
 - Tocar em um canteiro vazio continua abrindo a escolha de sementes. Sementes guardadas não mudam.
 - Testado em Chromium simulando iPhone, em pé, deitado e girado pelo botão. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Plantas realistas (cache v217)
+- As 11 culturas deixam de ser emojis. Cada uma tem cinco fases próprias: broto, muda, planta crescida, flor ou fruto verde e pronta para colher. O fruto aparece preso ao pé; cenoura e batata mostram a folhagem e só a parte que desponta da terra.
+- As fases começam em 0, 15%, 40%, 70% e 100% do tempo da cultura (`STAGE_STARTS` em `src/game/plants.js`). Tempos, preços e progresso salvo não mudam.
+- A palavra "PRONTO", que ficava coberta pelas plantas da frente, deu lugar a brilhos sobre a planta madura.
+- As plantas entram na fila de profundidade: escondem o que está atrás, e o personagem fica entre as folhas do canteiro em que está. Tocar na parte alta da planta vale como tocar no canteiro; animal ou item por cima continua recebendo o toque.
+- Imagem única, `assets/plantas-sprites.webp` (0,7 MB), gravada de modelos 3D feitos no Blender, na escala dos itens. Cultura nova precisa de uma linha nessa imagem e em `ROWS`.
+- Testado em Chromium simulando iPhone, em pé e deitado: plantar, crescer, colher com toque e passando o dedo, e abrir sem internet. Com 42 canteiros plantados, cada quadro levou 72 ms, contra 69 ms antes, em um computador sem placa de vídeo. Teste no motor do Safari e em aparelho real ainda não executado.

@@ -5,7 +5,8 @@ import { screenPoint, screenRect } from "../ui/screen.js";
 import { animalCellFree, animalReady, AnimalSprites, bubbleOffset } from "./animals.js";
 import { Dog } from "./dog.js";
 import { fenceStock, isGate, itemCenter, itemReady, itemSize, ItemSprites } from "./items.js";
-import { plotReady, plotAge, plotSeconds } from "../systems/economy.js";
+import { plotReady } from "../systems/economy.js";
+import { PlantSprites } from "./plants.js";
 
 const COOLER = { type: "cooler" };
 /** Quanto maior, mais à frente na tela. */
@@ -94,6 +95,7 @@ export class FarmRenderer {
     this.dog = new Dog(() => { this.draw(); this.startAmbientAnimation(); });
     this.onDogTap = null;
     this.items = new ItemSprites(() => this.draw());
+    this.plants = new PlantSprites(() => this.draw());
     this.character = null;
     this.farmerSprite = new Image();
     this.farmerSprite.onload = () => this.draw();
@@ -411,6 +413,8 @@ export class FarmRenderer {
         const plot=this.state.plots[plotIndex],inFront=coolerHit?this.state.dairyCooler:this.itemAt(point.x,point.y);
         if(inFront&&itemDepth(inFront)>plot.col+plot.row)plotIndex=-1;
       }
+      // A parte alta de uma planta, acima do canteiro, também recebe o toque.
+      if(plotIndex===-1&&bubbleIndex===-1&&this.armedPlotIndex==null&&!coolerHit&&this.animalAt(point.x,point.y)===-1&&!this.itemAt(point.x,point.y)&&!this.dogAt(point.x,point.y,null,null))plotIndex=this.plantAt(point.x,point.y);
       if(plotIndex!==-1){
         const plot=this.state.plots[plotIndex];
         this.selectedPlotIndex=plotIndex;
@@ -839,6 +843,20 @@ export class FarmRenderer {
     }
     return -1;
   }
+
+  /** Canteiro cuja planta está sob o ponto da tela, começando pela mais à frente. */
+  plantAt(screenX,screenY){
+    const x=(screenX-this.camera.x)/this.camera.zoom,y=(screenY-this.camera.y)/this.camera.zoom;
+    const {left,top}=this.gridSize();
+    let best=-1,bestDepth=-Infinity;
+    (this.state?.plots||[]).forEach((plot,index)=>{
+      if(!plot.crop||plot.col+plot.row<=bestDepth)return;
+      const soil=this.plotSoil(plot.col+left,plot.row+top);
+      if(this.plants.hit((x-soil.x)/this.scale,(y-soil.y)/this.scale,plot)){best=index;bestDepth=plot.col+plot.row;}
+    });
+    return best;
+  }
+
   updatePlotMovePreview(screenX,screenY){const tile=this.findTile(screenX,screenY);this.plotMovePreview=tile?{col:tile.col,row:tile.row}:null;this.draw();}
 
   updatePlotPreview(screenX,screenY) {
@@ -1160,6 +1178,14 @@ export class FarmRenderer {
       addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,item,{selected:item===this.selectedItem||item===ghost,preview:item===ghost}),"item");
     }
 
+    // Plantas altas escondem o que está atrás delas, então entram na mesma fila.
+    this.state.plots.forEach((plot,index)=>{
+      if(!plot.crop||(this.gesture?.type==="plot-drag"&&this.gesture.plotIndex===index))return;
+      const col=plot.col+left,row=plot.row+top;
+      // A pequena sobra deixa o personagem entre as folhas quando ele está neste canteiro.
+      addLayer(this.tileGround(col,row).y+0.01,()=>this.drawPlant(c,this.plotSoil(col,row),plot),"plant");
+    });
+
     // Lagoa decorativa no cenário. Usa coordenadas absolutas para não
     // acompanhar as expansões do terreno nem ocupar canteiros de plantio.
     if(this.state.pond && this.gesture?.type!=="pond-drag"){
@@ -1239,7 +1265,7 @@ export class FarmRenderer {
 
     if(this.gesture?.type==="plot-drag" && this.plotMovePreview){
       const {left,top}=this.gridSize();const p=isoToScreen(this.plotMovePreview.col+left,this.plotMovePreview.row+top,this.origin.x,this.origin.y,this.tileW,this.tileH);
-      const plot=this.state.plots?.[this.gesture.plotIndex];if(plot){c.save();c.globalAlpha=0.72;this.drawPlot(c,p,plot);c.restore();}
+      const plot=this.state.plots?.[this.gesture.plotIndex];if(plot){c.save();c.globalAlpha=0.72;this.drawPlot(c,p,plot);this.drawPlant(c,this.plotSoil(this.plotMovePreview.col+left,this.plotMovePreview.row+top),plot);c.restore();}
     }
     if(this.selectedPlotIndex!==null && this.gesture?.type!=="plot-drag"){
       const plot=this.state.plots?.[this.selectedPlotIndex];
@@ -1368,36 +1394,21 @@ export class FarmRenderer {
       path();
       c.fillStyle = "rgba(255, 246, 168, 0.32)";
       c.fill();
-      const seed = CONFIG.crops[this.queuedPlots.get(queueKey)];
-      if (seed && !plot.crop) {
-        c.save();
-        c.globalAlpha *= 0.6;
-        c.font = `${15 * this.scale}px serif`;
-        c.textAlign = "center";
-        c.textBaseline = "middle";
-        c.fillStyle = "#ffffff";
-        c.fillText(seed.emoji, p.x, soilY);
-        c.restore();
-      }
+      const seed = this.queuedPlots.get(queueKey);
+      if (seed && !plot.crop) this.plants.drawPlanned(c, p.x, soilY, this.scale, seed);
     }
+  }
 
+  /** Centro da superfície de terra do canteiro, onde a planta se apoia. */
+  plotSoil(col, row) {
+    const p = this.tileGround(col, row);
+    return { x: p.x, y: p.y - this.tileH * 0.01 - 3 * this.scale };
+  }
+
+  drawPlant(c, soil, plot) {
     if (!plot.crop) return;
-    const crop = CONFIG.crops[plot.crop];
-    const progress = plotReady(plot) ? 1 : plotAge(plot) / plotSeconds(plot);
-    const stage = progress >= 1 ? 3 : progress >= 0.55 ? 2 : progress >= 0.2 ? 1 : 0;
-    c.font = `${Math.round(13 + stage * 3) * this.scale}px serif`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    // A cor da terra não pode vazar para os desenhos das plantas.
-    // Define uma cor verde explícita para os estágios iniciais; emojis
-    // coloridos das culturas maduras mantêm sua própria aparência.
-    c.fillStyle = stage === 0 ? "#42a83b" : stage === 1 ? "#258b36" : "#ffffff";
-    c.fillText(stage === 0 ? "🌱" : stage === 1 ? "🌿" : crop.emoji, p.x, p.y + this.tileH * 0.34 - depth);
-    if (progress >= 1) {
-      c.font = `${9 * this.scale}px Nunito`;
-      c.fillStyle = "#fff";
-      c.fillText("PRONTO", p.x, p.y + this.tileH * 0.75 - depth);
-    }
+    this.plants.draw(c, soil.x, soil.y, this.scale, plot);
+    if (plotReady(plot)) this.plants.drawSparkles(c, soil.x, soil.y, this.scale, plot);
   }
 
   drawHouse(c, x, y) {
