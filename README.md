@@ -19,7 +19,8 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Casinha para o cachorro e cantinho para o gato.
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
 - Onze plantas com desenho próprio em cinco fases, do broto à colheita, com o fruto preso ao pé.
-- Escolha entre fazendeiro e fazendeira, com troca a qualquer momento na aba Mais.
+- Escolha entre fazendeiro e fazendeira, com troca a qualquer momento em Mais, Personagem.
+- Aba Mais em lista: como jogar, conta, personagem, clima, ferramentas de teste e recomeçar, cada parte abre ao toque.
 - Pedidos dos vizinhos, com um especial por dia, que pagam em moedas e experiência.
 - Níveis que liberam sementes e itens novos.
 - Dia e noite pela hora de verdade, com lampiões que acendem, e chuva que faz as plantas crescerem duas vezes mais rápido.

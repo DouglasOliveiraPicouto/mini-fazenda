@@ -19,6 +19,7 @@ import { createOrdersPanel } from "./ui/ordersPanel.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
 import { createLocalWeather } from "./systems/localWeather.js";
 import { createWeatherPanel } from "./ui/weatherPanel.js";
+import { createMoreMenu } from "./ui/moreMenu.js";
 import { applyTurn, onScreenShape, screenRect, toggleTurn } from "./ui/screen.js";
 
 // Celular em pé ou deitado: a fazenda ocupa a tela inteira. Igual ao game.css.
@@ -749,9 +750,7 @@ function setFarmExpanded(expanded){
 expandFarmBtn.addEventListener("click",()=>{
   setFarmExpanded(!worldPanel.classList.contains("farm-expanded"));
 });
-const devToolsBtn=document.querySelector("#devToolsBtn");
-const devToolsPanel=document.querySelector("#devToolsPanel");
-devToolsBtn.addEventListener("click",()=>{devToolsPanel.hidden=!devToolsPanel.hidden;devToolsBtn.setAttribute("aria-expanded",String(!devToolsPanel.hidden));});
+const moreMenu=createMoreMenu();
 document.querySelector("#addTestCoinsBtn").addEventListener("click",()=>{
   state.coins+=1000000;
   persist();
@@ -763,7 +762,6 @@ document.querySelector("#addTestLevelsBtn").addEventListener("click",()=>{
 });
 document.querySelectorAll("[data-test-danger]").forEach(button=>button.addEventListener("click",()=>{
   const kind=button.dataset.testDanger;
-  devToolsPanel.hidden=true;devToolsBtn.setAttribute("aria-expanded","false");
   if(renderer.dangers.visit){notify("Espere a visita de agora terminar.");return;}
   if(!renderer.dangers.canSend(state,kind)){
     notify({crow:"Plante milho, trigo ou girassol primeiro.",mouse:"Plante cenoura ou batata primeiro.",wolf:"Primeiro ponha um galinheiro com galinhas que não estejam assustadas."}[kind],2600);
@@ -787,7 +785,6 @@ document.querySelector("#copyDiagnosticBtn").addEventListener("click",async()=>{
   const report={format:"mini-fazenda-diagnostic-v1",createdAt:new Date().toISOString(),description:description||"",environment:{userAgent:navigator.userAgent,language:navigator.language,online:navigator.onLine,viewport:{width:innerWidth,height:innerHeight,devicePixelRatio},screen:{width:screen.width,height:screen.height},expanded:worldPanel.classList.contains("farm-expanded")},game:{camera:{...renderer.camera},canvas:{width:rect.width,height:rect.height},pointerCount:renderer.pointers.size,gesture:renderer.gesture?.type||null,modes:{fence:!!state.fenceMode,plot:!!state.plotMode},selected:{plot:renderer.selectedPlotIndex??null,animal:renderer.selectedAnimalIndex??null,fence:renderer.selectedFenceIndex??null,tree:renderer.selectedTreeIndex??null,pond:!!renderer.selectedPond}},recentEvents:diagnosticLog.slice(-120)};
   try{await copyDiagnosticText(JSON.stringify(report,null,2));notify("Relatório copiado. Cole aqui para eu analisar.");}catch(error){notify(error.message);}
 });
-document.addEventListener("pointerdown",event=>{if(!devToolsPanel.hidden&&!devToolsPanel.contains(event.target)&&event.target!==devToolsBtn){devToolsPanel.hidden=true;devToolsBtn.setAttribute("aria-expanded","false");}});
 
 let selectedPlotPosition=null;
 const plotActions=document.querySelector("#plotActions");
@@ -1322,6 +1319,7 @@ function setMobileView(view){
     if(active) button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");
   });
+  moreMenu.close();
   // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
   if(view!=="farm") renderUI(state,uiHandlers);
   window.scrollTo({top:0,behavior:"smooth"});
@@ -1336,7 +1334,7 @@ function shopCategoryChanged(){
 mobileNavItems.forEach(button=>button.addEventListener("click",()=>setMobileView(button.dataset.view)));
 
 /* Clima: o da cidade de quem joga, com permissão, ou o do jogo. */
-const weatherLabel=document.querySelector(".weather"),weatherBtn=document.querySelector("#weatherBtn");
+const weatherLabel=document.querySelector(".weather"),weatherBtn=document.querySelector("#weatherBtn"),weatherNote=document.querySelector("#weatherNote");
 let lastWeather=null;
 // A chuva que caiu com o jogo fechado espera um instante pelas notícias da cidade.
 let weatherSettled=false;
@@ -1362,6 +1360,7 @@ function followWeather(){
     weatherBtn.textContent=icon;
     weatherBtn.setAttribute("aria-label",`Clima: ${text}`);
   }
+  weatherNote.textContent=localWeather.on?"Igual ao da sua cidade":"Usar o tempo da sua cidade";
   weatherPanel.update();
   if(!weatherSettled||(lastWeather?.night===night&&lastWeather.rain===rain))return;
   const before=lastWeather;

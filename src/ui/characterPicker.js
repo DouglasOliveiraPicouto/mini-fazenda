@@ -1,10 +1,11 @@
 /**
  * Escolha do personagem: a janela que aparece ao começar uma fazenda e os mesmos
- * botões na aba Mais, que ficam sempre à mão para trocar.
+ * botões em Mais, Personagem, para trocar quando quiser.
  */
 export function createCharacterPicker(characters, onPick) {
   const dialog = document.querySelector("#characterChoice");
   const behind = document.querySelectorAll(".app, .mobile-nav");
+  const note = document.querySelector("#characterNote");
   const buttons = [];
   document.querySelectorAll("[data-character-list]").forEach(list => {
     for (const [key, { name, portrait }] of Object.entries(characters)) {
@@ -28,6 +29,7 @@ export function createCharacterPicker(characters, onPick) {
     /** current: personagem em uso, ou null para pedir a escolha. */
     update(current) {
       buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.character === current)));
+      note.textContent = characters[current]?.name || "";
       if (dialog.hidden === !current) setOpen(!current);
     }
   };
