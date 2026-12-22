@@ -606,3 +606,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Nenhuma visita perigosa começa durante a pesca, e o presente diário não abre por cima dela.
 - Ferramentas de teste: "Encher o lago de peixes". Imagens novas: `lago.webp`, `agua.webp` e `peixes.webp`.
 - Testado em Chromium simulando iPhone, em pé, deitado, girado pelo botão e em tela de 320 pontos, e no computador: pescar os seis peixes, chuva e noite, lago vazio, vender, entregar, reabrir o jogo durante a pesca, terreno cercado com e sem porteira, interromper a caminhada, visitar um amigo e abrir sem internet; e, com as cercas novas, pular a tela no caminho. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-22 — Computador organizado como o celular (cache v238)
+- A pedido, no computador e no tablet a fazenda ocupa a tela inteira, com moedas e nível em cima e o menu embaixo. Antes, Pedidos, Loja, Armazém e Mais ficavam todos abertos em uma coluna ao lado.
+- Cada parte abre em uma janela por cima da fazenda, uma de cada vez. Fecha no ✕, clicando fora dela, em Fazenda ou com Esc. Moedas e nível continuam à vista com a janela aberta.
+- Esc também encerra o que estiver em andamento na fazenda: sementes, colocar item, cercas, preparar terra, compra de terreno, pesca e visita.
+- Comprar algo para colocar, ou escolher Plantar, fecha a Loja e leva à fazenda, como já era no celular.
+- A câmera aproxima mais a fazenda em telas grandes (`comfortCell` em `src/game/farm.js`).
+- Saíram o título "Minha fazenda", o botão Expandir, que perdeu a função, e o Recomeçar do rodapé, que continua em Mais.
+- As regras do computador ficam juntas, no fim de `styles/game.css`.
+- Testado em Chromium, de 660 a 2560 pontos de largura: abrir e fechar cada janela, comprar, plantar, colocar a fábrica, cercas, preparar terra, terreno, pescar, presente, zoom com a roda do mouse e mudar o tamanho da janela. As telas do celular em pé, deitado e de 320 pontos ficaram idênticas às de antes, comparadas ponto a ponto sem o desenho da fazenda. Teste no motor do Safari e em aparelho real ainda não executado.
