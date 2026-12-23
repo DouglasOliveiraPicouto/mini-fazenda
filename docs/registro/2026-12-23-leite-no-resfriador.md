@@ -1,7 +1,7 @@
 # Leite que não ia para o resfriador
 
 - **Quem:** Claude
-- **Situação:** pronto
+- **Situação:** pronto, publicado com o cache v296
 - **Objetivo:** o Douglas viu que o leite não estava indo para o resfriador e pediu para conferir e corrigir.
 - **Arquivos:** `src/main.js` (funções do resfriador e o toque na vaca), `src/ui/shop.js` (cartão do resfriador)
 - **Causa encontrada:** o resfriador comprado já aparecia na fazenda, mas ficava com `installed: false` até ser arrastado. Até lá o balde ficava na vaca, nada era guardado e tocar nele não dizia nada. Levá-lo com Selecionar área também não o ligava. Não deu para ver a fazenda do Douglas, então não está confirmado que era o caso dele.
