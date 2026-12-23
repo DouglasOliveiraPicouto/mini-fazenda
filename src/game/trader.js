@@ -19,6 +19,7 @@ export class TraderSprites {
     this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     this.here = false;
     this.changed = -Infinity;       // quando começou a chegar ou a ir embora
+    this.goodbye = null;            // quando começou a acenar, depois de vender tudo
     this.mask = null;
     this.onReady = onReady;
   }
@@ -36,10 +37,13 @@ export class TraderSprites {
   /** moving: mostra a chegada ou a partida; sem isso, ele já estava ali. */
   set(here, moving) {
     if (here === this.here) return;
-    if (here) this.load();
+    if (here) { this.load(); this.goodbye = null; }
     this.here = here;
     this.changed = moving && !this.still ? performance.now() : -Infinity;
   }
+
+  /** Vendeu tudo: acena sem parar até sumir. */
+  wave() { this.goodbye ??= performance.now(); }
 
   /** De 0, longe, a 1, no lugar. */
   progress(now = performance.now()) {
@@ -78,8 +82,8 @@ export class TraderSprites {
     c.drawImage(this.cart, -CART_BOX * FEET.x, -CART_BOX * FEET.y - bob, CART_BOX, CART_BOX);
     if (this.person.naturalWidth) {
       const since = now - this.changed - ROLL_MS, turn = (this.changed === -Infinity ? now : Math.max(0, since)) % WAVE_EVERY;
-      const waving = !this.still && t === 1 && turn < WAVE * WAVE_MS;
-      const frame = waving ? IDLE + Math.floor(turn / WAVE_MS) : this.still ? 0 : Math.floor(now / IDLE_MS) % IDLE;
+      const leaving = this.goodbye !== null, waving = !this.still && (leaving || t === 1 && turn < WAVE * WAVE_MS);
+      const frame = waving ? IDLE + Math.floor((leaving ? now - this.goodbye : turn) / WAVE_MS) % WAVE : this.still ? 0 : Math.floor(now / IDLE_MS) % IDLE;
       const step = this.moving ? Math.abs(Math.sin(now / 170)) * 2.4 : 0;
       c.fillStyle = "rgba(52,78,40,.22)";
       c.beginPath(); c.ellipse(PERSON.x, PERSON.y - 1, 15, 5, 0, 0, Math.PI * 2); c.fill();
@@ -92,7 +96,7 @@ export class TraderSprites {
   /** Balão que chama a atenção até a pessoa ver o que ele trouxe. */
   drawBubble(c, x, y, scale, now = performance.now()) {
     const bob = this.still ? 0 : Math.sin(now / 420) * 1.6;
-    drawBadge(c, x + BUBBLE.x * scale, y + (BUBBLE.y + bob) * scale, scale, { emoji: "🧳" }, 1);
+    drawBadge(c, x + BUBBLE.x * scale, y + (BUBBLE.y + bob) * scale, scale, { emoji: this.goodbye === null ? "🧳" : "👋" }, 1);
   }
 
   /** dx, dy: distância do toque até a carroça no chão. */
