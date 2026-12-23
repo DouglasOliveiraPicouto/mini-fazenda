@@ -33,7 +33,7 @@ function describe({ kind, key, goal }) {
     }
     case "order": return { text: `Entregue ${goal} pedidos`, art: "📋", where: "Aos vizinhos" };
     case "special": return { text: "Entregue o pedido especial", art: "⭐", where: "O do dia, em Pedidos" };
-    default: return { text: `Ganhe ${goal} moedas vendendo`, art: COIN, where: "No Armazém" };
+    default: return { text: `Ganhe ${goal} moedas vendendo`, art: COIN, where: "No Armazém ou na banca" };
   }
 }
 const medalText = (id, goal) => {
