@@ -848,7 +848,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagens novas, em arquivos separados: `cavalo-`, `cabra-` e `pato-sprites.webp`, `loja-animais.webp` e `produtos-animais.webp`. Vozes do pacote earshot, com a origem em `assets/sons/CREDITOS.txt`.
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, recolher, vender, entregar com o cavalo, fazer as duas receitas e reabrir o jogo. O lobo não ataca os patos. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-23 — Fonte, coreto, caminho de pedra e ponte no lago
+### 2026-12-23 — Fonte, coreto, caminho de pedra e ponte no lago (cache v273)
 - A pedido, quatro enfeites novos em Loja, Enfeites: Caminho de pedra (nível 2, 5 moedas por espaço), Fonte da praça (nível 6, 800), Ponte do lago (nível 7, 1.200) e Coreto (nível 9, 1.500).
 - O caminho é desenhado passando o dedo, no mesmo modo de preparar a terra (`state.paving`, com `placePaving` em `src/main.js`). Cada espaço é pago ao ser colocado; Desfazer devolve as moedas, e tocar em uma pedra, no modo de desenhar, guarda essa pedra na Loja. É chão: fica embaixo de tudo, e o personagem anda por cima. O espaço não aceita canteiro, animal nem outro item.
 - A fonte e o coreto ocupam 2 × 2 espaços. A água da fonte é desenhada em `src/game/plaza.js` e fica parada com movimento reduzido. O coreto ilumina a fazenda à noite.
