@@ -1,5 +1,5 @@
 // De onde vem o tempo da cidade. Cada consulta devolve { hours, temperature }, com `hours` em
-// pares [hora do relógio, { rain, clouds }], de 0 a 1. Nenhuma guarda nada.
+// pares [hora do relógio, { rain, clouds, storm }]: de 0 a 1 e, em `storm`, se troveja. Nenhuma guarda nada.
 const TIMEOUT_MS = 6000;
 const HOUR = 3600;
 /** Até esta distância o aeroporto vê o mesmo céu, em km, e por quanto tempo isso vale. */
@@ -23,7 +23,7 @@ const LIGHT_RAIN = [51, 53, 56, 61, 66, 71, 80, 85];
 function fromCode(code, cover) {
   const rain = code < 51 ? 0 : LIGHT_RAIN.includes(code) ? 0.55 : 1;
   // 45 e 48 são nevoeiro.
-  return { rain, clouds: code >= 45 ? 1 : cloudsFrom(cover) };
+  return { rain, clouds: code >= 45 ? 1 : cloudsFrom(cover), storm: code >= 95 };
 }
 
 /** Open-Meteo: três dias para trás e três para a frente. */
@@ -47,7 +47,7 @@ async function metNorway({ lat, lon }) {
   const hours = properties.timeseries.filter(({ data }) => data.next_1_hours).map(({ time, data }) => {
     const symbol = data.next_1_hours.summary.symbol_code;
     const rain = !/rain|sleet|snow/.test(symbol) ? 0 : /light/.test(symbol) ? 0.55 : 1;
-    return [hourOf(Date.parse(time) / 1000), { rain, clouds: rain || symbol === "fog" ? 1 : cloudsFrom(data.instant.details.cloud_area_fraction) }];
+    return [hourOf(Date.parse(time) / 1000), { rain, clouds: rain || symbol === "fog" ? 1 : cloudsFrom(data.instant.details.cloud_area_fraction), storm: /thunder/.test(symbol) }];
   });
   if (!hours.length) throw new Error("clima: previsão vazia");
   return { hours, temperature: properties.timeseries[0].data.instant.details.air_temperature };
@@ -65,7 +65,7 @@ async function airport(place, now) {
     .map(station => ({ ...station, km: distanceKm(place, station) }))
     .filter(({ km }) => km <= NEAR_KM)
     .sort((a, b) => a.km - b.km || b.at - a.at)[0];
-  return near ? { sky: { rain: near.rain, clouds: near.rain || near.fog ? 1 : cloudsFrom(near.cover) }, at: near.at, temperature: near.temp } : null;
+  return near ? { sky: { rain: near.rain, clouds: near.rain || near.fog ? 1 : cloudsFrom(near.cover), storm: !!near.storm }, at: near.at, temperature: near.temp } : null;
 }
 
 /**

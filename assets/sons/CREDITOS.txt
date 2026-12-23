@@ -27,6 +27,8 @@ Os outros
   agua: "Water Blop #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/water-blop-1-s3427.html
   agua: "Water Blop #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/water-blop-2-s3428.html
   agua: "Water Blop #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/water-blop-3-s3429.html
+  trovao: "Forest Thunder" by Electroviolence (CC0 1.0), https://freesound.org/people/Electroviolence/sounds/234536
+  trovao: "Thunder" by Fission9 (CC0 1.0), https://freesound.org/people/Fission9/sounds/465314
   porco: "Pig Grunt" by qubodup (CC0 1.0), https://freesound.org/people/qubodup/sounds/442907/
   porco: "Pig Sound" by qubodup (CC0 1.0), https://freesound.org/people/qubodup/sounds/442905/
   cachorro: "Barking Dog #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/barking-dog-2-s2954.html

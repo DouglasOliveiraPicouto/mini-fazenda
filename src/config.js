@@ -250,12 +250,20 @@ export const CONFIG = {
    *   showers: pancadas inventadas para quem não usa o clima da própria cidade. A cada `every`
    *     segundos há esta chance de uma chuva de `seconds`
    *   drySeasonShowers: o mesmo, para cidades sem nenhuma chuva nos últimos três dias
+   *   stormChance: parte das pancadas inventadas que vêm com raios, só para ver e ouvir
    */
   weather: {
     rainGrowth: 2,
     showers: { every: 15 * 60, chance: 0.6, seconds: 120 },
-    drySeasonShowers: { every: 3 * 60 * 60, chance: 1, seconds: 180 }
+    drySeasonShowers: { every: 3 * 60 * 60, chance: 1, seconds: 180 },
+    stormChance: 0.25
   },
+  /**
+   * Cogumelos que nascem na beira da mata depois da chuva (src/systems/finds.js).
+   *   amount: quantos por chuva, de quanto a quanto   most: quantos cabem
+   *   rest: segundos até outra chuva trazer mais   last: segundos até sumirem
+   */
+  finds: { product: "mushroom", amount: [3, 5], most: 6, rest: 60 * 60, last: 24 * 60 * 60, xp: 5 },
   /**
    * Pesca no lago (src/systems/fishing.js). Pescar é grátis; o que limita é o número de peixes.
    *   capacity/every: quantos cabem no lago e segundos para voltar um; na chuva, rainGrowth vezes mais rápido

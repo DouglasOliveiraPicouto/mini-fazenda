@@ -17,7 +17,7 @@ import { growthLeft, isTree } from "./game/trees.js";
 import { isMachine, planRoute } from "./game/machines.js";
 import { cleanJobs, isFactory, isWorking, startJobs, takeJobs } from "./game/factory.js";
 import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime, prepareCoops } from "./game/coop.js";
-import { cloudiness, forcedWeather, forceWeather, isForced, isNaturalNight, isNight, isRaining, isWatering, setRealWeather, waterPlots } from "./systems/weather.js";
+import { cloudiness, forcedWeather, forceWeather, isForced, isNaturalNight, isNight, isRaining, isStormy, isWatering, lightning, setRealWeather, waterPlots } from "./systems/weather.js";
 import { renderUI } from "./ui/interface.js";
 import { canDeliver, cleanBuilding, finishStages, isBuilding, isBuilt, isUnderWork, milkTime, nextStage, paceAnimals, startStage } from "./game/buildings.js";
 import { createBuildPanel } from "./ui/buildPanel.js";
@@ -25,6 +25,7 @@ import { cleanStall, clearLot, isStall, stallCoins, stallEmpty, stallWaiting, st
 import { createStallPanel } from "./ui/stallPanel.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { createFishingPanel } from "./ui/fishingPanel.js";
+import { FIND_SPOTS, findThere, followFinds, growFinds, prepareFinds, takeFind } from "./systems/finds.js";
 import { chooseFish, FishingSession, keepFish, prepareLake, refreshLake } from "./systems/fishing.js";
 import { CAST, LAKE_SPOT } from "./game/lake.js";
 import { COIN, setCoinText } from "./ui/coin.js";
@@ -115,6 +116,7 @@ const initial={
   orders:[],dailyOrder:null,
   // Peixes no lago e o maior de cada tipo (src/systems/fishing.js).
   lake:null,
+  finds:null, // cogumelos depois da chuva (src/systems/finds.js)
   guide:null, // primeiros passos (src/ui/guide.js)
   dailyGift:null, // presente diário (src/systems/dailyGift.js)
   missions:null,medals:null, // missões do dia e medalhas (src/systems/missions.js e medals.js)
@@ -164,6 +166,7 @@ prepareLevels(state);
 prepareCoops(state);
 prepareOrders(state);
 prepareLake(state);
+prepareFinds(state);
 prepareGift(state);
 prepareMissions(state);
 prepareMedals(state);
@@ -664,7 +667,7 @@ function moveSelectedFence(){
 const actionQueue=[];
  let activeFarmAction=null;
  const queuedFarmKeys=new Set();
- function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.type==="cooler"||action.type==="shoo"||action.type==="fish"?action.type:action.type==="collect"||action.type==="build"||action.type==="drive"?action.key:action.col+":"+action.row;}
+ function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.type==="cooler"||action.type==="shoo"||action.type==="fish"?action.type:action.type==="collect"||action.type==="build"||action.type==="drive"||action.type==="find"?action.key:action.col+":"+action.row;}
  const stillOnFarm=thing=>state.items.includes(thing)||state.animals.includes(thing);
  const catalog=thing=>CONFIG.items[thing.type]||CONFIG.animals[thing.type];
  const isPlotAction=action=>action.type==="plant"||action.type==="harvest"||action.type==="clear";
@@ -714,6 +717,13 @@ const actionQueue=[];
    const action=activeFarmAction;if(!action)return;
        if(action.type==="fish"){
       // Os peixes já foram para o Armazém, um a um.
+    }else if(action.type==="find"){
+      const found=takeFind(state,action.spot);
+      if(found){
+        did("collect",found.product);
+        sound.play("recolher");
+        notify(`+1 ${CONFIG.products[found.product].name.toLowerCase()} no Armazém! 🍄 +${found.xp} XP`);
+      }
     }else if(action.type==="cooler"){
       collectCoolerMilk();
     }else if(action.type==="build"){
@@ -781,6 +791,8 @@ const actionQueue=[];
           if(!renderer.dangers.threats.length){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
         }else if(action.type==="fish"){
           if(!lakeTrip){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
+        }else if(action.type==="find"){
+          if(!findThere(state,action.spot)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
         }else if(action.type==="cooler"){
           if(!state.dairyCooler?.installed||Math.max(0,Number(state.dairyCooler.milk)||0)<=0){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
         }else if(action.type==="collect"){
@@ -808,7 +820,7 @@ const actionQueue=[];
         const path=renderer.findPlayerPath({col:action.col,row:action.row});
         if(!alreadyThere&&!path.length){
           queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;
-          notify(action.type==="shoo"||action.type==="fish"?"Não há caminho livre até lá.":action.type==="milk"?"Não foi possível chegar até essa vaca.":action.type==="cooler"?"Não foi possível chegar até o resfriador.":action.type==="collect"||action.type==="build"||action.type==="drive"?`Não foi possível chegar até ${catalog(action.item).name}.`:"Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
+          notify(action.type==="shoo"||action.type==="fish"||action.type==="find"?"Não há caminho livre até lá.":action.type==="milk"?"Não foi possível chegar até essa vaca.":action.type==="cooler"?"Não foi possível chegar até o resfriador.":action.type==="collect"||action.type==="build"||action.type==="drive"?`Não foi possível chegar até ${catalog(action.item).name}.`:"Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
         }
         const destination=path.length?path[path.length-1]:{col:action.col,row:action.row};
         if(alreadyThere){animateFarmAction(action);return;}
@@ -2008,6 +2020,12 @@ document.querySelector("#testTreeBtn").addEventListener("click",()=>{
   persist();
   notify("O tempo passou para as árvores! 🌳");
 });
+document.querySelector("#testFindsBtn").addEventListener("click",()=>{
+  if(!growFinds(state)){notify("Já há muitos cogumelos. Recolha alguns primeiro. 🍄");return;}
+  persist();
+  setMobileView("farm");
+  notify("Nasceram cogumelos na beira da mata! 🍄");
+});
 document.querySelector("#testGiftBtn").addEventListener("click",()=>{
   Object.assign(state.dailyGift,{day:0,before:0,checked:true});
   persist();
@@ -2040,6 +2058,11 @@ renderer.itemCellEmpty=(col,row)=>!plotCellBlocker(col,row,renderer.itemGhost.it
 renderer.onItemTap=showItemActions;
 renderer.onDogTap=()=>{sound.animal("dog");notify("Au au! 🐶");};
 renderer.onCatTap=()=>{sound.animal("cat");notify("Miau! 🐱");};
+/* Cogumelos depois da chuva: o personagem vai até a beirada do terreno mais perto e recolhe. */
+renderer.onFindTap=spot=>{
+  const {cols,rows,left,top}=renderer.gridSize(),{col,row}=FIND_SPOTS[spot],inside=(value,size)=>Math.max(0,Math.min(size-1,Math.round(value)));
+  queueFarmAction({type:"find",key:`find:${spot}`,spot,col:inside(col,cols)-left,row:inside(row,rows)-top});
+};
 /* Perigos: corvos, ratinho e lobo. As regras estão em src/systems/dangers.js. */
 renderer.isNight=isNight; // com a fazenda escura, corvos e passarinhos dormem
 renderer.isNaturalNight=isNaturalNight; // e o lobo ataca mais, mas só na noite de verdade
@@ -2344,6 +2367,7 @@ let opened=false; // já passou da abertura
 opening.entered.then(()=>{opened=true;});
 const weatherBtn=document.querySelector("#weatherBtn"),weatherNote=document.querySelector("#weatherNote");
 let lastWeather=null;
+let findNews=false; // cogumelos que nasceram e ainda não foram anunciados
 // A chuva que caiu com o jogo fechado espera um instante pelas notícias da cidade.
 let weatherSettled=false;
 const localWeather=createLocalWeather(real=>{
@@ -2353,6 +2377,7 @@ const localWeather=createLocalWeather(real=>{
 const weatherPanel=createWeatherPanel(localWeather,{current:weatherNow,isForced,onChange:followWeather});
 function weatherNow(){
   const night=isNight(),clouds=cloudiness();
+  if(isStormy())return {icon:"⛈️",text:night?"Noite de tempestade":"Tempestade"};
   if(isRaining())return {icon:"🌧️",text:night?"Noite de chuva":"Chovendo"};
   if(clouds>.85)return {icon:"☁️",text:night?"Noite nublada":"Nublado"};
   if(night)return {icon:"🌙",text:"Noite na fazenda"};
@@ -2369,11 +2394,17 @@ function followWeather(){
   }
   weatherNote.textContent=isForced()?`${text}, escolhido por você`:localWeather.known?"Igual ao da sua cidade":localWeather.on?"Sem notícias da sua cidade agora":"Dia, noite, sol ou chuva";
   weatherPanel.update();
+  // Nos primeiros passos a chuva passa sem trazer cogumelos: já há muito para aprender.
+  const grown=weatherSettled&&!visitView.open?followFinds(state,!!state.character&&!guide.active):0;
+  if(grown){renderer.draw();findNews=true;}
+  // O aviso espera a pessoa chegar à fazenda.
+  if(findNews&&opened&&!document.querySelector(WINDOW_OPEN)){findNews=false;notify("A chuva deixou cogumelos na beira da mata! 🍄",3200);}
   if(!weatherSettled||(lastWeather?.night===night&&lastWeather.rain===rain))return;
   const before=lastWeather;
   lastWeather={night,rain};
   // Ao abrir o jogo só a chuva é novidade: ela muda o tempo das plantas.
-  if(rain&&!before?.rain&&(before||isWatering()))notify(isWatering()?"Está chovendo! As plantas crescem mais rápido. 🌧️":"Chuva só para ver: as plantas não crescem mais rápido. 🌧️");
+  if(rain&&!before?.rain&&(before||isWatering()))notify(isWatering()?isStormy()?"Tempestade na fazenda! As plantas crescem mais rápido. ⛈️":"Está chovendo! As plantas crescem mais rápido. 🌧️":"Chuva só para ver: as plantas não crescem mais rápido. 🌧️");
+  else if(before?.rain&&!rain)notify(state.finds.at>Date.now()-2000?"A chuva passou e deixou cogumelos na beira da mata! 🍄":night?"A chuva passou. 🌙":"A chuva passou. Olhe o arco-íris! 🌈",3200);
   else if(before&&night!==before.night)notify(night?(state.items.some(item=>item.type==="lamp")?"Anoiteceu. Os lampiões acenderam! 🌙":"Anoiteceu na fazenda. 🌙"):"Bom dia! O sol nasceu na fazenda. ☀️");
 }
 Promise.resolve(localWeather.refresh()).finally(()=>{
@@ -2384,7 +2415,7 @@ Promise.resolve(localWeather.refresh()).finally(()=>{
 });
 weatherBtn.addEventListener("click",weatherPanel.open);
 document.querySelector("#weatherSettingBtn").addEventListener("click",weatherPanel.open);
-const WEATHER_CHOICES={auto:null,on:true,off:false};
+const WEATHER_CHOICES={auto:null,on:true,off:false,storm:"storm"};
 document.querySelectorAll("[data-weather]").forEach(group=>{
   const kind=group.dataset.weather;
   const show=()=>group.querySelectorAll("button").forEach(button=>button.setAttribute("aria-pressed",String(WEATHER_CHOICES[button.dataset.choice]===forcedWeather(kind))));
@@ -2403,7 +2434,17 @@ function voices(){
   if(visitView.open||lakeTrip||!document.body.classList.contains("mobile-view-farm"))return [];
   return [...state.animals.map(animal=>animal.type),...["dog","cat"].filter(pet=>state[pet]),...state.items.filter(item=>isCoop(item)&&hensIn(item)).map(()=>"hen")];
 }
-function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();tellStall();tellGoals();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(stallPanel.open)stallPanel.update(state,selectedItem);followMachine();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
+let lastStrike=null;
+/** O trovão chega um pouco depois do clarão, mais fraco quando o raio cai longe. */
+function followThunder(){
+  const strike=lightning();
+  if(!strike||strike.id===lastStrike)return;
+  lastStrike=strike.id;
+  if(strike.age>2)return;
+  const far=strike.id%3;
+  setTimeout(()=>sound.play("trovao",{volume:1-far*.25}),400+far*700);
+}
+function tick(){followWeather();followThunder();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();tellStall();tellGoals();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(stallPanel.open)stallPanel.update(state,selectedItem);followMachine();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
 function persistAndDraw(){saveGame(state);tick();}
 sound.follow(state); // o ponto de partida, sem som
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();setInterval(persistAndDraw,1000);
@@ -2433,6 +2474,7 @@ async function resetFarm(){
   renderer.dangers.reset();
   prepareOrders(state);
   prepareLake(state);
+  prepareFinds(state);
   prepareGift(state);
   prepareMissions(state);
   prepareMedals(state);
