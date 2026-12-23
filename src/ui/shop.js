@@ -30,7 +30,7 @@ const PICTURES = [
 /** Construções com imagem própria, assets/loja-obras.webp, em uma linha só. */
 const WORKS = ["silo", "mill", "greenhouse"];
 /** Os que vieram depois têm imagem própria, assets/loja-animais.webp, em uma linha só. */
-const ANIMAL_PICTURES = ["horse", "goat", "duck"];
+const ANIMAL_PICTURES = ["horse", "goat", "duck", "drake"];
 /** Ordem dos desenhos em assets/loja-enfeites.webp. */
 const ORNAMENTS = ["plazafountain", "bandstand", "stonepath", "bridge"];
 /** A vaca com o bezerro tem imagem própria, assets/loja-vaca-bezerro.webp. */

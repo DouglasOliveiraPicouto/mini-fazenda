@@ -8,7 +8,8 @@ import { Dog } from "./dog.js";
 import { Cat, CritterSprites, HenFlock, hopSpaces } from "./critters.js";
 import { Dangers, distance } from "../systems/dangers.js";
 import { Wildlife, farScale } from "../systems/wildlife.js";
-import { edgeBetween, FenceSprites, hopLift, isLow, jumpEdges, nearFence, neighborStyle, separated, styled, styleOf } from "./fences.js";
+import { isDuck } from "./brood.js";
+import { edgeBetween, FenceSprites, flutterLift, hopLift, isLow, jumpEdges, nearFence, neighborStyle, separated, styled, styleOf } from "./fences.js";
 import { TRADER_SPOT, TraderSprites } from "./trader.js";
 import { edgeKey, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
 import { landPrice, plotReady } from "../systems/economy.js";
@@ -136,7 +137,7 @@ export class FarmRenderer {
     this.farmer3D = null;
     this.animals = new AnimalSprites(() => { this.draw(); this.startAmbientAnimation(); });
     // Onde estão as vacas, os bois e os bezerros, que passeiam e se abrigam da chuva.
-    this.strolls = new Strolls({ still: this.animals.still });
+    this.strolls = new Strolls({ still: this.animals.still, grid: () => this.gridSize(), onReady: () => this.draw() });
     // Devolve se o animal está na fila do personagem e deve esperar por ele.
     this.isTending = null;
     this.dog = new Dog(() => { this.draw(); this.startAmbientAnimation(); });
@@ -645,7 +646,7 @@ export class FarmRenderer {
       }
       const animalIndex = bubbleIndex !== -1 ? bubbleIndex : this.animalAt(point.x, point.y);
       const item = bubbleIndex === -1 ? this.itemAt(point.x, point.y) : null;
-      const animal = this.state.animals?.[animalIndex], standing = animal && this.animalPlace(animal, animalIndex);
+      const animal = this.state.animals?.[animalIndex], standing = animal && (isDuck(animal) && this.duckTouch(animal, animalIndex, point.x, point.y) !== "body" ? this.strolls.yieldPlace(animal, animalIndex) : this.animalPlace(animal, animalIndex));
       if (bubbleIndex === -1 && this.dogAt(point.x, point.y, item, standing)) {
         this.selectedAnimalIndex = null;
         this.gesture = { type: "dog-tap", pointerId: e.pointerId };
@@ -1540,7 +1541,7 @@ export class FarmRenderer {
     });
 
     // O lago é chão: fica atrás de tudo o que está de pé.
-    if (this.state.pond) this.atLake(c, () => this.lake.draw(c, { bridge: !!this.state.bridge, stock: this.state.lake?.fish ?? null, rain: this.sky.rain, night: this.sky.night, session: this.fishing }));
+    if (this.state.pond) this.atLake(c, () => this.lake.draw(c, { bridge: !!this.state.bridge, stock: this.state.lake?.fish ?? null, rain: this.sky.rain, night: this.sky.night, session: this.fishing, swimmers: front => this.strolls.ducks.drawSwimmers(c, this.ducks(), front, this.selectedAnimalIndex) }));
 
     // Todos os elementos que ocupam o mundo compartilham uma única fila
     // de profundidade. Quanto mais ao sul (maior Y de contato com o chão),
@@ -1568,6 +1569,7 @@ export class FarmRenderer {
     // ponto de contato com o terreno, não da altura da cabeça ou do corpo.
     (this.state.animals||[]).forEach((animal,index)=>{
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
+      if(isDuck(animal)){this.queueDuck(c,animal,index,addLayer);return;}
       const place=this.animalPlace(animal,index),p=this.tileGround(place.col+left,place.row+top);
       addLayer(p.y,()=>{
         this.animals.draw(c,p.x,p.y,this.scale,animal,index,place,{selected:index===this.selectedAnimalIndex});
@@ -1575,7 +1577,9 @@ export class FarmRenderer {
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top),index=this.gesture.animalIndex;
-      addLayer(p.y,()=>this.animals.draw(c,p.x,p.y,this.scale,this.state.animals[index],index,this.strolls.resting(this.state.animals[index],index),{selected:true,preview:true}),"animal-preview");
+      const carried=this.state.animals[index];
+      if(isDuck(carried))addLayer(p.y,()=>{c.save();c.translate(p.x,p.y);c.scale(this.scale,this.scale);this.strolls.ducks.drawPreview(c,0,0,carried,index);c.restore();},"animal-preview");
+      else addLayer(p.y,()=>this.animals.draw(c,p.x,p.y,this.scale,this.state.animals[index],index,this.strolls.resting(this.state.animals[index],index),{selected:true,preview:true}),"animal-preview");
     }
 
     if(this.state.dairyCooler){
@@ -1704,7 +1708,7 @@ export class FarmRenderer {
     if(!this.visiting)(this.state.animals||[]).forEach((animal,index)=>{
       const sign=herdSign(animal),ready=animalReady(animal);
       if((!ready&&!sign) || (this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index)) return;
-      const place=this.animalPlace(animal,index),p=this.tileGround(place.col+left,place.row+top);
+      const place=this.strolls.yieldPlace(animal,index),p=this.tileGround(place.col+left,place.row+top);
       if(sign)this.animals.drawSign(c,p.x,p.y,this.scale,animal,sign);
       if(!ready)return;
       if(animal.type==="cow")this.animals.drawBucket(c,p.x,p.y,this.scale,animal,index,place);
@@ -2213,7 +2217,26 @@ export class FarmRenderer {
   /** Onde o animal está agora: { col, row, right, ... }, de src/game/stroll.js. */
   animalPlace(animal,index) { return this.strolls.of(animal,index); }
 
-  /** Os passeios das vacas, dos bois e dos bezerros. */
+  /** Os patos, com a posição de cada um em state.animals, menos o que está sendo arrastado. */
+  ducks() {
+    return (this.state.animals||[]).map((animal,index)=>({animal,index}))
+      .filter(({animal,index})=>isDuck(animal)&&!(this.gesture?.type==="animal-drag"&&this.gesture.animalIndex===index));
+  }
+  /** Em que parte do pato é o toque: "body", "nest" ou null. */
+  duckTouch(animal,index,screenX,screenY) {
+    const {x,y}=this.lakeCenter();
+    return this.strolls.ducks.hit({x:((screenX-this.camera.x)/this.camera.zoom-x)/this.scale,y:((screenY-this.camera.y)/this.camera.zoom-y)/this.scale},animal,index);
+  }
+  /** O ninho e, em terra, o pato e os patinhos entram na fila de profundidade. */
+  queueDuck(c,animal,index,addLayer) {
+    const {left,top}=this.gridSize(),{ducks}=this.strolls,nest=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
+    addLayer(nest.y-.5,()=>{c.save();c.translate(nest.x,nest.y);c.scale(this.scale,this.scale);ducks.drawNest(c,0,0,animal);c.restore();},"nest");
+    for(const walker of ducks.walkers(animal,index,index===this.selectedAnimalIndex)){
+      addLayer(this.lakeCenter().y+walker.y*this.scale,()=>this.atLake(c,()=>walker.draw(c,flutterLift(this.state,walker))),"duck");
+    }
+  }
+
+  /** Os passeios das vacas, dos bois, dos bezerros e dos patos. */
   updateStrolls(seconds,now) {
     const {state}=this,grid=this.gridSize(),{left,top}=grid,arranging=!!(state.plotMode||state.fenceMode||state.paving||this.itemGhost||this.plotGroup);
     // Tocado, o animal espera um pouco: dá tempo de girar, vender ou arrastar.
@@ -2221,11 +2244,17 @@ export class FarmRenderer {
     if(this.calledIndex!==this.selectedAnimalIndex||touched!=null){this.calledIndex=this.selectedAnimalIndex;this.calledAt=now;}
     const player=state.player?[state.player,...(this.playerMove?[this.playerMove.to,this.playerMove.path.at(-1)]:[])]:[];
     this.strolls.update(state,grid,seconds,{
-      raining:this.sky.rain>.15,home:arranging,
+      raining:this.sky.rain>.15,home:arranging,night:!!this.isNight?.(),fishing:!!this.fishing,bridge:!!state.bridge,view:this.lakeSight(),
       held:(animal,index)=>index===touched||(index===this.selectedAnimalIndex&&now-this.calledAt<CALL_MS)||!!this.isTending?.(animal,index),
       solid:(col,row)=>this.sceneryBlocked(col,row,left,top),
       people:[...player,...(this.drive?[this.drive.place]:[])].map(({col,row})=>({col:Math.round(col),row:Math.round(row)}))
     },now);
+  }
+
+  /** A parte da tela à mostra, em unidades de cenário contadas do centro do lago. */
+  lakeSight() {
+    const {x,y}=this.lakeCenter(),{camera,scale}=this;
+    return {left:(-camera.x/camera.zoom-x)/scale,right:((this.width-camera.x)/camera.zoom-x)/scale,top:(-camera.y/camera.zoom-y)/scale,bottom:((this.height-camera.y)/camera.zoom-y)/scale};
   }
 
   /** O toque é no cachorro? O item ou animal que estiver na frente dele vale primeiro. */
@@ -2256,7 +2285,7 @@ export class FarmRenderer {
     let best=-1,nearest=radius;
     animals.forEach((animal,index)=>{
       if(!animalReady(animal))return;
-      const place=this.animalPlace(animal,index),p=this.tileGround(place.col+left,place.row+top),offset=bubbleOffset(animal,place);
+      const place=this.strolls.yieldPlace(animal,index),p=this.tileGround(place.col+left,place.row+top),offset=bubbleOffset(animal,place);
       const distance=Math.hypot(x-p.x-offset.x*this.scale,y-p.y-offset.y*this.scale);
       if(distance<=nearest){nearest=distance;best=index;}
     });
@@ -2272,6 +2301,7 @@ export class FarmRenderer {
     const order=animals.map((animal,index)=>({animal,index,place:this.animalPlace(animal,index)}))
       .sort((a,b)=>(b.place.col+b.place.row)-(a.place.col+a.place.row)||b.index-a.index);
     for(const {animal,index,place} of order){
+      if(isDuck(animal)){if(this.duckTouch(animal,index,screenX,screenY))return index;continue;}
       const p=this.tileGround(place.col+left,place.row+top);
       if(this.animals.hit((x-p.x)/this.scale,(y-p.y)/this.scale,animal,place)) return index;
     }

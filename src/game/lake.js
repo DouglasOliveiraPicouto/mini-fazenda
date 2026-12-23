@@ -74,14 +74,16 @@ export class Lake {
    * stock: quantos peixes há (null: não se sabe, como na fazenda de outra pessoa).
    * session: a pescaria em andamento, ou null.
    * bridge: a fazenda tem a ponte.
+   * swimmers(front): desenha os patos que nadam por trás (false) ou pela frente (true) do que está sobre a água.
    */
-  draw(c, { bridge = false, stock = null, rain = 0, night = 0, session = null, now = performance.now() } = {}) {
+  draw(c, { bridge = false, stock = null, rain = 0, night = 0, session = null, swimmers = null, now = performance.now() } = {}) {
     const time = this.still ? 0 : now / 1000;
     if (bridge) this.bridged ||= load(BRIDGE_URL, this.onReady);
     const image = bridge && loaded(this.bridged) ? this.bridged : this.image;
     if (!loaded(image)) {
       // Até a imagem chegar, só a água.
       waterPath(c); c.fillStyle = "#3f9fb2"; c.fill();
+      swimmers?.(false); swimmers?.(true);
       return;
     }
     this.layer(c, 0, image);
@@ -92,7 +94,9 @@ export class Lake {
     this.drawShine(c, time, night);
     if (rain > 0.05) this.drawRain(c, rain, now);
     c.restore();
+    swimmers?.(false);
     this.layer(c, 1, image);
+    swimmers?.(true);
     if (!session) this.drawJump(c, stock ?? 1, rain, now);
   }
 

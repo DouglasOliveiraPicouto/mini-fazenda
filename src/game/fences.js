@@ -14,6 +14,7 @@ const BOX = { width: 104.5, height: 78.375 };   // tamanho do quadro na fazenda 
 const FEET = { x: 0.5, y: 0.6941 };              // meio da borda, no chão, dentro do quadro
 const STRIPS = 3;                                // fatias, cada uma com a própria profundidade
 const HOP = 24, HOP_REACH = 0.34;                // altura do pulo e onde ele começa, em espaços
+const FLUTTER = 30, FLUTTER_REACH = 0.5;         // o voo baixo dos patos
 const NEAR = 0.26;                               // distância em que ninguém para, para não encostar
 
 /* ---------- estilos e estoque ---------- */
@@ -68,6 +69,16 @@ export function hopLift(state, point) {
     if (isGate(fence) && gateOpen(fence, state.player)) continue;
     const near = distanceTo(fence, point) / HOP_REACH;
     if (near < 1) lift = Math.max(lift, HOP * (1 - near * near));
+  }
+  return lift;
+}
+
+/** O mesmo para os patos, que passam batendo as asas por cima de qualquer cerca ou porteira. */
+export function flutterLift(state, point) {
+  let lift = 0;
+  for (const fence of state.fences || []) {
+    const near = distanceTo(fence, point) / FLUTTER_REACH;
+    if (near < 1) lift = Math.max(lift, FLUTTER * (1 - near * near));
   }
   return lift;
 }

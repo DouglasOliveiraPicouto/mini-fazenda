@@ -18,7 +18,7 @@ const SAME = .06;                 // o mesmo som não recomeça antes disto, em 
 
 /** Voz de cada animal: arquivo e tom. O boi é mais grave que a vaca, e o bezerro, mais agudo. */
 const VOICES = {
-  cow: ["vaca", 1], bull: ["vaca", .8], calf: ["vaca", 1.35], sheep: ["ovelha", 1], goat: ["cabra", 1], pig: ["porco", 1], duck: ["pato", 1], horse: ["cavalo", 1],
+  cow: ["vaca", 1], bull: ["vaca", .8], calf: ["vaca", 1.35], sheep: ["ovelha", 1], goat: ["cabra", 1], pig: ["porco", 1], duck: ["pato", 1], drake: ["pato", .85], horse: ["cavalo", 1],
   dog: ["cachorro", 1], cat: ["gato", 1], hen: ["galinha", 1], crow: ["corvo", 1], mouse: ["ratinho", 1], wolf: ["lobo", 1]
 };
 const between = ([from, to]) => from + Math.random() * (to - from);
