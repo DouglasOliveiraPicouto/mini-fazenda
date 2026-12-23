@@ -53,6 +53,7 @@ import { createOrdersPanel } from "./ui/ordersPanel.js";
 import { createGiftPanel } from "./ui/giftPanel.js";
 import { createGoalsPanel } from "./ui/goalsPanel.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
+import { SowPlan, affordablePlots, sowTally } from "./systems/sowPlan.js";
 import { createSound } from "./systems/sound.js";
 import { createLocalWeather } from "./systems/localWeather.js";
 import { createWeatherPanel } from "./ui/weatherPanel.js";
@@ -973,35 +974,43 @@ const actionQueue=[];
 let armedSeed=null;       // semente em uso enquanto a escolha está aberta
 let pickerTarget=null;    // canteiro que abriu a escolha
 let sowingMachine=null;   // plantadeira que abriu a escolha
+let sowStep=null;         // dela: "where" (onde plantar?), "all" (terreno todo) ou "parts" (por partes)
 const seedPickerElement=document.querySelector("#seedPicker");
 const seedPicker=createSeedPicker(seedPickerElement,CONFIG.crops,{
   onPick(key){
+    if(sowStep==="parts"){chooseSowSeed(key);return;}
     if(sowingMachine){sowWithMachine(sowingMachine,key);return;}
     const target=pickerTarget&&state.plots.find(plot=>plot.col===pickerTarget.col&&plot.row===pickerTarget.row);
     armSeed(key);
     if(target&&!target.crop)plantSeed(target);
   },
-  onDragStart(key){armSeed(key);seedDragPoint=null;},
+  onDragStart(key){if(sowStep==="parts")chooseSowSeed(key);else armSeed(key);seedDragPoint=null;seedDrag={};},
   onDragOver(x,y){
     const rect=renderer.canvas.getBoundingClientRect(),point={x:x-rect.left,y:y-rect.top};
     // Enquanto o dedo está sobre a escolha, os canteiros atrás dela não contam.
     if(y>=seedPickerElement.getBoundingClientRect().top){seedDragPoint=null;return;}
-    renderer.sweep(seedDragPoint||point,point,"plant");
+    renderer.sweep(seedDragPoint||point,point,sowStep==="parts"?"sow":"plant");
     seedDragPoint=point;
   },
   onClose:()=>closeSeedPicker()
 });
-let seedDragPoint=null;
+let seedDragPoint=null,seedDrag=null;
 function updateSeedPicker(){
-  const plots=sowingMachine?machinePlots(sowingMachine).length:0;
-  seedPicker.update(state,armedSeed,sowingMachine&&`O que plantar em ${plots===1?"1 canteiro":`${plots} canteiros`}?`);
+  const plots=sowingMachine?machinePlots(sowingMachine).length:0,crop=CONFIG.crops[armedSeed];
+  const ask=!sowingMachine?null:sowStep==="where"?"Onde você quer plantar?":sowStep==="all"?`O que plantar em ${plotCount(plots)}?`:crop?`${crop.emoji} Passe o dedo nos canteiros`:"Escolha uma semente para marcar";
+  seedPicker.update(state,armedSeed,ask);
+  seedPickerElement.querySelector("[data-sow=all] small").textContent=`${plotCount(plots)} ${plots===1?"vazio":"vazios"}, uma semente`;
+  const {sowPlan}=renderer;
+  if(!sowPlan)return;
+  sowPlan.keep(plotSowable);
+  seedPicker.showPlan(sowTally(state,sowPlan.seeds.values()),sowPlan.strokes.length>0);
 }
 function openSeedPicker(target){
   finishPlotMode();
   cancelItemPlacement();
   hideItemActions();
   hideAnimalActions();
-  sowingMachine=null;
+  endSowing();
   pickerTarget=target;
   hint.hidden=true;
   updateSeedPicker();
@@ -1013,7 +1022,7 @@ function openSeedPicker(target){
   renderer.revealPlot(target,limit);
 }
 function closeSeedPicker(){
-  armedSeed=null;pickerTarget=null;sowingMachine=null;
+  armedSeed=null;pickerTarget=null;endSowing();
   seedPicker.hide();
   hint.hidden=false;
   renderer.selectedPlotIndex=null;renderer.draw();
@@ -1023,14 +1032,21 @@ function armSeed(key){
   openSeedPicker(null);
   renderer.selectedPlotIndex=null;
 }
+function endSowing(){sowingMachine=sowStep=renderer.sowPlan=null;seedPicker.setStep(null);}
 let lastSupplyWarning=0;
+/** Passar o dedo por vários canteiros não repete o aviso. */
+function warnSupply(text){
+  if(Date.now()-lastSupplyWarning>1500)notify(text);
+  lastSupplyWarning=Date.now();
+}
+function warnNoSeed(seed){
+  const {name,trader}=CONFIG.crops[seed];
+  warnSupply(trader?`Acabaram as sementes de ${name.toLowerCase()}. O vendedor viajante traz mais.`:`Faltam moedas para mais ${name.toLowerCase()}. Venda no Armazém.`);
+}
 function plantSeed(plot){
   if(plot.crop||!armedSeed||queuedFarmKeys.has(`${plot.col}:${plot.row}`))return;
   if(seedSupply(armedSeed)<=pendingPlants(armedSeed)){
-    // Passar o dedo por vários canteiros não repete o aviso.
-    const {name,trader}=CONFIG.crops[armedSeed];
-    if(Date.now()-lastSupplyWarning>1500)notify(trader?`Acabaram as sementes de ${name.toLowerCase()}. O vendedor viajante traz mais.`:`Faltam moedas para mais ${name.toLowerCase()}. Venda no Armazém.`);
-    lastSupplyWarning=Date.now();
+    warnNoSeed(armedSeed);
     return;
   }
   queueFarmAction({type:"plant",col:plot.col,row:plot.row,seed:armedSeed});
@@ -1174,6 +1190,7 @@ document.addEventListener("pointerdown",event=>{
   }
 });
 function showPlotActions(col,row,gesture="hold"){
+  if(renderer.sowPlan){tapSowPlot(state.plots.find(item=>item.col===col&&item.row===row));return;}
   if(renderer.plotGroup){togglePicked(state.plots.find(item=>item.col===col&&item.row===row));return;}
   if(gesture==="tap"){
     plotActions.hidden=true;
@@ -1725,8 +1742,47 @@ itemWorkBtn.addEventListener("click",()=>{
   if(CONFIG.items[item.type].machine==="harvest"){hideItemActions();queueDrive(item);return;}
   openSeedPicker(null);
   sowingMachine=item;
+  setSowStep("where");
+});
+/* Plantadeira: o terreno todo com uma semente, ou partes marcadas com o dedo, cada uma com a sua. */
+function setSowStep(step){
+  sowStep=step;
+  renderer.sowPlan=step==="parts"?new SowPlan():null;
+  seedPicker.setStep(step);
   updateSeedPicker();
-  seedPicker.reveal(selected);
+  if(step!=="where")seedPicker.reveal(selected);
+  renderer.draw();
+}
+function plotSowable(plot){return !!plot&&!plot.crop&&state.plots.includes(plot)&&!queuedFarmKeys.has(`${plot.col}:${plot.row}`);}
+function chooseSowSeed(key){
+  armedSeed=selected=state.selectedSeed=key;
+  updateSeedPicker();
+}
+/** `seed` vazia desmarca o canteiro. */
+function markSow(plot,seed,stroke){
+  const {sowPlan}=renderer;
+  if(!sowPlan||!plotSowable(plot)||sowPlan.seeds.get(plot)===seed)return;
+  if(seed&&!sowTally(state,new Map(sowPlan.seeds).set(plot,seed).values()).enough){warnNoSeed(seed);return;}
+  sowPlan.mark(plot,seed,stroke);
+  updateSeedPicker();renderer.draw();
+}
+/** Um toque marca ou, no que já tem esta semente, desmarca. */
+function tapSowPlot(plot){
+  if(!plot)return;
+  if(!plotSowable(plot)){warnSupply("Este canteiro já está ocupado. Marque os vazios.");return;}
+  const marked=renderer.sowPlan.seeds.get(plot);
+  if(!armedSeed&&!marked){warnSupply("Escolha primeiro uma semente.");return;}
+  markSow(plot,marked&&(!armedSeed||marked===armedSeed)?null:armedSeed);
+}
+seedPickerElement.querySelector("[data-sow=all]").addEventListener("click",()=>setSowStep("all"));
+seedPickerElement.querySelector("[data-sow=parts]").addEventListener("click",()=>setSowStep("parts"));
+seedPickerElement.querySelector("[data-sow=undo]").addEventListener("click",()=>{renderer.sowPlan?.undo();updateSeedPicker();renderer.draw();});
+/** O custo já está à vista ao lado do botão: aqui ela não pergunta de novo. */
+seedPickerElement.querySelector("[data-sow=go]").addEventListener("click",()=>{
+  const item=sowingMachine,seeds=renderer.sowPlan?.seeds;
+  if(!seeds?.size)return;
+  closeSeedPicker();
+  if(state.items.includes(item))queueDrive(item,{seeds});
 });
 /** A plantadeira usa as sementes guardadas e, se faltarem, pergunta antes de comprar. */
 async function sowWithMachine(item,seed){
@@ -1748,13 +1804,17 @@ function queueDrive(item,work={}){
   if(!cell){notify(`Não foi possível chegar até ${CONFIG.items[item.type].name}.`);return;}
   queueFarmAction({type:"drive",key:driveKey(item),item,...work,...cell});
 }
+/** Semente do canteiro: a da parte em que ele está ou a do terreno todo. Na colheita, nenhuma. */
+const seedFor=({seed,seeds},plot)=>seeds?seeds.get(plot):seed;
 function startDrive(action){
-  const {item,seed}=action,plan=plots=>planRoute(state,item,plots,renderer.gridSize());
-  let route=plan(machinePlots(item));
-  const most=seed?Math.min(action.amount,seedSupply(seed)):Infinity;
-  // Sem semente para todos, ela não passeia pelos canteiros que vão ficar vazios.
-  if(route.jobs.length>most)route={...plan(route.jobs.slice(0,most).map(({plot})=>plot)),missed:[]};
-  Object.assign(action,{done:0,xp:0,crops:{},missed:route.missed.length});
+  const {item,seed,seeds}=action,plan=plots=>planRoute(state,item,plots,renderer.gridSize());
+  let route=plan(machinePlots(item).filter(plot=>!seeds||seeds.has(plot)));
+  if(seed||seeds){
+    // Sem semente para todos, ela não passeia pelos canteiros que vão ficar vazios.
+    const plots=affordablePlots(state,route.jobs.slice(0,action.amount).map(({plot})=>plot),plot=>seedFor(action,plot));
+    if(plots.length<route.jobs.length)route={...plan(plots),missed:[]};
+  }
+  Object.assign(action,{done:0,xp:0,crops:{},sown:{},missed:route.missed.length});
   if(!route.jobs.length){finishFarmAction();return;}
   sound.motor(true);
   renderer.startDrive(item,route,{onWork:plots=>workPlots(action,plots),onDone(){sound.motor(false);finishFarmAction();}});
@@ -1764,9 +1824,11 @@ function workPlots(action,plots){
   for(const plot of plots){
     // Um corvo, um amigo ou a própria pessoa pode ter mudado o canteiro no caminho.
     if(!state.plots.includes(plot))continue;
-    if(action.seed){
-      if(plot.crop||seedSupply(action.seed)<1)continue;
-      sowPlot(plot,action.seed);
+    const seed=seedFor(action,plot);
+    if(seed){
+      if(plot.crop||seedSupply(seed)<1)continue;
+      sowPlot(plot,seed);
+      action.sown[seed]=(action.sown[seed]||0)+1;
       action.done++;
     }else if(plotReady(plot)){
       const crop=plot.crop,key=harvestKey(plot),amount=reapPlot(plot);
@@ -1776,12 +1838,12 @@ function workPlots(action,plots){
     }
   }
   if(action.done===before)return;
-  sound.play(action.seed?"plantar":"colher",{volume:.7});
+  sound.play(action.seed||action.seeds?"plantar":"colher",{volume:.7});
   persist();
 }
-function tellDrive({seed,done,xp,crops,missed}){
-  const lines=[];
-  if(done&&seed)lines.push(`${CONFIG.crops[seed].name} em ${done===1?"1 canteiro":`${done} canteiros`}! ${CONFIG.crops[seed].emoji}`);
+function tellDrive({sown,done,xp,crops,missed}){
+  const lines=[],planted=Object.entries(sown);
+  if(planted.length)lines.push(`${planted.map(([seed,amount],index)=>`${index?CONFIG.crops[seed].name.toLowerCase():CONFIG.crops[seed].name} em ${index?amount:plotCount(amount)}`).join(", ")}! ${planted.map(([seed])=>CONFIG.crops[seed].emoji).join("")}`);
   else if(done)lines.push(`Colheita no Armazém: ${harvestList(crops)} +${xp} XP.`);
   if(missed)lines.push(`${missed===1?"1 canteiro ficou":`${missed} canteiros ficaram`} sem caminho. Ponha uma porteira na cerca ou abra espaço para a máquina.`);
   notify(lines.join(" ")||"Não sobrou nada para fazer nos canteiros.",missed?6000:3600);
@@ -2448,6 +2510,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout
 renderer.sweepTask=plot=>plotReady(plot)?"harvest":!plot.crop&&armedSeed?"plant":null;
 renderer.onPlotSweep=(plot,task)=>{
   if(task==="select")pickPlot(plot);
+  else if(task==="sow")markSow(plot,armedSeed,renderer.gesture||seedDrag);
   else if(task==="plant")plantSeed(plot);
   else if(plotReady(plot))queueFarmAction({type:"harvest",col:plot.col,row:plot.row});
 };
@@ -2492,6 +2555,7 @@ function makeRoomForPlayer(things){
   if(free)state.player={...state.player,...free};
 }
 document.querySelectorAll("[data-start-area]").forEach(button=>button.addEventListener("click",areaMode.start));
+renderer.canSow=plotSowable;
 renderer.itemCellFree=(col,row)=>!itemSpotBlocker(renderer.itemGhost.type,col,row,renderer.itemGhost.item);
 renderer.itemCellEmpty=(col,row)=>!plotCellBlocker(col,row,renderer.itemGhost.item);
 renderer.isTending=animal=>[activeFarmAction,...actionQueue].some(task=>task&&(task.item===animal||task.type==="milk"&&state.animals[task.animalIndex]===animal));
@@ -2803,7 +2867,7 @@ const guide=createGuide({
   getState:()=>state,renderer,
   armedSeed:()=>armedSeed,
   queued:plot=>queuedFarmKeys.has(`${plot.col}:${plot.row}`),
-  paused:()=>!state.character||visitView.open||lakeTrip||!!renderer.drive||state.plotMode||state.fenceMode||!!renderer.itemGhost||!!renderer.plotGroup||!!renderer.area||!landConfirm.hidden||!!document.querySelector(WINDOW_OPEN),
+  paused:()=>!state.character||visitView.open||lakeTrip||!!renderer.drive||state.plotMode||state.fenceMode||!!renderer.itemGhost||!!renderer.plotGroup||!!renderer.sowPlan||!!renderer.area||!landConfirm.hidden||!!document.querySelector(WINDOW_OPEN),
   save:()=>saveGame(state),
   gift:()=>giftStatus(state)==="ready",
   onEnd(openGift){

@@ -24,7 +24,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Banca de feira: até quatro produtos do Armazém à venda, que saem aos poucos, também com o jogo fechado, por 20% a mais (`stall` em `items`, em `src/config.js`; regras em `src/game/stall.js`).
 - Vendedor viajante: chega às quartas e aos sábados, das 18h às 20h, e, às vezes, depois da chuva, com sementes e enfeites que não há na Loja, sempre por moedas do jogo (`visitors.trader`, em `src/config.js`; regras em `src/systems/trader.js`).
 - Fábrica que transforma trigo em pão, leite em queijo, farinha e fubá em macarrão e broa, e frutas em sucos, geleias e bananada (receitas em `src/config.js`).
-- Plantadeira e colheitadeira: o personagem dirige por todos os canteiros, três fileiras por vez (`machine` em `items`, em `src/config.js`; caminho e desenho em `src/game/machines.js`).
+- Plantadeira e colheitadeira: o personagem dirige por todos os canteiros, três fileiras por vez (`machine` em `items`, em `src/config.js`; caminho e desenho em `src/game/machines.js`). A plantadeira planta o terreno todo ou partes marcadas com o dedo, cada uma com a sua semente (`src/systems/sowPlan.js`).
 - Vacas, ovelhas que dão lã, cabras que dão leite de cabra, porcos que acham cogumelos, patas que botam ovos e um cachorro que passeia sozinho, descansa na casinha, se abriga nela quando chove e ganha carinho do personagem ao ser tocado.
 - Cavalo que leva as entregas: com ele, os vizinhos pagam mais nos pedidos (`orderBonus` em `animals`, em `src/config.js`).
 - Seis árvores frutíferas (maçã, banana, laranja, manga, jabuticaba e caju): a pessoa planta a muda, ela cresce e, adulta, dá frutas sem replantar (`tree` em `items`, em `src/config.js`; regras e desenho em `src/game/trees.js`).
@@ -40,6 +40,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Corvos (só de dia), ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda.
 - Casinha para o cachorro e cantinho para o gato, onde eles descansam e se abrigam da chuva. O gato também passeia sozinho e ganha carinho ao ser tocado (`src/game/pet.js`).
 - Ao mover ou colocar algo, a tela acompanha o dedo perto da beirada até o terreno escondido, e dá para usar o zoom sem soltar o objeto.
+- Selecionar: o botão na fazenda marca uma área com o dedo e leva tudo o que está nela, como um curral com cercas, porteira, animais, cocho, telheiro e canteiros (`src/game/area.js` e `src/ui/areaBar.js`).
 - Vários canteiros de uma vez: segurando o dedo em um e tocando em Selecionar vários, dá para escolher outros passando o dedo e mover ou remover todos juntos, com as plantas.
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
 - Plantação que murcha: a planta pronta espera 1 dia pela colheita, também com o jogo fechado, e amarela nas últimas 6 horas. Murcha, ou a Fórmula Reviver (1.000 moedas) recupera todas de uma vez, ou a pessoa limpa os canteiros de graça (`withering` em `src/config.js`, regras em `src/systems/wither.js`).

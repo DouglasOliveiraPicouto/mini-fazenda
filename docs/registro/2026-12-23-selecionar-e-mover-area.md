@@ -16,6 +16,6 @@
   - Se já existe uma cerca na mesma borda do lugar novo, ela volta para a Loja, como ao mudar uma cerca só.
   - Enquanto a pessoa escolhe, nenhum bicho ataca, como ao posicionar um item.
   - O desenho troca as posições só durante o quadro (`shownMoved`), para o jogo nunca salvar no meio do arrasto.
-  - "Selecionar vários" do canteiro (`renderer.plotGroup`) continua como estava, porque também remove canteiros e a plantadeira por partes (PR 105) mexe ali perto.
+  - "Selecionar vários" do canteiro (`renderer.plotGroup`) continua como estava, porque também remove canteiros.
 - **Testado:** em Chromium simulando celular em pé e deitado, e no computador com o mouse: marcar e mover um curral 4 × 4 com porteira, duas vacas, boi, cocho, telheiro e canteiro plantado; vaca prenhe e boi continuam ao lado; lugar ocupado; Voltar e Esc; beirada do terreno; cerca repetida; colheita na fila de um canteiro que mudou; pinça no meio da marcação; reabrir o jogo; plantar, colher e abrir a Loja. Não foi testado no Safari nem em um celular de verdade.
 - **O que falta:** nada

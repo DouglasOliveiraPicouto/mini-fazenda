@@ -107,6 +107,8 @@ export class FarmRenderer {
     this.plotGroup = null;
     this.groupCellFree = null;
     this.onGroupMove = null;
+    this.sowPlan = null;
+    this.canSow = null;
     // Selecionar: a área marcada e tudo o que está nela (src/game/area.js), ou null.
     this.area = null;
     this.onAreaChange = null;
@@ -592,7 +594,7 @@ export class FarmRenderer {
       this.gesture = { type: "animal-press-pending", animalIndex: armedAnimal, pointerId: e.pointerId, armed: true };
     } else if (this.pointers.size === 1) {
       // Preparando a terra, uma placa no caminho do dedo não abre a compra de terreno.
-      const landSide=this.state?.plotMode||this.itemGhost||this.plotGroup||this.area?null:this.landSignAt(point.x,point.y);
+      const landSide=this.state?.plotMode||this.itemGhost||this.plotGroup||this.sowPlan||this.area?null:this.landSignAt(point.x,point.y);
       if(landSide){const worldX=(point.x-this.camera.x)/this.camera.zoom,worldY=(point.y-this.camera.y)/this.camera.zoom;const sign=this.landSignPositions()[landSide];this.gesture={type:"land-sign",side:landSide,pointerId:e.pointerId,offsetX:sign.x-worldX,offsetY:sign.y-worldY};return;}
       if (this.armedFenceIndex !== null && this.armedFenceIndex !== undefined) {
         this.gesture = { type: "fence-armed-drag", fenceIndex: this.armedFenceIndex, pointerId: e.pointerId };
@@ -618,6 +620,10 @@ export class FarmRenderer {
       } else if (this.plotGroup) {
         const touched = this.plotAt(point.x, point.y), plotIndex = touched === -1 ? this.plantAt(point.x, point.y) : touched;
         this.gesture = { type: "plot-select-pending", plotIndex, pointerId: e.pointerId, task: "select" };
+      } else if (this.sowPlan) {
+        // Partes da plantadeira: arrastar a partir de um canteiro livre marca; de outro lugar, move a fazenda.
+        const touched = this.plotAt(point.x, point.y), plotIndex = touched === -1 ? this.plantAt(point.x, point.y) : touched;
+        this.gesture = { type: "plot-select-pending", plotIndex, pointerId: e.pointerId, task: this.canSow?.(this.state.plots[plotIndex]) ? "sow" : null };
       } else {
       this.selectedTreeIndex=null;
       // Um bicho atacando recebe o toque antes de tudo: é preciso ser rápido.
@@ -902,7 +908,7 @@ export class FarmRenderer {
     if (this.pointers.size === 1 && distanceFromStart > 10 && ["plot-select-pending", "threat-tap"].includes(this.gesture?.type) && this.gesture.task) {
       clearTimeout(this.gesture.holdTimer);
       this.selectedPlotIndex = null;
-      this.gesture = { type: this.gesture.task === "select" ? "plot-pick" : "plot-sweep", task: this.gesture.task, pointerId: e.pointerId };
+      this.gesture = { type: ["select", "sow"].includes(this.gesture.task) ? "plot-pick" : "plot-sweep", task: this.gesture.task, pointerId: e.pointerId };
       this.sweep({ x: p.startX - rect.left, y: p.startY - rect.top }, p, this.gesture.task);
     }
     if (["plot-sweep", "plot-pick"].includes(this.gesture?.type)) this.sweep(p, { x, y }, this.gesture.task);
@@ -1815,7 +1821,7 @@ export class FarmRenderer {
     this.drawWeatherLight(c);
     this.inScenery(c, view => this.afterRain.drawFlash(c, view));
     for (const { spot } of this.finds()) { const p = this.findPosition(spot); this.afterRain.drawTwinkle(c, p.x, p.y, this.scale, spot); }
-    if (this.area) this.drawAreaMarks(c); else if (this.plotGroup) this.drawGroupMarks(c); else this.drawQueueMarks(c);
+    if (this.area) this.drawAreaMarks(c); else if (this.plotGroup) this.drawGroupMarks(c); else if (this.sowPlan) this.drawSowMarks(c); else this.drawQueueMarks(c);
 
     if(this.fishing?.phase==="bite")this.atLake(c,()=>this.lake.drawBite(c,this.fishing.bobber));
 
@@ -2050,6 +2056,22 @@ export class FarmRenderer {
     c.restore();
   }
 
+  /** As partes que a plantadeira vai plantar, com o desenho da semente de cada canteiro. */
+  drawSowMarks(c) {
+    const { left, top } = this.gridSize(), s = this.scale, { seeds } = this.sowPlan;
+    this.markPlots(c, [...seeds.keys()], { line: "#fff6a8", width: 2.2, fill: "rgba(255, 246, 168, 0.35)", check: false });
+    c.save();
+    c.font = `${17 * s}px sans-serif`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillStyle = "#000";
+    for (const [plot, seed] of seeds) {
+      const { x, y } = this.plotSoil(plot.col + left, plot.row + top);
+      c.fillText(CONFIG.crops[seed].emoji, x, y);
+    }
+    c.restore();
+  }
+
   markPlots(c, plots, { line, width, fill = null, check = true }) {
     const { left, top } = this.gridSize(), s = this.scale, w = this.tileW * 0.43, h = this.tileH * 0.41;
     const marked = plots.map(plot => this.shownCell(plot)).map(cell => this.plotSoil(cell.col + left, cell.row + top));
@@ -2102,7 +2124,7 @@ export class FarmRenderer {
   /** A árvore também, quando esconde o personagem ou enquanto a pessoa escolhe um lugar no terreno. */
   treeAlpha(foot, tree) {
     let target = 1;
-    if (this.itemGhost || this.plotGroup || this.area || this.state.plotMode || this.state.fenceMode) target = 0.45;
+    if (this.itemGhost || this.plotGroup || this.sowPlan || this.area || this.state.plotMode || this.state.fenceMode) target = 0.45;
     else if (this.state.player && growthLeft(tree) < CONFIG.items[tree.type].tree.growth * 0.75) {
       const { left, top } = this.gridSize(), { player } = this.state, s = this.scale;
       const feet = this.tileGround(player.col + left, player.row + top), ahead = foot.y - feet.y;
@@ -2394,7 +2416,7 @@ export class FarmRenderer {
 
   /** Os passeios das vacas, dos bois, dos bezerros e dos patos. */
   updateStrolls(seconds,now) {
-    const {state}=this,grid=this.gridSize(),{left,top}=grid,arranging=!!(state.plotMode||state.fenceMode||state.paving||this.itemGhost||this.plotGroup||this.area);
+    const {state}=this,grid=this.gridSize(),{left,top}=grid,arranging=!!(state.plotMode||state.fenceMode||state.paving||this.itemGhost||this.plotGroup||this.sowPlan||this.area);
     // Tocado, o animal espera um pouco: dá tempo de girar, vender ou arrastar.
     const touched=this.gesture?.animalIndex;
     if(this.calledIndex!==this.selectedAnimalIndex||touched!=null){this.calledIndex=this.selectedAnimalIndex;this.calledAt=now;}
