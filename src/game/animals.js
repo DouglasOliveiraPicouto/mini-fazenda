@@ -2,6 +2,7 @@
 // Os quadros são gravados a partir de modelos 3D, então vários animais na tela custam pouco até em celular.
 import { CONFIG } from "../config.js";
 import { drawBadge, itemOnCell, itemReady } from "./items.js";
+import { isShed } from "./shed.js";
 
 /**
  * Todos usam a mesma rotina de quadros e a mesma escala.
@@ -214,13 +215,14 @@ export class AnimalSprites {
   }
 }
 
-/** O animal cabe na célula? Precisa estar no terreno, sem canteiro, resfriador, item ou outro animal. */
+/** O animal cabe na célula? Precisa estar no terreno, sem canteiro, resfriador, item ou outro animal. Embaixo do telheiro, cabe. */
 export function animalCellFree(state, grid, col, row, self = null) {
   if (col < -grid.left || row < -grid.top || col >= grid.cols - grid.left || row >= grid.rows - grid.top) return false;
   const here = item => Math.round(item.col) === col && Math.round(item.row) === row;
   if ((state.plots || []).some(here)) return false;
   if (state.dairyCooler && here(state.dairyCooler)) return false;
-  if (itemOnCell(state, col, row)) return false;
+  const item = itemOnCell(state, col, row);
+  if (item && !isShed(item)) return false;
   return !(state.animals || []).some(animal => animal !== self && here(animal));
 }
 

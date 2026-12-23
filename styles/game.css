@@ -497,6 +497,7 @@ html.wide .level-up{top:12%;padding:12px}
 .shop-clothes{background:url("../assets/roupas.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*15) calc(var(--size)*2) no-repeat}
 .shop-cowcalf{background:url("../assets/loja-vaca-bezerro.webp") 0 0/100% 100% no-repeat}
 .shop-stall{background:url("../assets/banca.webp") 100% 0/200% 100% no-repeat}
+.shop-shed{background:url("../assets/telheiro.webp") 100% 0/300% 100% no-repeat}
 .shop-tree{width:130px;height:130px;margin:-14px 0 -6px;background:url("../assets/arvores.webp") 100% calc(var(--row)*20%)/500% 600% no-repeat}
 .shop-tabs .shop-picture{--size:42px}
 .shop-tabs .shop-emoji{height:42px;font-size:31px;line-height:42px}

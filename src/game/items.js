@@ -10,6 +10,7 @@ import { bedsReady, freeBeds, isGreenhouse, isPlanted } from "./greenhouse.js";
 import { eatFromSilo } from "./silo.js";
 import { isMachine, MachineSprites } from "./machines.js";
 import { BANDSTAND_LIGHT, isPath, isPlaza, PlazaSprites } from "./plaza.js";
+import { isShed, ShedSprites } from "./shed.js";
 import { isStall, lotSold, stallSold, stallWaiting } from "./stall.js";
 import { isTree, treeLook, TreeSprites } from "./trees.js";
 
@@ -60,7 +61,7 @@ const SAILS = { cols: 6, count: 18, width: 392, height: 363, left: 154, top: 190
 /** Tamanho da sombra dos itens que ocupam menos chão. */
 const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25, planter: 2, harvester: 2, plazafountain: 2.1, bandstand: 2.2, campfire: 1.15 };
 /** Itens desenhados maiores que o quadro. O resfriador ocupa a célula de ponta a ponta; os prédios, 2 × 2 células. */
-const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, harvester: 2.4, mill: 2.4, greenhouse: 2.4, silo: 1.2, stall: 1.3, plazafountain: 2.1, bandstand: 2.1 };
+const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, harvester: 2.4, mill: 2.4, greenhouse: 2.4, silo: 1.2, stall: 1.3, plazafountain: 2.1, bandstand: 2.1, shed: 2.1 };
 const BUBBLE_LIFT = { cooler: 22, factory: 74, stall: 34 }; // o balão acompanha a altura do item
 /** E, nas construções, a de cada etapa. */
 const SITE_LIFT = { house: [-14, -4, 42, 60], barn: [-14, -4, 42, 60], mill: [-14, 6, 62, 90], silo: [-30, -28, 10, 44], greenhouse: [-14, -4, 45, 45] };
@@ -244,6 +245,7 @@ export class ItemSprites {
     this.machines = new MachineSprites(onReady);
     this.houses = new HouseSprites(onReady);
     this.plaza = new PlazaSprites(onReady);
+    this.sheds = new ShedSprites(onReady);
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
     for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["mill", MILL_URL], ["sails", SAILS_URL], ["silo", SILO_URL], ["greenhouse", GREENHOUSE_URL], ["stall", STALL_URL], ["trader", TRADER_URL], ["coin", COIN_URL], ["fish", FISH_URL], ["freshes", FRESH_URL], ["flours", FLOUR_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
@@ -288,7 +290,9 @@ export class ItemSprites {
     return look && !this.houses.failed(look) ? look : null;
   }
 
-  draw(c, x, y, scale, item, { selected = false, preview = false, drive = null } = {}) {
+  /** `part`: do telheiro, só o fundo ("back") ou só a frente ("front"). */
+  draw(c, x, y, scale, item, { selected = false, preview = false, drive = null, part = null } = {}) {
+    if (part === "front") { this.sheds.draw(c, x, y, scale, item, part); return; }
     if (isPath(item)) { this.drawPath(c, x, y, scale, item, { selected, preview }); return; }
     const tree = isTree(item) && treeLook(item, itemReady(item) > 0);
     const house = this.houseLook(item);
@@ -305,6 +309,7 @@ export class ItemSprites {
     else if (isMachine(item)) this.machines.draw(c, x, y, scale, item, drive);
     else if (house) this.houses.draw(c, x, y, scale, item, house, isWorking(item));
     else if (isPlaza(item)) this.plaza.draw(c, x, y, scale, item);
+    else if (isShed(item)) this.sheds.draw(c, x, y, scale, item, part);
     else {
       const frame = itemFrame(item);
       this.drawFrame(c, frame, x, y, scale * size, item.flip);
@@ -417,6 +422,7 @@ export class ItemSprites {
     const house = this.houseLook(item);
     if (house) return this.houses.hit(dx, dy, item, house);
     if (isPath(item) || isPlaza(item)) return this.plaza.hit(dx, dy, item);
+    if (isShed(item)) return this.sheds.hit(dx, dy, item);
     const drawn = SIZE[item.type] || 1;
     dx /= drawn; dy /= drawn;
     if (!this.masks) return Math.abs(dx) < 25 && dy > -50 && dy < 12;

@@ -936,3 +936,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Em Mais, Ferramentas de teste: chamar o vendedor agora.
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
 - Testado: regras em Node (dias, chuva, limites, relógio adiantado, dados estragados, pedidos e missões) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: chegada, compra, plantar, colher, colocar enfeites, partida e reabrir. A visita a um amigo não foi jogada. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Telheiro para os animais do curral (cache v283)
+- A pedido: abrigo aberto, de 2 × 2 espaços, para as vacas cercadas. Loja, Construir: 300 moedas, nível 2, quantos a pessoa quiser. Cabem 4 animais, um por espaço.
+- Não ocupa o chão (`shelter`, em `items`, em `src/config.js`): pode ser posto em cima de animais, eles podem morar embaixo, e o personagem passa. Canteiros, itens e o resfriador não cabem ali, e as máquinas desviam.
+- Desenhado em duas partes, com quem está embaixo entre elas (`src/game/shed.js`). O telhado fica meio transparente com o personagem ou o animal tocado embaixo, e ao arrastar um animal. O toque abaixo do telhado é do animal; no telhado ou no chão livre, do telheiro.
+- Na chuva, o lugar de uma vaca já abrigada em outro espaço fica livre para as outras. Duas vacas paradas uma no lugar da outra podiam não voltar: corrigido em `src/game/stroll.js`.
+- Imagem nova `telheiro.webp`, feita no Blender. Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado: 400 currais sorteados em Node (todas se abrigam, voltam e não saem da cerca), rota da colheitadeira e visita; em Chromium simulando iPhone em pé e computador: comprar, colocar sobre vacas, chuva, tocar em cada vaca, tirar leite, noite, mover, girar, guardar e reabrir. Teste no motor do Safari e em aparelho real ainda não executado.
