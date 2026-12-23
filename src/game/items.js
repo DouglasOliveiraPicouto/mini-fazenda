@@ -59,7 +59,7 @@ const MASK_ROWS = Math.ceil((Math.max(...Object.keys(OWN_IMAGE)) + 1) / SHEET_CO
 /** Pás do moinho girando: quadros de um quarto de volta, em uma grade, e o lugar deles no quadro do moinho. */
 const SAILS = { cols: 6, count: 18, width: 392, height: 363, left: 154, top: 190, side: 700, turn: 6000 };
 /** Tamanho da sombra dos itens que ocupam menos chão. */
-const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25, planter: 2, harvester: 2, plazafountain: 2.1, bandstand: 2.2, campfire: 1.15 };
+const SHADOW = { doghouse: 1.35, lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25, planter: 2, harvester: 2, plazafountain: 2.1, bandstand: 2.2, campfire: 1.15 };
 /** Itens desenhados maiores que o quadro. O resfriador ocupa a célula de ponta a ponta; os prédios, 2 × 2 células. */
 const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, harvester: 2.4, mill: 2.4, greenhouse: 2.4, silo: 1.2, stall: 1.3, plazafountain: 2.1, bandstand: 2.1, shed: 2.1 };
 const BUBBLE_LIFT = { cooler: 22, factory: 74, stall: 34 }; // o balão acompanha a altura do item
@@ -86,12 +86,29 @@ export const itemCells = item => Array.from({ length: itemSize(item) ** 2 }, (_,
 export const itemOnCell = (state, col, row, self = null) =>
   (state.items || []).find(item => item !== self && itemCells(item).some(cell => cell.col === col && cell.row === row));
 
-/** Onde o cachorro senta, no tapete da casinha, e onde o gato deita, no cesto. */
-const PET_SPOT = { doghouse: 0.29, catbed: 0.09 };
+/** Onde o cachorro fica, dentro da casinha, e onde o gato deita, no cesto. */
+const PET_SPOT = { doghouse: 0.24, catbed: 0.09 };
 export function petSpots(state, type) {
-  return (state.items || []).filter(item => item.type === type).map(({ col, row, flip }) => (flip
-    ? { col: col + PET_SPOT[type], row, heading: Math.PI / 4 }
-    : { col, row: row + PET_SPOT[type], heading: -Math.PI / 4 }));
+  return (state.items || []).filter(item => item.type === type).map(item => (item.flip
+    ? { item, col: item.col + PET_SPOT[type], row: item.row, heading: Math.PI / 4 }
+    : { item, col: item.col, row: item.row + PET_SPOT[type], heading: -Math.PI / 4 }));
+}
+/** O vão da porta da casinha, no plano da parede da frente: meia largura, soleira, começo do arco e a parede. */
+const DOOR = { half: 0.37, sill: 0.09, arch: 0.62, wall: -0.345 };
+const UNIT = 104.5 / 2.4;        // pontos da fazenda por unidade do modelo da casinha
+/** Desenha o contorno da porta em volta do centro da casinha, para recortar o cachorro que está dentro. */
+export function traceKennelDoor(c, flip) {
+  const { half, sill, arch, wall } = DOOR, side = flip ? -1 : 1;
+  const to = (x, z) => c.lineTo(side * UNIT * Math.SQRT1_2 * (x + wall), -UNIT * (Math.SQRT1_2 / 2 * (wall - x) + Math.sqrt(3) / 2 * z));
+  c.beginPath();
+  to(-half, sill); to(half, sill);
+  for (let i = 0; i <= 16; i++) to(half * Math.cos(Math.PI * i / 16), arch + half * Math.sin(Math.PI * i / 16));
+  c.closePath();
+}
+/** O quanto o cachorro já entrou nesta casinha, de 0 a 1. */
+export function insideKennel({ item: { col, row, flip } }, pet) {
+  const ahead = flip ? pet.col - col : pet.row - row, aside = Math.abs(flip ? pet.row - row : pet.col - col);
+  return aside > 0.3 || ahead < 0 ? 0 : Math.max(0, Math.min(1, (0.66 - ahead) / (0.66 - PET_SPOT.doghouse)));
 }
 
 /** Há um item deste tipo alcançando o canteiro? */
