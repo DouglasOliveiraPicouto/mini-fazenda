@@ -24,6 +24,8 @@ const PICTURES = [
   "hen", "doghouse", "catbed", "house", "barn",
   "bull", "planter", "harvester", "formula"
 ];
+/** Construções com imagem própria, assets/loja-obras.webp, em uma linha só. */
+const WORKS = ["silo", "mill", "greenhouse"];
 const SEED_AMOUNTS = [1, 5, 10, 50];
 
 const itemsWhere = test => Object.keys(CONFIG.items).filter(key => test(CONFIG.items[key]));
@@ -51,7 +53,8 @@ let slot = "hat", trying = {};
 
 /* ---------- peças dos cartões ---------- */
 function picture(name) {
-  const at = PICTURES.indexOf(name);
+  const at = PICTURES.indexOf(name), work = WORKS.indexOf(name);
+  if (work >= 0) return `<span class="shop-picture shop-work" style="--col:${work}" aria-hidden="true"></span>`;
   return `<span class="shop-picture" style="--col:${at % SHEET_COLS};--row:${Math.floor(at / SHEET_COLS)}" aria-hidden="true"></span>`;
 }
 const emoji = symbol => `<span class="shop-emoji" aria-hidden="true">${symbol}</span>`;
@@ -123,7 +126,7 @@ function itemCard(state, key) {
   const stock = state.itemStock?.[key] || 0;
   if (item.stages) return card({
     art: picture(key), name: item.name, locked,
-    text: `${item.text}<br>Você constrói em ${item.stages.length} etapas. Ocupa ${item.size} × ${item.size} espaços.`,
+    text: `${item.text}<br>Você constrói em ${item.stages.length} etapas. Ocupa ${item.size === 1 ? "1 espaço" : `${item.size} × ${item.size} espaços`}.`,
     actions: locked ? lockedLabel("items", key) : placeButton("useStoredItem", key, stock, item.name) || priceButton(state, "buyItem", key, item.price, `Começar a obra: ${item.name},`, "Começar · ")
   });
   return card({

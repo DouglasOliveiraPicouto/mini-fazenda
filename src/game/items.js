@@ -4,6 +4,8 @@ import { CONFIG } from "../config.js";
 import { eggSeconds, isCoop, isScared, layingTime, setLayingTime } from "./coop.js";
 import { canDeliver, isBuilding, isBuilt, isUnderWork, stagesDone } from "./buildings.js";
 import { isFactory, isWorking, jobsDone } from "./factory.js";
+import { bedsReady, freeBeds, isGreenhouse, isPlanted } from "./greenhouse.js";
+import { eatFromSilo } from "./silo.js";
 import { isMachine, MachineSprites } from "./machines.js";
 import { isTree, treeLook, TreeSprites } from "./trees.js";
 
@@ -15,6 +17,11 @@ const PETS_URL = new URL("../../assets/casinhas.webp", import.meta.url).href;
 const RARE_URL = new URL("../../assets/enfeites-raros.webp", import.meta.url).href;
 const HOUSE_URL = new URL("../../assets/casa.webp", import.meta.url).href;
 const BARN_URL = new URL("../../assets/celeiro.webp", import.meta.url).href;
+const MILL_URL = new URL("../../assets/moinho.webp", import.meta.url).href;
+const SAILS_URL = new URL("../../assets/moinho-pas.webp", import.meta.url).href;
+const SILO_URL = new URL("../../assets/silo.webp", import.meta.url).href;
+const GREENHOUSE_URL = new URL("../../assets/estufa.webp", import.meta.url).href;
+const FLOUR_URL = new URL("../../assets/massas.webp", import.meta.url).href;
 const FRUITS_URL = new URL("../../assets/frutas.webp", import.meta.url).href;
 const PRODUCTS_URL = new URL("../../assets/produtos.webp", import.meta.url).href;
 const FRAME = 320;              // pixels de cada quadro na imagem
@@ -23,23 +30,30 @@ const SHEET_ROWS = 3;
 const BOX = 104.5;              // tamanho do quadro na fazenda (uma célula tem 76)
 const FEET = { x: 0.5, y: 0.7706 }; // centro da célula, no chão, dentro do quadro
 const BUBBLE = { y: -74, radius: 15 };
-const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers: 7, hay: 8, bench: 9, lamp: 10, gate: 11, cooler: 13, factory: 15, doghouse: 17, catbed: 18, pinwheel: 20, flowercart: 21, gnome: 22, fountain: 23, house: 25, barn: 30 };
+const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers: 7, hay: 8, bench: 9, lamp: 10, gate: 11, cooler: 13, factory: 15, doghouse: 17, catbed: 18, pinwheel: 20, flowercart: 21, gnome: 22, fountain: 23, house: 25, barn: 30, mill: 35, silo: 40, greenhouse: 45 };
 const GATE_OPEN = 12;
 const FACTORY_ON = 16;          // luzes acesas, enquanto produz
-const HOUSE_ON = 29;            // a casa e o celeiro têm um quadro para cada etapa, a partir do de FRAMES
+const HOUSE_ON = 29;            // as construções têm um quadro para cada etapa, a partir do de FRAMES
+const MILL_ON = 39;             // moinho com as janelas acesas e sem as pás, desenhadas à parte
 /** Quadros com imagem própria, de definição maior, e a posição deles nela. */
 const OWN_IMAGE = { [FRAMES.coop]: ["coop", 0], [FRAMES.cooler]: ["cooler", 0], [FRAMES.factory]: ["factory", 0], [FACTORY_ON]: ["factory", 1], [FRAMES.doghouse]: ["pets", 0], [FRAMES.catbed]: ["pets", 1], [FRAMES.pinwheel]: ["rare", 0], [FRAMES.flowercart]: ["rare", 1], [FRAMES.gnome]: ["rare", 2], [FRAMES.fountain]: ["rare", 3] };
 for (let i = 0; i < 5; i++) OWN_IMAGE[FRAMES.house + i] = ["house", i];
 for (let i = 0; i < 4; i++) OWN_IMAGE[FRAMES.barn + i] = ["barn", i];
-const MASK_ROWS = 7;            // os quadros da folha e as linhas da fábrica e das casinhas, dos enfeites raros, da casa e do celeiro
+for (let i = 0; i < 5; i++) OWN_IMAGE[FRAMES.mill + i] = ["mill", i];
+for (let i = 0; i < 4; i++) OWN_IMAGE[FRAMES.silo + i] = ["silo", i];
+for (let i = 0; i < 6; i++) OWN_IMAGE[FRAMES.greenhouse + i] = ["greenhouse", i]; // depois da obra: vazia, plantada e pronta
+const MASK_ROWS = Math.ceil((Math.max(...Object.keys(OWN_IMAGE)) + 1) / SHEET_COLS);
+/** Pás do moinho girando: quadros de um quarto de volta, em uma grade, e o lugar deles no quadro do moinho. */
+const SAILS = { cols: 6, count: 18, width: 100, height: 100, left: 0, top: 0, side: 700, turn: 6000 };
 /** Tamanho da sombra dos itens que ocupam menos chão. */
 const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25, planter: 2, harvester: 2 };
 /** Itens desenhados maiores que o quadro. O resfriador ocupa a célula de ponta a ponta; os prédios, 2 × 2 células. */
-const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, harvester: 2.4 };
+const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, harvester: 2.4, mill: 2.4, greenhouse: 2.4, silo: 1.2 };
 const BUBBLE_LIFT = { cooler: 22, factory: 74 }; // o balão acompanha a altura do item
-const SITE_LIFT = [-14, -4, 42, 60];             // e, na casa e no celeiro, a de cada etapa
+/** E, nas construções, a de cada etapa. */
+const SITE_LIFT = { house: [-14, -4, 42, 60], barn: [-14, -4, 42, 60], mill: [-14, 6, 62, 90], silo: [-30, -28, 10, 44], greenhouse: [-14, -4, 45, 45] };
 const TREE_LIFT = 50;                            // por cima da copa
-const bubbleLift = item => isTree(item) ? TREE_LIFT : isBuilding(item) ? SITE_LIFT[stagesDone(item)] : BUBBLE_LIFT[item.type] || 0;
+const bubbleLift = item => isTree(item) ? TREE_LIFT : isBuilding(item) ? SITE_LIFT[item.type][stagesDone(item)] : BUBBLE_LIFT[item.type] || 0;
 /** Boca da chaminé, antes do aumento de SIZE. */
 const CHIMNEY = { factory: { x: -2.2, y: -57 }, house: { x: 0.5, y: -47 } };
 
@@ -79,6 +93,7 @@ export const makeSeconds = thing => makesOf(thing).seconds * (thing.pace || 1);
 /** Quantos produtos estão prontos (galinheiro, colmeia, ovelha, porco e fábrica). */
 export function itemReady(item, now = Date.now()) {
   if (isFactory(item)) return jobsDone(item, now).length;
+  if (isGreenhouse(item)) return bedsReady(item, now).length;
   const makes = makesOf(item);
   if (!makes) return 0;
   if (isCoop(item)) return Math.min(makes.max, Math.floor(layingTime(item, now) / (eggSeconds(item) * 1000)));
@@ -96,6 +111,11 @@ export function itemLight(item) {
     return { radius: 135, power: 0.7, bulbs: [[6 * side, -13, 20], [39 * side, -18, 22], [39 * side, -43, 10]] };
   }
   if (item.type === "barn" && isBuilt(item)) return { radius: 115, power: 0.6, bulbs: [[item.flip ? 13 : -13, -14, 20]] };
+  if (item.type === "mill" && isBuilt(item) && isWorking(item)) {
+    const side = item.flip ? -1 : 1;
+    return { radius: 115, power: 0.55, bulbs: [[17 * side, -32, 18], [15 * side, -57, 15]] };
+  }
+  if (isGreenhouse(item) && isBuilt(item) && isPlanted(item)) return { radius: 110, power: 0.45, bulbs: [[-14, -32, 26], [16, -26, 26]] };
   if (item.type !== "factory" || !isWorking(item)) return null;
   const side = item.flip ? -1 : 1;
   return { radius: 125, power: 0.6, bulbs: [[33 * side, -41, 20], [-24 * side, -33, 22]] };
@@ -127,7 +147,7 @@ export function fillTrough(state, item) {
   return used;
 }
 
-/** Cada leite tirado com ração no cocho rende mais um. Devolve o leite extra. */
+/** Cada leite tirado com ração no cocho ou no silo rende mais um. Devolve o leite extra. */
 export function feedCows(state, milk) {
   let extra = 0;
   for (const item of state.items || []) {
@@ -136,7 +156,7 @@ export function feedCows(state, milk) {
     item.feed -= eaten;
     extra += eaten;
   }
-  return extra;
+  return extra + eatFromSilo(state, "milk", milk - extra);
 }
 
 /* ---------- bordas: cercas e porteiras ---------- */
@@ -158,6 +178,8 @@ export function gateOpen(gate, player) {
 /* ---------- desenho ---------- */
 function itemFrame(item) {
   if (item.type === "house" && isBuilt(item) && isWorking(item)) return HOUSE_ON;
+  if (item.type === "mill" && isBuilt(item) && isWorking(item)) return MILL_ON;
+  if (isGreenhouse(item) && isBuilt(item) && isPlanted(item)) return FRAMES.greenhouse + stagesDone(item) + (itemReady(item) ? 2 : 1);
   if (isBuilding(item)) return FRAMES[item.type] + stagesDone(item);
   if (item.type === "factory" && isWorking(item)) return FACTORY_ON;
   if (item.type !== "trough" || !item.feed) return FRAMES[item.type];
@@ -168,7 +190,7 @@ function itemFrame(item) {
 export const siteSign = (state, item) => isUnderWork(item) ? "🔨" : isBuilding(item) && canDeliver(state, item) ? "🧱" : null;
 
 /** Balão com um emoji e a quantidade. x, y: centro do balão. */
-export function drawBadge(c, x, y, scale, { emoji, picture, fruit }, amount, full, { products, fruits } = {}) {
+export function drawBadge(c, x, y, scale, { emoji, picture, fruit, flour }, amount, full, { products, fruits, flours } = {}) {
   c.save();
   c.translate(x, y);
   c.scale(scale, scale);
@@ -176,7 +198,7 @@ export function drawBadge(c, x, y, scale, { emoji, picture, fruit }, amount, ful
   c.beginPath(); c.arc(0, 0, BUBBLE.radius, 0, Math.PI * 2); c.fill(); c.stroke();
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff";
   c.font = "16px serif";
-  const [sheet, at] = fruit === undefined ? [products, picture] : [fruits, fruit], frame = sheet?.naturalHeight;
+  const [sheet, at] = flour !== undefined ? [flours, flour] : fruit === undefined ? [products, picture] : [fruits, fruit], frame = sheet?.naturalHeight;
   if (at !== undefined && frame) c.drawImage(sheet, at * frame, 0, frame, frame, -11, -11, 22, 22);
   else c.fillText(emoji, 0, 1);
   if (amount > 1) {
@@ -189,6 +211,7 @@ export function drawBadge(c, x, y, scale, { emoji, picture, fruit }, amount, ful
 export class ItemSprites {
   constructor(onReady) {
     this.masks = null;
+    this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     this.sheet = new Image();
     this.sheet.onload = () => { this.buildMasks(); onReady(); };
     this.sheet.onerror = () => console.warn("Não foi possível carregar a imagem dos itens.");
@@ -197,7 +220,7 @@ export class ItemSprites {
     this.machines = new MachineSprites(onReady);
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
-    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
+    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["mill", MILL_URL], ["sails", SAILS_URL], ["silo", SILO_URL], ["greenhouse", GREENHOUSE_URL], ["flours", FLOUR_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
       const image = this.own[name] = new Image();
       image.onload = () => { if (this.masks) this.buildMasks(); onReady(); };
       image.onerror = () => console.warn(`Não foi possível carregar a imagem: ${url}`);
@@ -211,11 +234,13 @@ export class ItemSprites {
     canvas.width = size * SHEET_COLS; canvas.height = size * MASK_ROWS;
     const g = canvas.getContext("2d", { willReadFrequently: true });
     g.drawImage(this.sheet, 0, 0, canvas.width, size * SHEET_ROWS);
-    if (this.own.factory.naturalWidth) g.drawImage(this.own.factory, 0, size * SHEET_ROWS, size * 2, size);
-    if (this.own.pets.naturalWidth) g.drawImage(this.own.pets, size * 2, size * SHEET_ROWS, size * 2, size);
-    if (this.own.rare.naturalWidth) g.drawImage(this.own.rare, 0, size * (SHEET_ROWS + 1), size * 4, size);
-    if (this.own.house.naturalWidth) g.drawImage(this.own.house, 0, size * (SHEET_ROWS + 2), size * 5, size);
-    if (this.own.barn.naturalWidth) g.drawImage(this.own.barn, 0, size * (SHEET_ROWS + 3), size * 4, size);
+    // As imagens próprias entram no lugar do quadro da folha, quando ele existe.
+    for (const [frame, [name, at]] of Object.entries(OWN_IMAGE)) {
+      const image = this.own[name], side = image.naturalHeight, x = frame % SHEET_COLS * size, y = Math.floor(frame / SHEET_COLS) * size;
+      if (!side) continue;
+      g.clearRect(x, y, size, size);
+      g.drawImage(image, at * side, 0, side, side, x, y, size, size);
+    }
     this.masks = { size, width: canvas.width, alpha: g.getImageData(0, 0, canvas.width, canvas.height).data };
   }
 
@@ -244,10 +269,27 @@ export class ItemSprites {
     if (preview) c.globalAlpha = 0.85;
     if (tree) this.trees.draw(c, x, y, scale, item, tree);
     else if (isMachine(item)) this.machines.draw(c, x, y, scale, item, drive);
-    else this.drawFrame(c, itemFrame(item), x, y, scale * size, item.flip);
+    else {
+      const frame = itemFrame(item);
+      this.drawFrame(c, frame, x, y, scale * size, item.flip);
+      if (frame === MILL_ON) this.drawSails(c, x, y, scale * size, item.flip);
+    }
     c.restore();
     const chimney = CHIMNEY[item.type];
     if (chimney && !preview && isWorking(item)) this.drawSmoke(c, x + (item.flip ? -1 : 1) * chimney.x * size * scale, y + chimney.y * size * scale, scale * 1.6);
+  }
+
+  /** Pás do moinho, girando enquanto ele mói. */
+  drawSails(c, x, y, scale, flip) {
+    const image = this.own.sails, { cols, count, width, height, left, top, side, turn } = SAILS;
+    if (!image.naturalWidth) return;
+    const at = this.still ? 0 : Math.floor(performance.now() / turn * 4 * count) % count, unit = BOX / side;
+    c.save();
+    c.translate(x, y);
+    c.scale(flip ? -scale : scale, scale);
+    c.drawImage(image, at % cols * width, Math.floor(at / cols) * height, width, height,
+      left * unit - BOX * FEET.x, top * unit - BOX * FEET.y, width * unit, height * unit);
+    c.restore();
   }
 
   /** Fumaça da chaminé enquanto a fábrica ou a cozinha trabalha. */
@@ -275,6 +317,10 @@ export class ItemSprites {
     if (site) drawBadge(c, x, y + (BUBBLE.y - bubbleLift(item)) * scale, scale, { emoji: site }, 1);
     if (isCoop(item) && isScared(item) && !amount) drawBadge(c, x, y + BUBBLE.y * scale, scale, { emoji: "😨" }, 1);
     if (!amount) return;
+    if (isGreenhouse(item)) {
+      drawBadge(c, x, y + (BUBBLE.y - bubbleLift(item)) * scale, scale, CONFIG.crops[bedsReady(item)[0].crop], amount, amount === item.beds.length && !freeBeds(item));
+      return;
+    }
     const { makes, slots } = CONFIG.items[item.type];
     const product = makes ? makes.product : CONFIG.recipes[jobsDone(item)[0].recipe].makes;
     drawBadge(c, x, y + (BUBBLE.y - bubbleLift(item)) * scale, scale, CONFIG.products[product], amount, amount >= (makes ? makes.max : slots), this.own);

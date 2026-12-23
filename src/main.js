@@ -16,12 +16,15 @@ import { edgeKey, feedCows, fillTrough, isGate, itemCells, itemCenter, itemOnCel
 import { growthLeft, isTree } from "./game/trees.js";
 import { isMachine, planRoute } from "./game/machines.js";
 import { cleanJobs, isFactory, isWorking, startJobs, takeJobs } from "./game/factory.js";
+import { bedsReady, canSow, cleanBeds, freeBeds, isGreenhouse, reapBeds, sowBeds } from "./game/greenhouse.js";
+import { cleanSilo, eatFromSilo, fillSilo, isSilo, siloRoom } from "./game/silo.js";
 import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime, prepareCoops } from "./game/coop.js";
 import { cloudiness, forcedWeather, forceWeather, isForced, isNaturalNight, isNight, isRaining, isWatering, setRealWeather, waterPlots } from "./systems/weather.js";
 import { renderUI } from "./ui/interface.js";
 import { canDeliver, cleanBuilding, finishStages, isBuilding, isBuilt, isUnderWork, milkTime, nextStage, paceAnimals, startStage } from "./game/buildings.js";
 import { createBuildPanel } from "./ui/buildPanel.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
+import { createGreenhousePanel } from "./ui/greenhousePanel.js";
 import { createFishingPanel } from "./ui/fishingPanel.js";
 import { chooseFish, FishingSession, keepFish, prepareLake, refreshLake } from "./systems/fishing.js";
 import { CAST, LAKE_SPOT } from "./game/lake.js";
@@ -141,6 +144,8 @@ for(const pet of ["dog","cat"])if(!Number.isFinite(state[pet]?.col)||!Number.isF
 state.items=(Array.isArray(state.items)?state.items:[]).filter(item=>CONFIG.items[item?.type]);
 state.items.filter(isFactory).forEach(cleanJobs);
 state.items.filter(isBuilding).forEach(cleanBuilding);
+state.items.filter(isGreenhouse).forEach(cleanBeds);
+state.items.filter(isSilo).forEach(cleanSilo);
 state.itemStock=state.itemStock&&typeof state.itemStock==="object"?state.itemStock:{};
 if(!state.player || !Number.isFinite(Number(state.player.col)) || !Number.isFinite(Number(state.player.row))) state.player={col:0,row:4};
 state.player={col:Number(state.player.col),row:Number(state.player.row)};
@@ -193,6 +198,7 @@ function persist(){
   renderer.setState(state);
   updateSeedPicker();
   if(factoryPanel.open)factoryPanel.update(state,selectedItem);
+  if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);
   updateBuildPanel();
   ordersPanel.update(state);
   goalsPanel.update(state);
@@ -679,10 +685,13 @@ const actionQueue=[];
    did("milk","milk",total);
    return {total,extra};
  }
- /** Recolhe o que um animal, uma árvore ou um item tem pronto. Devolve quanto veio. */
+ /** Recolhe o que um animal, uma árvore ou um item tem pronto, com a ajuda do silo. Devolve quanto veio. */
  function gatherFrom(thing){
-   const amount=takeProducts(state,thing);
-   if(amount)did("collect",catalog(thing).makes.product,amount);
+   const taken=takeProducts(state,thing);
+   if(!taken)return 0;
+   const {product}=catalog(thing).makes,amount=taken+(state.animals.includes(thing)?eatFromSilo(state,product,taken):0);
+   state.inventory[product]+=amount-taken;
+   did("collect",product,amount);
    return amount;
  }
  /** Identifica um plantio, para um amigo poder colher por aqui. `plantedAt` não serve: a chuva o muda. */
@@ -716,6 +725,8 @@ const actionQueue=[];
       buildStage(action.item);
     }else if(action.type==="collect"&&isFactory(action.item)){
       if(state.items.includes(action.item))collectFactory(action.item);
+    }else if(action.type==="collect"&&isGreenhouse(action.item)){
+      if(state.items.includes(action.item))reapGreenhouse(action.item);
     }else if(action.type==="collect"){
       const amount=stillOnFarm(action.item)?gatherFrom(action.item):0;
       if(amount){
@@ -732,7 +743,7 @@ const actionQueue=[];
         if(now>=readyAt){
           const {total,extra}=takeMilk(animal,readyAt,now);
           sound.play("recolher");
-          notify(total+" "+(total===1?"leite recolhido":"leites recolhidos")+"! 🥛"+(extra?` (+${extra} pelo cocho)`:""));
+          notify(total+" "+(total===1?"leite recolhido":"leites recolhidos")+"! 🥛"+(extra?` (+${extra} pela ração)`:""));
         }
       }
     }else if(action.type==="drive"){
@@ -1319,7 +1330,7 @@ function stepOutOf(item){
 }
 /** Quantas coisas da fazenda um prédio alto esconderia neste lugar. */
 function hiddenBehind(type,col,row){
-  if(itemSize({type})<2&&!isTree({type}))return 0;
+  if(itemSize({type})<2&&!isTree({type})&&!isBuilding({type}))return 0;
   const front=itemCenter({type,col,row});
   return [...state.plots,...state.items.map(itemCenter),...state.animals,state.player,...(state.dairyCooler?[state.dairyCooler]:[])].filter(thing=>{
     const dx=front.col-thing.col,dy=front.row-thing.row;
@@ -1387,7 +1398,8 @@ function confirmItemPlacement(){
   if(ghost.item)Object.assign(ghost.item,{col,row,flip});
   else{
     const item={type,col,row,flip};
-    if(type==="trough")item.feed=0;
+    if(CONFIG.items[type].feed)item.feed=0;
+    if(isGreenhouse(item))item.beds=[];
     if(CONFIG.items[type].makes)item.since=Date.now()+(CONFIG.items[type].tree?.growth||0)*1000;
     if(isCoop(item)){item.hens=0;state.spareHens-=addHens(item,state.spareHens);}
     if(isFactory(item))item.jobs=[];
@@ -1423,7 +1435,7 @@ function describeItem(item){
     if(machine==="plant")return `${name} · ${amount?amount===1?"1 canteiro vazio":`${amount} canteiros vazios`:"nenhum canteiro vazio"}`;
     return `${name} · ${amount?amount===1?"1 pé pronto":`${amount} pés prontos`:"nada pronto para colher"}`;
   }
-  if(item.type==="trough")return `${name} · ração ${item.feed} de ${capacity}`;
+  if(CONFIG.items[item.type].feed)return `${name} · ração ${item.feed} de ${capacity}`;
   if(isCoop(item)){
     const hens=hensIn(item),home=`${name} · 🐔 ${hens}/${CONFIG.items.coop.hens}`;
     if(!hens)return `${name} vazio`;
@@ -1450,6 +1462,7 @@ function showItemActions(item){
   selectedItem=renderer.selectedItem=item;
   if(!isBuilt(item)){openBuilding(item);return;}
   if(isFactory(item)){openFactory(item);return;}
+  if(isGreenhouse(item)){openGreenhouse(item);return;}
   document.querySelector("#itemActionsLabel").textContent=describeItem(item);
   document.querySelector("#itemFillBtn").hidden=item.type!=="trough";
   const storeBtn=document.querySelector("#itemStoreBtn");
@@ -1457,6 +1470,7 @@ function showItemActions(item){
   storeBtn.textContent=isTree(item)?"Remover":"Guardar"; // uma árvore plantada não volta a ser muda
   showHenButton(item);
   showWorkButton(item);
+  showSiloButtons(item);
   itemActions.hidden=false;
   hint.hidden=true;
   renderer.draw();
@@ -1473,6 +1487,30 @@ itemHenBtn.addEventListener("click",()=>{
   document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
   showHenButton(selectedItem);
 });
+/* Silo: cada toque guarda um punhado de trigo ou de milho como ração. */
+const siloButtons=document.querySelectorAll("[data-silo-feed]");
+function showSiloButtons(item){
+  siloButtons.forEach(button=>{
+    button.hidden=!isSilo(item);
+    if(button.hidden)return;
+    const crop=button.dataset.siloFeed,amount=siloRoom(state,item,crop),{emoji,plural}=CONFIG.crops[crop];
+    button.disabled=!amount;
+    button.textContent=`${emoji} +${amount||CONFIG.items.silo.step}`;
+    button.setAttribute("aria-label",`Guardar ${amount} ${plural} como ração. Você tem ${state.inventory[crop]||0}`);
+  });
+}
+/** Os animais comem com a barra aberta. */
+function followSilo(){
+  if(itemActions.hidden||!selectedItem||!isSilo(selectedItem))return;
+  document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
+  showSiloButtons(selectedItem);
+}
+siloButtons.forEach(button=>button.addEventListener("click",()=>{
+  if(!selectedItem||!fillSilo(state,selectedItem,button.dataset.siloFeed))return;
+  sound.play("recolher");
+  persist();
+  followSilo();
+}));
 /* Plantadeira e colheitadeira: o personagem dirige por todos os canteiros. O caminho e o desenho
    estão em src/game/machines.js. */
 const itemWorkBtn=document.querySelector("#itemWorkBtn");
@@ -1562,10 +1600,11 @@ function tellDrive({seed,done,xp,crops,missed}){
   notify(lines.join(" ")||"Não sobrou nada para fazer nos canteiros.",missed?6000:3600);
 }
 function hideItemActions(){
-  if(itemActions.hidden&&!factoryPanel.open&&!buildPanel.open)return;
+  if(itemActions.hidden&&!factoryPanel.open&&!greenhousePanel.open&&!buildPanel.open)return;
   selectedItem=renderer.selectedItem=null;
   itemActions.hidden=true;
   factoryPanel.hide();
+  greenhousePanel.hide();
   buildPanel.hide();
   hint.hidden=false;
   renderer.draw();
@@ -1575,7 +1614,7 @@ function collectItem(item){
   if(!cell){notify(`Não foi possível chegar até ${CONFIG.items[item.type].name}.`);return;}
   queueFarmAction({type:"collect",key:`item:${item.col}:${item.row}`,item,...cell});
 }
-document.addEventListener("pointerdown",event=>{if(!itemActions.contains(event.target)&&!factoryPanelElement.contains(event.target)&&!buildPanelElement.contains(event.target))hideItemActions();});
+document.addEventListener("pointerdown",event=>{if(!itemActions.contains(event.target)&&!factoryPanelElement.contains(event.target)&&!greenhousePanelElement.contains(event.target)&&!buildPanelElement.contains(event.target))hideItemActions();});
 document.querySelector("#itemPlaceBtn").addEventListener("click",confirmItemPlacement);
 document.querySelector("#itemPlaceCancelBtn").addEventListener("click",cancelItemPlacement);
 document.querySelector("#itemFlipBtn").addEventListener("click",()=>{
@@ -1653,6 +1692,42 @@ function collectFactory(item){
   for(const [key,amount] of Object.entries(made))did("make",key,amount);
   sound.play("recolher");
   notify(`+${parts.join(", ")} no Armazém! +${xp} XP`);
+}
+
+/* Estufa: tocar nela colhe o que ficou pronto e mostra os canteiros. As regras estão em src/game/greenhouse.js. */
+const greenhousePanelElement=document.querySelector("#greenhousePanel");
+const greenhousePanel=createGreenhousePanel(greenhousePanelElement,{
+  async onSow(crop,wanted){
+    const item=selectedItem;
+    if(!item||!isGreenhouse(item))return;
+    const {name,price}=CONFIG.crops[crop],amount=Math.min(wanted,canSow(state,item,crop)),missing=amount-(state.seeds[crop]||0);
+    if(amount<1)return;
+    if(amount>1&&missing>0&&!await ask(`${name}: plantar em ${plotCount(amount)}? ${missing===1?"A semente que falta custa":`As ${missing} sementes que faltam custam`} ${missing*price} moedas.`,"Plantar"))return;
+    // A pergunta não para o jogo: as moedas podem ter mudado.
+    const sown=state.items.includes(item)?sowBeds(state,item,crop,amount):0;
+    if(!sown)return;
+    did("plant",crop,sown);
+    sound.play("plantar");
+    persist();
+  },
+  onHarvest(){if(selectedItem)collectItem(selectedItem);},
+  onMove:moveSelectedItem,
+  onClose:hideItemActions
+});
+function openGreenhouse(item){
+  itemActions.hidden=true;
+  hint.hidden=true;
+  greenhousePanel.show(state,item);
+  greenhousePanel.update(state,item);
+  renderer.revealItem(item,greenhousePanelElement.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-8);
+  renderer.draw();
+}
+function reapGreenhouse(item){
+  const {crops,xp}=reapBeds(state,item),parts=Object.entries(crops);
+  if(!parts.length)return;
+  for(const [crop,amount] of parts)did("harvest",crop,amount);
+  sound.play("colher");
+  notify(`Colheita da estufa: ${parts.map(([crop,amount])=>`${amount} ${CONFIG.crops[crop].emoji}`).join(" ")} +${xp} XP`,2600);
 }
 
 /* Obras: tocar na construção mostra o que falta entregar; o personagem leva o material até lá. */
@@ -1922,7 +1997,13 @@ function ageCrops(plots,seconds){
   persist();
   setMobileView("farm");
 }
-document.querySelector("#testRipeBtn").addEventListener("click",()=>ageCrops(state.plots.filter(plot=>plot.crop&&!plotWithered(plot)&&!plotReady(plot)),0));
+document.querySelector("#testRipeBtn").addEventListener("click",()=>{
+  const beds=state.items.filter(isGreenhouse).flatMap(item=>item.beds);
+  beds.forEach(bed=>{bed.readyAt=Math.min(bed.readyAt,Date.now());});
+  const plots=state.plots.filter(plot=>plot.crop&&!plotWithered(plot)&&!plotReady(plot));
+  if(plots.length||!beds.length)ageCrops(plots,0);
+  else{persist();setMobileView("farm");}
+});
 document.querySelector("#testWiltBtn").addEventListener("click",()=>ageCrops(state.plots.filter(plotReady),CONFIG.withering.after-CONFIG.withering.warnBefore));
 document.querySelector("#testWitherBtn").addEventListener("click",()=>ageCrops(state.plots.filter(plotReady),CONFIG.withering.after));
 document.querySelector("#testTreeBtn").addEventListener("click",()=>{
@@ -2328,7 +2409,7 @@ function voices(){
   if(visitView.open||lakeTrip||!document.body.classList.contains("mobile-view-farm"))return [];
   return [...state.animals.map(animal=>animal.type),...["dog","cat"].filter(pet=>state[pet]),...state.items.filter(item=>isCoop(item)&&hensIn(item)).map(()=>"hen")];
 }
-function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();tellGoals();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();followMachine();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
+function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();tellGoals();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);updateBuildPanel();followMachine();followSilo();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
 function persistAndDraw(){saveGame(state);tick();}
 sound.follow(state); // o ponto de partida, sem som
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();setInterval(persistAndDraw,1000);
