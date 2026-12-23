@@ -80,7 +80,7 @@ function priceButton(state, action, value, price, aria, prefix = "") {
   return button(action, value, `${prefix}${COIN} ${price}`, { disabled: state.coins < price, aria: `${aria} por ${price} moedas` });
 }
 const lockedLabel = (group, key) => `<span class="shop-status">🔒 Nível ${requiredLevel(group, key)}</span>`;
-const traderLabel = `<span class="shop-status">🧳 Com o vendedor</span>`;
+const traderLabel = `<span class="shop-status">🧳 Vendedor</span>`;
 const doneLabel = text => `<span class="shop-status done">✓ ${text}</span>`;
 const placeButton = (action, value, stock, name) =>
   stock > 0 ? button(action, value, `Colocar (${stock})`, { kind: "use", aria: `Colocar na fazenda: ${name}. ${stock} em estoque` }) : "";

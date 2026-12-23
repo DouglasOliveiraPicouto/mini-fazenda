@@ -917,3 +917,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Em Mais, Clima: opção Tempestade. Em Ferramentas de teste: nascer cogumelos agora.
 - Regras em `src/systems/finds.js` e `src/systems/weather.js`; desenho em `src/game/afterRain.js`. Imagem nova `assets/cogumelos.webp` e som `assets/sons/trovao.mp3` (origem em `CREDITOS.txt`).
 - Testado: regras em Node (fim da chuva, espera, limite, dados estragados, raios) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: chuva, tempestade, arco-íris, noite, recolher, reabrir, visita e movimento reduzido. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Vendedor viajante (cache vNNN)
+- A pedido: uma carroça para na beira do terreno às quartas e aos sábados, até meia-noite, e às vezes depois da chuva, por 2 horas. Vende só por moedas do jogo o que não há na Loja. A partir do nível 3. Dias, chance e prazos em `visitors.trader`, em `src/config.js`; regras em `src/systems/trader.js`.
+- Sementes só dele: pimenta, tulipa e abóbora, em quantidade limitada por visita (`trader` em `crops`). Nascem, murcham, ficam douradas e são vendidas como as outras. Pedidos, missões e presentes não as usam, e nada as compra sozinho quando acabam. Só aparecem no seletor, na estufa e no Armazém de quem tem alguma.
+- Enfeites só dele: rede, fogueira, arco de flores e varal de lanternas (`trader` em `items`), dois por visita, em rodízio. A fogueira e as lanternas iluminam a noite. Na Loja aparecem com a etiqueta do vendedor.
+- Desenho em `src/game/trader.js`, janela em `src/ui/traderPanel.js`. Toque na carroça ou no botão 🧳, que só existe enquanto ele está aqui.
+- Campo novo `state.trader`: dia da última visita, hora da partida e o que sobrou. Reabrir o jogo não enche a carroça. O dia vem da hora do site (`src/systems/clock.js`), como no presente diário.
+- Imagens novas `vendedor.webp`, `vendedor-carroca.webp` e `enfeites-vendedor.webp`; `plantas-sprites.webp` e `plantas-murchas.webp` ganharam três linhas. Modelos feitos no Blender.
+- Em Mais, Ferramentas de teste: chamar o vendedor agora.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado: regras em Node (dias, chuva, limites, relógio adiantado, dados estragados, pedidos e missões) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: chegada, compra, plantar, colher, colocar enfeites, partida e reabrir. A visita a um amigo não foi jogada. Teste no motor do Safari e em aparelho real ainda não executado.

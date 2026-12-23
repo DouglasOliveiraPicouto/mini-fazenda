@@ -55,9 +55,9 @@ export function welcomeTrader(state, day, until) {
 /** Traz o vendedor quando é a hora. Devolve true se ele acabou de chegar. */
 export function followTrader(state, now = Date.now()) {
   if (!isUnlocked(state, "visitors", "trader")) return false;
-  const { day } = today(), last = state.trader.day;
-  // Um relógio que estava adiantado não pode segurar as próximas visitas.
-  if (last > day) state.trader.day = day;
+  const { day } = today();
+  // Um relógio que estava adiantado não segura as próximas visitas, só a de hoje.
+  const last = state.trader.day = Math.min(state.trader.day, day);
   if (weekdays.includes(weekday(day)) && last !== day) {
     welcomeTrader(state, day, midnight(now));
     return true;

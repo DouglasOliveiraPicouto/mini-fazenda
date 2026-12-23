@@ -12,7 +12,7 @@ const FRAME = 288, COLS = 6, IDLE = 8, WAVE = 16, IDLE_MS = 380, WAVE_MS = 170;
 const WAVE_EVERY = 9000;
 const ROLL_MS = 3800, ROLL_CELLS = 3.2; // chega pela direita e vai embora pela esquerda
 const BUBBLE = { x: -12, y: -112 };
-const LIGHT = { radius: 125, power: 0.8, bulbs: [[-34, -48, 13], [-8, -35, 13], [16, -23, 13]] };
+const LIGHT = { radius: 125, power: 0.8, bulbs: [[-34, -48, 13], [-8, -35, 13]] };
 
 export class TraderSprites {
   constructor(onReady) {
@@ -74,7 +74,7 @@ export class TraderSprites {
     c.translate(x, y);
     c.scale(scale, scale);
     c.fillStyle = "rgba(52,78,40,.22)";
-    c.beginPath(); c.ellipse(-2, 2, 62, 26, 0.42, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(-4, -2, 50, 19, 0.46, 0, Math.PI * 2); c.fill();
     c.drawImage(this.cart, -CART_BOX * FEET.x, -CART_BOX * FEET.y - bob, CART_BOX, CART_BOX);
     if (this.person.naturalWidth) {
       const since = now - this.changed - ROLL_MS, turn = (this.changed === -Infinity ? now : Math.max(0, since)) % WAVE_EVERY;

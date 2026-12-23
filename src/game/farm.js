@@ -450,6 +450,24 @@ export class FarmRenderer {
     return inLake(((screenX - this.camera.x) / this.camera.zoom - x) / this.scale, ((screenY - this.camera.y) / this.camera.zoom - y) / this.scale);
   }
 
+  /** O vendedor viajante, a carroça ou o balão deles. */
+  traderAt(screenX, screenY) {
+    if (this.visiting || !this.onTraderTap) return false;
+    const { x, y } = this.tileGround(TRADER_SPOT.col, TRADER_SPOT.row);
+    return this.trader.hit(((screenX - this.camera.x) / this.camera.zoom - x) / this.scale, ((screenY - this.camera.y) / this.camera.zoom - y) / this.scale, this.traderNews);
+  }
+  /** Leva a câmera até o vendedor, no meio da parte livre acima de `limit` (posição na tela). */
+  showTrader(limit = this.height) {
+    this.glide(() => {
+      const { x, y } = this.tileGround(TRADER_SPOT.col, TRADER_SPOT.row), s = this.scale, { left, top } = this.insets;
+      const room = Math.max(60, limit - top), zoom = Math.max(MIN_ZOOM, Math.min(1.6 / s, room / (125 * s), (this.width - left) / (190 * s)));
+      this.framed = false;
+      this.camera = { zoom, x: (left + this.width) / 2 - x * zoom, y: top + room * 0.5 - (y - 32 * s) * zoom };
+      this.clampCamera();
+      this.draw();
+    });
+  }
+
   /** Mostra o terreno inteiro acima de `limit` (posição na tela), para preparar a terra. */
   frameLand(limit) {
     const { cols, rows } = this.gridSize();
@@ -1650,7 +1668,7 @@ export class FarmRenderer {
       const depth=guest.tree?Math.max(p.y,this.tileGround(guest.tree.col,guest.tree.row).y+1):p.y;
       addLayer(depth,()=>this.critters.draw(c,guest.kind,p.x,p.y,this.scale*farScale(guest),{...guest,perched}),"wildlife");
     }
-    if(this.trader.visible){
+    if(!this.visiting&&this.trader.visible){
       const spot=this.trader.spot(),p=this.tileGround(spot.col,spot.row);
       addLayer(p.y,()=>this.trader.draw(c,p.x,p.y,this.scale),"trader");
     }
