@@ -67,7 +67,8 @@ export const CONFIG = {
    */
   withering: { after: 24 * 60 * 60, warnBefore: 6 * 60 * 60, formulaPrice: 1000 },
   // Produzidos por itens da fazenda (veja `makes`, abaixo) ou pela fábrica (veja `recipes`).
-  // `picture` é a posição em assets/produtos.webp e `fruit`, em assets/frutas.webp; sem elas, aparece o emoji.
+  // `picture` é a posição em assets/produtos.webp, `fruit`, em assets/frutas.webp, e `fresh`, em
+  // assets/produtos-animais.webp; sem elas, aparece o emoji.
   products: {
     egg: { name: "Ovo", plural: "ovos", emoji: "🥚", sell: 20 },
     honey: { name: "Mel", plural: "potes de mel", emoji: "🍯", sell: 60 },
@@ -80,6 +81,11 @@ export const CONFIG = {
     fishstew: { name: "Peixada", plural: "peixadas", emoji: "🍲", sell: 310, picture: 5 },
     wool: { name: "Lã", plural: "novelos de lã", emoji: "🧶", sell: 35 },
     mushroom: { name: "Cogumelo", plural: "cogumelos", emoji: "🍄", sell: 50 },
+    // Da cabra e do pato, e o que se faz com eles.
+    goatmilk: { name: "Leite de cabra", plural: "leites de cabra", emoji: "🥛", sell: 45, fresh: 0 },
+    goatcheese: { name: "Queijo de cabra", plural: "queijos de cabra", emoji: "🧀", sell: 190, fresh: 1 },
+    duckegg: { name: "Ovo de pata", plural: "ovos de pata", emoji: "🥚", sell: 30, fresh: 2 },
+    pudding: { name: "Pudim", plural: "pudins", emoji: "🍮", sell: 170, fresh: 3 },
     // Frutas das árvores (veja `tree` em `items`) e o que se faz com elas.
     apple: { name: "Maçã", plural: "maçãs", emoji: "🍎", sell: 20, fruit: 0 },
     banana: { name: "Banana", plural: "bananas", emoji: "🍌", sell: 18, fruit: 1 },
@@ -110,6 +116,7 @@ export const CONFIG = {
   recipes: {
     bread: { at: "factory", needs: { wheat: 3 }, makes: "bread", seconds: 60, xp: 6 },
     cheese: { at: "factory", needs: { milk: 3 }, makes: "cheese", seconds: 2 * 60, xp: 8 },
+    goatcheese: { at: "factory", needs: { goatmilk: 3 }, makes: "goatcheese", seconds: 3 * 60, xp: 15 },
     jam: { at: "factory", needs: { strawberry: 2 }, makes: "jam", seconds: 5 * 60, xp: 25 },
     bananada: { at: "factory", needs: { banana: 4 }, makes: "bananada", seconds: 2 * 60, xp: 9 },
     orangejuice: { at: "factory", needs: { orange: 3 }, makes: "orangejuice", seconds: 2 * 60, xp: 11 },
@@ -119,6 +126,7 @@ export const CONFIG = {
     cheesebread: { at: "house", needs: { cheese: 1, egg: 1 }, makes: "cheesebread", seconds: 2 * 60, xp: 10 },
     carrotcake: { at: "house", needs: { carrot: 3, egg: 2, milk: 2 }, makes: "carrotcake", seconds: 4 * 60, xp: 22 },
     fishstew: { at: "house", needs: { tilapia: 2, tomato: 2 }, makes: "fishstew", seconds: 6 * 60, xp: 28 },
+    pudding: { at: "house", needs: { duckegg: 2, milk: 3 }, makes: "pudding", seconds: 3 * 60, xp: 14 },
     applepie: { at: "house", needs: { apple: 4, wheat: 2, egg: 1 }, makes: "applepie", seconds: 4 * 60, xp: 17 }
   },
   equipment: {
@@ -192,14 +200,18 @@ export const CONFIG = {
    *   sell: quanto paga quem compra da fazenda, sempre menos que `price`; sem ele, não se vende
    *   raisedSell: quanto pagam por um criado na fazenda desde bezerro (`raised`), que levou dias
    *   born: não se compra, nasce na fazenda (veja `breeding`)
+   *   orderBonus: quanto os vizinhos pagam a mais nos pedidos; vários do mesmo não somam
    */
   animals: {
     cow: { name: "Vaca", one: "uma vaca", emoji: "🐄", price: 80, sell: 60, raisedSell: 300, level: 1, text: "Dá um leite a cada 3 min." },
     bull: { name: "Boi", one: "um boi", emoji: "🐂", price: 1000, sell: 500, raisedSell: 700, level: 8, text: "Coloque ao lado de uma vaca para nascerem bezerros." },
     calf: { name: "Bezerro", one: "um bezerro", emoji: "🐮", sell: 100, born: true },
     sheep: { name: "Ovelha", one: "uma ovelha", emoji: "🐑", price: 250, sell: 150, level: 9, text: "Dá lã a cada 3 min, até juntar 3.", waiting: "A lã cresce em", makes: { product: "wool", seconds: 180, max: 3 } },
+    goat: { name: "Cabra", one: "uma cabra", emoji: "🐐", price: 200, sell: 120, level: 7, text: "Dá leite de cabra a cada 5 min, até juntar 3.", waiting: "O leite de cabra fica pronto em", makes: { product: "goatmilk", seconds: 300, max: 3 } },
     pig: { name: "Porco", one: "um porco", emoji: "🐖", price: 400, sell: 240, level: 11, text: "Acha um cogumelo a cada 4 min, até juntar 3.", waiting: "O porco acha um cogumelo em", makes: { product: "mushroom", seconds: 240, max: 3 } },
     hen: { name: "Galinha", one: "uma galinha", emoji: "🐔", price: 50, level: 3, text: "Bota ovos no galinheiro. Quanto mais galinhas, mais ovos." },
+    duck: { name: "Pato", one: "um pato", emoji: "🦆", price: 120, sell: 70, level: 4, text: "Um ovo de pata a cada 6 min, até juntar 3.", waiting: "O próximo ovo de pata vem em", makes: { product: "duckegg", seconds: 360, max: 3 } },
+    horse: { name: "Cavalo", one: "um cavalo", emoji: "🐴", price: 1200, sell: 700, level: 10, text: "Leva as entregas: os vizinhos pagam 20% a mais nos pedidos.", orderBonus: 0.2 },
     dog: { name: "Cachorro", one: "um cachorro", emoji: "🐶", price: 300, level: 5, text: "Segue você, adora carinho e põe o lobo para correr.", unique: true },
     cat: { name: "Gato", one: "um gato", emoji: "🐱", price: 350, level: 6, text: "Passeia pela fazenda e não deixa o ratinho em paz.", unique: true }
   },
@@ -298,12 +310,12 @@ export const CONFIG = {
    *     então `makes` começa a contar. `makes.xp` é a experiência de cada fruta
    *   machine: máquina que o personagem dirige pelos canteiros (src/game/machines.js): "plant" planta
    *     nos vazios e "harvest" colhe o que está pronto
-   *   animalPace: com o celeiro pronto, o tempo de produção das vacas, ovelhas e porcos
+   *   animalPace: com o celeiro pronto, o tempo de produção das vacas, cabras, ovelhas, porcos e patos
    */
   items: {
     barn: {
       name: "Celeiro", level: 4, price: 200, size: 2, unique: true, animalPace: 0.75,
-      text: "Vacas, ovelhas e porcos produzem 25% mais rápido.",
+      text: "Vacas, cabras, ovelhas, porcos e patos produzem 25% mais rápido.",
       stages: [
         { name: "Alicerce", coins: 150, needs: { wheat: 15 }, seconds: 60, xp: 30 },
         { name: "Estrutura", coins: 250, needs: { corn: 12, milk: 10 }, seconds: 3 * 60, xp: 50 },
@@ -312,7 +324,7 @@ export const CONFIG = {
     },
     house: {
       name: "Casa", level: 5, price: 300, size: 2, unique: true, slots: 8,
-      text: "A cozinha faz pão de queijo, bolo de cenoura, torta de maçã e peixada.",
+      text: "A cozinha faz pão de queijo, bolo de cenoura, torta de maçã, pudim e peixada.",
       stages: [
         { name: "Alicerce", coins: 200, needs: { carrot: 15 }, seconds: 2 * 60, xp: 40 },
         { name: "Paredes", coins: 400, needs: { tomato: 10, bread: 4 }, seconds: 5 * 60, xp: 70 },

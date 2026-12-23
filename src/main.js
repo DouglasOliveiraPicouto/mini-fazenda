@@ -379,7 +379,7 @@ function queueCowMilk(index){
   if(now<readyAt){notify(`O leite ficará pronto em ${formatTime((readyAt-now)/1000)}. 🥛`);return;}
   queueFarmAction({type:"milk",animalIndex:index,...tendingCell(animal,index)});
 }
-/** Lã da ovelha e cogumelos do porco. */
+/** Lã da ovelha, leite da cabra, cogumelos do porco e ovos do pato. */
 function queueAnimalProducts(index){
   const animal=state.animals[index],{waiting,makes}=CONFIG.animals[animal.type];
   if(!itemReady(animal)){
@@ -461,12 +461,12 @@ function buyAnimal(type){
     const cell=findAnimalCell(state,renderer.gridSize());
     if(!cell){notify(`Não há espaço livre para mais ${one}. Compre mais terreno.`);return;}
     state.cowsSpaced=true;
-    // Ovelhas e porcos chegam com o primeiro produto pronto.
+    // Os que produzem chegam com o primeiro produto pronto.
     state.animals.push({type,...cell,...(makes?{since:Date.now()-makes.seconds*1000}:type==="cow"?{milkReadyAt:Date.now()+milkTime(state)}:{})});
   }
   state.coins-=price;
   sound.animal(type);
-  notify(type==="dog"?"O cachorro agora segue você! 🐶":type==="cat"?"O gato já está passeando pela fazenda! 🐱":type==="bull"?"Boi na fazenda! Arraste para o lado de uma vaca. 🐂":`${name} na fazenda! ${emoji}`,type==="bull"?3400:1900);
+  notify(type==="dog"?"O cachorro agora segue você! 🐶":type==="cat"?"O gato já está passeando pela fazenda! 🐱":type==="bull"?"Boi na fazenda! Arraste para o lado de uma vaca. 🐂":type==="horse"?"Cavalo na fazenda! Agora os vizinhos pagam mais nos pedidos. 🐴":`${name} na fazenda! ${emoji}`,type==="bull"||type==="horse"?3400:1900);
   persist();
 }
 /** A galinha vai para o galinheiro indicado ou para o que tem mais lugar. */
@@ -1196,6 +1196,7 @@ function showAnimalActions(index){
   if(selectedAnimal.type==="cow")queueCowMilk(index);
   else if(selectedAnimal.type==="bull")notify("Ao lado de uma vaca, sem cerca no meio, o boi faz nascer bezerros. 🐂",3000);
   else if(selectedAnimal.type==="calf")notify("Quando crescer, ele vira vaca ou boi. Quase sempre é vaca! 🐮",3000);
+  else if(selectedAnimal.type==="horse")notify(`O cavalo leva as entregas: os vizinhos pagam ${Math.round(CONFIG.animals.horse.orderBonus*100)}% a mais nos pedidos. 🐴`,3000);
   else queueAnimalProducts(index);
 }
 /** Nome do animal tocado e quanto falta para o bezerro nascer ou crescer. */
@@ -1244,7 +1245,7 @@ function saleWarning({type,pregnantUntil}){
   const last=state.animals.filter(animal=>animal.type===type).length===1;
   if(pregnantUntil)return ` Ela está prenhe, e o bezerro vai junto.${last?" É a sua única vaca.":""}`;
   if(!last||type==="calf")return "";
-  return {cow:" É a sua única vaca: sem ela, não tem leite.",bull:" É o seu único boi: sem ele, não nascem mais bezerros."}[type]||" É o último da fazenda.";
+  return {cow:" É a sua única vaca: sem ela, não tem leite.",bull:" É o seu único boi: sem ele, não nascem mais bezerros.",horse:" É o seu único cavalo: sem ele, os vizinhos deixam de pagar a mais nos pedidos."}[type]||" É o último da fazenda.";
 }
 animalSellBtn.addEventListener("click",async()=>{
   const animal=selectedAnimal;

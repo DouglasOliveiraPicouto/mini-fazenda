@@ -13,14 +13,15 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Loja em oito abas (Roupas, Animais, Sementes, Árvores, Construir, Produção, Enfeites e Terreno), com todos os itens de cada uma à vista.
 - Itens para a fazenda: cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
 - Cinco estilos de cerca: a de madeira, a tela que segura as galinhas, a cerquinha branca, a cerca viva e a mureta de pedra, com porteira que combina com cada um.
-- Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, ovelhas e porcos; a casa tem uma cozinha com quatro receitas.
+- Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, cabras, ovelhas, porcos e patos; a casa tem uma cozinha com cinco receitas.
 - Banca de feira: até quatro produtos do Armazém à venda, que saem aos poucos, também com o jogo fechado, por 20% a mais (`stall` em `items`, em `src/config.js`; regras em `src/game/stall.js`).
 - Fábrica que transforma trigo em pão, leite em queijo e frutas em sucos, geleias e bananada (receitas em `src/config.js`).
 - Plantadeira e colheitadeira: o personagem dirige por todos os canteiros, três fileiras por vez (`machine` em `items`, em `src/config.js`; caminho e desenho em `src/game/machines.js`).
-- Vacas, ovelhas que dão lã, porcos que acham cogumelos e um cachorro que segue o personagem.
+- Vacas, ovelhas que dão lã, cabras que dão leite de cabra, porcos que acham cogumelos, patos que botam ovos e um cachorro que segue o personagem.
+- Cavalo que leva as entregas: com ele, os vizinhos pagam mais nos pedidos (`orderBonus` em `animals`, em `src/config.js`).
 - Seis árvores frutíferas (maçã, banana, laranja, manga, jabuticaba e caju): a pessoa planta a muda, ela cresce e, adulta, dá frutas sem replantar (`tree` em `items`, em `src/config.js`; regras e desenho em `src/game/trees.js`).
 - Boi e bezerros: ao lado de um boi, a vaca fica prenhe, nasce um bezerro, e ele cresce e vira vaca ou boi (tempos e chance em `breeding`, em `src/config.js`; regras em `src/game/herd.js`).
-- Venda de vacas, bois, bezerros, ovelhas e porcos, por menos do que custam na Loja (`sell`, em `src/config.js`).
+- Venda de vacas, bois, bezerros, ovelhas, cabras, porcos, patos e cavalos, por menos do que custam na Loja (`sell`, em `src/config.js`).
 - Galinhas compradas para o galinheiro: quanto mais galinhas, mais ovos.
 - Corvos (só de dia), ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda.
 - Casinha para o cachorro e cantinho para o gato.
