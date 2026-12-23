@@ -23,7 +23,14 @@ export function addXp(state, amount) {
 /** Tempo desta plantação. `plot.seconds` só existe quando havia um poço perto ao plantar. */
 export const plotSeconds = plot => plot.seconds || CONFIG.crops[plot.crop].seconds;
 export const plotAge = plot => (Date.now() - plot.plantedAt) / 1000;
-export const plotReady = plot => !!plot.crop && plotAge(plot) >= plotSeconds(plot);
+/** Passou do prazo de colher (src/systems/wither.js). */
+export const plotWithered = plot => !!plot.crop && !!plot.withered;
+export const plotReady = plot => !!plot.crop && !plot.withered && plotAge(plot) >= plotSeconds(plot);
+/** Deixa o canteiro vazio. Tudo o que é da planta, e não da terra, sai aqui. */
+export function clearPlot(plot) {
+  plot.crop = null; plot.plantedAt = null;
+  delete plot.seconds; delete plot.withered;
+}
 
 /** 45 → "45s", 240 → "4 min", 5400 → "1h 30min" */
 export function formatTime(seconds) {

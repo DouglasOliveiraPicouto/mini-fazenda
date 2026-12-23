@@ -1,8 +1,10 @@
 // Desenho das plantas nos canteiros. Cada cultura tem cinco fases próprias, gravadas
 // de modelos 3D: um canteiro cheio custa um único drawImage, mesmo com a fazenda toda plantada.
-import { plotAge, plotReady, plotSeconds } from "../systems/economy.js";
+import { plotAge, plotReady, plotSeconds, plotWithered } from "../systems/economy.js";
+import { isWilting } from "../systems/wither.js";
 
 const SHEET_URL = new URL("../../assets/plantas-sprites.webp", import.meta.url).href;
+const DEAD_URL = new URL("../../assets/plantas-murchas.webp", import.meta.url).href; // uma coluna só
 const FRAME = 256;                  // pixels de cada quadro na imagem
 const BOX = 83.6;                   // tamanho do quadro na fazenda (uma célula tem 76)
 const FEET = { x: 0.5, y: 0.7075 }; // centro do canteiro, no chão, dentro do quadro
@@ -11,6 +13,8 @@ const ROWS = ["wheat", "corn", "carrot", "potato", "tomato", "strawberry", "sunf
 /** Parte do tempo de crescimento em que começa cada fase: muda, planta, flor ou fruto verde, pronta. */
 const STAGE_STARTS = [0, 0.15, 0.4, 0.7, 1];
 const RIPE = STAGE_STARTS.length - 1;
+const DEAD = RIPE + 1;
+const WILTING = "rgba(176, 128, 38, .5)"; // a planta pronta que está para murchar amarela
 /** Brilhos da planta pronta: posição em relação ao centro do canteiro e tamanho. */
 const SPARKLES = [[-17, -20, 5], [14, -32, 6], [20, -7, 4.5]];
 const SPARKLE_MS = 2400;
@@ -21,6 +25,7 @@ const CROP_SIZE = { corn: 0.86 };
 /** Fase da planta e tamanho do desenho: ela cresce um pouco também dentro de cada fase. */
 export function plantLook(plot) {
   const full = CROP_SIZE[plot.crop] || 1;
+  if (plotWithered(plot)) return { stage: DEAD, size: full };
   if (plotReady(plot)) return { stage: RIPE, size: full };
   const progress = Math.max(0, plotAge(plot) / plotSeconds(plot));
   let stage = RIPE - 1;
@@ -34,31 +39,55 @@ export class PlantSprites {
     this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     this.masks = null;
     this.sheet = new Image();
-    this.sheet.onload = () => { this.buildMasks(); onReady(); };
-    this.sheet.onerror = () => console.warn("Não foi possível carregar a imagem das plantas.");
-    this.sheet.src = SHEET_URL;
+    this.dead = new Image();
+    this.wilting = null;
+    for (const [image, url] of [[this.sheet, SHEET_URL], [this.dead, DEAD_URL]]) {
+      image.onload = () => { this.buildMasks(); onReady(); };
+      image.onerror = () => console.warn("Não foi possível carregar a imagem das plantas.");
+      image.src = url;
+    }
   }
 
   // Silhuetas reduzidas, para o toque valer só em cima da planta.
   buildMasks() {
+    if (!this.sheet.complete || !this.sheet.naturalWidth) return;
     const size = 32, canvas = document.createElement("canvas");
-    canvas.width = size * STAGE_STARTS.length; canvas.height = size * ROWS.length;
+    canvas.width = size * (DEAD + 1); canvas.height = size * ROWS.length;
     const g = canvas.getContext("2d", { willReadFrequently: true });
-    g.drawImage(this.sheet, 0, 0, canvas.width, canvas.height);
+    g.drawImage(this.sheet, 0, 0, size * DEAD, canvas.height);
+    // Sem a imagem das murchas, elas aparecem como prontas e amareladas.
+    if (this.hasDead) g.drawImage(this.dead, size * DEAD, 0, size, canvas.height);
+    else g.drawImage(this.sheet, RIPE * FRAME, 0, FRAME, FRAME * ROWS.length, size * DEAD, 0, size, canvas.height);
     this.masks = { size, width: canvas.width, alpha: g.getImageData(0, 0, canvas.width, canvas.height).data };
   }
 
+  get hasDead() { return this.dead.complete && this.dead.naturalWidth > 0; }
+
+  /** As plantas prontas, amareladas. Feitas na primeira vez que alguma precisa. */
+  get wiltingSheet() {
+    if (this.wilting) return this.wilting;
+    const canvas = this.wilting = document.createElement("canvas");
+    canvas.width = FRAME; canvas.height = FRAME * ROWS.length;
+    const g = canvas.getContext("2d");
+    g.drawImage(this.sheet, -RIPE * FRAME, 0);
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = WILTING;
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+
   /** x, y: centro do canteiro, na superfície da terra. */
-  drawFrame(c, crop, stage, x, y, scale) {
+  drawFrame(c, crop, stage, x, y, scale, wilting = false) {
     const row = ROWS.indexOf(crop);
     if (!this.masks || row === -1) return;
     const box = BOX * scale;
-    c.drawImage(this.sheet, stage * FRAME, row * FRAME, FRAME, FRAME, x - box * FEET.x, y - box * FEET.y, box, box);
+    const single = stage === DEAD && this.hasDead ? this.dead : stage === DEAD || wilting ? this.wiltingSheet : null;
+    c.drawImage(single || this.sheet, single ? 0 : stage * FRAME, row * FRAME, FRAME, FRAME, x - box * FEET.x, y - box * FEET.y, box, box);
   }
 
   draw(c, x, y, scale, plot) {
     const { stage, size } = plantLook(plot);
-    this.drawFrame(c, plot.crop, stage, x, y, scale * size);
+    this.drawFrame(c, plot.crop, stage, x, y, scale * size, isWilting(plot));
   }
 
   /** Sementes que o personagem ainda vai plantar: o broto, meio transparente. */

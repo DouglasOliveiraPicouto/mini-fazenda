@@ -25,6 +25,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Casinha para o cachorro e cantinho para o gato.
 - Ao mover ou colocar algo, a tela acompanha o dedo perto da beirada até o terreno escondido, e dá para usar o zoom sem soltar o objeto.
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
+- Plantação que murcha: a planta pronta espera 1 dia pela colheita, também com o jogo fechado, e amarela nas últimas 6 horas. Murcha, ou a Fórmula Reviver (1.000 moedas) recupera todas de uma vez, ou a pessoa limpa os canteiros de graça (`withering` em `src/config.js`, regras em `src/systems/wither.js`).
 - Onze plantas com desenho próprio em cinco fases, do broto à colheita, com o fruto preso ao pé.
 - Escolha entre fazendeiro e fazendeira, com troca a qualquer momento em Mais, Personagem.
 - Oito cores de pele, grátis, e chapéus, roupas e botas na aba Roupas da Loja, com provador (`skins` e `clothes` em `src/config.js`, regras em `src/systems/wardrobe.js`). Cada peça tem um modelo para cada personagem, em `assets/fazendeir*-roupas.glb`.

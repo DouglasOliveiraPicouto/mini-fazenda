@@ -6,7 +6,7 @@
  * parou e vai junto com a fazenda para outros aparelhos.
  */
 import { CONFIG } from "../config.js";
-import { formatTime, plotAge, plotReady, plotSeconds } from "../systems/economy.js";
+import { formatTime, plotAge, plotReady, plotSeconds, plotWithered } from "../systems/economy.js";
 import { isNewGame } from "../systems/save.js";
 import { isWatering } from "../systems/weather.js";
 
@@ -92,12 +92,13 @@ export function createGuide({ getState, renderer, armedSeed, queued, paused, sav
   /** O que mostrar agora: { text, time, target }. Também passa para o próximo passo quando for a hora. */
   function plan() {
     const state = getState(), progress = state.guide, farm = viewIs("farm");
-    const crops = state.plots.filter(plot => plot.crop), ready = crops.filter(plotReady);
+    const crops = state.plots.filter(plot => plot.crop && !plotWithered(plot)), ready = crops.filter(plotReady);
     if (progress.step === "plant") {
       const empty = state.plots.filter(plot => !plot.crop && !queued(plot)), choosing = !!visible(picker);
       if (progress.planted >= ENOUGH || (progress.planted && (!choosing || !empty.length || ready.length)) || (!empty.length && crops.length)) { go("harvest"); return plan(); }
       if (!state.plots.length) return { text: "Prepare um canteiro: abra a Loja e toque em Terreno.", target: viewIs("shop") ? null : element(menu("shop")) };
       if (!farm) return { text: "Volte para a fazenda para plantar.", target: element(menu("farm")) };
+      if (!empty.length && state.plots.some(plotWithered)) return { text: "Estas plantas murcharam. Toque em uma para limpar os canteiros.", target: onePlot(state.plots.filter(plot => plotWithered(plot) && !queued(plot))) };
       if (armedSeed()) return { text: "Passe o dedo nos canteiros para plantar em vários.", target: manyPlots(empty) };
       if (choosing) {
         const seed = picker.querySelector(".seed-pick:not(:disabled)"), name = CONFIG.crops[seed?.dataset.pickSeed]?.name.toLowerCase();

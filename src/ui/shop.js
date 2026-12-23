@@ -8,6 +8,7 @@ import { styleOf, styleStock } from "../game/fences.js";
 import { isGate } from "../game/items.js";
 import { formatTime, landPrice } from "../systems/economy.js";
 import { isUnlocked, requiredLevel } from "../systems/levels.js";
+import { witheredPlots } from "../systems/wither.js";
 import { isWearing, owns, piecesFor, wearer } from "../systems/wardrobe.js";
 import { COIN } from "./coin.js";
 import { bindDresser, closeDresser, skinSwatches, updateDresser } from "./dresser.js";
@@ -21,14 +22,14 @@ const PICTURES = [
   "cooler", "flowers", "hay", "bench", "lamp",
   "soil", "fence", "gate", "land", "cat",
   "hen", "doghouse", "catbed", "house", "barn",
-  "bull", "planter", "harvester"
+  "bull", "planter", "harvester", "formula"
 ];
 const SEED_AMOUNTS = [1, 5, 10, 50];
 
 const itemsWhere = test => Object.keys(CONFIG.items).filter(key => test(CONFIG.items[key]));
 const CATEGORIES = {
   animals: { name: "Animais", picture: "cow", cards: state => [...Object.keys(CONFIG.animals).filter(key => !CONFIG.animals[key].born).map(key => animalCard(state, key)), ...itemsWhere(item => item.pet).map(key => itemCard(state, key))] },
-  seeds: { name: "Sementes", emoji: "🌾", cards: state => Object.keys(CONFIG.crops).map(key => seedCard(state, key)) },
+  seeds: { name: "Sementes", emoji: "🌾", cards: state => [...Object.keys(CONFIG.crops).map(key => seedCard(state, key)), formulaCard(state)] },
   trees: { name: "Árvores", emoji: "🌳", cards: state => itemsWhere(item => item.tree).map(key => treeCard(state, key)) },
   build: { name: "Construir", picture: "house", cards: state => itemsWhere(item => item.stages).map(key => itemCard(state, key)) },
   produce: {
@@ -89,6 +90,15 @@ function seedCard(state, key) {
     text: `Cresce em ${formatTime(crop.seconds)}<br>Vende por ${crop.sell}`,
     actions: (stock && !locked ? button("plantSeeds", key, `Plantar (${stock})`, { kind: "use", aria: `Plantar ${crop.name}. ${stock} em estoque` }) : "") +
       (locked ? lockedLabel("crops", key) : priceButton(state, "buySeeds", key, crop.price * seedAmount, `Comprar ${seedAmount} de ${crop.name}`))
+  });
+}
+function formulaCard(state) {
+  const { formulaPrice } = CONFIG.withering, stock = state.formulas || 0;
+  return card({
+    art: picture("formula"), name: "Fórmula Reviver", owned: stock,
+    text: "Revive todas as plantas murchas de uma vez.",
+    actions: (stock && witheredPlots(state).length ? button("useFormula", "", "Usar", { kind: "use", aria: "Usar a Fórmula Reviver" }) : "") +
+      priceButton(state, "buyFormula", "", formulaPrice, "Comprar Fórmula Reviver")
   });
 }
 function itemCard(state, key) {

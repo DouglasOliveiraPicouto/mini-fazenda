@@ -1,7 +1,8 @@
 import { CONFIG } from "./config.js";
 import { loadGame, saveGame } from "./systems/save.js";
 import { createCloud } from "./systems/cloud.js";
-import { addXp, buySeed, formatTime, landPrice, plotAge, plotReady, plotSeconds, xpToNext } from "./systems/economy.js";
+import { addXp, buySeed, clearPlot, formatTime, landPrice, plotAge, plotReady, plotSeconds, plotWithered, xpToNext } from "./systems/economy.js";
+import { buyFormula, isWilting, prepareWithering, revivePlots, witherLeft, witherPlots, witheredPlots, witheredWorth } from "./systems/wither.js";
 import { isUnlocked, prepareLevels, requiredLevel } from "./systems/levels.js";
 import { deliverOrder, dismissOrder, prepareOrders, refreshOrders } from "./systems/orders.js";
 import { giftStatus, prepareGift, takeGift } from "./systems/dailyGift.js";
@@ -87,7 +88,7 @@ const SHARED_SCENERY={
   buildings:{}
 };
 
-const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem,buyClothes:buyPiece,wearClothes,setSkin:pickSkin,farmer:()=>renderer};
+const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem,buyFormula:buyFormulaInShop,useFormula,buyClothes:buyPiece,wearClothes,setSkin:pickSkin,farmer:()=>renderer};
 
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
@@ -113,6 +114,8 @@ const initial={
   dailyGift:null, // presente diário (src/systems/dailyGift.js)
   // Até quando a chuva já foi contada nas plantas (src/systems/weather.js).
   wateredAt:null,
+  // Fórmulas guardadas e se a fazenda já segue a regra de murchar (src/systems/wither.js).
+  formulas:0,withering:false,
   // Cenário oficial compartilhado, igual para todas as contas.
   pond:structuredClone(SHARED_SCENERY.pond),
   trees:structuredClone(SHARED_SCENERY.trees),
@@ -155,6 +158,7 @@ prepareOrders(state);
 prepareLake(state);
 prepareGift(state);
 prepareGuide(state);
+prepareWithering(state);
 state.fenceMode=false;
 state.fenceKind="wood";
 state.plotMode=false;
@@ -643,7 +647,7 @@ const actionQueue=[];
  function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.type==="cooler"||action.type==="shoo"||action.type==="fish"?action.type:action.type==="collect"||action.type==="build"||action.type==="drive"?action.key:action.col+":"+action.row;}
  const stillOnFarm=thing=>state.items.includes(thing)||state.animals.includes(thing);
  const catalog=thing=>CONFIG.items[thing.type]||CONFIG.animals[thing.type];
- const isPlotAction=action=>action.type==="plant"||action.type==="harvest";
+ const isPlotAction=action=>action.type==="plant"||action.type==="harvest"||action.type==="clear";
  function animateFarmAction(action){
    if(action.type==="shoo"){renderer.dangers.shoo();renderer.greet();finishFarmAction();return;}
    if(action.type==="fish"){startFishing();return;}
@@ -661,8 +665,7 @@ const actionQueue=[];
  /** Planta uma semente. Sem estoque, ela é comprada na hora: devolve se foi o caso. */
  function sowPlot(plot,seed){
    const crop=CONFIG.crops[seed],bought=(state.seeds[seed]||0)<=0&&buySeed(state,{...crop,key:seed},1);
-   state.seeds[seed]--;plot.crop=seed;plot.plantedAt=Date.now();
-   delete plot.seconds;
+   state.seeds[seed]--;clearPlot(plot);plot.crop=seed;plot.plantedAt=Date.now();
    if(reaches(state,"well",plot.col,plot.row))plot.seconds=Math.ceil(crop.seconds*CONFIG.items.well.growth);
    guide.did("plant");
    return bought;
@@ -672,7 +675,7 @@ const actionQueue=[];
    const amount=reaches(state,"scarecrow",plot.col,plot.row)&&Math.random()<CONFIG.items.scarecrow.bonusHarvest?2:1;
    state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+amount;
    addXp(state,CONFIG.crops[plot.crop].xp);
-   plot.crop=null;plot.plantedAt=null;delete plot.seconds;
+   clearPlot(plot);
    guide.did("harvest");
    return amount;
  }
@@ -717,6 +720,10 @@ const actionQueue=[];
         const crop=CONFIG.crops[plot.crop],amount=reapPlot(plot);
         sound.play("colher");
         notify(amount>1?`${crop.emoji} Colheita em dobro! O espantalho ajudou. +${crop.xp} XP.`:`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
+      }else if(plot&&action.type==="clear"&&plotWithered(plot)){
+        clearPlot(plot);
+        sound.play("plantar",{volume:.7});
+        if(!witheredPlots(state).length)notify("Canteiros limpos! Já dá para plantar de novo. 🌱",2600);
       }
     }
     queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;persist();processFarmQueue();
@@ -728,7 +735,7 @@ const actionQueue=[];
  function pendingPlants(key){return [activeFarmAction,...actionQueue].filter(action=>action?.type==="plant"&&action.seed===key).length;}
  function showQueuedPlots(){
    renderer.queuedPlots=new Map([activeFarmAction,...actionQueue]
-     .filter(action=>action?.type==="plant"||action?.type==="harvest")
+     .filter(action=>action&&isPlotAction(action))
      .map(action=>[farmActionKey(action),action.seed||null]));
    renderer.draw();
  }
@@ -760,6 +767,7 @@ const actionQueue=[];
         }else{
           if(!plot){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
           if(action.type==="plant"&&(plot.crop||seedSupply(action.seed)<=0)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
+          if(action.type==="clear"&&!plotWithered(plot)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
           if(action.type==="harvest"&&!plotReady(plot)){queuedFarmKeys.delete(farmActionKey(action));notify("Uma colheita da fila ainda não está pronta.");processFarmQueue();return;}
         }
         activeFarmAction=action;
@@ -791,6 +799,8 @@ const actionQueue=[];
      if(queuedFarmKeys.has(`${col}:${row}`))return;
      if(!armedSeed){openSeedPicker({col,row});return;}
      plantSeed(plot);
+   }else if(plotWithered(plot)){
+     if(!queuedFarmKeys.has(`${col}:${row}`))showWitherBar();
    }else{
      if(!plotReady(plot)){notify(`${CONFIG.crops[plot.crop].name}: pronto em ${formatTime((plotSeconds(plot)-plotAge(plot))/(isWatering()?CONFIG.weather.rainGrowth:1))}${isWatering()?", se a chuva continuar. 🌧️":"."}`);return;}
      queueFarmAction({type:"harvest",col,row});
@@ -861,6 +871,98 @@ function plantSeed(plot){
     return;
   }
   queueFarmAction({type:"plant",col:plot.col,row:plot.row,seed:armedSeed});
+}
+
+/* Plantas murchas: tocar em uma abre a escolha entre reviver e limpar, que vale para todas.
+   As regras estão em src/systems/wither.js. */
+const witherBar=document.querySelector("#witherBar"),reviveBtn=document.querySelector("#reviveBtn");
+const {formulaPrice}=CONFIG.withering;
+const plantCount=amount=>amount===1?"1 planta":`${amount} plantas`;
+function updateWitherBar(){
+  if(witherBar.hidden)return;
+  const amount=witheredPlots(state).length;
+  if(!amount){hideWitherBar();return;}
+  document.querySelector("#witherLabel").textContent=`🥀 ${plantCount(amount)} ${amount===1?"murchou":"murcharam"}`;
+  const label=state.formulas?`Usar fórmula (${state.formulas})`:`Reviver · 🪙 ${formulaPrice}`;
+  if(reviveBtn.dataset.label!==label){reviveBtn.dataset.label=label;setCoinText(reviveBtn,label);}
+}
+function showWitherBar(){
+  closeSeedPicker();
+  hideAnimalActions();
+  hideItemActions();
+  witherBar.hidden=false;
+  hint.hidden=true;
+  updateWitherBar();
+}
+function hideWitherBar(){
+  if(witherBar.hidden)return;
+  witherBar.hidden=true;
+  hint.hidden=false;
+}
+document.addEventListener("pointerdown",event=>{if(!witherBar.contains(event.target)&&!event.target.closest?.("dialog"))hideWitherBar();});
+document.querySelector("#witherCloseBtn").addEventListener("click",hideWitherBar);
+function payFormula(){
+  if(buyFormula(state))return true;
+  notify(`Faltam ${formulaPrice-state.coins} moedas para a Fórmula Reviver. Limpar os canteiros é grátis.`,3400);
+  return false;
+}
+function buyFormulaInShop(){
+  if(!payFormula())return;
+  persist();
+  notify("Fórmula Reviver guardada! Use quando a plantação murchar. 🧪",2600);
+}
+function useFormula(){
+  const amount=revivePlots(state);
+  if(!amount)return;
+  hideWitherBar();
+  sound.play("pronto");
+  persist();
+  setMobileView("farm");
+  notify(`${plantCount(amount)} de volta! Colha em até 1 dia. 🧪`,3400);
+}
+reviveBtn.addEventListener("click",async()=>{
+  if(!state.formulas){
+    if(state.coins<formulaPrice){payFormula();return;}
+    const amount=witheredPlots(state).length;
+    if(!await ask(`Comprar uma Fórmula Reviver por ${formulaPrice} moedas e recuperar ${plantCount(amount)}? No Armazém, essa colheita vale ${witheredWorth(state)} moedas.`,"Reviver"))return;
+    // A pergunta não para o jogo: pode não haver mais o que reviver.
+    if(!witheredPlots(state).length||!payFormula())return;
+  }
+  useFormula();
+});
+document.querySelector("#clearWitheredBtn").addEventListener("click",async()=>{
+  const amount=witheredPlots(state).length;
+  if(!await ask(`Limpar ${amount===1?"o canteiro":`os ${amount} canteiros`} para plantar de novo? É grátis, mas depois não dá mais para reviver ${amount===1?"essa planta":"essas plantas"}.`,"Limpar"))return;
+  hideWitherBar();
+  // Do mais perto para o mais longe, sempre a partir do último.
+  const left=witheredPlots(state);
+  for(let here=state.player;left.length;){
+    const far=plot=>Math.abs(plot.col-here.col)+Math.abs(plot.row-here.row);
+    here=left.reduce((best,plot)=>far(plot)<far(best)?plot:best);
+    left.splice(left.indexOf(here),1);
+    queueFarmAction({type:"clear",col:here.col,row:here.row});
+  }
+});
+let witherNews=null;           // quantas murcharam desde o último aviso (null: o jogo acabou de abrir)
+const wiltWarned=new WeakSet(); // plantas amareladas que já tiveram o aviso
+/** Murcha o que passou do prazo e avisa, também do que está perto dele. */
+function followWithering(){
+  if(!weatherSettled)return;
+  const amount=witherPlots(state,guide.active);
+  if(amount)persist();
+  witherNews=(witherNews??witheredPlots(state).length-amount)+amount;
+  updateWitherBar();
+  if(!opened||visitView.open||document.querySelector(WINDOW_OPEN))return;
+  if(witherNews){
+    notify(`${plantCount(witherNews)} ${witherNews===1?"murchou":"murcharam"} esperando a colheita. Toque em uma para reviver ou limpar. 🥀`,5200);
+    witherNews=0;
+    return;
+  }
+  if(guide.active)return;
+  const wilting=state.plots.filter(isWilting),fresh=wilting.filter(plot=>!wiltWarned.has(plot));
+  if(!fresh.length)return;
+  wilting.forEach(plot=>wiltWarned.add(plot));
+  notify(`${plantCount(wilting.length)} ${wilting.length===1?"vai":"vão"} murchar em ${formatTime(Math.max(1,Math.min(...wilting.map(plot=>witherLeft(plot)))))}. Colha logo! 🍂`,5200);
 }
 
 const moreMenu=createMoreMenu();
@@ -1624,6 +1726,17 @@ document.querySelector("#testCalfBtn").addEventListener("click",()=>{
   waiting.forEach(animal=>{animal[animal.growsAt?"growsAt":"pregnantUntil"]=Date.now();});
   followAnimals();
 });
+/** Faz de conta que as plantas ficaram prontas há `seconds`. */
+function ageCrops(plots,seconds){
+  if(!plots.length){notify("Não há plantas para isso agora.");return;}
+  for(const plot of plots)plot.plantedAt=Date.now()-(plotSeconds(plot)+seconds)*1000;
+  followWithering();
+  persist();
+  setMobileView("farm");
+}
+document.querySelector("#testRipeBtn").addEventListener("click",()=>ageCrops(state.plots.filter(plot=>plot.crop&&!plotWithered(plot)&&!plotReady(plot)),0));
+document.querySelector("#testWiltBtn").addEventListener("click",()=>ageCrops(state.plots.filter(plotReady),CONFIG.withering.after-CONFIG.withering.warnBefore));
+document.querySelector("#testWitherBtn").addEventListener("click",()=>ageCrops(state.plots.filter(plotReady),CONFIG.withering.after));
 document.querySelector("#testTreeBtn").addEventListener("click",()=>{
   const trees=state.items.filter(isTree);
   if(!trees.length){notify("Plante uma muda primeiro. Elas estão na Loja, em Árvores.");return;}
@@ -1863,6 +1976,7 @@ function setMobileView(view){
     cancelItemPlacement();
     hideAnimalActions();
     hideItemActions();
+    hideWitherBar();
     stopFishing();
     finishFences();
   }
@@ -1916,6 +2030,7 @@ function closeFront(){
   else if(state.fenceMode)finishFences();
   else if(state.plotMode)finishPlotMode();
   else if(seedPicker.open)closeSeedPicker();
+  else if(!witherBar.hidden)hideWitherBar();
   else if(plotActions.hidden&&fenceActions.hidden&&!selectedAnimal&&!selectedItem)leaveFullscreen();
   else{
     if(!plotActions.hidden)document.querySelector("#plotCloseBtn").click();
@@ -1955,6 +2070,8 @@ const opening=createOpening({
 });
 
 /* Clima: o da cidade de quem joga, com permissão, ou o do jogo. */
+let opened=false; // já passou da abertura
+opening.entered.then(()=>{opened=true;});
 const weatherBtn=document.querySelector("#weatherBtn"),weatherNote=document.querySelector("#weatherNote");
 let lastWeather=null;
 // A chuva que caiu com o jogo fechado espera um instante pelas notícias da cidade.
@@ -2016,7 +2133,7 @@ function voices(){
   if(visitView.open||lakeTrip||!document.body.classList.contains("mobile-view-farm"))return [];
   return [...state.animals.map(animal=>animal.type),...["dog","cat"].filter(pet=>state[pet]),...state.items.filter(item=>isCoop(item)&&hensIn(item)).map(()=>"hen")];
 }
-function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);ordersPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();offerGift();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();followMachine();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
+function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);ordersPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();followMachine();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
 function persistAndDraw(){saveGame(state);tick();}
 sound.follow(state); // o ponto de partida, sem som
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();setInterval(persistAndDraw,1000);
@@ -2050,6 +2167,8 @@ async function resetFarm(){
   // Quem já passou pelos primeiros passos não precisa deles de novo.
   if(step==="done")state.guide={step};
   prepareGuide(state);
+  prepareWithering(state);
+  hideWitherBar();
   guide.follow();
   ordersPanel.restart(state);
   selected=null;

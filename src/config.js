@@ -58,6 +58,12 @@ export const CONFIG = {
     pineapple: { name: "Abacaxi", level: 12, emoji: "🍍", price: 160, sell: 510, seconds: 2 * 60 * 60, xp: 120 },
     grape: { name: "Uva", level: 15, emoji: "🍇", price: 220, sell: 740, seconds: 4 * 60 * 60, xp: 170 }
   },
+  /**
+   * Plantação que ninguém colhe (src/systems/wither.js).
+   *   after: segundos, depois de pronta, até murchar   warnBefore: quanto antes ela começa a amarelar
+   *   formulaPrice: uma fórmula revive todas as plantas murchas da fazenda
+   */
+  withering: { after: 24 * 60 * 60, warnBefore: 6 * 60 * 60, formulaPrice: 1000 },
   // Produzidos por itens da fazenda (veja `makes`, abaixo) ou pela fábrica (veja `recipes`).
   // `picture` é a posição em assets/produtos.webp e `fruit`, em assets/frutas.webp; sem elas, aparece o emoji.
   products: {
