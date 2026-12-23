@@ -874,8 +874,8 @@ html,body{overscroll-behavior:none}
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,.account-email{-webkit-user-select:text;user-select:text}
-#fullscreenBtn{display:grid;place-items:center;padding:0}
-#fullscreenBtn[hidden]{display:none}
+:is(#fullscreenBtn,#soundBtn){display:grid;place-items:center;padding:0}
+:is(#fullscreenBtn,#soundBtn)[hidden]{display:none}
 /* Instalado no iPhone, o relógio e a bateria ficam por cima do jogo, em branco: fora da fazenda,
    que tem céu, precisam de uma faixa escura atrás */
 @media(display-mode:standalone),(display-mode:fullscreen){

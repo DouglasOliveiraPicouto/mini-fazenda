@@ -1798,6 +1798,15 @@ export class FarmRenderer {
     c.restore();
   }
 
+  /** Cantos do terreno na tela para o luar. A luz passa da borda, mais no fundo, onde os objetos altos aparecem. */
+  moonlitLand(t) {
+    const { cols, rows } = this.gridSize(), { x, y, zoom } = this.camera, back = 3.2 * (1 - t) + 0.6 * t, front = 1.8 * (1 - t) - 0.2 * t;
+    return [[-back, -back], [cols + front, -back], [cols + front, rows + front], [-back, rows + front]].map(([col, row]) => {
+      const p = isoToScreen(col, row, this.origin.x, this.origin.y, this.tileW, this.tileH);
+      return [p.x * zoom + x, p.y * zoom + y];
+    });
+  }
+
   drawWeatherLight(c) {
     const { sky } = this, { left, top } = this.gridSize(), { x: cameraX, y: cameraY, zoom } = this.camera;
     if (!sky.night && !sky.grey) return;
@@ -1818,7 +1827,7 @@ export class FarmRenderer {
     c.save();
     const pixel = this.canvas.width / this.width;
     c.setTransform(pixel, 0, 0, pixel, 0, 0);
-    sky.drawLight(c, this.width, this.height, lights);
+    sky.drawLight(c, this.width, this.height, lights, t => this.moonlitLand(t));
     c.restore();
     if (!sky.night) return;
 

@@ -1,0 +1,70 @@
+SONS DA MINI FAZENDA
+
+musica, nivel, presente
+  Compostos para o jogo e tocados com o banco de instrumentos FluidR3 GM, de Frank Wen
+  e colaboradores (licença MIT).
+
+vaca
+  "Cow - Moan 2 - 96kHz.wav", de Jarred Gibb, editado por Wuzzy para o OpenSFX (CC0 1.0).
+  https://freesound.org/people/JarredGibb/sounds/233146/
+ovelha
+  "Corner of a sheep field in summer", de David R Barnes, editado por Wuzzy para o OpenSFX (CC0 1.0).
+
+Os outros
+  earshot 1.0.0, de Leon Lin (licença MIT, abaixo). https://github.com/Leonxlnx/earshot
+  Feitos por ele a partir destas gravações em domínio público (CC0 1.0):
+  plantar: "Jumping on dirt road #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/jumping-on-dirt-road-1-s1837.html
+  colher: "Broken twigs #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/broken-twigs-1-s1299.html
+  colher: "Broken twigs #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/broken-twigs-2-s1300.html
+  colher: "Feet in leaves #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/feet-in-leaves-2-s2889.html
+  pronto: VCSL by Versilian Studios (CC0 1.0), https://github.com/sgossner/VCSL
+  colocar: VCSL by Versilian Studios (CC0 1.0), https://github.com/sgossner/VCSL
+  colocar: Big Rusty Drums by Karoryfer Samples (CC0 1.0), https://github.com/sfzinstruments/karoryfer.big-rusty-drums
+  martelo: "Nail and Hammer #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/nail-and-hammer-1-s0005.html
+  agua: "Water Blop #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/water-blop-1-s3427.html
+  agua: "Water Blop #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/water-blop-2-s3428.html
+  agua: "Water Blop #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/water-blop-3-s3429.html
+  porco: "Pig Grunt" by qubodup (CC0 1.0), https://freesound.org/people/qubodup/sounds/442907/
+  porco: "Pig Sound" by qubodup (CC0 1.0), https://freesound.org/people/qubodup/sounds/442905/
+  cachorro: "Barking Dog #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/barking-dog-2-s2954.html
+  cachorro: "Old dog barking #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/old-dog-barking-2-s2353.html
+  cachorro: "Single Dog Bark" by kwahmah_02 (CC0 1.0), https://freesound.org/people/kwahmah_02/sounds/277058/
+  gato: "Meow Cat #10" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/meow-cat-10-s1898.html
+  gato: "Meow cat #7" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/meow-cat-7-s1895.html
+  gato: "Meow cat #5" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/meow-cat-5-s1893.html
+  gato: "Meow cat #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/meow-cat-3-s1891.html
+  gato: "Meow cat #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/meow-cat-1-s1889.html
+  galinha: "Annoyed Hen" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/annoyed-hen-s0453.html
+  galinha: "Hen scared" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/hen-scared-s1040.html
+  corvo: "Carrion Crow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/carrion-crow-2-s3462.html
+  corvo: "Crow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/crow-2-s2765.html
+  corvo: "Crow #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/crow-1-s2764.html
+  ratinho: "Mouse screams" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/mouse-screams-s0459.html
+  lobo: "22_Lobo_aullando.wav" by JoseAgudelo (CC0 1.0), https://freesound.org/people/JoseAgudelo/sounds/472402/
+  noite: "Campaign at Night #4" by Joseph Sardin (BigSoundBank.com) (CC0 1.0), https://bigsoundbank.com/campaign-at-night-4-s1880.html
+
+LICENÇA MIT DO EARSHOT
+Copyright (c) 2026 Leon Lin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+LICENÇA MIT DO FLUIDR3 GM
+Copyright (c) 2000-2002, 2008 Frank Wen
+Copyright (c) 2008 Toby Smithe
+O texto da licença é o mesmo do earshot, acima.
