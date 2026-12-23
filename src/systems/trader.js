@@ -8,8 +8,8 @@ import { today } from "./clock.js";
 import { isUnlocked } from "./levels.js";
 import { isWatering, rainBetween } from "./weather.js";
 
-const { weekdays, rain: RAIN, decors: DECORS } = CONFIG.visitors.trader;
-const HOUR = 3_600_000, LONGEST = 25 * HOUR; // o dia tem 25 horas quando acaba o horário de verão
+const { weekdays, from: FROM, to: TO, rain: RAIN, decors: DECORS } = CONFIG.visitors.trader;
+const LONGEST = Math.max((TO - FROM) * 3600, RAIN.stay) * 1000;
 const whole = value => Number.isSafeInteger(value) && value > 0 ? value : 0;
 const keysOf = group => Object.keys(CONFIG[group]).filter(key => CONFIG[group][key].trader);
 const SEEDS = keysOf("crops"), ORNAMENTS = keysOf("items");
@@ -21,8 +21,10 @@ const SEEDS = keysOf("crops"), ORNAMENTS = keysOf("items");
  */
 export function prepareTrader(state) {
   const { day, until, left, met } = state.trader || {};
+  // Visita maior que as de hoje: é de quando ele ficava o dia todo. Não vale, e ele pode vir na hora certa.
+  const old = whole(until) - Date.now() > LONGEST;
   state.trader = {
-    day: whole(day), until: whole(until), met: met === true,
+    day: old ? 0 : whole(day), until: old ? 0 : whole(until), met: met === true,
     left: Object.fromEntries([...SEEDS, ...ORNAMENTS].filter(key => Number.isSafeInteger(left?.[key]) && left[key] >= 0).map(key => [key, left[key]]))
   };
 }
@@ -37,10 +39,7 @@ function luck(day) {
   const t = Math.imul(day ^ 0x3c6ef3, 0x9e3779b1);
   return ((t ^ (t >>> 15)) >>> 0) / 4294967296;
 }
-function midnight(now) {
-  const date = new Date(now);
-  return date.setHours(24, 0, 0, 0);
-}
+const hourOf = (at, hour) => new Date(at).setHours(hour, 0, 0, 0);
 
 /** Começa uma visita. Os enfeites se revezam: quem perdeu um encontra de novo em outra. */
 export function welcomeTrader(state, day, until) {
@@ -55,11 +54,13 @@ export function welcomeTrader(state, day, until) {
 /** Traz o vendedor quando é a hora. Devolve true se ele acabou de chegar. */
 export function followTrader(state, now = Date.now()) {
   if (!isUnlocked(state, "visitors", "trader")) return false;
-  const { day } = today();
+  const { at, day } = today();
   // Um relógio que estava adiantado não segura as próximas visitas, só a de hoje.
   const last = state.trader.day = Math.min(state.trader.day, day);
-  if (weekdays.includes(weekday(day)) && last !== day) {
-    welcomeTrader(state, day, midnight(now));
+  if (weekdays.includes(weekday(day))) {
+    const leaves = hourOf(at, TO);
+    if (last === day || at < hourOf(at, FROM) || at >= leaves) return false;
+    welcomeTrader(state, day, now + leaves - at);
     return true;
   }
   if (traderHere(state, now) || day - last < RAIN.gap || luck(day) >= RAIN.chance) return false;
@@ -68,11 +69,13 @@ export function followTrader(state, now = Date.now()) {
   return true;
 }
 
-/** Em quantos dias ele volta, contando só os dias certos. */
-export function daysToTrader() {
-  const { day } = today();
-  for (let ahead = 1; ahead <= 7; ahead++) if (weekdays.includes(weekday(day + ahead))) return ahead;
-  return 7;
+const NAMES = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+/** Próxima visita de hora marcada: { when: "hoje", "amanhã" ou o dia da semana, from, to }. */
+export function nextTrader(state) {
+  const { at, day } = today();
+  let ahead = state.trader.day === day || at >= hourOf(at, TO) ? 1 : 0;
+  while (!weekdays.includes(weekday(day + ahead))) ahead++;
+  return { when: ["hoje", "amanhã"][ahead] || NAMES[weekday(day + ahead)], from: FROM, to: TO };
 }
 
 /** O que há na carroça: [{ group, key, entry, left }], as sementes primeiro. */
