@@ -39,6 +39,31 @@ const ROUTINE = [
 ];
 const FRAME_MS = 100;
 
+/**
+ * As vacas, os bois e os bezerros também andam (src/game/stroll.js), com desenhos próprios:
+ * 10 quadros andando de frente, 10 de costas e 5 parados, virando da frente para as costas.
+ *   scale: o quadro mostra mais espaço em volta que o do animal parado
+ *   steps: quadros da passada em cada espaço andado, para o casco não escorregar
+ */
+const WALK = { cols: 5, count: 10, turning: 20, scale: 2.3 / 2.02 };
+const WALKS = {
+  cow: { file: "vaca-andando.webp", frame: 360, steps: 24 },
+  pregnant: { file: "vaca-prenhe-andando.webp", frame: 360, steps: 24 },
+  bull: { file: "boi-andando.webp", frame: 360, steps: 22 },
+  calf: { file: "bezerro-andando.webp", frame: 288, steps: 34 }
+};
+export const walks = animal => !!WALKS[animal.type];
+/** Pés em cada quadro andando: a câmera dá a volta no animal. angle: em graus, 0 de frente. */
+const walkFeet = angle => ({ x: 0.5 + 0.0739 * Math.sin(angle * Math.PI / 180), y: 0.7886 - 0.0336 * Math.cos(angle * Math.PI / 180) });
+const ANGLES = [0, 47, 90, 133, 180];
+
+/** Em que ponto da rotina ele está. Depois de andar, olha um instante e abaixa para pastar. */
+function routineFrame({ since }, index, now) {
+  const step = since == null ? Math.floor(now / FRAME_MS) + index * 37 : Math.floor((now - since) / FRAME_MS) + 45;
+  return ROUTINE[step % ROUTINE.length];
+}
+/** Só sai andando de cabeça erguida; senão o desenho daria um salto. */
+export const headUp = (place, index, now) => routineFrame(place, index, now) < IDLE.length;
 
 /* A vaca só dá leite até cow.milkUntil, que cada bezerro renova (src/game/herd.js). */
 const milkEnd = cow => cow.milkUntil ?? Infinity;
@@ -60,16 +85,15 @@ export const animalReady = (animal, now = Date.now()) =>
  */
 export const facesRight = (animal, index) => animal?.facing ? animal.facing === "right" : index % 2 === 1;
 
-/** Onde flutua o que está pronto, em relação aos pés. */
-export function bubbleOffset(animal, index) {
+/** Onde flutua o que está pronto, em relação aos pés. face: de Strolls.of. */
+export function bubbleOffset(animal, { face }) {
   const { x, y } = LOOKS[lookOf(animal)].bubble;
-  return { x: facesRight(animal, index) ? -x : x, y };
+  return { x: face % 4 === 0 ? 0 : face > 4 ? -x : x, y };
 }
 
-/** Célula ao lado do corpo do animal, longe da cabeça, de onde se cuida dele. */
-export function tendingCell(animal, index) {
-  const col = Math.round(animal.col), row = Math.round(animal.row);
-  return facesRight(animal, index) ? { col, row: row + 1 } : { col: col + 1, row };
+/** Célula ao lado do corpo do animal, longe da cabeça, de onde se cuida dele. right: ele olha para a direita? */
+export function tendingCell({ col, row, right }) {
+  return right ? { col, row: row + 1 } : { col: col + 1, row };
 }
 
 export class AnimalSprites {
@@ -77,6 +101,8 @@ export class AnimalSprites {
     this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     this.sheets = {};
     this.masks = {};
+    this.walking = {};
+    this.onReady = onReady;
     for (const [type, { file }] of Object.entries(LOOKS)) {
       const sheet = this.sheets[type] = new Image();
       sheet.onload = () => { this.buildMask(type); onReady(); };
@@ -101,31 +127,59 @@ export class AnimalSprites {
     c.drawImage(this.sheets[type], (index % cols) * frame, Math.floor(index / cols) * frame, frame, frame, x, y, box, box);
   }
 
-  /** x, y: ponto de apoio no chão. scale: escala da fazenda. */
-  draw(c, x, y, scale, animal, index, { selected = false, preview = false, now = performance.now() } = {}) {
-    const look = lookOf(animal), { box, feet, shadow: [width, height], emptyFrom = 0 } = LOOKS[look];
+  /** Folha do animal andando, baixada quando ele anda pela primeira vez; null enquanto não chega. */
+  walkSheet(look) {
+    let sheet = this.walking[look];
+    if (!sheet) {
+      const { file } = WALKS[look];
+      sheet = this.walking[look] = new Image();
+      sheet.onload = this.onReady;
+      sheet.onerror = () => console.warn(`Não foi possível carregar a imagem ${file}.`);
+      sheet.src = new URL(`../../assets/${file}`, import.meta.url).href;
+    }
+    return sheet.naturalWidth ? sheet : null;
+  }
+
+  /** Andando ou virando. Devolve false se ainda não há desenho para isso. */
+  drawWalk(c, look, { face, to, right, stride }) {
+    const sheet = this.walkSheet(look);
+    if (!sheet || !to && face === (right ? 7 : 1)) return false;
+    // Do lado direito, o desenho é o do esquerdo espelhado.
+    const turned = face > 4 ? 8 - face : face, { frame, steps } = WALKS[look], box = LOOKS[look].box * WALK.scale, feet = walkFeet(ANGLES[turned]);
+    const stepping = to && turned % 2 === 1;
+    const index = stepping ? (turned === 3 ? WALK.count : 0) + Math.floor(stride * steps) % WALK.count : WALK.turning + turned;
+    c.drawImage(sheet, index % WALK.cols * frame, Math.floor(index / WALK.cols) * frame, frame, frame, -box * feet.x, -box * feet.y, box, box);
+    return true;
+  }
+
+  /** x, y: ponto de apoio no chão. scale: escala da fazenda. place: de Strolls.of. */
+  draw(c, x, y, scale, animal, index, place, { selected = false, preview = false, now = performance.now() } = {}) {
+    const look = lookOf(animal), { box, feet, shadow: [width, height], emptyFrom = 0 } = LOOKS[look], { face } = place;
+    // A sombra acompanha o corpo: deitada de lado e mais curta de frente.
+    const tilt = face % 4 === 1 || face === 7 ? -0.3 : face % 2 ? 0.3 : 0, length = face % 4 === 0 ? 0.72 : 1;
     c.save();
     c.translate(x, y);
-    c.scale(facesRight(animal, index) ? -scale : scale, scale);
+    c.scale(face > 4 ? -scale : scale, scale);
     if (preview) c.globalAlpha = 0.78;
 
     // Sombra no chão, acompanhando a direção do corpo.
     c.fillStyle = "rgba(52,78,40,.24)";
-    c.beginPath(); c.ellipse(-1, 0, width, height, -0.3, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(-1, 0, width * length, height, tilt, 0, Math.PI * 2); c.fill();
     if (selected) {
       c.strokeStyle = "#fff6a8"; c.lineWidth = 2;
-      c.beginPath(); c.ellipse(-1, 0, width + 5, height + 4, -0.3, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.ellipse(-1, 0, width * length + 5, height + 4, tilt, 0, Math.PI * 2); c.stroke();
     }
-    // Cada animal está em um ponto diferente da rotina.
-    const step = this.still ? 0 : Math.floor(now / FRAME_MS) + index * 37;
-    const first = animalReady(animal) ? 0 : emptyFrom;
-    this.drawFrame(c, look, first + ROUTINE[step % ROUTINE.length], -box * feet.x, -box * feet.y, box);
+    if (!walks(animal) || !this.drawWalk(c, look, place)) {
+      // Cada animal está em um ponto diferente da rotina.
+      const first = animalReady(animal) ? 0 : emptyFrom;
+      this.drawFrame(c, look, first + (this.still || place.to ? 0 : routineFrame(place, index, now)), -box * feet.x, -box * feet.y, box);
+    }
     c.restore();
   }
 
-  drawBucket(c, x, y, scale, animal, index, now = performance.now()) {
+  drawBucket(c, x, y, scale, animal, index, place, now = performance.now()) {
     const bob = this.still ? 0 : Math.sin(now / 420 + index) * 1.6;
-    const offset = bubbleOffset(animal, index);
+    const offset = bubbleOffset(animal, place);
     c.save();
     c.translate(x + offset.x * scale, y + (offset.y + bob) * scale);
     c.scale(scale, scale);
@@ -136,9 +190,9 @@ export class AnimalSprites {
   }
 
   /** O que os outros animais têm pronto, no mesmo balão dos ovos e do mel. `pictures`: imagens dos produtos (drawBadge). */
-  drawProducts(c, x, y, scale, animal, index, pictures, now = performance.now()) {
+  drawProducts(c, x, y, scale, animal, index, place, pictures, now = performance.now()) {
     const bob = this.still ? 0 : Math.sin(now / 420 + index) * 1.6;
-    const offset = bubbleOffset(animal, index), { product, max } = CONFIG.animals[animal.type].makes, amount = itemReady(animal);
+    const offset = bubbleOffset(animal, place), { product, max } = CONFIG.animals[animal.type].makes, amount = itemReady(animal);
     drawBadge(c, x + offset.x * scale, y + (offset.y + bob) * scale, scale, CONFIG.products[product], amount, amount >= max, pictures);
   }
 
@@ -149,11 +203,11 @@ export class AnimalSprites {
   }
 
   /** dx, dy: distância do toque até os pés, em unidades da fazenda. */
-  hit(dx, dy, animal, index) {
+  hit(dx, dy, animal, { face }) {
     const look = lookOf(animal), { box, feet } = LOOKS[look], mask = this.masks[look];
     if (!mask) return Math.abs(dx) < box / 3 && dy > -box * 0.64 && dy < 8;
     const { size, alpha } = mask;
-    const px = Math.floor(((facesRight(animal, index) ? -dx : dx) / box + feet.x) * size);
+    const px = Math.floor(((face > 4 ? -dx : dx) / box + feet.x) * size);
     const py = Math.floor((dy / box + feet.y) * size);
     if (px < 0 || py < 0 || px >= size || py >= size) return false;
     return alpha[(py * size + px) * 4 + 3] > 60;

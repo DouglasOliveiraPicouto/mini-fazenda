@@ -3,6 +3,7 @@ import { isoToScreen } from "./tiles.js";
 import * as scenery from "./scenery.js";
 import { herdSign } from "./herd.js";
 import { animalCellFree, animalReady, BUCKET_RADIUS, AnimalSprites, bubbleOffset } from "./animals.js";
+import { Strolls } from "./stroll.js";
 import { Dog } from "./dog.js";
 import { Cat, CritterSprites, HenFlock, hopSpaces } from "./critters.js";
 import { Dangers, distance } from "../systems/dangers.js";
@@ -26,6 +27,7 @@ const MAX_PIXELS = 3_200_000; // pontos do desenho: um pouco mais que uma tela F
 // Abaixo de uns 38 quadros por segundo, em 30 quadros seguidos, o desenho perde um pouco de definição.
 const SLOW_MS = 26, SLOW_FRAMES = 30, MIN_DETAIL = 0.7;
 const POSE_MS = 55;
+const CALL_MS = 15000; // tempo que um animal tocado espera antes de voltar a passear
 // O que o dedo leva pelo terreno. Os de HELD continuam no dedo durante uma pinça; preparar a terra, não.
 const HELD = new Set(["animal-drag", "plot-drag", "fence-armed-drag", "cooler-drag", "item-placement", "fence-placement", "group-drag"]);
 const CARRIED = new Set([...HELD, "plot-placement", "plot-pick"]);
@@ -133,6 +135,10 @@ export class FarmRenderer {
     this.greetingStarted = null;
     this.farmer3D = null;
     this.animals = new AnimalSprites(() => { this.draw(); this.startAmbientAnimation(); });
+    // Onde estão as vacas, os bois e os bezerros, que passeiam e se abrigam da chuva.
+    this.strolls = new Strolls({ still: this.animals.still });
+    // Devolve se o animal está na fila do personagem e deve esperar por ele.
+    this.isTending = null;
     this.dog = new Dog(() => { this.draw(); this.startAmbientAnimation(); });
     this.onDogTap = null;
     // Bichos pequenos e os perigos (corvos, ratinho e lobo).
@@ -639,19 +645,19 @@ export class FarmRenderer {
       }
       const animalIndex = bubbleIndex !== -1 ? bubbleIndex : this.animalAt(point.x, point.y);
       const item = bubbleIndex === -1 ? this.itemAt(point.x, point.y) : null;
-      const animal = this.state.animals?.[animalIndex];
-      if (bubbleIndex === -1 && this.dogAt(point.x, point.y, item, animal)) {
+      const animal = this.state.animals?.[animalIndex], standing = animal && this.animalPlace(animal, animalIndex);
+      if (bubbleIndex === -1 && this.dogAt(point.x, point.y, item, standing)) {
         this.selectedAnimalIndex = null;
         this.gesture = { type: "dog-tap", pointerId: e.pointerId };
         return;
       }
-      if (bubbleIndex === -1 && this.petAt("cat", point.x, point.y, item, animal)) {
+      if (bubbleIndex === -1 && this.petAt("cat", point.x, point.y, item, standing)) {
         this.selectedAnimalIndex = null;
         this.gesture = { type: "cat-tap", pointerId: e.pointerId };
         return;
       }
       // Uma cerca na beira do caminho recebe o toque dado nela.
-      if (item && !(isPath(item) && this.fenceAt(point.x, point.y) !== -1) && !(animal && (isTree(item) || animal.col + animal.row > itemDepth(item)))) {
+      if (item && !(isPath(item) && this.fenceAt(point.x, point.y) !== -1) && !(animal && (isTree(item) || standing.col + standing.row > itemDepth(item)))) {
         this.selectedAnimalIndex = null;
         this.gesture = { type: "item-tap", item, pointerId: e.pointerId };
         return;
@@ -1057,7 +1063,7 @@ export class FarmRenderer {
         if (animal && p.moved && this.animalMovePreview) {
           const { col, row } = this.animalMovePreview;
           const free = animalCellFree(this.state, this.gridSize(), col, row, animal);
-          if (free) { animal.col = col; animal.row = row; }
+          if (free) { animal.col = col; animal.row = row; this.strolls.settle(animal); }
           this.onAnimalMove?.(free ? "finish" : "blocked", animal);
         }
         this.animalMovePreview = null;
@@ -1384,7 +1390,7 @@ export class FarmRenderer {
     if(!this.items.hit(dx,dy,COOLER))return false;
     // O que está na frente do resfriador, ou o balde pronto por cima dele, recebe o toque.
     if(this.animalBubbleAt(screenX,screenY)!==-1)return false;
-    const depth=cooler.col+cooler.row,animal=this.state.animals?.[this.animalAt(screenX,screenY)],item=this.itemAt(screenX,screenY);
+    const depth=cooler.col+cooler.row,index=this.animalAt(screenX,screenY),animal=index===-1?null:this.animalPlace(this.state.animals[index],index),item=this.itemAt(screenX,screenY);
     return !(animal&&animal.col+animal.row>depth)&&!(item&&itemDepth(item)>depth);
   }
   coolerBubbleAt(screenX,screenY){
@@ -1562,14 +1568,14 @@ export class FarmRenderer {
     // ponto de contato com o terreno, não da altura da cabeça ou do corpo.
     (this.state.animals||[]).forEach((animal,index)=>{
       if(this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index) return;
-      const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
+      const place=this.animalPlace(animal,index),p=this.tileGround(place.col+left,place.row+top);
       addLayer(p.y,()=>{
-        this.animals.draw(c,p.x,p.y,this.scale,animal,index,{selected:index===this.selectedAnimalIndex});
+        this.animals.draw(c,p.x,p.y,this.scale,animal,index,place,{selected:index===this.selectedAnimalIndex});
       },"animal");
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top),index=this.gesture.animalIndex;
-      addLayer(p.y,()=>this.animals.draw(c,p.x,p.y,this.scale,this.state.animals[index],index,{selected:true,preview:true}),"animal-preview");
+      addLayer(p.y,()=>this.animals.draw(c,p.x,p.y,this.scale,this.state.animals[index],index,this.strolls.resting(this.state.animals[index],index),{selected:true,preview:true}),"animal-preview");
     }
 
     if(this.state.dairyCooler){
@@ -1698,11 +1704,11 @@ export class FarmRenderer {
     if(!this.visiting)(this.state.animals||[]).forEach((animal,index)=>{
       const sign=herdSign(animal),ready=animalReady(animal);
       if((!ready&&!sign) || (this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index)) return;
-      const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
+      const place=this.animalPlace(animal,index),p=this.tileGround(place.col+left,place.row+top);
       if(sign)this.animals.drawSign(c,p.x,p.y,this.scale,animal,sign);
       if(!ready)return;
-      if(animal.type==="cow")this.animals.drawBucket(c,p.x,p.y,this.scale,animal,index);
-      else this.animals.drawProducts(c,p.x,p.y,this.scale,animal,index,this.items.own);
+      if(animal.type==="cow")this.animals.drawBucket(c,p.x,p.y,this.scale,animal,index,place);
+      else this.animals.drawProducts(c,p.x,p.y,this.scale,animal,index,place,this.items.own);
     });
 
     if(this.coolerMilk()&&!this.coolerMovePreview&&!this.visiting){
@@ -2144,6 +2150,7 @@ export class FarmRenderer {
     this.dog.chase(state.dog&&alarmed?wolf:null);
     this.cat.update(state.cat,seconds,mouse&&dangers.onLand(mouse,.3)?mouse:null,this.gridSize(),spotCost,petSpots(state,"catbed"),now);
     this.hens.update(state,seconds,{wolf:!!wolf&&wolf.mode!=="leaving"&&dangers.onLand(wolf,1.5),shelter:this.sky.rain>.3||!!this.isNight?.()},spotCost,now,(a,b)=>separated(state,a,b));
+    this.updateStrolls(seconds,now);
   }
 
   /** Cogumelos nascidos depois da chuva. Em visita não aparecem: são do dono. */
@@ -2203,6 +2210,24 @@ export class FarmRenderer {
     return this.tileGround(this.state[pet].col+left,this.state[pet].row+top);
   }
 
+  /** Onde o animal está agora: { col, row, right, ... }, de src/game/stroll.js. */
+  animalPlace(animal,index) { return this.strolls.of(animal,index); }
+
+  /** Os passeios das vacas, dos bois e dos bezerros. */
+  updateStrolls(seconds,now) {
+    const {state}=this,grid=this.gridSize(),{left,top}=grid,arranging=!!(state.plotMode||state.fenceMode||state.paving||this.itemGhost||this.plotGroup);
+    // Tocado, o animal espera um pouco: dá tempo de girar, vender ou arrastar.
+    const touched=this.gesture?.animalIndex;
+    if(this.calledIndex!==this.selectedAnimalIndex||touched!=null){this.calledIndex=this.selectedAnimalIndex;this.calledAt=now;}
+    const player=state.player?[state.player,...(this.playerMove?[this.playerMove.to,this.playerMove.path.at(-1)]:[])]:[];
+    this.strolls.update(state,grid,seconds,{
+      raining:this.sky.rain>.15,home:arranging,
+      held:(animal,index)=>index===touched||(index===this.selectedAnimalIndex&&now-this.calledAt<CALL_MS)||!!this.isTending?.(animal,index),
+      solid:(col,row)=>this.sceneryBlocked(col,row,left,top),
+      people:[...player,...(this.drive?[this.drive.place]:[])].map(({col,row})=>({col:Math.round(col),row:Math.round(row)}))
+    },now);
+  }
+
   /** O toque é no cachorro? O item ou animal que estiver na frente dele vale primeiro. */
   dogAt(screenX,screenY,...others) { return this.petAt("dog",screenX,screenY,...others); }
   petAt(kind,screenX,screenY,...others) {
@@ -2231,7 +2256,7 @@ export class FarmRenderer {
     let best=-1,nearest=radius;
     animals.forEach((animal,index)=>{
       if(!animalReady(animal))return;
-      const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top),offset=bubbleOffset(animal,index);
+      const place=this.animalPlace(animal,index),p=this.tileGround(place.col+left,place.row+top),offset=bubbleOffset(animal,place);
       const distance=Math.hypot(x-p.x-offset.x*this.scale,y-p.y-offset.y*this.scale);
       if(distance<=nearest){nearest=distance;best=index;}
     });
@@ -2244,11 +2269,11 @@ export class FarmRenderer {
     const {left,top}=this.gridSize();
     const animals=this.state?.animals||[];
     // Testa a silhueta efetivamente desenhada, começando pelo animal mais à frente.
-    const order=animals.map((animal,index)=>({animal,index}))
-      .sort((a,b)=>(b.animal.col+b.animal.row)-(a.animal.col+a.animal.row)||b.index-a.index);
-    for(const {animal,index} of order){
-      const p=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
-      if(this.animals.hit((x-p.x)/this.scale,(y-p.y)/this.scale,animal,index)) return index;
+    const order=animals.map((animal,index)=>({animal,index,place:this.animalPlace(animal,index)}))
+      .sort((a,b)=>(b.place.col+b.place.row)-(a.place.col+a.place.row)||b.index-a.index);
+    for(const {animal,index,place} of order){
+      const p=this.tileGround(place.col+left,place.row+top);
+      if(this.animals.hit((x-p.x)/this.scale,(y-p.y)/this.scale,animal,place)) return index;
     }
     return -1;
   }
@@ -2534,8 +2559,8 @@ export class FarmRenderer {
     this.drawSprite(c,`${type}${variant}`,x,y,size,{width:170,height:190,below:16},g=>scenery.drawTree(g,0,0,1,variant,type));
   }
 
-  playerCellBlocked(col,row,left,top) {
-    const same=(a,b)=>Math.abs(a-col)<0.72&&Math.abs(b-row)<0.72;
+  /** Há uma construção, uma árvore ou uma lagoa do cenário ali? */
+  sceneryBlocked(col,row,left,top) {
     // Construções ocupam mais de uma célula; mantém uma faixa livre ao redor.
     for(const building of Object.values(this.state.buildings||{})){
       if(!building) continue;
@@ -2553,7 +2578,12 @@ export class FarmRenderer {
       const pond=this.state.pond,px=pond.col-(pond.fixed?left:0),py=pond.row-(pond.fixed?top:0);
       if(Math.abs(px-col)<1.15&&Math.abs(py-row)<1.05)return true;
     }
-    for(const animal of this.state.animals||[]){
+    return false;
+  }
+
+  playerCellBlocked(col,row,left,top) {
+    if(this.sceneryBlocked(col,row,left,top))return true;
+    for(const animal of this.strolls.taken(this.state)){
       if(Math.abs(animal.col-col)<0.62&&Math.abs(animal.row-row)<0.62)return true;
     }
     for(const item of this.state.items||[]){
@@ -2826,7 +2856,7 @@ export class FarmRenderer {
       // Andar e trabalhar já redesenham a fazenda a cada quadro.
       if(this.playerMove||this.playerAction||!this.canvas.offsetParent)return;
       if(still&&!this.dangers.visit&&!this.fishing)return;
-      if(now-last<(this.trader.moving||this.dangers.visit||this.afterRain.flashing||this.fishing||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.wildlife.guest?.moving||this.hens.shown?.some(hen=>hen.moving)?32:this.greetingStarted===null?80:32))return;
+      if(now-last<(this.trader.moving||this.dangers.visit||this.afterRain.flashing||this.fishing||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.wildlife.guest?.moving||this.hens.shown?.some(hen=>hen.moving)||this.strolls.moving?32:this.greetingStarted===null?80:32))return;
       last=now;this.draw();
     };
     requestAnimationFrame(animate);
