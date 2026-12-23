@@ -737,3 +737,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A pedido, o terreno da fazenda recebe um luar à noite, para se verem bem canteiros, plantas e animais. A mata em volta, o céu e o lago continuam como antes, e os lampiões ainda se destacam.
 - O luar segue o tamanho do terreno e se apaga aos poucos na borda. Cor em `MOONLIGHT` (`src/game/sky.js`), cantos em `moonlitLand` (`src/game/farm.js`).
 - Testado em Chromium simulando iPhone e no computador: terreno pequeno e grande, com e sem lampião, noite de chuva e a passagem do dia para a noite. O tempo de desenho ficou igual (cerca de 12 ms sem placa de vídeo).
+
+### 2026-12-22 — Som e música (cache v259)
+- A pedido, o jogo ganhou uma música calma, sons das ações (plantar, colher, moedas, recolher, construir, pescar, presente e nível novo), vozes dos bichos e o ambiente: chuva, passarinhos de dia e grilos à noite.
+- O botão 🔊 na fazenda cala tudo de uma vez. Em Mais, Som, dá para desligar só a música ou só os sons. A escolha fica no aparelho, fora do progresso.
+- Os navegadores só tocam depois do primeiro toque: até lá nada é baixado. Fora da tela, o som para. No iPhone, segue a chave de silêncio.
+- A música dura quase 2 minutos e descansa de 20 a 40 segundos antes de repetir. De vez em quando um bicho da fazenda chama, baixinho.
+- `src/systems/sound.js` cuida de tudo e `src/ui/soundButtons.js`, dos botões. `sound.play("nome")` toca `assets/sons/nome.mp3`; um som novo entra em `EFFECTS` e no service worker. Moedas e nível tocam sozinhos em `persist` (`sound.follow`).
+- Origem e licenças em `assets/sons/CREDITOS.txt`: música composta para o jogo; sons com licença MIT ou CC0, que permitem uso comercial.
+- Testado em Chromium simulando iPhone em pé, tela baixa deitada e computador, conferindo qual som dispara em cada ação. Volume e timbre foram ajustados só por medida; falta o teste no Safari e em aparelho real. Fazendas de amigos têm só a música e o ambiente.
