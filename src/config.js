@@ -120,7 +120,9 @@ export const CONFIG = {
     applepie: { at: "house", needs: { apple: 4, wheat: 2, egg: 1 }, makes: "applepie", seconds: 4 * 60, xp: 17 }
   },
   equipment: {
-    cooler: { name: "Resfriador de leite", level: 4, emoji: "🥛", price: 150 }
+    cooler: { name: "Resfriador de leite", level: 4, emoji: "🥛", price: 150 },
+    // A ponte já tem lugar certo no lago (src/game/lake.js).
+    bridge: { name: "Ponte do lago", level: 7, price: 1200, text: "Uma pontezinha em arco, no cantinho do lago." }
   },
   /**
    * Pedidos dos vizinhos (src/systems/orders.js). Plantas e produtos novos entram sozinhos.
@@ -285,6 +287,7 @@ export const CONFIG = {
    *   pet: é do cachorro ou do gato, e aparece na aba Animais
    *   rare: só vem no presente do sétimo dia; não tem preço
    *   walkable: o personagem passa por cima
+   *   paving: é chão, colocado passando o dedo; `price` é o de cada espaço (src/game/plaza.js)
    *   unique: só cabe um na fazenda
    *   stages: construção erguida por etapas (src/game/buildings.js). `price` compra o terreno da
    *     obra; cada etapa pede moedas e produtos do Armazém e leva `seconds` para subir. O que a
@@ -335,6 +338,9 @@ export const CONFIG = {
     hay: { name: "Feno", price: 35, text: "Fardos empilhados.", decor: true },
     bench: { name: "Banco", level: 2, price: 45, text: "Um descanso com almofada.", decor: true },
     lamp: { name: "Lampião", level: 4, price: 70, text: "Acende sozinho e ilumina a fazenda à noite.", decor: true },
+    stonepath: { name: "Caminho de pedra", level: 2, price: 5, text: "Passe o dedo no gramado para desenhar o caminho.", decor: true, walkable: true, paving: true },
+    plazafountain: { name: "Fonte da praça", level: 6, price: 800, size: 2, text: "Água correndo em três andares. Ocupa 2 × 2 espaços.", decor: true },
+    bandstand: { name: "Coreto", level: 9, price: 1500, size: 2, text: "Acende as luzes à noite. Ocupa 2 × 2 espaços.", decor: true },
     pinwheel: { name: "Cata-vento", text: "Raro. Colorido e com flores no pé.", decor: true, rare: true },
     flowercart: { name: "Carrinho de flores", text: "Raro. Um jardim em cima da roda.", decor: true, rare: true },
     gnome: { name: "Gnomo da sorte", text: "Raro. Vigia os cogumelos dele.", decor: true, rare: true },
