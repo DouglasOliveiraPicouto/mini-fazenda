@@ -31,7 +31,7 @@ import { chooseCategory } from "./ui/shop.js";
 import { createBuildPanel } from "./ui/buildPanel.js";
 import { cleanStall, clearLot, isStall, stallCoins, stallEmpty, stallWaiting, stockStall, takeSales } from "./game/stall.js";
 import { createStallPanel } from "./ui/stallPanel.js";
-import { buyFromTrader, followTrader, prepareTrader, traderHere, welcomeTrader } from "./systems/trader.js";
+import { buyFromTrader, followTrader, nextTrader, prepareTrader, traderHere, welcomeTrader } from "./systems/trader.js";
 import { createTraderPanel } from "./ui/traderPanel.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { createGreenhousePanel } from "./ui/greenhousePanel.js";
@@ -1978,11 +1978,15 @@ function closeTrader(){
 }
 /** moving: mostra a carroça chegando ou indo embora. */
 function showVisitor(moving){
-  const here=traderHere(state);
+  const here=traderHere(state),left=moving&&!here&&renderer.trader.here;
   renderer.trader.set(here,moving);
   renderer.traderNews=here&&!state.trader.met;
   traderBtn.hidden=!here;
   if(!here){traderArrived=false;closeTrader();}
+  if(left&&personIsFree()){
+    const {when,from,to}=nextTrader(state);
+    notify(`O vendedor viajante foi embora. Ele volta ${when}, das ${from}h às ${to}h. 🧳`,5000);
+  }
 }
 function followVisitor(){
   // Espera os primeiros passos, para não chegar junto com tudo o que é novo.
@@ -1991,7 +1995,7 @@ function followVisitor(){
   if(traderPanel.open)traderPanel.update(state);
   if(!traderArrived||!personIsFree()||!document.body.classList.contains("mobile-view-farm"))return;
   traderArrived=false;
-  notify("O vendedor viajante chegou! Toque na carroça dele. 🧳",5000);
+  notify(`O vendedor viajante chegou e fica ${formatTime(Math.max(1,(state.trader.until-Date.now())/1000))}! Toque na carroça dele. 🧳`,5000);
 }
 traderBtn.addEventListener("click",()=>traderPanel.open?closeTrader():openTrader());
 document.querySelector("#testTraderBtn").addEventListener("click",()=>{

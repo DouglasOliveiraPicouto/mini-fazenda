@@ -520,6 +520,7 @@ html.wide .level-up{top:12%;padding:12px}
 .shop-buy:disabled .coin{opacity:.55}
 .shop-actions .shop-use{flex-basis:100%;border:2px solid #e0b13c;background:#fff3cf;color:#6b4c07;font-size:14px}
 .shop-status{background:#e6ebe1;color:#5b6954;font-size:14px}
+.shop-status.trader{font-size:12px;line-height:1.2;white-space:normal;text-align:center}
 .shop-status.done{background:#dff0cf;color:#3f6d2b}
 .shop-card.locked{background:#f3f5f0}
 .shop-card.locked .shop-picture,.shop-card.locked .shop-tree,.shop-card.locked .shop-emoji{filter:saturate(.45);opacity:.6}

@@ -10,6 +10,7 @@ import { houseModel, ownsModel } from "../game/houses.js";
 import { isGate } from "../game/items.js";
 import { formatTime, landPrice } from "../systems/economy.js";
 import { isUnlocked, requiredLevel } from "../systems/levels.js";
+import { nextTrader, traderHere } from "../systems/trader.js";
 import { witheredPlots } from "../systems/wither.js";
 import { isWearing, owns, piecesFor, wearer } from "../systems/wardrobe.js";
 import { COIN } from "./coin.js";
@@ -80,7 +81,13 @@ function priceButton(state, action, value, price, aria, prefix = "") {
   return button(action, value, `${prefix}${COIN} ${price}`, { disabled: state.coins < price, aria: `${aria} por ${price} moedas` });
 }
 const lockedLabel = (group, key) => `<span class="shop-status">🔒 Nível ${requiredLevel(group, key)}</span>`;
-const traderLabel = `<span class="shop-status">🧳 Vendedor</span>`;
+/** Onde se compra o que não está à venda aqui, e quando. */
+function traderLabel(state) {
+  if (!isUnlocked(state, "visitors", "trader")) return lockedLabel("visitors", "trader");
+  if (traderHere(state)) return `<span class="shop-status trader">🧳 Com o vendedor, na fazenda</span>`;
+  const { when, from } = nextTrader(state);
+  return `<span class="shop-status trader">🧳 Vendedor: ${when}, ${from}h</span>`;
+}
 const doneLabel = text => `<span class="shop-status done">✓ ${text}</span>`;
 const placeButton = (action, value, stock, name) =>
   stock > 0 ? button(action, value, `Colocar (${stock})`, { kind: "use", aria: `Colocar na fazenda: ${name}. ${stock} em estoque` }) : "";
@@ -110,7 +117,7 @@ function seedCard(state, key) {
   if (crop.trader) return card({
     art: emoji(crop.emoji), name: crop.name, locked: !stock,
     text: `Cresce em ${formatTime(crop.seconds)}<br>Vende por ${crop.sell}`,
-    actions: stock ? button("plantSeeds", key, `Plantar (${stock})`, { kind: "use", aria: `Plantar ${crop.name}. ${stock} em estoque` }) : traderLabel
+    actions: stock ? button("plantSeeds", key, `Plantar (${stock})`, { kind: "use", aria: `Plantar ${crop.name}. ${stock} em estoque` }) : traderLabel(state)
   });
   return card({
     art: emoji(crop.emoji), name: crop.name, locked,
@@ -137,7 +144,7 @@ function itemCard(state, key) {
     const stock = state.itemStock?.[key] || 0;
     return card({
       art: `<span class="shop-rare">${item.rare ? giftPicture(key) : decorPicture(key)}</span>`, name: item.name, text: item.text, locked: !stock && !owned, owned,
-      actions: placeButton("useStoredItem", key, stock, item.name) || (owned ? doneLabel("Na fazenda") : item.rare ? `<span class="shop-status">🎁 No 7º presente</span>` : traderLabel)
+      actions: placeButton("useStoredItem", key, stock, item.name) || (owned ? doneLabel("Na fazenda") : item.rare ? `<span class="shop-status">🎁 No 7º presente</span>` : traderLabel(state))
     });
   }
   if (item.unique && owned) {
