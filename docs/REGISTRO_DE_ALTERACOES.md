@@ -780,7 +780,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagem nova: `plantas-murchas.webp`; `loja.webp` ganhou a fórmula. Em Mais, Ferramentas de teste, há botões para deixar pronto, amarelar e murchar.
 - Testado: regras em Node (chuva, prazo, fazenda antiga, guia, compra, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: avisos, reviver, limpar e comprar na Loja; no iPhone em pé, também fazenda antiga, falta de moedas, colheitadeira e primeiros passos. Na visita, só a preparação da fazenda foi conferida. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-23 — Colher para o amigo e aviso de visita (cache v264)
+### 2026-12-23 — Marca nos canteiros escolhidos (cache v264)
+- A pedido, o canteiro tocado para colher fica fácil de reconhecer até o personagem passar por ele: contorno claro e um sinal pequeno de "certo" no canto da frente. Antes havia só um clareado na terra, que a planta escondia.
+- A marca é desenhada depois das plantas e da noite (`drawQueueMarks`, em `src/game/farm.js`) e lê a fila que já existia (`queuedPlots`), então vale também para plantar e limpar.
+- Testado em Chromium simulando iPhone em pé, de dia e de noite, e deitado: a marca aparece nos canteiros tocados, some conforme cada um é atendido, e nenhuma sobra no fim da fila (em pé). Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Colher para o amigo e aviso de visita (cache v265)
 - A pedido: na visita, tocar ou passar o dedo nas plantas prontas colhe para o dono. A colheita e a experiência dela vão para ele; quem colhe ganha 3 moedas e 1 XP por planta, nas primeiras 40 do dia (`CONFIG.visits.harvest`, contado no servidor).
 - O dono recebe, dentro do jogo, um aviso com quem visitou, se espantou os bichos e o que colheu. Uma visita sem ajuda também é contada, uma vez por amigo por dia. Com o jogo aberto, as novidades são procuradas a cada 5 minutos. Não há notificação no celular com o jogo fechado.
 - Cada plantio ganhou `plot.id`, porque a chuva muda `plantedAt`. O visitante não grava na fazenda do dono: o servidor confere amizade, planta pronta e prazo, e anota em `harvests` (uma linha por planta, seja quem for que colheu). O jogo do dono aplica pelo `id` e só depois de guardar a fazenda na conta avisa que recebeu. Repetir não dobra, e perder a resposta não perde a colheita.

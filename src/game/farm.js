@@ -1573,6 +1573,7 @@ export class FarmRenderer {
     // A noite e a chuva escurecem tudo até aqui. Avisos, balões e realces vêm depois e
     // continuam claros.
     this.drawWeatherLight(c);
+    this.drawQueueMarks(c);
 
     if(this.fishing?.phase==="bite")this.atLake(c,()=>this.lake.drawBite(c,this.fishing.bobber));
 
@@ -1741,11 +1742,48 @@ export class FarmRenderer {
     const queueKey = `${plot.col}:${plot.row}`;
     if (this.queuedPlots.has(queueKey)) {
       path();
-      c.fillStyle = "rgba(255, 246, 168, 0.32)";
+      c.fillStyle = "rgba(255, 246, 168, 0.4)";
       c.fill();
       const seed = this.queuedPlots.get(queueKey);
       if (seed && !plot.crop) this.plants.drawPlanned(c, p.x, soilY, this.scale, seed);
     }
+  }
+
+  /**
+   * Contorno e sinal de "certo" nos canteiros que já estão na fila. Vêm depois das plantas e
+   * da noite, para uma planta alta não esconder a escolha.
+   */
+  drawQueueMarks(c) {
+    if (!this.queuedPlots.size) return;
+    const { left, top } = this.gridSize(), s = this.scale, w = this.tileW * 0.43, h = this.tileH * 0.41;
+    const marked = this.state.plots.filter(plot => this.queuedPlots.has(`${plot.col}:${plot.row}`))
+      .map(plot => this.plotSoil(plot.col + left, plot.row + top));
+    c.save();
+    c.lineJoin = c.lineCap = "round";
+    c.strokeStyle = "rgba(255, 246, 200, 0.75)";
+    c.lineWidth = 1.6 * s;
+    c.beginPath();
+    for (const { x, y } of marked) {
+      c.moveTo(x, y - h); c.lineTo(x + w, y); c.lineTo(x, y + h); c.lineTo(x - w, y); c.closePath();
+    }
+    c.stroke();
+    // O sinal fica no canto da frente do canteiro, longe do fruto.
+    for (const { x, y } of marked) {
+      const cy = y + h * 0.62;
+      c.beginPath();
+      c.arc(x, cy, 6.2 * s, 0, Math.PI * 2);
+      c.fillStyle = "rgba(255, 250, 226, 0.94)";
+      c.fill();
+      c.strokeStyle = "rgba(74, 96, 48, 0.55)";
+      c.lineWidth = 0.9 * s;
+      c.stroke();
+      c.beginPath();
+      c.moveTo(x - 2.9 * s, cy + 0.2 * s); c.lineTo(x - 0.8 * s, cy + 2.3 * s); c.lineTo(x + 3.1 * s, cy - 2.2 * s);
+      c.strokeStyle = "#55803a";
+      c.lineWidth = 1.8 * s;
+      c.stroke();
+    }
+    c.restore();
   }
 
   /** Centro da superfície de terra do canteiro, onde a planta se apoia. */
