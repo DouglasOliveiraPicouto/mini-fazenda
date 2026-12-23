@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v281";
+const CACHE_NAME = "mini-fazenda-shell-v282";
 const APP_SHELL = [
   "./",
   "./manifest.json",
@@ -57,6 +57,9 @@ const APP_SHELL = [
   "./assets/massas.webp",
   "./assets/loja-obras.webp",
   "./assets/banca.webp",
+  "./assets/enfeites-vendedor.webp",
+  "./assets/vendedor-carroca.webp",
+  "./assets/vendedor.webp",
   "./assets/produtos.webp",
   "./assets/produtos-animais.webp",
   "./assets/arvores.webp",
@@ -122,6 +125,7 @@ const APP_SHELL = [
   "./src/systems/finds.js",
   "./src/systems/golden.js",
   "./src/systems/visit.js",
+  "./src/systems/trader.js",
   "./src/systems/sound.js",
   "./src/systems/wardrobe.js",
   "./src/systems/weather.js",
@@ -147,6 +151,7 @@ const APP_SHELL = [
   "./src/game/buildings.js",
   "./src/game/houses.js",
   "./src/game/stall.js",
+  "./src/game/trader.js",
   "./src/game/farmer3d.js",
   "./src/game/lake.js",
   "./src/game/plaza.js",
@@ -169,6 +174,8 @@ const APP_SHELL = [
   "./src/ui/greenhousePanel.js",
   "./src/ui/buildPanel.js",
   "./src/ui/stallPanel.js",
+  "./src/ui/traderPanel.js",
+  "./src/ui/decorPicture.js",
   "./src/ui/fishingPanel.js",
   "./src/ui/fishAlbum.js",
   "./src/ui/friendsPanel.js",
