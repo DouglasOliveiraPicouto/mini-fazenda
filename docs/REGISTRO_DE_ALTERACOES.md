@@ -910,3 +910,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Campos novos: `milkUntil` na vaca (0 é seca), `bought` no bezerro da Loja e `state.milkNews`, apagado depois do aviso. Valores em `breeding`, em `src/config.js`; regras em `src/game/herd.js`, contagem em `milkWaiting`, em `src/game/animals.js`.
 - Imagem nova: `loja-vaca-bezerro.webp`, montada com os desenhos que já existiam. Em Mais, Ferramentas de teste: acabar o leite das vacas.
 - Testado: regras em Node (vacas antigas, secar, parir com o jogo fechado, 30 dias com boi ao lado, venda, falta de espaço) e, em Chromium simulando iPhone e tela de 320 pontos: comprar as duas, recolher, resfriador, nascer, crescer, secar e vender o bezerro. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Depois da chuva
+- A pedido: arco-íris por 5 minutos quando a chuva passa de dia, poças no terreno que secam em 4 minutos, borboletas de dia nas flores, raios e trovão na tempestade e galinhas recolhidas no galinheiro na chuva e à noite.
+- Cogumelos: a chuva de verdade, da cidade ou do jogo, faz nascer de 3 a 5 na beira da mata, também com o jogo fechado. Toque para recolher: vão para o Armazém, com 5 XP cada. No máximo 6 de cada vez, no mínimo 1 hora entre uma leva e outra, e somem depois de 1 dia. A chuva escolhida em Mais, Clima não traz cogumelos. Valores em `finds`, em `src/config.js`.
+- Tempestade: vem do serviço de clima ou do aeroporto. Nas chuvas inventadas, 1 em cada 4. É só para ver e ouvir: as plantas crescem como na chuva comum. Com movimento reduzido no aparelho, não há clarão.
+- Os vizinhos só pedem cogumelo a quem tem porco ou já tem algum guardado.
+- Em Mais, Clima: opção Tempestade. Em Ferramentas de teste: nascer cogumelos agora.
+- Regras em `src/systems/finds.js` e `src/systems/weather.js`; desenho em `src/game/afterRain.js`. Imagem nova `assets/cogumelos.webp` e som `assets/sons/trovao.mp3` (origem em `CREDITOS.txt`).
+- Testado: regras em Node (fim da chuva, espera, limite, dados estragados, raios) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: chuva, tempestade, arco-íris, noite, recolher, reabrir, visita e movimento reduzido. Teste no motor do Safari e em aparelho real ainda não executado.

@@ -6,7 +6,7 @@ import { isTree } from "../game/trees.js";
 import { plotSeconds } from "./economy.js";
 import { rainGolden } from "./golden.js";
 
-const { rainGrowth, showers, drySeasonShowers } = CONFIG.weather;
+const { rainGrowth, showers, drySeasonShowers, stormChance } = CONFIG.weather;
 const HOUR = 3600;
 const RAIN_FADE = 5; // segundos para a chuva inventada engrossar e para ir parando
 const RAD = Math.PI / 180;
@@ -14,13 +14,15 @@ const RAD = Math.PI / 180;
 // Escolhas de quem joga, em Mais, Clima: mudam só o que se vê, nunca as plantas nem os ataques.
 // Ficam guardadas neste aparelho, fora do progresso; null segue o tempo de verdade.
 const KEY = "mini-fazenda-tempo-escolhido-v1";
-const forced = { night: null, rain: null };
+const forced = { night: null, rain: null }; // a chuva também pode ser "storm"
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
-  for (const kind of Object.keys(forced)) if (typeof saved?.[kind] === "boolean") forced[kind] = saved[kind];
+  for (const kind of Object.keys(forced)) if (typeof saved?.[kind] === "boolean" || (kind === "rain" && saved?.rain === "storm")) forced[kind] = saved[kind];
 } catch { /* guardado ilegível: segue o tempo de verdade */ }
-/** kind: "night" ou "rain". value: true, false ou null. */
+let forcedRainEnd = 0; // quando a chuva escolhida parou: o arco-íris vale para ela também
+/** kind: "night" ou "rain". value: true, false ou null; na chuva, também "storm". */
 export function forceWeather(kind, value) {
+  if (kind === "rain" && forced.rain && !value) forcedRainEnd = Date.now();
   forced[kind] = value;
   try { localStorage.setItem(KEY, JSON.stringify(forced)); } catch { /* vale só até fechar */ }
 }
@@ -29,7 +31,7 @@ export const forcedWeather = kind => forced[kind];
 export const isForced = () => forced.night !== null || forced.rain !== null;
 
 let place = null;       // { lat, lon } aproximados
-let hours = new Map();  // hora do relógio -> { rain, clouds }, de 0 a 1
+let hours = new Map();  // hora do relógio -> { rain, clouds }, de 0 a 1, e storm
 let dry = false;        // não choveu na cidade nos últimos dias
 /** real: { place, hours } de localWeather.js, ou null para voltar ao tempo inventado. */
 export function setRealWeather(real, now = Date.now()) {
@@ -94,6 +96,53 @@ export const rainLevel = (now = Date.now()) => forced.rain === null ? naturalRai
 export const isRaining = (now = Date.now()) => rainLevel(now) > 0;
 /** Esta chuva faz as plantas crescerem? A escolhida por quem joga é só para ver. */
 export const isWatering = (now = Date.now()) => naturalRain(now) > 0;
+
+/** Está trovejando? Só com chuva. */
+export function isStormy(now = Date.now()) {
+  if (forced.rain !== null) return forced.rain === "storm";
+  if (!naturalRain(now)) return false;
+  const second = now / 1000, real = hours.get(Math.floor(second / HOUR));
+  if (real?.rain) return !!real.storm;
+  return draw(Math.floor(second / showersAt(second).every), 0x3c6ef3) < stormChance;
+}
+/**
+ * O raio mais recente da tempestade, ou null: { id, age }, com `age` em segundos.
+ * Sai do relógio, para o clarão na tela e o trovão serem do mesmo raio.
+ */
+const STRIKE_EVERY = 12;
+export function lightning(now = Date.now()) {
+  if (!isStormy(now)) return null;
+  const second = now / 1000, id = Math.floor(second / STRIKE_EVERY);
+  const age = second - (id + draw(id, 0x6b43a9) * 0.8) * STRIKE_EVERY;
+  return age < 0 || draw(id, 0x19f2c7) > 0.8 ? null : { id, age };
+}
+
+let seenRainAt = 0; // última chuva vista com o jogo aberto, mais exata que a hora cheia
+/** Quando parou a última chuva de verdade, da cidade ou do jogo, nas últimas `back` horas; 0 se não houve. */
+export function lastRainEnd(now = Date.now(), back = 24) {
+  if (naturalRain(now)) return seenRainAt = now;
+  const current = Math.floor(now / 1000 / HOUR);
+  let end = seenRainAt <= now ? seenRainAt : 0;
+  for (let hour = current; hour >= current - back; hour--) {
+    if ((hour + 1) * HOUR * 1000 <= end) break;
+    const start = hour * HOUR;
+    if (hours.get(hour)?.rain) { if (hour < current) return Math.max(end, (start + HOUR) * 1000); continue; }
+    const rule = showersAt(start);
+    if (!rule) continue;
+    for (let period = Math.floor((start + HOUR - 1) / rule.every); (period + 1) * rule.every > start; period--) {
+      const rain = shower(rule, period), stop = rain && Math.min(rain.end, start + HOUR) * 1000;
+      if (rain && rain.start < start + HOUR && rain.end > start && stop <= now) { end = Math.max(end, stop); break; }
+    }
+    if (end > start * 1000) break;
+  }
+  return end > now - back * HOUR * 1000 ? end : 0;
+}
+/** Segundos desde que parou a chuva da tela; Infinity se faz mais de uma hora, 0 se está chovendo. */
+export function sinceRain(now = Date.now()) {
+  if (rainLevel(now) > 0) return 0;
+  const end = Math.max(forcedRainEnd, forced.rain === null ? lastRainEnd(now, 1) : 0);
+  return end ? Math.max(0, now - end) / 1000 : Infinity;
+}
 
 /** Quanto o céu está encoberto, de 0 a 1. */
 export function cloudiness(now = Date.now()) {

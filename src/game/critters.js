@@ -212,9 +212,10 @@ export class HenFlock {
 
   /**
    * wolf: tem lobo por perto? Assustadas, elas correm para dentro.
+   * shelter: chove ou é noite? Elas se recolhem sem pressa e saem aos poucos quando passa.
    * separated(a, b): há uma cerca baixa entre os dois lugares? Elas ficam do lado do galinheiro.
    */
-  update(state, seconds, wolf, spotCost, now = performance.now(), separated = () => false) {
+  update(state, seconds, { wolf, shelter }, spotCost, now = performance.now(), separated = () => false) {
     this.shown = [];
     for (const coop of state.items || []) {
       if (!isCoop(coop)) continue;
@@ -223,11 +224,12 @@ export class HenFlock {
       if (!flock) this.flocks.set(coop, flock = []);
       while (flock.length < hensIn(coop)) flock.push({ ...door, inside: true, restUntil: now + flock.length * 500, heading: 0, stride: 0, phase: flock.length * 3, brown: flock.length % 3 === 1 });
       flock.length = hensIn(coop);
-      const hide = wolf || isScared(coop);
+      const scared = wolf || isScared(coop), hide = scared || shelter;
       for (const hen of flock) {
         // O galinheiro mudou de lugar: elas vão junto.
         if (distance(hen, coop) > 2.6) Object.assign(hen, door, { inside: true, goal: null });
         if (hide && !hen.inside) hen.goal = door;
+        else if (hide) hen.restUntil = now + 500 + hen.phase * 400;
         else if (!hide && !hen.goal && now > hen.restUntil) {
           // Quem ficou do lado de fora de uma cerca nova bate as asas e volta para casa.
           hen.goal = separated(hen, door) ? door : this.chooseGoal(coop, flock, hen, spotCost, goal => separated(door, goal) || separated(hen, goal));
@@ -236,7 +238,7 @@ export class HenFlock {
         hen.moving = false;
         if (hen.goal) {
           hen.inside = false;
-          const left = distance(hen, hen.goal), step = Math.min(left, (hide ? 2.4 : 0.55) * seconds);
+          const left = distance(hen, hen.goal), step = Math.min(left, (scared ? 2.4 : hide ? 1.2 : 0.55) * seconds);
           if (left > 0.02) hen.heading = Math.atan2((hen.goal.col - hen.col) - (hen.goal.row - hen.row), (hen.goal.col - hen.col) + (hen.goal.row - hen.row));
           if (left > 0) { hen.col += (hen.goal.col - hen.col) * step / left; hen.row += (hen.goal.row - hen.row) * step / left; }
           hen.stride += step; hen.moving = true;
