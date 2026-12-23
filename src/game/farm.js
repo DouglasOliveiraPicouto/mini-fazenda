@@ -10,7 +10,7 @@ import { Cat, CritterSprites, HenFlock, hopSpaces } from "./critters.js";
 import { Dangers, distance } from "../systems/dangers.js";
 import { Wildlife, farScale } from "../systems/wildlife.js";
 import { isDuck } from "./brood.js";
-import { edgeBetween, FenceSprites, flutterLift, hopLift, isLow, jumpEdges, nearFence, neighborStyle, separated, styled, styleOf } from "./fences.js";
+import { edgeBetween, FenceSprites, flutterLift, hopLift, isLow, jumpEdges, nearFence, neighborStyle, separated, styled, styleOf, walls } from "./fences.js";
 import { TRADER_SPOT, TraderSprites } from "./trader.js";
 import { edgeKey, insideKennel, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
 import { landPrice, plotReady } from "../systems/economy.js";
@@ -2849,10 +2849,7 @@ export class FarmRenderer {
       const center=itemCenter(item),reach=0.62+(itemSize(item)-1)/2;
       if(!CONFIG.items[item.type].walkable&&Math.abs(center.col-col)<reach&&Math.abs(center.row-row)<reach)return true;
     }
-    // Cercas de madeira impedem atravessar diretamente a célula ocupada; as baixas ocupam só a borda.
-    for(const fence of this.state.fences||[]){
-      if(!isGate(fence)&&!isLow(fence)&&Math.abs(fence.col-col)<0.58&&Math.abs(fence.row-row)<0.58)return true;
-    }
+    // As cercas ocupam só a borda: quem impede de atravessar é findLandPath.
     return false;
   }
 
@@ -2913,52 +2910,90 @@ export class FarmRenderer {
 
   /** O personagem já está no lugar de onde cuida desta célula, mesmo quando ela está ocupada? */
   playerReached({col,row}) {
-    const {cols,rows,left,top}=this.gridSize(),{player}=this.state;
-    const spot=this.nearestFreeCell({col:Math.max(-left,Math.min(cols-left-1,col)),row:Math.max(-top,Math.min(rows-top-1,row))});
-    return !!spot&&Math.round(player.col)===spot.col&&Math.round(player.row)===spot.row;
+    return !this.onPier()&&this.landRoute({col,row})?.length===0;
   }
 
-  findLandPath(destination,start=this.state.player||{col:0,row:4}) {
+  findLandPath(destination,start) { return this.landRoute(destination,start)||[]; }
+
+  /**
+   * Os espaços até o destino: vazio se já está lá, null se não há caminho. Com o destino ocupado,
+   * vai até um livre perto dele, de preferência do mesmo lado da cerca. Com ele fechado por uma
+   * cerca sem porteira, vai até o lado de fora dela.
+   */
+  landRoute(destination,start=this.state.player||{col:0,row:4}) {
     const {cols,rows,left,top}=this.gridSize();
     const to={col:Math.max(-left,Math.min(cols-left-1,Math.round(destination.col))),
       row:Math.max(-top,Math.min(rows-top-1,Math.round(destination.row)))};
     const key=(p)=>`${p.col},${p.row}`;
     const startNode={col:Math.round(start.col),row:Math.round(start.row)};
-    if(startNode.col===to.col&&startNode.row===to.row)return [];
-    const blocked=(p)=>this.playerCellBlocked(p.col,p.row,left,top);
-    const goal=this.nearestFreeCell(to);
-    if(!goal)return [];
+    const here=p=>p.col===startNode.col&&p.row===startNode.row;
+    if(here(to))return [];
+    const known=new Map();
+    const blocked=p=>{
+      const k=key(p);
+      if(!known.has(k))known.set(k,this.playerCellBlocked(p.col,p.row,left,top));
+      return known.get(k);
+    };
+    const high=walls(this.state),closedEdges=new Set(high.map(edgeKey)),free=!blocked(to),spots=[];
+    // Sem lugar no destino serve um a até 4 espaços; atrás de uma cerca, só o vizinho.
+    for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+      const p={col:to.col+dx,row:to.row+dy},far=Math.max(Math.abs(dx),Math.abs(dy));
+      if(p.col<-left||p.row<-top||p.col>=cols-left||p.row>=rows-top||(far>1&&free)||blocked(p))continue;
+      spots.push({p,rank:far+(far&&separated(this.state,to,p,high)?10:0)});
+    }
+    spots.sort((a,b)=>a.rank-b.rank);
+    if(!spots.length)return null;
+    const [{p:goal}]=spots;
+    if(here(goal))return [];
+    const search=(from,goal,climb=false)=>this.searchLand(from,goal,{blocked,walls:closedEdges,climb});
+    const straight=search(startNode,goal);
+    if(straight.path)return straight.path;
+    // A procura já passou por tudo o que ele alcança. Se o destino está livre e a parte dele é a
+    // maior, quem está fechado é o personagem: ele sai por cima da cerca, para não ficar preso.
+    if(closedEdges.size&&search(goal,null).reached.size>straight.reached.size){
+      const out=search(startNode,goal,true).path;
+      if(out)return out;
+    }
+    const next=spots.find(({p})=>straight.reached.has(key(p)));
+    return next?(here(next.p)?[]:straight.pathTo(next.p)):null;
+  }
+
+  /**
+   * Procura o caminho entre dois espaços do terreno; sem `goal`, passa por todos os que alcança.
+   * walls: bordas fechadas, que só `climb` deixa atravessar.
+   * Devolve { path, reached, pathTo }: path é null se não chegou.
+   */
+  searchLand(startNode,goal,{blocked,walls,climb}) {
+    const {cols,rows,left,top}=this.gridSize(),key=p=>`${p.col},${p.row}`,ahead=p=>goal?Math.hypot(goal.col-p.col,goal.row-p.row):0;
     const directions=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
-    const open=[startNode],came=new Map(),g=new Map([[key(startNode),0]]),fScore=new Map([[key(startNode),Math.hypot(goal.col-startNode.col,goal.row-startNode.row)]]);
-    const closed=new Set(),jumps=jumpEdges(this.state),fenced=(a,b)=>jumps.has(edgeBetween(a,b));
+    const open=[startNode],came=new Map(),g=new Map([[key(startNode),0]]),fScore=new Map([[key(startNode),ahead(startNode)]]);
+    const closed=new Set(),jumps=jumpEdges(this.state),walled=(a,b)=>walls.has(edgeBetween(a,b)),fenced=(a,b)=>jumps.has(edgeBetween(a,b))||walled(a,b);
+    const pathTo=end=>{const path=[end];for(let k=key(end);came.has(k);){const previous=came.get(k);path.unshift(previous);k=key(previous);}return path.slice(1);};
     while(open.length){
       open.sort((a,b)=>(fScore.get(key(a))??Infinity)-(fScore.get(key(b))??Infinity));
       const current=open.shift(),currentKey=key(current);
-      if(current.col===goal.col&&current.row===goal.row){
-        const path=[current];let cursor=currentKey;
-        while(came.has(cursor)){const previous=came.get(cursor);path.unshift(previous);cursor=key(previous);}
-        return path.slice(1);
-      }
+      if(goal&&current.col===goal.col&&current.row===goal.row)return {path:pathTo(current),reached:closed,pathTo};
       if(closed.has(currentKey))continue;closed.add(currentKey);
       for(const [dx,dy] of directions){
         const next={col:current.col+dx,row:current.row+dy},nextKey=key(next);
         if(next.col < -left||next.row < -top||next.col>=cols-left||next.row>=rows-top||blocked(next)||closed.has(nextKey))continue;
         // Não permite cortar diagonalmente entre dois obstáculos.
         if(dx&&dy&&(blocked({col:current.col+dx,row:current.row})||blocked({col:current.col,row:current.row+dy})))continue;
-        if(dx&&dy&&jumps.size){
-          // Nem passar pela ponta de uma cerca baixa.
+        if(!climb&&(!dx||!dy)&&walled(current,next))continue;
+        if(dx&&dy&&(jumps.size||walls.size)){
+          // Nem passar pela ponta de uma cerca.
           const a={col:current.col+dx,row:current.row},b={col:current.col,row:current.row+dy};
           if(fenced(current,a)||fenced(current,b)||fenced(a,next)||fenced(b,next))continue;
         }
-        // Pular uma cerca baixa só vale a pena quando não há outro caminho.
+        // Pular uma cerca só vale a pena quando não há outro caminho.
         const tentative=(g.get(currentKey)??Infinity)+(dx&&dy?1.414:1)+(!dx||!dy?(fenced(current,next)?JUMP_COST:0):0);
         if(tentative>=(g.get(nextKey)??Infinity))continue;
         came.set(nextKey,current);g.set(nextKey,tentative);
-        fScore.set(nextKey,tentative+Math.hypot(goal.col-next.col,goal.row-next.row));
+        fScore.set(nextKey,tentative+ahead(next));
         if(!open.some(node=>key(node)===nextKey))open.push(next);
       }
     }
-    return [];
+    return {path:null,reached:closed,pathTo};
   }
 
   movePlayerTo(col, row) {

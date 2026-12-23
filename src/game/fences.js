@@ -2,8 +2,8 @@
 //
 // Uma cerca salva é {col, row, side, style}; sem `style` é a de madeira, que já existia. A
 // porteira é {…, kind: "gate", style} e usa o desenho da cerca do mesmo estilo.
-// As cercas baixas não ocupam a célula, só a borda: o personagem dá a volta ou usa a
-// porteira e, sem outro caminho, pula. As galinhas não passam por elas.
+// Nenhuma cerca ocupa a célula, só a borda: o personagem dá a volta ou usa a porteira. As baixas,
+// sem outro caminho, ele pula. As galinhas não passam por elas.
 import { CONFIG } from "../config.js";
 import { edgeKey, gateOpen, isGate } from "./items.js";
 
@@ -60,7 +60,7 @@ function distanceTo(fence, point) {
   const { across, along, at, from, to } = lineOf(fence);
   return point[along] < from - 0.1 || point[along] > to + 0.1 ? Infinity : Math.abs(point[across] - at);
 }
-export const nearFence = (state, col, row) => lowFences(state).some(fence => distanceTo(fence, { col, row }) < NEAR);
+export const nearFence = (state, col, row) => (state.fences || []).some(fence => distanceTo(fence, { col, row }) < NEAR);
 
 /** Altura de quem está passando por cima de uma cerca baixa, em unidades da fazenda. */
 export function hopLift(state, point) {
@@ -85,6 +85,8 @@ export function flutterLift(state, point) {
 
 /** Bordas que o personagem só atravessa pulando: cercas baixas sem porteira. */
 export const jumpEdges = state => new Set(lowFences(state).filter(fence => !isGate(fence)).map(edgeKey));
+/** Cercas de madeira, sem as porteiras: ninguém a pé passa por cima delas. */
+export const walls = state => (state.fences || []).filter(fence => !isGate(fence) && !isLow(fence));
 /** Borda entre duas células vizinhas. */
 export const edgeBetween = (a, b) => edgeKey({ ...a, side: b.row < a.row ? 0 : b.col > a.col ? 1 : b.row > a.row ? 2 : 3 });
 

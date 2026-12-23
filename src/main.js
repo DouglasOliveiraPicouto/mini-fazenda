@@ -13,7 +13,7 @@ import { FarmRenderer } from "./game/farm.js";
 import { cellsOf, moveArea } from "./game/area.js";
 import { createAreaMode } from "./ui/areaBar.js";
 import { animalCellFree, animalReady, facesRight, findAnimalCell, isDry, milkWaiting, tendingCell } from "./game/animals.js";
-import { addStock, fenceLook, styled, styleOf, styleStock } from "./game/fences.js";
+import { addStock, fenceLook, separated, styled, styleOf, styleStock, walls } from "./game/fences.js";
 import { ducklingsOf, followBroods, prepareBroods } from "./game/brood.js";
 import { addCowWithCalf, followHerd, motherOf, prepareHerd, salePrice, weanMother } from "./game/herd.js";
 import { edgeKey, feedCows, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, makeSeconds, reaches, takeProducts } from "./game/items.js";
@@ -449,7 +449,16 @@ function sellMilk(){
   notify(`${amount} leite(s) vendido(s)! +${total} moedas. 🪙`);
 }
 /** De onde se cuida do animal, que pode estar passeando: ele para e espera. */
-function tendingSpot(animal,index){return tendingCell(renderer.strolls.stopOf(animal,index));}
+function tendingSpot(animal,index){
+  const place=renderer.strolls.stopOf(animal,index),usual=tendingCell(place),high=walls(state),{left,top}=renderer.gridSize();
+  if(!high.length)return usual;
+  // Com uma cerca de madeira no meio ou o animal tapando a passagem, cuida dele de outro lado, se der.
+  return [usual,...[[0,1],[1,0],[-1,0],[0,-1]].map(([col,row])=>({col:place.col+col,row:place.row+row}))].find(cell=>{
+    if(!insideFarm(cell.col,cell.row)||separated(state,place,cell,high)||renderer.playerCellBlocked(cell.col,cell.row,left,top))return false;
+    const end=renderer.findPlayerPath(cell).at(-1)||state.player;
+    return Math.round(end.col)===cell.col&&Math.round(end.row)===cell.row;
+  })||usual;
+}
 function queueCowMilk(index){
   const animal=state.animals[index];
   if(!animal||animal.type!=="cow")return;
@@ -550,7 +559,8 @@ function cellBeside(object){
     if(!insideFarm(cell.col,cell.row)||renderer.playerCellBlocked(cell.col,cell.row,left,top))continue;
     const alreadyThere=Math.round(state.player.col)===cell.col&&Math.round(state.player.row)===cell.row;
     const path=renderer.findPlayerPath(cell);
-    if(!alreadyThere&&!path.length)continue;
+    const end=path.at(-1);
+    if(!alreadyThere&&(end?.col!==cell.col||end.row!==cell.row))continue;
     if(path.length<bestLength){best=cell;bestLength=path.length;}
   }
   return best;
