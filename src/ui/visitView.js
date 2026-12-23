@@ -61,7 +61,7 @@ export function createVisitView({ notify, onClose }) {
       }
     };
     renderer.onGroundTap = stopWork;
-    renderer.onDogTap = () => notify("Au au! 🐶");
+    renderer.onDogTap = () => { renderer.dog.pet(); notify("Au au! 🐶"); };
     renderer.onCatTap = () => notify("Miau! 🐱");
     renderer.onThreatTap = () => addTask(GUESTS_TASK);
     renderer.onDanger = (name, { by }) => { if (name === "scared" && by === "player") help(); };

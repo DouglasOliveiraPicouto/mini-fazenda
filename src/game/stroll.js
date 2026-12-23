@@ -226,6 +226,24 @@ export class Strolls {
   }
 }
 
+/** Espaços abrigados da chuva: chave -> quanto é pior que os outros, em espaços de caminho. */
+export function shelterCells(state) {
+  const cells = new Map();
+  const add = (col, row, cost) => { const key = keyOf({ col, row }); cells.set(key, Math.min(cost, cells.get(key) ?? Infinity)); };
+  for (const item of state.items || []) {
+    const { col, row } = item;
+    if (isShed(item)) for (const cell of itemCells(item)) add(cell.col, cell.row, 0);
+    else if (isBuilding(item) ? isBuilt(item) : isFactory(item)) {
+      // Nos dois lados da frente: atrás do prédio ninguém os veria.
+      const size = itemSize(item), cost = item.type === "barn" ? 0 : 3;
+      for (let i = 0; i < size; i++) { add(col + size, row + i, cost); add(col + i, row + size, cost); }
+    } else if (isTree(item) && treeLook(item, false).stage >= 2) {
+      add(col + 1, row, 3); add(col, row + 1, 3); add(col - 1, row, 5); add(col, row - 1, 5);
+    }
+  }
+  return cells;
+}
+
 /** O chão da fazenda como os animais o veem, em um instante. */
 class Ground {
   constructor(state, grid, herd, solid, people) {
@@ -313,24 +331,7 @@ class Ground {
     return from.length ? Ground.pathTo(from[Math.floor(Math.random() * from.length)]) : null;
   }
 
-  /** Espaços abrigados: chave -> quanto é pior que os outros, em espaços de caminho. */
-  get shelters() {
-    if (this.shelterCells) return this.shelterCells;
-    const cells = this.shelterCells = new Map();
-    const add = (col, row, cost) => { const key = keyOf({ col, row }); cells.set(key, Math.min(cost, cells.get(key) ?? Infinity)); };
-    for (const item of this.state.items || []) {
-      const { col, row } = item;
-      if (isShed(item)) for (const cell of itemCells(item)) add(cell.col, cell.row, 0);
-      else if (isBuilding(item) ? isBuilt(item) : isFactory(item)) {
-        // Nos dois lados da frente: atrás do prédio ninguém os veria.
-        const size = itemSize(item), cost = item.type === "barn" ? 0 : 3;
-        for (let i = 0; i < size; i++) { add(col + size, row + i, cost); add(col + i, row + size, cost); }
-      } else if (isTree(item) && treeLook(item, false).stage >= 2) {
-        add(col + 1, row, 3); add(col, row + 1, 3); add(col - 1, row, 5); add(col, row - 1, 5);
-      }
-    }
-    return cells;
-  }
+  get shelters() { return this.shelterCells ??= shelterCells(this.state); }
   isShelter(cell) { return this.shelters.has(keyOf(cell)); }
 
   /** Caminho até o melhor abrigo livre, ou null. */
