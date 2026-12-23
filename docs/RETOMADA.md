@@ -8,12 +8,12 @@ Ponto de partida para quem vai continuar o jogo, Claude ou ChatGPT. As regras de
 - **O que o jogo já tem:** [`README.md`](../README.md).
 
 ## Últimas mudanças
-A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`registro/`](registro/) e, até a v290, no [registro antigo](REGISTRO_DE_ALTERACOES.md).
+A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`registro/`](registro/) e, até a v290, também no [registro antigo](REGISTRO_DE_ALTERACOES.md).
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
 | 23/12/2026 | Claude | [Organização do trabalho entre Claude e ChatGPT](registro/2026-12-23-organizacao-claude-chatgpt.md) | só documentos |
-| 23/12/2026 | Claude | [Gato solto, como o cachorro](registro/2026-12-23-gato-solto.md) | `game/pet.js`, `game/dog.js`, `game/critters.js` |
+| 23/12/2026 | Claude | [Gato solto, como o cachorro (v291)](registro/2026-12-23-gato-solto.md) | `game/pet.js`, `game/dog.js`, `game/critters.js` |
 | 23/12/2026 | Claude | [Poças pequenas na chuva comum (v290)](REGISTRO_DE_ALTERACOES.md) | `game/afterRain.js` |
 | 23/12/2026 | Claude | [Chuva da cidade conferida por satélite (v289)](REGISTRO_DE_ALTERACOES.md) | `systems/rainSatellite.js`, `systems/localWeather.js` |
 | 23/12/2026 | Claude | [Cachorro solto pela fazenda (v288)](registro/2026-12-23-cachorro-solto.md) | `game/dog.js`, `game/farmer3d.js` |
@@ -29,7 +29,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | 23/12/2026 | Claude | Plantas douradas e modelos de casa (v277) | `systems/golden.js`, `game/houses.js` |
 
 ## O que falta terminar
-- Gato solto: o código está no ar, mas falta a segunda etapa da publicação (`service-worker.js`), para chegar a quem já instalou.
+- Nada do que foi pedido ficou pela metade.
 - As novidades foram testadas em Chromium simulando celular. Falta testar no Safari e em um iPhone de verdade.
 
 ## Próximas ideias
