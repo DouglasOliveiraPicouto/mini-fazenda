@@ -901,7 +901,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Em Mais, Ferramentas de teste: dourar todas as plantas.
 - Testado: regras em Node (chance no seco e na chuva, chuva depois de pronta, visita, banca) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: colher, usar a colheitadeira, vender e pôr na banca. A colheita por um amigo não foi jogada de ponta a ponta. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-23 — Leite só com bezerro (cache na etapa seguinte)
+### 2026-12-23 — Leite só com bezerro (cache v278)
 - A pedido: a vaca só dá leite quando tem bezerro. O leite vai do nascimento até 3 dias depois que o bezerro cresce (`milkAfter`), 5 dias ao todo. Com um boi sempre ao lado, o próximo nasce antes de acabar.
 - Loja: Vaca com bezerro (250 moedas, nível 1) já chega dando leite. Vaca solteira (80) só dá leite depois do primeiro bezerro; sem boi na fazenda, o jogo pergunta antes de vender.
 - Quem já tinha vacas: elas continuam dando leite por 7 dias (`oldCowsMilk`), contados da primeira vez que o jogo abre com a regra, e um aviso conta a novidade uma vez.
