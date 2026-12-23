@@ -125,6 +125,8 @@ export class FarmRenderer {
     this.itemCellEmpty = null;
     this.onItemTap = null;
     this.onItemCollect = null;
+    this.onAnimalCollect = null;
+    this.armedAnimalIndex = null; // animal que muda para onde a pessoa arrastar ou tocar
     this.pointers = new Map();
     this.gesture = null;
     this.pinch = null;
@@ -570,6 +572,8 @@ export class FarmRenderer {
     this.pointers.set(e.pointerId, point);
     this.reportDiagnostic("pointerdown",{pointerId:e.pointerId,pointerType:e.pointerType,buttons:e.buttons,x:point.x,y:point.y});
     this.gliding = null;
+    const armedAnimal = this.armedAnimalIndex;
+    this.armedAnimalIndex = null;
     if (this.fishing) { this.gesture = { type: "fishing", pointerId: e.pointerId }; this.fishing.press(); return; }
     if (this.visiting && this.pointers.size === 1) {
       const touched = this.plotAt(point.x, point.y), plotIndex = touched === -1 ? this.plantAt(point.x, point.y) : touched;
@@ -578,6 +582,9 @@ export class FarmRenderer {
         : this.dogAt(point.x, point.y, this.itemAt(point.x, point.y)) ? "dog-tap"
         : this.petAt("cat", point.x, point.y, this.itemAt(point.x, point.y)) ? "cat-tap" : task ? "plot-select-pending" : "pan";
       this.gesture = { type, plotIndex, task, lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+    } else if (this.pointers.size === 1 && this.state?.animals?.[armedAnimal]) {
+      this.selectedAnimalIndex = armedAnimal;
+      this.gesture = { type: "animal-press-pending", animalIndex: armedAnimal, pointerId: e.pointerId, armed: true };
     } else if (this.pointers.size === 1) {
       // Preparando a terra, uma placa no caminho do dedo não abre a compra de terreno.
       const landSide=this.state?.plotMode||this.itemGhost||this.plotGroup?null:this.landSignAt(point.x,point.y);
@@ -674,7 +681,8 @@ export class FarmRenderer {
       }
       if (animalIndex !== -1) {
         if (bubbleIndex !== -1) {
-          this.selectedAnimalIndex = animalIndex;
+          // Só recolhe: as opções do animal abrem ao tocar nele.
+          this.selectedAnimalIndex = null;
           this.gesture = { type: "animal-milk-tap", animalIndex, pointerId: e.pointerId };
         } else
         if (this.selectedAnimalIndex === animalIndex) {
@@ -1069,15 +1077,15 @@ export class FarmRenderer {
       } else if (finishedGesture?.type === "cooler-select-pending" && !p.moved) {
         if(this.state.dairyCooler?.installed)this.onCoolerTap?.();
       } else if (finishedGesture?.type === "animal-drag") {
-        const animal = this.state.animals?.[finishedGesture.animalIndex];
-        if (animal && p.moved && this.animalMovePreview) {
-          const { col, row } = this.animalMovePreview;
-          const free = animalCellFree(this.state, this.gridSize(), col, row, animal);
-          if (free) { animal.col = col; animal.row = row; this.strolls.settle(animal); }
-          this.onAnimalMove?.(free ? "finish" : "blocked", animal);
-        }
+        if (p.moved) this.dropAnimal(finishedGesture.animalIndex);
         this.animalMovePreview = null;
-      } else if ((finishedGesture?.type === "animal-select-pending" || finishedGesture?.type === "animal-milk-tap" || finishedGesture?.type === "animal-press-pending") && !p.moved) {
+      } else if (finishedGesture?.type === "animal-milk-tap") {
+        if (!p.moved) this.onAnimalCollect?.(finishedGesture.animalIndex);
+      } else if (finishedGesture?.armed && !p.moved) {
+        this.updateAnimalMovePreview(p.x, p.y);
+        this.dropAnimal(finishedGesture.animalIndex);
+        this.animalMovePreview = null;
+      } else if ((finishedGesture?.type === "animal-select-pending" || finishedGesture?.type === "animal-press-pending") && !p.moved) {
         this.selectedAnimalIndex = finishedGesture.animalIndex;
         this.onAnimalTap?.(finishedGesture.animalIndex);
       } else if (finishedGesture?.type === "fence-armed-drag") {
@@ -2289,7 +2297,7 @@ export class FarmRenderer {
     const player=state.player?[state.player,...(this.playerMove?[this.playerMove.to,this.playerMove.path.at(-1)]:[])]:[];
     this.strolls.update(state,grid,seconds,{
       raining:this.sky.rain>.15,home:arranging,night:!!this.isNight?.(),fishing:!!this.fishing,bridge:!!state.bridge,view:this.lakeSight(),
-      held:(animal,index)=>index===touched||(index===this.selectedAnimalIndex&&now-this.calledAt<CALL_MS)||!!this.isTending?.(animal,index),
+      held:(animal,index)=>index===touched||index===this.armedAnimalIndex||(index===this.selectedAnimalIndex&&now-this.calledAt<CALL_MS)||!!this.isTending?.(animal,index),
       solid:(col,row)=>this.sceneryBlocked(col,row,left,top),
       people:[...player,...(this.drive?[this.drive.place]:[])].map(({col,row})=>({col:Math.round(col),row:Math.round(row)}))
     },now);
@@ -2354,6 +2362,8 @@ export class FarmRenderer {
       const distance=Math.hypot(x-p.x-offset.x*this.scale,y-p.y-offset.y*this.scale);
       if(distance<=nearest){nearest=distance;best=index;}
     });
+    // A folga não cobre o corpo dos animais: tocar neles abre as opções.
+    if(best!==-1&&nearest>drawn&&this.animalAt(screenX,screenY)!==-1)return -1;
     return best;
   }
 
@@ -2371,6 +2381,15 @@ export class FarmRenderer {
       if(this.animals.hit((x-p.x)/this.scale,(y-p.y)/this.scale,animal,place)) return index;
     }
     return -1;
+  }
+
+  /** Muda o animal para o lugar da prévia, se estiver livre. */
+  dropAnimal(index) {
+    const animal=this.state.animals?.[index];
+    if(!animal||!this.animalMovePreview)return;
+    const {col,row}=this.animalMovePreview,free=animalCellFree(this.state,this.gridSize(),col,row,animal);
+    if(free){animal.col=col;animal.row=row;this.strolls.settle(animal);}
+    this.onAnimalMove?.(free?"finish":"blocked",animal);
   }
 
   updateAnimalMovePreview(screenX,screenY) {

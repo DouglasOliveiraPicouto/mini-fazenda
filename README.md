@@ -19,7 +19,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Silo que guarda trigo ou milho como ração: com ela, vacas, cabras, ovelhas, porcos e patas rendem em dobro (`src/game/silo.js`).
 - Estufa com oito canteiros, onde a planta cresce duas vezes mais rápido e não murcha (`src/game/greenhouse.js`, janela em `src/ui/greenhousePanel.js`).
 - Banca de feira: até quatro produtos do Armazém à venda, que saem aos poucos, também com o jogo fechado, por 20% a mais (`stall` em `items`, em `src/config.js`; regras em `src/game/stall.js`).
-- Vendedor viajante: chega às quartas e aos sábados e, às vezes, depois da chuva, com sementes e enfeites que não há na Loja, sempre por moedas do jogo (`visitors.trader`, em `src/config.js`; regras em `src/systems/trader.js`).
+- Vendedor viajante: chega às quartas e aos sábados, das 18h às 20h, e, às vezes, depois da chuva, com sementes e enfeites que não há na Loja, sempre por moedas do jogo (`visitors.trader`, em `src/config.js`; regras em `src/systems/trader.js`).
 - Fábrica que transforma trigo em pão, leite em queijo, farinha e fubá em macarrão e broa, e frutas em sucos, geleias e bananada (receitas em `src/config.js`).
 - Plantadeira e colheitadeira: o personagem dirige por todos os canteiros, três fileiras por vez (`machine` em `items`, em `src/config.js`; caminho e desenho em `src/game/machines.js`).
 - Vacas, ovelhas que dão lã, cabras que dão leite de cabra, porcos que acham cogumelos, patas que botam ovos e um cachorro que passeia sozinho, descansa na casinha, se abriga nela quando chove e ganha carinho do personagem ao ser tocado.
@@ -30,6 +30,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Patos no lago: de dia nadam e passeiam na beira; à noite dormem no ninho, na fazenda, onde ficam os ovos (`src/game/ducks.js`). Com um pato macho, cada pata tem ninhadas de três patinhos, que a seguem em fila e crescem (tempos e limite em `brood`, em `src/config.js`; regras em `src/game/brood.js`).
 - Telheiro: abrigo aberto de 2 × 2 espaços para pôr dentro do curral. Os animais moram e passam embaixo dele, e o telhado fica meio transparente para mostrar quem foi tocado (`shelter` em `items`, em `src/config.js`; desenho em `src/game/shed.js`).
 - Leite só com bezerro: a vaca dá leite do nascimento do bezerro até alguns dias depois que ele cresce (`milkAfter`, em `breeding`; regras em `src/game/herd.js`). A Loja vende a vaca solteira e a vaca já com bezerro.
+- Coleta com um toque no que está pronto: o balde, a lã, o leite de cabra, o cogumelo ou os ovos. O toque no animal abre as opções: coletar, girar, mover e vender.
 - Venda de vacas, bois, bezerros, ovelhas, cabras, porcos, patos e cavalos, por menos do que custam na Loja (`sell`, em `src/config.js`).
 - Enfeites da praça: fonte com água correndo, coreto que acende à noite, caminho de pedra desenhado com o dedo (`paving` em `items`, em `src/config.js`; desenho em `src/game/plaza.js`) e uma ponte no lago (`equipment.bridge`).
 - Galinhas compradas para o galinheiro: quanto mais galinhas, mais ovos.

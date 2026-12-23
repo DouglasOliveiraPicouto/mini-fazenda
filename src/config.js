@@ -67,13 +67,13 @@ export const CONFIG = {
   },
   /**
    * Visitantes. O vendedor viajante (src/systems/trader.js) traz o que tem `trader` em `crops` e `items`.
-   *   weekdays: dias em que ele sempre vem, o dia todo (0 é domingo)
+   *   weekdays: dias em que ele sempre vem (0 é domingo), das `from` às `to` horas
    *   rain: visita depois da chuva, de `stay` segundos. `within`: até quanto tempo depois dela;
    *     `gap`: dias desde a última visita; `chance`: em quantos dos outros dias pode acontecer
    *   decors: quantos enfeites diferentes por visita; eles se revezam
    */
   visitors: {
-    trader: { name: "Vendedor viajante", emoji: "🧳", level: 3, weekdays: [3, 6], rain: { within: 30 * 60, stay: 2 * 60 * 60, gap: 2, chance: 0.4 }, decors: 2 }
+    trader: { name: "Vendedor viajante", emoji: "🧳", level: 3, weekdays: [3, 6], from: 18, to: 20, rain: { within: 30 * 60, stay: 2 * 60 * 60, gap: 2, chance: 0.4 }, decors: 2 }
   },
   /**
    * Plantação que ninguém colhe (src/systems/wither.js).

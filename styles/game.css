@@ -235,6 +235,8 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .item-bar{flex-wrap:wrap;justify-content:flex-end;padding:10px}
 .item-bar strong{flex:1 1 100%;padding-left:4px}
 .item-bar button[hidden]{display:none}
+.item-bar.moving{flex-wrap:nowrap}
+.item-bar.moving strong{flex:1 1 auto}
 @media(max-width:350px){.item-bar{gap:5px}.item-bar button{padding-inline:9px}}
 html.wide .item-bar{flex-wrap:nowrap}
 html.wide .item-bar strong{flex:0 1 auto}
@@ -520,6 +522,7 @@ html.wide .level-up{top:12%;padding:12px}
 .shop-buy:disabled .coin{opacity:.55}
 .shop-actions .shop-use{flex-basis:100%;border:2px solid #e0b13c;background:#fff3cf;color:#6b4c07;font-size:14px}
 .shop-status{background:#e6ebe1;color:#5b6954;font-size:14px}
+.shop-status.trader{font-size:12px;line-height:1.2;white-space:normal;text-align:center}
 .shop-status.done{background:#dff0cf;color:#3f6d2b}
 .shop-card.locked{background:#f3f5f0}
 .shop-card.locked .shop-picture,.shop-card.locked .shop-tree,.shop-card.locked .shop-emoji{filter:saturate(.45);opacity:.6}

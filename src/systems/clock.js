@@ -11,8 +11,8 @@ export function noteServerTime(response) {
   known = Number.isFinite(at) ? { at, seen: performance.now() } : null;
 }
 
-/** day: número do dia, virando à meia-noite do fuso do aparelho. verified: veio da hora do site. */
+/** at: a hora certa, em ms. day: número do dia, virando à meia-noite do fuso do aparelho. verified: veio da hora do site. */
 export function today() {
   const now = known ? known.at + performance.now() - known.seen : Date.now();
-  return { day: Math.floor((now - new Date(now).getTimezoneOffset() * 60_000) / 86_400_000), verified: !!known };
+  return { at: now, day: Math.floor((now - new Date(now).getTimezoneOffset() * 60_000) / 86_400_000), verified: !!known };
 }

@@ -1,5 +1,5 @@
 import { formatTime } from "../systems/economy.js";
-import { daysToTrader, traderGoods } from "../systems/trader.js";
+import { nextTrader, traderGoods } from "../systems/trader.js";
 import { COIN } from "./coin.js";
 import { decorPicture } from "./decorPicture.js";
 
@@ -17,11 +17,12 @@ export function createTraderPanel(root, { onBuy, onClose }) {
 
   function card(state, { group, key, entry, left }) {
     const { name, price, emoji, seconds, sell, text } = entry, seed = group === "crops", own = seed && state.seeds[key] || 0;
+    const many = left > 1 ? Math.min(MANY, left) : MANY;
     const buy = (amount, label) => `<button type="button" data-buy="${key}" data-amount="${amount}" aria-label="Comprar ${seed ? `${amount} de ` : ""}${name} por ${price * amount} moedas"${left < amount || state.coins < price * amount ? " disabled" : ""}>${label}</button>`;
     return `<div class="recipe"><span class="${seed ? "recipe-emoji" : "trader-art"}" aria-hidden="true">${seed ? emoji : decorPicture(key)}</span><b>${name}</b>
       <small>${seed ? `Cresce em ${formatTime(seconds).replace(" ", "\u00a0")}<br>Vende por ${sell}` : text}</small>
       <small class="stall-note">${left ? seed ? `Restam ${left}${own ? ` · tem\u00a0${own}` : ""}` : "Só 1 nesta visita" : "Acabou"}</small>
-      <span class="recipe-buttons${seed ? "" : " one"}">${buy(1, `${COIN} ${price}`)}${seed ? buy(MANY, `+${MANY}`) : ""}</span></div>`;
+      <span class="recipe-buttons${seed ? "" : " one"}">${buy(1, `${COIN} ${price}`)}${seed ? buy(many, `+${many}`) : ""}</span></div>`;
   }
 
   return {
@@ -30,8 +31,8 @@ export function createTraderPanel(root, { onBuy, onClose }) {
     hide() { root.hidden = true; },
     update(state) {
       status.textContent = `Vai embora em ${formatTime(Math.max(1, (state.trader.until - Date.now()) / 1000))}`;
-      const days = daysToTrader();
-      note.textContent = `Nada disto tem na Loja. Ele volta ${days === 1 ? "amanhã" : `em ${days} dias`} e, às vezes, depois da chuva.`;
+      const { when, from, to } = nextTrader(state);
+      note.textContent = `Nada disto tem na Loja. Ele volta ${when}, das ${from}h às ${to}h, e às vezes depois da chuva.`;
       // Só troca o que mudou, para não perder um toque nem o foco.
       const html = traderGoods(state).map(good => card(state, good)).join("");
       if (goods.shownHtml === html) return;
