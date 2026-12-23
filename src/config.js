@@ -66,6 +66,12 @@ export const CONFIG = {
    *   formulaPrice: uma fórmula revive todas as plantas murchas da fazenda
    */
   withering: { after: 24 * 60 * 60, warnBefore: 6 * 60 * 60, formulaPrice: 1000 },
+  /**
+   * Plantas douradas (src/systems/golden.js).
+   *   chance: de uma planta nascer dourada   rainChance: a mesma chance, se ela pegar chuva crescendo
+   *   worth: quantas vezes o preço da colheita comum
+   */
+  golden: { chance: 0.02, rainChance: 0.06, worth: 5 },
   // Produzidos por itens da fazenda (veja `makes`, abaixo) ou pela fábrica (veja `recipes`).
   // `picture` é a posição em assets/produtos.webp, `fruit`, em assets/frutas.webp, e `fresh`, em
   // assets/produtos-animais.webp; sem elas, aparece o emoji.
@@ -369,3 +375,12 @@ export const CONFIG = {
     fountain: { name: "Fonte dos passarinhos", text: "Raro. Pedra branca e água fresca.", decor: true, rare: true }
   }
 };
+
+/** A colheita dourada de cada planta é um produto à parte, que nenhum pedido nem receita pede. */
+export const goldenKey = crop => `golden-${crop}`;
+for (const [key, { name, plural, emoji, sell }] of Object.entries(CONFIG.crops)) {
+  CONFIG.products[goldenKey(key)] = {
+    name: `${name} ${name.endsWith("a") ? "dourada" : "dourado"}`, plural: `${plural} ${plural.endsWith("as") ? "douradas" : "dourados"}`,
+    emoji, sell: sell * CONFIG.golden.worth, golden: true
+  };
+}

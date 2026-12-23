@@ -14,6 +14,8 @@ import { addStock, fenceLook, styled, styleOf, styleStock } from "./game/fences.
 import { followHerd, prepareHerd, salePrice } from "./game/herd.js";
 import { edgeKey, feedCows, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, makeSeconds, reaches, takeProducts } from "./game/items.js";
 import { growthLeft, isTree } from "./game/trees.js";
+import { looksGolden } from "./game/plants.js";
+import { harvestGood, harvestKey, harvestList, sowGolden } from "./systems/golden.js";
 import { isMachine, planRoute } from "./game/machines.js";
 import { cleanJobs, isFactory, isWorking, startJobs, takeJobs } from "./game/factory.js";
 import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime, prepareCoops } from "./game/coop.js";
@@ -758,6 +760,7 @@ const actionQueue=[];
  function sowPlot(plot,seed){
    const crop=CONFIG.crops[seed],bought=(state.seeds[seed]||0)<=0&&buySeed(state,{...crop,key:seed},1);
    state.seeds[seed]--;clearPlot(plot);plot.crop=seed;plot.plantedAt=Date.now();plot.id=plantId();
+   sowGolden(state,plot);
    if(reaches(state,"well",plot.col,plot.row))plot.seconds=Math.ceil(crop.seconds*CONFIG.items.well.growth);
    did("plant",seed);
    guide.did("plant");
@@ -766,7 +769,8 @@ const actionQueue=[];
  /** Guarda a colheita no Armazém. Devolve quantas vieram: com o espantalho, às vezes duas. */
  function reapPlot(plot){
    const amount=reaches(state,"scarecrow",plot.col,plot.row)&&Math.random()<CONFIG.items.scarecrow.bonusHarvest?2:1;
-   state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+amount;
+   const key=harvestKey(plot);
+   state.inventory[key]=(state.inventory[key]||0)+amount;
    addXp(state,CONFIG.crops[plot.crop].xp);
    did("harvest",plot.crop,amount);
    clearPlot(plot);
@@ -813,9 +817,9 @@ const actionQueue=[];
         sound.play("plantar");
         notify(`${crop.name} plantado! ${bought?`−${crop.price} 🪙`:"🌱"}`);
       }else if(plot&&action.type==="harvest"&&plotReady(plot)){
-        const crop=CONFIG.crops[plot.crop],amount=reapPlot(plot);
-        sound.play("colher");
-        notify(amount>1?`${crop.emoji} Colheita em dobro! O espantalho ajudou. +${crop.xp} XP.`:`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
+        const crop=CONFIG.crops[plot.crop],golden=plot.golden&&harvestGood(plot),amount=reapPlot(plot);
+        sound.play(golden?"presente":"colher");
+        notify(golden?`✨ ${golden.name}${amount>1?" em dobro":""}! Vale ${golden.sell*amount} moedas no Armazém. +${crop.xp} XP.`:amount>1?`${crop.emoji} Colheita em dobro! O espantalho ajudou. +${crop.xp} XP.`:`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
       }else if(plot&&action.type==="clear"&&plotWithered(plot)){
         clearPlot(plot);
         sound.play("plantar",{volume:.7});
@@ -898,7 +902,7 @@ const actionQueue=[];
    }else if(plotWithered(plot)){
      if(!queuedFarmKeys.has(`${col}:${row}`))showWitherBar();
    }else{
-     if(!plotReady(plot)){notify(`${CONFIG.crops[plot.crop].name}: pronto em ${formatTime((plotSeconds(plot)-plotAge(plot))/(isWatering()?CONFIG.weather.rainGrowth:1))}${isWatering()?", se a chuva continuar. 🌧️":"."}`);return;}
+     if(!plotReady(plot)){notify(`${looksGolden(plot)?`✨ ${harvestGood(plot).name}`:CONFIG.crops[plot.crop].name}: pronto em ${formatTime((plotSeconds(plot)-plotAge(plot))/(isWatering()?CONFIG.weather.rainGrowth:1))}${isWatering()?", se a chuva continuar. 🌧️":"."}`);return;}
      queueFarmAction({type:"harvest",col,row});
    }
  }
@@ -1622,8 +1626,8 @@ function workPlots(action,plots){
       sowPlot(plot,action.seed);
       action.done++;
     }else if(plotReady(plot)){
-      const crop=plot.crop,amount=reapPlot(plot);
-      action.crops[crop]=(action.crops[crop]||0)+amount;
+      const crop=plot.crop,key=harvestKey(plot),amount=reapPlot(plot);
+      action.crops[key]=(action.crops[key]||0)+amount;
       action.xp+=CONFIG.crops[crop].xp;
       action.done++;
     }
@@ -1635,7 +1639,7 @@ function workPlots(action,plots){
 function tellDrive({seed,done,xp,crops,missed}){
   const lines=[];
   if(done&&seed)lines.push(`${CONFIG.crops[seed].name} em ${done===1?"1 canteiro":`${done} canteiros`}! ${CONFIG.crops[seed].emoji}`);
-  else if(done)lines.push(`Colheita no Armazém: ${Object.entries(crops).map(([key,amount])=>`${amount} ${CONFIG.crops[key].emoji}`).join(" ")} +${xp} XP.`);
+  else if(done)lines.push(`Colheita no Armazém: ${harvestList(crops)} +${xp} XP.`);
   if(missed)lines.push(`${missed===1?"1 canteiro ficou":`${missed} canteiros ficaram`} sem caminho. Ponha uma porteira na cerca ou abra espaço para a máquina.`);
   notify(lines.join(" ")||"Não sobrou nada para fazer nos canteiros.",missed?6000:3600);
 }
@@ -2062,6 +2066,13 @@ function ageCrops(plots,seconds){
   setMobileView("farm");
 }
 document.querySelector("#testRipeBtn").addEventListener("click",()=>ageCrops(state.plots.filter(plot=>plot.crop&&!plotWithered(plot)&&!plotReady(plot)),0));
+document.querySelector("#testGoldenBtn").addEventListener("click",()=>{
+  const plots=state.plots.filter(plot=>plot.crop&&!plotWithered(plot));
+  if(!plots.length){notify("Não há plantas para isso agora.");return;}
+  plots.forEach(plot=>{plot.golden=true;});
+  persist();
+  setMobileView("farm");
+});
 document.querySelector("#testWiltBtn").addEventListener("click",()=>ageCrops(state.plots.filter(plotReady),CONFIG.withering.after-CONFIG.withering.warnBefore));
 document.querySelector("#testWitherBtn").addEventListener("click",()=>ageCrops(state.plots.filter(plotReady),CONFIG.withering.after));
 document.querySelector("#testTreeBtn").addEventListener("click",()=>{
@@ -2538,8 +2549,8 @@ const friendsPanel=createFriendsPanel({
   onHarvests(harvests){
     const growing=new Map(state.plots.filter(plot=>plot.crop).map(plot=>[plot.id,plot]));
     const picked=harvests.filter(({plant})=>growing.has(plant)).map(({name,plant})=>{
-      const plot=growing.get(plant),crop=plot.crop;
-      return {name,crop,amount:reapPlot(plot)};
+      const plot=growing.get(plant),key=harvestKey(plot);
+      return {name,key,amount:reapPlot(plot)};
     });
     if(picked.length)persist();
     return picked;
