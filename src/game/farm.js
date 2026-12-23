@@ -2316,7 +2316,7 @@ export class FarmRenderer {
     this.crittersAt=now;
     if(!seconds||!this.canvas.offsetParent)return;
     const {state,dangers}=this,spotCost=(col,row)=>this.dogSpotCost(col,row);
-    this.wildlife.update(seconds,{trees:(state.trees||[]).filter(tree=>tree.fixed),pond:state.pond?.fixed?state.pond:null,view:this.sceneryView(),widest:this.width/(this.scale*MIN_ZOOM),night:this.isNight?.(),busy:!!dangers.visit});
+    this.wildlife.update(seconds,{trees:(state.trees||[]).filter(tree=>tree.fixed),pond:state.pond?.fixed?state.pond:null,view:this.wildlifeView(),widest:this.width/(this.scale*MIN_ZOOM),night:this.isNight?.(),busy:!!dangers.visit});
     if(this.fishing){this.fishing.update(seconds);this.onFishingFrame?.(this.fishing);}
     // Quem está pescando não é surpreendido: uma visita só começa depois.
     if(!state.plotMode&&!state.fenceMode&&!this.itemGhost&&!this.area&&(!this.fishing||dangers.visit)){
@@ -2690,6 +2690,8 @@ export class FarmRenderer {
   }
 
   /** Área visível da câmera, em unidades de cenário. */
+  /** O que a câmera mostra, e onde acaba a barra do alto, para os pássaros passarem à vista. */
+  wildlifeView() { const view=this.sceneryView();return {...view,clear:view.top+this.insets.top/view.unit}; }
   sceneryView() {
     const unit=this.scale*this.camera.zoom;
     const x=-(this.camera.x+this.origin.x*this.camera.zoom)/unit;

@@ -18,6 +18,7 @@ const REST = { wolf: [3, 5], mouse: [0.8, 2], crow: [3, 6], bird: [3, 6] };
 /** Quem aparece mais. De noite, só os que andam no chão. */
 const CHANCES = { bird: 4, crow: 2, mouse: 2, wolf: 2 };
 const SKY = 3.4;                  // altura de quem só passa voando, em espaços
+const SKY_BAND = [-70, -25];      // por onde voam, atrás da fazenda
 
 const between = ([from, to]) => from + Math.random() * (to - from);
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -65,7 +66,8 @@ export class Wildlife {
   }
 
   /**
-   * view: o que a câmera mostra, em unidades de cenário. widest: a largura com o zoom todo aberto.
+   * view: o que a câmera mostra, em unidades de cenário; `clear` é onde acaba a barra do alto.
+   * widest: a largura com o zoom todo aberto.
    * night: já é noite? busy: há um ataque.
    */
   update(seconds, { trees, pond, view, widest, night, busy }) {
@@ -74,7 +76,7 @@ export class Wildlife {
     const { guest } = this;
     if (!guest) {
       if (busy || (this.wait -= seconds) > 0) return;
-      const kinds = Object.keys(CHANCES).filter(kind => kind !== this.last && !(night && flies(kind)));
+      const kinds = Object.keys(CHANCES).filter(kind => kind !== this.last && !(night && flies(kind)) && (night || flies(kind) || this.forestInView()));
       this.show(pick(kinds.flatMap(kind => Array(CHANCES[kind]).fill(kind))));
     } else if (guest.rest > 0 && !(night && flies(guest.kind))) { // anoiteceu: o pássaro deixa o galho
       guest.rest -= seconds;
@@ -110,6 +112,19 @@ export class Wildlife {
     return toCell({ x: band[0], y: -70 });
   }
   treesInBand() { return this.trees.filter(tree => (tree.type || "tree") === "tree" && this.inBand(tree)); }
+  /** Os galhos que dá para ver, abaixo da barra do alto. */
+  perches() { return this.treesInBand().filter(tree => toScene(tree).y - PERCH * COL > this.clearTop()); }
+  clearTop() { return this.view?.clear ?? -Infinity; }
+  /** Em uma fazenda grande, a mata fica acima da tela: quem anda no chão passaria sem ser visto. */
+  forestInView() { return this.clearTop() < PATH - 20; }
+  /**
+   * Altura do voo na tela. Sem a mata à vista, os pássaros passam por cima da fazenda, na
+   * parte de cima do que a câmera mostra.
+   */
+  skyLine() {
+    const [from, to] = SKY_BAND, lowest = this.clearTop() + SKY * COL + 30;
+    return lowest > from ? lowest + Math.random() * (to - from) : between(SKY_BAND);
+  }
   /** Atrás de uma árvore, espiando pelo lado do tronco. */
   hidingSpot() {
     const trees = this.treesInBand();
@@ -125,7 +140,7 @@ export class Wildlife {
   outside(kind, side = pick([-1, 1])) {
     const { left, right } = this.view || EDGE, width = flies(kind) ? this.widest || 0 : 0;
     let x = side < 0 ? Math.min(left, right - width) - MARGIN : Math.max(right, left + width) + MARGIN;
-    if (flies(kind)) return { ...toCell({ x, y: -70 + Math.random() * 45 }), z: SKY };
+    if (flies(kind)) return { ...toCell({ x, y: this.skyLine() }), z: SKY };
     while (!this.free({ x, y: PATH })) x += side * 20;
     return { ...toCell({ x, y: PATH }), z: 0 };
   }
@@ -147,7 +162,7 @@ export class Wildlife {
     const side = pick([-1, 1]), away = this.outside(kind, -side);
     const guest = this.guest = { kind, side: -side, ...this.outside(kind, side), heading: 0, stride: 0, moving: true, rest: 0, fade: 1, tree: null };
     if (flies(kind)) {
-      const trees = this.treesInBand();
+      const trees = this.perches();
       guest.stops = [away];
       // Metade só passa voando; a outra metade pousa um pouco em uma árvore.
       if (trees.length && Math.random() < 0.5) {

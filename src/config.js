@@ -282,8 +282,8 @@ export const CONFIG = {
    */
   dangers: {
     every: [150, 330],
-    crow: { level: 5, crops: ["wheat", "corn", "sunflower"], most: 2, seconds: 14 },
-    mouse: { level: 6, crops: ["carrot", "potato"], most: 2, seconds: 12 },
+    crow: { level: 5, crops: ["wheat", "corn", "sunflower", "tomato", "strawberry", "grape"], most: 2, seconds: 14 },
+    mouse: { level: 6, crops: ["carrot", "potato", "watermelon", "pumpkin"], most: 2, seconds: 12 },
     wolf: { level: 7, seconds: 15, harm: "take", scareSeconds: 5 * 60 }
   },
   /**
