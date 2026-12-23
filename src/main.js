@@ -4,7 +4,7 @@ import { createCloud } from "./systems/cloud.js";
 import { addXp, buySeed, clearPlot, formatTime, landPrice, plotAge, plotReady, plotSeconds, plotWithered, xpToNext } from "./systems/economy.js";
 import { buyFormula, isWilting, prepareWithering, revivePlots, witherLeft, witherPlots, witheredPlots, witheredWorth } from "./systems/wither.js";
 import { isUnlocked, prepareLevels, requiredLevel } from "./systems/levels.js";
-import { deliverOrder, dismissOrder, prepareOrders, refreshOrders } from "./systems/orders.js";
+import { deliverOrder, dismissOrder, GOODS, prepareOrders, refreshOrders } from "./systems/orders.js";
 import { giftStatus, prepareGift, takeGift } from "./systems/dailyGift.js";
 import { countMissions, prepareMissions, refreshMissions, takeMission } from "./systems/missions.js";
 import { countMedals, measureMedals, MEDALS, medalCount, prepareMedals, takeMedal, TIERS } from "./systems/medals.js";
@@ -23,6 +23,8 @@ import { cloudiness, forcedWeather, forceWeather, isForced, isNaturalNight, isNi
 import { renderUI } from "./ui/interface.js";
 import { canDeliver, cleanBuilding, finishStages, isBuilding, isBuilt, isUnderWork, milkTime, nextStage, paceAnimals, startStage } from "./game/buildings.js";
 import { createBuildPanel } from "./ui/buildPanel.js";
+import { cleanStall, clearLot, isStall, stallCoins, stallEmpty, stallWaiting, stockStall, takeSales } from "./game/stall.js";
+import { createStallPanel } from "./ui/stallPanel.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { createGreenhousePanel } from "./ui/greenhousePanel.js";
 import { createFishingPanel } from "./ui/fishingPanel.js";
@@ -146,6 +148,7 @@ state.items.filter(isFactory).forEach(cleanJobs);
 state.items.filter(isBuilding).forEach(cleanBuilding);
 state.items.filter(isGreenhouse).forEach(cleanBeds);
 state.items.filter(isSilo).forEach(cleanSilo);
+state.items.filter(isStall).forEach(item=>cleanStall(item));
 state.itemStock=state.itemStock&&typeof state.itemStock==="object"?state.itemStock:{};
 if(!state.player || !Number.isFinite(Number(state.player.col)) || !Number.isFinite(Number(state.player.row))) state.player={col:0,row:4};
 state.player={col:Number(state.player.col),row:Number(state.player.row)};
@@ -200,6 +203,7 @@ function persist(){
   if(factoryPanel.open)factoryPanel.update(state,selectedItem);
   if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);
   updateBuildPanel();
+  if(stallPanel.open)stallPanel.update(state,selectedItem);
   ordersPanel.update(state);
   goalsPanel.update(state);
   giftPanel.update(state);
@@ -381,7 +385,7 @@ function queueCowMilk(index){
   if(now<readyAt){notify(`O leite ficará pronto em ${formatTime((readyAt-now)/1000)}. 🥛`);return;}
   queueFarmAction({type:"milk",animalIndex:index,...tendingCell(animal,index)});
 }
-/** Lã da ovelha e cogumelos do porco. */
+/** Lã da ovelha, leite da cabra, cogumelos do porco e ovos do pato. */
 function queueAnimalProducts(index){
   const animal=state.animals[index],{waiting,makes}=CONFIG.animals[animal.type];
   if(!itemReady(animal)){
@@ -463,12 +467,12 @@ function buyAnimal(type){
     const cell=findAnimalCell(state,renderer.gridSize());
     if(!cell){notify(`Não há espaço livre para mais ${one}. Compre mais terreno.`);return;}
     state.cowsSpaced=true;
-    // Ovelhas e porcos chegam com o primeiro produto pronto.
+    // Os que produzem chegam com o primeiro produto pronto.
     state.animals.push({type,...cell,...(makes?{since:Date.now()-makes.seconds*1000}:type==="cow"?{milkReadyAt:Date.now()+milkTime(state)}:{})});
   }
   state.coins-=price;
   sound.animal(type);
-  notify(type==="dog"?"O cachorro agora segue você! 🐶":type==="cat"?"O gato já está passeando pela fazenda! 🐱":type==="bull"?"Boi na fazenda! Arraste para o lado de uma vaca. 🐂":`${name} na fazenda! ${emoji}`,type==="bull"?3400:1900);
+  notify(type==="dog"?"O cachorro agora segue você! 🐶":type==="cat"?"O gato já está passeando pela fazenda! 🐱":type==="bull"?"Boi na fazenda! Arraste para o lado de uma vaca. 🐂":type==="horse"?"Cavalo na fazenda! Agora os vizinhos pagam mais nos pedidos. 🐴":`${name} na fazenda! ${emoji}`,type==="bull"||type==="horse"?3400:1900);
   persist();
 }
 /** A galinha vai para o galinheiro indicado ou para o que tem mais lugar. */
@@ -723,6 +727,8 @@ const actionQueue=[];
       collectCoolerMilk();
     }else if(action.type==="build"){
       buildStage(action.item);
+    }else if(action.type==="collect"&&isStall(action.item)){
+      if(state.items.includes(action.item))collectStall(action.item);
     }else if(action.type==="collect"&&isFactory(action.item)){
       if(state.items.includes(action.item))collectFactory(action.item);
     }else if(action.type==="collect"&&isGreenhouse(action.item)){
@@ -1201,6 +1207,7 @@ function showAnimalActions(index){
   if(selectedAnimal.type==="cow")queueCowMilk(index);
   else if(selectedAnimal.type==="bull")notify("Ao lado de uma vaca, sem cerca no meio, o boi faz nascer bezerros. 🐂",3000);
   else if(selectedAnimal.type==="calf")notify("Quando crescer, ele vira vaca ou boi. Quase sempre é vaca! 🐮",3000);
+  else if(selectedAnimal.type==="horse")notify(`O cavalo leva as entregas: os vizinhos pagam ${Math.round(CONFIG.animals.horse.orderBonus*100)}% a mais nos pedidos. 🐴`,3000);
   else queueAnimalProducts(index);
 }
 /** Nome do animal tocado e quanto falta para o bezerro nascer ou crescer. */
@@ -1249,7 +1256,7 @@ function saleWarning({type,pregnantUntil}){
   const last=state.animals.filter(animal=>animal.type===type).length===1;
   if(pregnantUntil)return ` Ela está prenhe, e o bezerro vai junto.${last?" É a sua única vaca.":""}`;
   if(!last||type==="calf")return "";
-  return {cow:" É a sua única vaca: sem ela, não tem leite.",bull:" É o seu único boi: sem ele, não nascem mais bezerros."}[type]||" É o último da fazenda.";
+  return {cow:" É a sua única vaca: sem ela, não tem leite.",bull:" É o seu único boi: sem ele, não nascem mais bezerros.",horse:" É o seu único cavalo: sem ele, os vizinhos deixam de pagar a mais nos pedidos."}[type]||" É o último da fazenda.";
 }
 animalSellBtn.addEventListener("click",async()=>{
   const animal=selectedAnimal;
@@ -1404,6 +1411,7 @@ function confirmItemPlacement(){
     if(isCoop(item)){item.hens=0;state.spareHens-=addHens(item,state.spareHens);}
     if(isFactory(item))item.jobs=[];
     if(isBuilding(item))item.stage=0;
+    if(isStall(item))cleanStall(item);
     state.items.push(item);
     state.itemStock[type]--;
   }
@@ -1421,6 +1429,11 @@ function confirmItemPlacement(){
     const {tree,makes}=CONFIG.items[type],{plural}=CONFIG.products[makes.product];
     notify(`Muda plantada! Em ${formatTime(tree.growth)} ela fica adulta e começa a dar ${plural}. 🌱`,3400);
     if(state.itemStock[type]>0)startItemPlacement({type,flip,stay:true});
+    return;
+  }
+  if(isStall({type})&&!ghost.item){
+    notify("Banca no lugar! Escolha o que pôr à venda. 🧺",2600);
+    showItemActions(state.items.at(-1));
     return;
   }
   const emptyCoop=type==="coop"&&!ghost.item&&!hensIn(state.items.at(-1));
@@ -1463,6 +1476,7 @@ function showItemActions(item){
   if(!isBuilt(item)){openBuilding(item);return;}
   if(isFactory(item)){openFactory(item);return;}
   if(isGreenhouse(item)){openGreenhouse(item);return;}
+  if(isStall(item)){openStall(item);return;}
   document.querySelector("#itemActionsLabel").textContent=describeItem(item);
   document.querySelector("#itemFillBtn").hidden=item.type!=="trough";
   const storeBtn=document.querySelector("#itemStoreBtn");
@@ -1600,12 +1614,13 @@ function tellDrive({seed,done,xp,crops,missed}){
   notify(lines.join(" ")||"Não sobrou nada para fazer nos canteiros.",missed?6000:3600);
 }
 function hideItemActions(){
-  if(itemActions.hidden&&!factoryPanel.open&&!greenhousePanel.open&&!buildPanel.open)return;
+  if(itemActions.hidden&&!factoryPanel.open&&!greenhousePanel.open&&!buildPanel.open&&!stallPanel.open)return;
   selectedItem=renderer.selectedItem=null;
   itemActions.hidden=true;
   factoryPanel.hide();
   greenhousePanel.hide();
   buildPanel.hide();
+  stallPanel.hide();
   hint.hidden=false;
   renderer.draw();
 }
@@ -1614,7 +1629,7 @@ function collectItem(item){
   if(!cell){notify(`Não foi possível chegar até ${CONFIG.items[item.type].name}.`);return;}
   queueFarmAction({type:"collect",key:`item:${item.col}:${item.row}`,item,...cell});
 }
-document.addEventListener("pointerdown",event=>{if(!event.target.closest?.("dialog")&&!itemActions.contains(event.target)&&!factoryPanelElement.contains(event.target)&&!greenhousePanelElement.contains(event.target)&&!buildPanelElement.contains(event.target))hideItemActions();});
+document.addEventListener("pointerdown",event=>{if(!event.target.closest?.("dialog")&&!itemActions.contains(event.target)&&!factoryPanelElement.contains(event.target)&&!greenhousePanelElement.contains(event.target)&&!buildPanelElement.contains(event.target)&&!stallPanelElement.contains(event.target))hideItemActions();});
 document.querySelector("#itemPlaceBtn").addEventListener("click",confirmItemPlacement);
 document.querySelector("#itemPlaceCancelBtn").addEventListener("click",cancelItemPlacement);
 document.querySelector("#itemFlipBtn").addEventListener("click",()=>{
@@ -1648,6 +1663,7 @@ function storeSelectedItem(){
   const item=selectedItem;
   if(!item||isBuilding(item))return;
   if(isTree(item)){removeTree(item);return;}
+  if(isStall(item)&&!stallEmpty(item)){notify("Tire os produtos da banca antes de guardar.");return;}
   if(itemReady(item)){notify("Recolha o que está pronto antes de guardar.");return;}
   if(isFactory(item)&&isWorking(item)){notify("A fábrica ainda está trabalhando.");return;}
   if(item.feed>0){notify("Ainda tem ração no cocho. Espere as vacas comerem.");return;}
@@ -1729,6 +1745,62 @@ function reapGreenhouse(item){
   sound.play("colher");
   notify(`Colheita da estufa: ${parts.map(([crop,amount])=>`${amount} ${CONFIG.crops[crop].emoji}`).join(" ")} +${xp} XP`,2600);
 }
+/* Banca de feira: tocar nela recebe pelo que já saiu e mostra o que dá para pôr à venda. */
+const stallPanelElement=document.querySelector("#stallPanel");
+const stallPanel=createStallPanel(stallPanelElement,{
+  onStock(key,wanted){
+    if(!selectedItem||!stockStall(state,selectedItem,key,wanted))return;
+    sound.play("colocar",{volume:.6});
+    persist();
+  },
+  onClear(slot){
+    if(!selectedItem)return;
+    const taken=clearLot(state,selectedItem,slot);
+    if(!taken)return;
+    const coins=countSales(taken.sales),{key,back}=taken;
+    if(back)sound.play("recolher");
+    persist();
+    notify([back?`${GOODS[key].name}: ${back} de volta ao Armazém.`:"",coins?`Vendas da banca: +${coins} 🪙`:""].filter(Boolean).join(" "),2600);
+  },
+  onCollect(){if(selectedItem)collectItem(selectedItem);},
+  onMove:moveSelectedItem,
+  onStore:storeSelectedItem,
+  onClose:hideItemActions
+});
+function openStall(item){
+  itemActions.hidden=true;
+  hint.hidden=true;
+  stallPanel.show(item);
+  stallPanel.update(state,item);
+  renderer.revealItem(item,stallPanelElement.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-8);
+  renderer.draw();
+}
+/** Conta as vendas para as missões e medalhas. Devolve o total em moedas. */
+function countSales(sales){
+  for(const {key,coins} of sales)did("sell",key,coins);
+  return sales.reduce((sum,{coins})=>sum+coins,0);
+}
+function collectStall(item){
+  const sales=takeSales(state,item),coins=countSales(sales);
+  if(!coins)return;
+  const amount=sales.reduce((sum,sale)=>sum+sale.amount,0);
+  notify(`${amount===1?"1 produto vendido":`${amount} produtos vendidos`} na banca! +${coins} 🪙`,2600);
+}
+/** Conta, uma vez ao abrir o jogo, o que a banca vendeu enquanto ele estava fechado. */
+let stallNews=state.items.some(item=>isStall(item)&&itemReady(item));
+function tellStall(){
+  if(!stallNews||!personIsFree())return;
+  stallNews=false;
+  const stall=state.items.find(item=>isStall(item)&&itemReady(item));
+  if(stall)notify(`A banca vendeu ${itemReady(stall)===1?"1 produto":`${itemReady(stall)} produtos`} enquanto você estava fora. Toque nela para receber ${stallCoins(stall)} 🪙`,5000);
+}
+document.querySelector("#testStallBtn").addEventListener("click",()=>{
+  const stall=state.items.find(item=>isStall(item)&&stallWaiting(item));
+  if(!stall){notify("Ponha algum produto à venda na banca primeiro.");return;}
+  for(const lot of stall.lots)if(lot)lot.since-=60*60*1000;
+  persist();
+  setMobileView("farm");
+});
 
 /* Obras: tocar na construção mostra o que falta entregar; o personagem leva o material até lá. */
 const buildPanelElement=document.querySelector("#buildPanel");
@@ -1916,9 +1988,11 @@ function followGoals(){
   if(late)latePrize=late;
   measureMedals(state);
 }
-/** Avisos das missões e medalhas: esperam a pessoa estar livre para ver. */
+/** Livre para ver um aviso que não tem pressa. */
+const personIsFree=()=>opened&&!guide.active&&!lakeTrip&&document.querySelector("#levelUp").hidden&&!document.querySelector(WINDOW_OPEN);
+/** Avisos das missões e medalhas. */
 function tellGoals(){
-  if(!opened||guide.active||lakeTrip||!document.querySelector("#levelUp").hidden||document.querySelector(WINDOW_OPEN))return;
+  if(!personIsFree())return;
   if(latePrize){
     notify(`Prêmio das missões de ontem: +${latePrize.coins} 🪙 +${latePrize.xp} XP`,4200);
     latePrize=null;
@@ -2409,7 +2483,7 @@ function voices(){
   if(visitView.open||lakeTrip||!document.body.classList.contains("mobile-view-farm"))return [];
   return [...state.animals.map(animal=>animal.type),...["dog","cat"].filter(pet=>state[pet]),...state.items.filter(item=>isCoop(item)&&hensIn(item)).map(()=>"hen")];
 }
-function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();tellGoals();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);updateBuildPanel();followMachine();followSilo();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
+function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();tellStall();tellGoals();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(stallPanel.open)stallPanel.update(state,selectedItem);if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);followMachine();followSilo();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
 function persistAndDraw(){saveGame(state);tick();}
 sound.follow(state); // o ponto de partida, sem som
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();setInterval(persistAndDraw,1000);

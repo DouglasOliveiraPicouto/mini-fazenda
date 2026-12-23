@@ -831,3 +831,30 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A pedido: cada vaca dá um leite a cada 3 minutos, no lugar de 1 (`milkSeconds` em `src/config.js`). É o mesmo ritmo da lã da ovelha. Com o celeiro pronto, 2 min 15 s. O preço do leite (8 moedas), o cocho em dobro e o limite de 50 do resfriador não mudaram.
 - O aviso de quanto falta mostra minutos, e não só segundos.
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+
+### 2026-12-23 — Banca de feira (cache v271)
+- A pedido: em Loja, Construir, a Banca de feira (nível 3, 400 moedas, uma por fazenda, ocupa 1 espaço). Tem quatro caixotes, com até 20 unidades de um produto em cada, e vende também com o jogo fechado.
+- Paga 20% a mais que o Armazém e menos que os pedidos, que pagam 50% a mais. Cada unidade leva 1 minuto mais 1,5 segundo por moeda que vale no Armazém: 20 trigos saem em 26 minutos e 20 uvas, em 6 horas e meia. Valores em `stall`, em `CONFIG.items`.
+- Tocar na banca recebe pelo que já saiu e abre a janela para pôr mais. Tocar em um caixote devolve o resto ao Armazém. Ao abrir o jogo, um aviso conta o que foi vendido. As vendas contam para a missão e a medalha de vender.
+- Só `item.lots` é salvo (produto, quantidade e hora em que começou); o que já saiu é calculado pela hora (`src/game/stall.js`). O desenho mostra nos caixotes o que está à venda, também para os amigos que visitam.
+- Em Mais, Ferramentas de teste: vender 1 hora de banca.
+- Imagem nova: `assets/banca.webp` (quadro da fazenda e da Loja). Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado: regras em Node (tempo, reposição, retirada, relógio atrasado, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, colocar, pôr à venda, receber, tirar, mover, guardar, noite e reabrir o jogo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Cavalo, pato e cabra (cache na etapa seguinte)
+- A pedido: três animais novos na Loja. Pato (nível 4, 120 moedas): um ovo de pata a cada 6 min. Cabra (nível 7, 200): um leite de cabra a cada 5 min. Os dois juntam até 3. Cavalo (nível 10, 1.200): leva as entregas, e os vizinhos pagam 20% a mais nos pedidos (`orderBonus` em `src/config.js`, conta em `orderPay`, em `src/systems/orders.js`). Ter mais de um cavalo não soma.
+- Receitas novas: queijo de cabra, na fábrica, e pudim, na cozinha da casa. O leite de cabra não vai para o resfriador nem conta como leite de vaca.
+- O pedido guardado continua com o valor de sempre: o cavalo só muda o que é mostrado e pago, então vender o cavalo volta ao normal.
+- Imagens novas, em arquivos separados: `cavalo-`, `cabra-` e `pato-sprites.webp`, `loja-animais.webp` e `produtos-animais.webp`. Vozes do pacote earshot, com a origem em `assets/sons/CREDITOS.txt`.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, recolher, vender, entregar com o cavalo, fazer as duas receitas e reabrir o jogo. O lobo não ataca os patos. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Moinho, silo e estufa (cache na etapa seguinte)
+- A pedido: três construções novas em Loja, Construir, erguidas em três etapas como a casa e o celeiro, uma de cada por fazenda.
+- Silo (nível 6, 250 moedas, 1 espaço): guarda até 200 rações, 3 por trigo e 5 por milho. Com ração, leite, lã, cogumelos, leite de cabra e ovos de pata vêm em dobro, gastando 1 ou 2 rações por produto extra (`rations` em `CONFIG.items.silo`). O cocho continua valendo e é usado primeiro.
+- Moinho (nível 7, 400 moedas, 2 × 2): faz farinha (3 trigos) e fubá (3 milhos). Receitas novas: macarrão e broa de milho, na fábrica, e bolo de fubá e pizza, na cozinha. Vendem por 1,36 a 1,61 vez o que valem os ingredientes. As pás giram enquanto ele mói.
+- Estufa (nível 9, 600 moedas, 2 × 2): 8 canteiros, plantas na metade do tempo, sem murchar e sem bichos. Tocar nela colhe o que está pronto e abre a janela para plantar. A chuva e o poço não valem lá dentro.
+- Salvos: `feed` no silo, `jobs` no moinho e `beds` na estufa, conferidos ao abrir o jogo.
+- As silhuetas de toque dos itens saem agora de uma lista só (`OWN_IMAGE`, em `src/game/items.js`): imagem nova não precisa mais de linha própria em `buildMasks`.
+- Responder a uma pergunta do jogo não fecha mais a janela que estava aberta por baixo.
+- Imagens novas: `moinho.webp`, `moinho-pas.webp`, `silo.webp`, `estufa.webp`, `massas.webp` e `loja-obras.webp`, feitas em Blender.
+- Testado: regras em Node (receitas, etapas, plantio, colheita, ração, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: comprar, erguer as três etapas, plantar, colher, encher o silo, recolher em dobro, moer e cozinhar. Visita de amigo só conferida nas regras. Teste no motor do Safari e em aparelho real ainda não executado.

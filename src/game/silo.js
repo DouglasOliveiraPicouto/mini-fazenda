@@ -1,4 +1,4 @@
-// Silo: guarda ração para todos os animais. Com ela, o leite, a lã e os cogumelos vêm em dobro.
+// Silo: guarda ração para todos os animais. Com ela, leite, lã, cogumelos e ovos de pata vêm em dobro.
 // Valores em CONFIG.items.silo; o cocho, só das vacas, fica em src/game/items.js.
 import { CONFIG } from "../config.js";
 import { isBuilt } from "./buildings.js";
@@ -25,7 +25,7 @@ export function fillSilo(state, item, crop) {
   return amount;
 }
 
-/** Cada produto (leite, lã ou cogumelo) recolhido com ração rende mais um. Devolve os extras. */
+/** Cada produto (os de `rations`) recolhido com ração rende mais um. Devolve os extras. */
 export function eatFromSilo(state, product, amount) {
   const each = CONFIG.items.silo.rations[product];
   if (!each) return 0;

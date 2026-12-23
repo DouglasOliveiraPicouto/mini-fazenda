@@ -87,16 +87,23 @@ export const orderWants = (state, order) => Object.entries(order.wants)
 export const orderReady = (state, order) => isOrder(order) && orderWants(state, order).every(({ amount, have }) => have >= amount);
 export const readyCount = state => activeOrders(state).filter(order => orderReady(state, order)).length;
 
-/** Entrega e devolve o pedido, ou null se faltar alguma coisa. */
+/** O que o vizinho paga: com um cavalo para levar as entregas, um pouco mais. */
+export function orderPay(state, order) {
+  const bonus = Math.max(0, ...state.animals.map(({ type }) => CONFIG.animals[type].orderBonus || 0));
+  return Math.round(order.coins * (1 + bonus));
+}
+
+/** Entrega e devolve o pedido, com o que foi pago em `coins`, ou null se faltar alguma coisa. */
 export function deliverOrder(state, slot) {
   const order = orderAt(state, slot);
   if (!orderReady(state, order)) return null;
   for (const [key, amount] of Object.entries(order.wants)) state.inventory[key] = stock(state, key) - amount;
   if (slot === "daily") state.dailyOrder = { doneOn: today() };
   else state.orders[slot] = { nextAt: Date.now() + CONFIG.orders.nextAfter * 1000 };
-  state.coins += order.coins;
+  const coins = orderPay(state, order);
+  state.coins += coins;
   addXp(state, order.xp);
-  return order;
+  return { ...order, coins };
 }
 
 export function dismissOrder(state, slot) {

@@ -1,5 +1,5 @@
-// Desenho, movimentos e lugar das vacas, bois, bezerros, ovelhas e porcos. Os quadros são gravados a
-// partir de modelos 3D, então vários animais na tela custam pouco até em celular.
+// Desenho, movimentos e lugar das vacas, bois, bezerros, ovelhas, cabras, porcos, patos e cavalos.
+// Os quadros são gravados a partir de modelos 3D, então vários animais na tela custam pouco até em celular.
 import { CONFIG } from "../config.js";
 import { drawBadge, itemOnCell, itemReady } from "./items.js";
 
@@ -15,6 +15,9 @@ const LOOKS = {
   cow: { file: "vaca-sprites.webp", frame: 320, cols: 6, box: 88, feet: { x: 0.5615, y: 0.769 }, shadow: [29, 10.5], bubble: { x: 14, y: -62 } },
   sheep: { file: "ovelha-sprites.webp", frame: 256, cols: 8, box: 80, feet: { x: 0.54, y: 0.8 }, shadow: [23, 9], bubble: { x: 12, y: -62 }, emptyFrom: 33 },
   pig: { file: "porco-sprites.webp", frame: 256, cols: 6, box: 75, feet: { x: 0.55, y: 0.738 }, shadow: [23, 9], bubble: { x: 12, y: -52 } },
+  goat: { file: "cabra-sprites.webp", frame: 256, cols: 6, box: 80, feet: { x: 0.56, y: 0.797 }, shadow: [22, 8.5], bubble: { x: 14, y: -58 } },
+  duck: { file: "pato-sprites.webp", frame: 256, cols: 6, box: 58, feet: { x: 0.54, y: 0.81 }, shadow: [15, 6.5], bubble: { x: 12, y: -46 } },
+  horse: { file: "cavalo-sprites.webp", frame: 320, cols: 6, box: 104, feet: { x: 0.56, y: 0.78 }, shadow: [31, 11], bubble: { x: 14, y: -72 } },
   bull: { file: "boi-sprites.webp", frame: 320, cols: 6, box: 96, feet: { x: 0.5615, y: 0.769 }, shadow: [33, 12], bubble: { x: 14, y: -70 } },
   calf: { file: "bezerro-sprites.webp", frame: 256, cols: 6, box: 62, feet: { x: 0.5615, y: 0.769 }, shadow: [19, 7], bubble: { x: 10, y: -46 } }
 };
@@ -37,7 +40,7 @@ const ROUTINE = [
 const FRAME_MS = 100;
 
 
-/** Tem leite, lã ou cogumelo esperando? */
+/** Tem leite, lã, cogumelo ou ovo esperando? */
 export function animalReady(animal, now = Date.now()) {
   if (animal.type !== "cow") return itemReady(animal, now) > 0;
   const readyAt = Number(animal.milkReadyAt) || 0;
@@ -125,11 +128,11 @@ export class AnimalSprites {
     c.restore();
   }
 
-  /** Lã ou cogumelos prontos, no mesmo balão dos ovos e do mel. */
-  drawProducts(c, x, y, scale, animal, index, now = performance.now()) {
+  /** O que os outros animais têm pronto, no mesmo balão dos ovos e do mel. `pictures`: imagens dos produtos (drawBadge). */
+  drawProducts(c, x, y, scale, animal, index, pictures, now = performance.now()) {
     const bob = this.still ? 0 : Math.sin(now / 420 + index) * 1.6;
     const offset = bubbleOffset(animal, index), { product, max } = CONFIG.animals[animal.type].makes, amount = itemReady(animal);
-    drawBadge(c, x + offset.x * scale, y + (offset.y + bob) * scale, scale, CONFIG.products[product], amount, amount >= max);
+    drawBadge(c, x + offset.x * scale, y + (offset.y + bob) * scale, scale, CONFIG.products[product], amount, amount >= max, pictures);
   }
 
   /** Aviso sobre a gestação (src/game/herd.js), acima do balão do leite. */

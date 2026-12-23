@@ -56,7 +56,7 @@ const barnPace = state => hasBuilt(state, "barn") ? CONFIG.items.barn.animalPace
 /** Tempo de uma vaca para dar cada leite, em ms. */
 export const milkTime = state => CONFIG.milkSeconds * 1000 * barnPace(state);
 
-/** Leva o ritmo do celeiro para ovelhas e porcos, sem perder o que já andou da produção. */
+/** Leva o ritmo do celeiro para os animais que produzem, sem perder o que já andou da produção. */
 export function paceAnimals(state, now = Date.now()) {
   const pace = barnPace(state);
   for (const animal of state.animals) {
