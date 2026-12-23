@@ -12,7 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
-| 23/12/2026 | Claude | [Pássaros, corvos e ratinho de volta à vista](registro/2026-12-23-bichos-a-vista.md) | `systems/wildlife.js`, `game/farm.js`, `config.js` |
+| 23/12/2026 | Claude | [Pássaros, corvos e ratinho de volta à vista (v298)](registro/2026-12-23-bichos-a-vista.md) | `systems/wildlife.js`, `game/farm.js`, `config.js` |
 | 23/12/2026 | Claude | [Entrar no cercado de madeira pela porteira (v297)](registro/2026-12-23-entrar-no-cercado.md) | `game/farm.js`, `game/fences.js`, `main.js` |
 | 23/12/2026 | Claude | [Leite vai para o resfriador assim que ele é comprado (v296)](registro/2026-12-23-leite-no-resfriador.md) | `main.js`, `ui/shop.js` |
 | 23/12/2026 | Claude | [Casinha na proporção do cachorro (v295)](registro/2026-12-23-casinha-proporcional.md) | `game/items.js`, `game/dog.js`, `assets/casinhas.webp` |
