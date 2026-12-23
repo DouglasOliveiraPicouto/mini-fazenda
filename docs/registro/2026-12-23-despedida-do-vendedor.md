@@ -1,4 +1,4 @@
-# Vendedor se despede quando vende tudo
+# Vendedor se despede quando vende tudo (cache v287)
 
 - **Quem:** Claude
 - **Situação:** pronto
