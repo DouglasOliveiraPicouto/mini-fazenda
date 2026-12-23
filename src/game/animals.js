@@ -1,6 +1,8 @@
-// Desenho, movimentos e lugar das vacas, bois, bezerros, ovelhas, cabras, porcos, patos e cavalos.
+// Desenho, movimentos e lugar das vacas, bois, bezerros, ovelhas, cabras, porcos e cavalos.
+// Os patos têm os próprios, em src/game/ducks.js.
 // Os quadros são gravados a partir de modelos 3D, então vários animais na tela custam pouco até em celular.
 import { CONFIG } from "../config.js";
+import { isDuck } from "./brood.js";
 import { drawBadge, itemOnCell, itemReady } from "./items.js";
 import { isShed } from "./shed.js";
 
@@ -17,7 +19,6 @@ const LOOKS = {
   sheep: { file: "ovelha-sprites.webp", frame: 256, cols: 8, box: 80, feet: { x: 0.54, y: 0.8 }, shadow: [23, 9], bubble: { x: 12, y: -62 }, emptyFrom: 33 },
   pig: { file: "porco-sprites.webp", frame: 256, cols: 6, box: 75, feet: { x: 0.55, y: 0.738 }, shadow: [23, 9], bubble: { x: 12, y: -52 } },
   goat: { file: "cabra-sprites.webp", frame: 256, cols: 6, box: 80, feet: { x: 0.56, y: 0.797 }, shadow: [22, 8.5], bubble: { x: 14, y: -58 } },
-  duck: { file: "pato-sprites.webp", frame: 256, cols: 6, box: 58, feet: { x: 0.54, y: 0.81 }, shadow: [15, 6.5], bubble: { x: 12, y: -46 } },
   horse: { file: "cavalo-sprites.webp", frame: 320, cols: 6, box: 104, feet: { x: 0.56, y: 0.78 }, shadow: [31, 11], bubble: { x: 14, y: -72 } },
   bull: { file: "boi-sprites.webp", frame: 320, cols: 6, box: 96, feet: { x: 0.5615, y: 0.769 }, shadow: [33, 12], bubble: { x: 14, y: -70 } },
   calf: { file: "bezerro-sprites.webp", frame: 256, cols: 6, box: 62, feet: { x: 0.5615, y: 0.769 }, shadow: [19, 7], bubble: { x: 10, y: -46 } }
@@ -25,6 +26,9 @@ const LOOKS = {
 // A vaca prenhe só muda de desenho: o resto é igual ao da vaca.
 LOOKS.pregnant = { ...LOOKS.cow, file: "vaca-prenhe-sprites.webp" };
 const lookOf = animal => animal.type === "cow" && animal.pregnantUntil ? "pregnant" : animal.type;
+/** Os ovos esperam no ninho. */
+const NEST_BUBBLE = { x: 0, y: -46 };
+const bubbleOf = animal => isDuck(animal) ? NEST_BUBBLE : LOOKS[lookOf(animal)].bubble;
 const BUCKET_FRAME = 33;
 const BUCKET_BOX = 31;
 /** Raio do balão do balde, em unidades da fazenda. O toque em src/game/farm.js usa o mesmo. */
@@ -88,7 +92,7 @@ export const facesRight = (animal, index) => animal?.facing ? animal.facing === 
 
 /** Onde flutua o que está pronto, em relação aos pés. face: de Strolls.of. */
 export function bubbleOffset(animal, { face }) {
-  const { x, y } = LOOKS[lookOf(animal)].bubble;
+  const { x, y } = bubbleOf(animal);
   return { x: face % 4 === 0 ? 0 : face > 4 ? -x : x, y };
 }
 
@@ -197,10 +201,10 @@ export class AnimalSprites {
     drawBadge(c, x + offset.x * scale, y + (offset.y + bob) * scale, scale, CONFIG.products[product], amount, amount >= max, pictures);
   }
 
-  /** Aviso sobre a gestação (src/game/herd.js), acima do balão do leite. */
+  /** Aviso sobre a gestação ou a ninhada (src/game/herd.js), acima do balão do leite. */
   drawSign(c, x, y, scale, animal, emoji, now = performance.now()) {
     const bob = this.still ? 0 : Math.sin(now / 300) * 2;
-    drawBadge(c, x, y + (LOOKS[lookOf(animal)].bubble.y - 38 + bob) * scale, scale, { emoji }, 1);
+    drawBadge(c, x, y + (bubbleOf(animal).y - 38 + bob) * scale, scale, { emoji }, 1);
   }
 
   /** dx, dy: distância do toque até os pés, em unidades da fazenda. */

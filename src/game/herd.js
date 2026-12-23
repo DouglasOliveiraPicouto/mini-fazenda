@@ -139,8 +139,9 @@ export function salePrice({ type, raised }) {
   return raised && raisedSell || sell;
 }
 
-/** Balão sobre a vaca: corações quando ela fica prenhe, mamadeira se falta espaço para nascer. */
+/** Balão sobre a vaca: corações quando ela fica prenhe, mamadeira se falta espaço para nascer.
+ * O mesmo coração aparece no ninho quando a pata vai ter uma ninhada (src/game/brood.js). */
 export function herdSign(animal, now = Date.now()) {
   if (animal.birthWaiting) return "🍼";
-  return animal.pregnantUntil - ms(CONFIG.breeding.gestation) > now - 6000 ? "💕" : null;
+  return animal.pregnantUntil - ms(CONFIG.breeding.gestation) > now - 6000 || animal.hatchAt - ms(CONFIG.brood.hatch) > now - 6000 ? "💕" : null;
 }

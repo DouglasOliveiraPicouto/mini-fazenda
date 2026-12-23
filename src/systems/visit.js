@@ -8,6 +8,7 @@ import { cleanBeds, isGreenhouse } from "../game/greenhouse.js";
 import { cleanBuilding, isBuilding } from "../game/buildings.js";
 import { cleanHouse } from "../game/houses.js";
 import { cleanStall, isStall } from "../game/stall.js";
+import { prepareBroods } from "../game/brood.js";
 import { witherPlots } from "./wither.js";
 import { isCoop, prepareCoops } from "../game/coop.js";
 
@@ -60,6 +61,7 @@ export function prepareVisit(farm, scenery) {
   state.items.filter(item => item.type === "house").forEach(cleanHouse);
   state.items.filter(isStall).forEach(item => cleanStall(item));
   prepareCoops(state);
+  prepareBroods(state);
   // A última cópia pode ser de dias atrás: o que passou do prazo já aparece murcho.
   if (farm.withering === true) witherPlots(state);
   return state;

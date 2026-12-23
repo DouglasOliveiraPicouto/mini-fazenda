@@ -249,7 +249,8 @@ export const CONFIG = {
     goat: { name: "Cabra", one: "uma cabra", emoji: "🐐", price: 200, sell: 120, level: 7, text: "Dá leite de cabra a cada 5 min, até juntar 3.", waiting: "O leite de cabra fica pronto em", makes: { product: "goatmilk", seconds: 300, max: 3 } },
     pig: { name: "Porco", one: "um porco", emoji: "🐖", price: 400, sell: 240, level: 11, text: "Acha um cogumelo a cada 4 min, até juntar 3.", waiting: "O porco acha um cogumelo em", makes: { product: "mushroom", seconds: 240, max: 3 } },
     hen: { name: "Galinha", one: "uma galinha", emoji: "🐔", price: 50, level: 3, text: "Bota ovos no galinheiro. Quanto mais galinhas, mais ovos." },
-    duck: { name: "Pato", one: "um pato", emoji: "🦆", price: 120, sell: 70, level: 4, text: "Um ovo de pata a cada 6 min, até juntar 3.", waiting: "O próximo ovo de pata vem em", makes: { product: "duckegg", seconds: 360, max: 3 } },
+    duck: { name: "Pata", one: "uma pata", emoji: "🦆", price: 120, sell: 70, level: 4, text: "Nada no lago e bota um ovo a cada 6 min, até juntar 3.", waiting: "O próximo ovo de pata vem em", makes: { product: "duckegg", seconds: 360, max: 3 } },
+    drake: { name: "Pato macho", one: "um pato macho", emoji: "🦆", price: 150, sell: 80, level: 4, text: "Com ele e uma pata, de vez em quando nascem 3 patinhos." },
     horse: { name: "Cavalo", one: "um cavalo", emoji: "🐴", price: 1200, sell: 700, level: 10, text: "Leva as entregas: os vizinhos pagam 20% a mais nos pedidos.", orderBonus: 0.2 },
     dog: { name: "Cachorro", one: "um cachorro", emoji: "🐶", price: 300, level: 5, text: "Segue você, adora carinho e põe o lobo para correr.", unique: true },
     cat: { name: "Gato", one: "um gato", emoji: "🐱", price: 350, level: 6, text: "Passeia pela fazenda e não deixa o ratinho em paz.", unique: true }
@@ -263,6 +264,13 @@ export const CONFIG = {
    *   oldCowsMilk: o mesmo para as vacas de antes desta regra, contados da primeira vez que o jogo abre com ela
    */
   breeding: { reach: 1, gestation: 24 * 60 * 60, growth: 2 * 24 * 60 * 60, femaleChance: 0.75, milkAfter: 3 * 24 * 60 * 60, oldCowsMilk: 7 * 24 * 60 * 60 },
+  /**
+   * Patinhos (src/game/brood.js). Basta um pato macho na fazenda; sem ele, a pata bota ovos do mesmo jeito.
+   *   hatch/growth/rest: segundos até a ninhada nascer, até virar adulta e, depois, até a mãe ter outra
+   *   size: patinhos por ninhada    maleChance: chance de cada um virar pato macho
+   *   most: com tantos patos, contando os patinhos, não começa outra ninhada
+   */
+  brood: { hatch: 12 * 60 * 60, growth: 2 * 24 * 60 * 60, rest: 24 * 60 * 60, size: 3, maleChance: 0.4, most: 12 },
   /**
    * Perigos (src/systems/dangers.js). Só aparecem com a fazenda aberta na tela.
    *   every: segundos de jogo entre uma visita e outra, de quanto a quanto
@@ -378,12 +386,12 @@ export const CONFIG = {
    *     então `makes` começa a contar. `makes.xp` é a experiência de cada fruta
    *   machine: máquina que o personagem dirige pelos canteiros (src/game/machines.js): "plant" planta
    *     nos vazios e "harvest" colhe o que está pronto
-   *   animalPace: com o celeiro pronto, o tempo de produção das vacas, cabras, ovelhas, porcos e patos
+   *   animalPace: com o celeiro pronto, o tempo de produção das vacas, cabras, ovelhas, porcos e patas
    */
   items: {
     barn: {
       name: "Celeiro", level: 4, price: 200, size: 2, unique: true, animalPace: 0.75,
-      text: "Vacas, cabras, ovelhas, porcos e patos produzem 25% mais rápido.",
+      text: "Vacas, cabras, ovelhas, porcos e patas produzem 25% mais rápido.",
       stages: [
         { name: "Alicerce", coins: 150, needs: { wheat: 15 }, seconds: 60, xp: 30 },
         { name: "Estrutura", coins: 250, needs: { corn: 12, milk: 10 }, seconds: 3 * 60, xp: 50 },
@@ -402,7 +410,7 @@ export const CONFIG = {
     silo: {
       name: "Silo", level: 6, price: 250, size: 1, unique: true, feed: { wheat: 3, corn: 5 }, capacity: 200, step: 10,
       rations: { milk: 1, wool: 2, mushroom: 2, goatmilk: 2, duckegg: 1 },
-      text: "Guarda 200 rações de trigo ou milho. Com ração, vacas, cabras, ovelhas, porcos e patos rendem em dobro.",
+      text: "Guarda 200 rações de trigo ou milho. Com ração, vacas, cabras, ovelhas, porcos e patas rendem em dobro.",
       stages: [
         { name: "Alicerce", coins: 200, needs: { wheat: 20 }, seconds: 2 * 60, xp: 40 },
         { name: "Paredes", coins: 350, needs: { corn: 15, potato: 8 }, seconds: 5 * 60, xp: 70 },

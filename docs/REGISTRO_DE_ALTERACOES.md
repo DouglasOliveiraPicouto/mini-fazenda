@@ -944,3 +944,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Na chuva, o lugar de uma vaca já abrigada em outro espaço fica livre para as outras. Duas vacas paradas uma no lugar da outra podiam não voltar: corrigido em `src/game/stroll.js`.
 - Imagem nova `telheiro.webp`, feita no Blender. Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
 - Testado: 400 currais sorteados em Node (todas se abrigam, voltam e não saem da cerca), rota da colheitadeira e visita; em Chromium simulando iPhone em pé e computador: comprar, colocar sobre vacas, chuva, tocar em cada vaca, tirar leite, noite, mover, girar, guardar e reabrir. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Patos e patinhos no lago
+- A pedido: de dia os patos nadam no lago, mergulham a cabeça e passeiam na beira; à noite voltam para o ninho, que fica no lugar deles na fazenda. Passam por cima de cercas batendo as asas. O lago não precisou crescer.
+- O pato que existia virou a Pata (`duck`), com desenho próprio. Quem já tinha patos fica com patas, e os ovos continuam iguais, agora à mostra no ninho. O Pato macho (`drake`, nível 4, 150 moedas) usa as cores do pato antigo.
+- Ninhada: com um macho em qualquer lugar da fazenda, cada pata tem 3 patinhos em 12 horas, também com o jogo fechado. Eles seguem a mãe em fila e em 2 dias viram patas ou patos machos. A mãe descansa 1 dia. Com 12 patos, contando os patinhos, não começa outra ninhada. Valores em `brood`, em `src/config.js`.
+- Os patinhos ficam na mãe (`ducklings`, `fledgeAt`, `hatchAt`, `broodRest`) e não ocupam espaço até crescer. Sem espaço livre, esperam. Vender a mãe leva os patinhos junto, e a pergunta avisa.
+- Onde cada um está fica em `Ducks` (`src/game/ducks.js`), fora do progresso. Tocar no pato, no patinho ou no ninho seleciona; arrastar muda o ninho. Durante a pescaria, eles saem de perto da boia.
+- Imagens novas: `pata.webp`, `pato.webp`, `patinho.webp` e `ninho.webp`, baixadas quando há patos. `loja-animais.webp` ganhou uma coluna. Em Mais, Ferramentas de teste: patinhos nascerem ou crescerem.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- O ninho pode ficar embaixo do telheiro.
+- Testado: regras em Node (ninhada, limite em 90 dias, jogo fechado, sem espaço, dados estragados, visita) e 20 minutos simulados em 24 fazendas; em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, recolher, vender, arrastar, pescar, ponte, noite, reabrir e movimento reduzido. Teste no motor do Safari e em aparelho real ainda não executado.

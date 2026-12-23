@@ -3,9 +3,12 @@
 //
 // O lugar do animal (animal.col e animal.row, que a pessoa escolhe e que é salvo) não muda: é
 // para lá que ele volta, e é o que vale para o boi e a vaca estarem juntos (src/game/herd.js).
+// Os patos têm os próprios caminhos, em src/game/ducks.js.
 // Onde ele está agora fica só aqui, e o resto do jogo pergunta em `of`.
 import { CONFIG } from "../config.js";
 import { facesRight, headUp, walks } from "./animals.js";
+import { isDuck } from "./brood.js";
+import { Ducks } from "./ducks.js";
 import { isBuilding, isBuilt } from "./buildings.js";
 import { edgeBetween } from "./fences.js";
 import { isFactory } from "./factory.js";
@@ -29,8 +32,9 @@ const sideTo = (from, to) => SIDES.find(({ col, row }) => col === to.col - from.
 const restingFace = right => right ? 7 : 1;
 
 export class Strolls {
-  /** still: com movimento reduzido, ninguém anda; com chuva, já aparecem no abrigo. */
-  constructor({ still = false } = {}) {
+  /** still: com movimento reduzido, ninguém anda; com chuva, já aparecem no abrigo. grid e onReady: de Ducks. */
+  constructor({ still = false, grid, onReady }) {
+    this.ducks = new Ducks({ still, grid, onReady });
     this.still = still;
     this.places = new WeakMap();
     this.farm = null;
@@ -44,6 +48,7 @@ export class Strolls {
    */
   of(animal, index) {
     const right = facesRight(animal, index);
+    if (isDuck(animal)) return this.ducks.spot(animal, index);
     if (!walks(animal)) return { ...homeOf(animal), right, face: restingFace(right) };
     const home = homeOf(animal);
     let place = this.places.get(animal);
@@ -59,23 +64,27 @@ export class Strolls {
   }
 
   /** A pessoa pôs o animal no chão: ele fica onde foi solto, mesmo que já fosse o lugar dele. */
-  settle(animal) { this.places.delete(animal); }
+  settle(animal) { this.places.delete(animal); this.ducks.settle(animal); }
 
   /** Parado, do lado que a pessoa escolheu: é como ele aparece ao ser arrastado. */
   resting(animal, index) { const right = facesRight(animal, index); return { right, face: restingFace(right), to: null, since: null }; }
 
-  /** O espaço onde ele está ou onde vai parar se for chamado. */
+  /** Onde fica o que ele tem pronto: sobre ele ou, para os patos, no ninho. */
+  yieldPlace(animal, index) { return isDuck(animal) ? { ...homeOf(animal), ...this.resting(animal, index) } : this.of(animal, index); }
+
+  /** O espaço onde ele está ou onde vai parar se for chamado; dos patos, o do ninho. */
   stopOf(animal, index) {
+    if (isDuck(animal)) return this.yieldPlace(animal, index);
     const place = this.of(animal, index);
     if (!place.to) return { col: place.col, row: place.row, right: place.right };
     // Andando, ele para virado para o lado em que já vai; no lugar dele, para o que a pessoa escolheu.
     return { ...place.to, right: same(place.to, place.home) ? place.facing : sideTo(place.from, place.to).face > 4 };
   }
 
-  /** Os espaços ocupados agora pelos animais que andam. */
+  /** Os espaços ocupados agora pelos animais. De um pato, só o do ninho. */
   *taken(state) {
     for (const [index, animal] of (state.animals || []).entries()) {
-      const place = this.of(animal, index);
+      const place = this.yieldPlace(animal, index);
       yield { col: Math.round(place.col), row: Math.round(place.row) };
       if (place.to) yield place.to;
     }
@@ -87,10 +96,12 @@ export class Strolls {
   /**
    * raining: hora de se abrigar?    home: chama todos para o lugar deles, como ao montar cercas
    * held(animal, index): este deve esperar parado?
+   * night, fishing, bridge, view: de Ducks.update
    * solid(col, row): há algo do cenário ali?    people: espaços do personagem e do caminho dele
    */
-  update(state, grid, seconds, { raining, home = false, held, solid, people = [] }, now = performance.now()) {
-    this.moving = false;
+  update(state, grid, seconds, { raining, home = false, held, solid, people = [], ...lake }, now = performance.now()) {
+    this.ducks.update(state, (state.animals || []).map((animal, index) => ({ animal, index })).filter(({ animal }) => isDuck(animal)), seconds, { held, solid, ...lake }, now);
+    this.moving = this.ducks.moving;
     const opening = this.farm !== state, changed = this.raining !== raining;
     this.farm = state;
     this.raining = raining;
