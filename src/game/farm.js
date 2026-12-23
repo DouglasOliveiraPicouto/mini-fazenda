@@ -11,7 +11,7 @@ import { Wildlife, farScale } from "../systems/wildlife.js";
 import { isDuck } from "./brood.js";
 import { edgeBetween, FenceSprites, flutterLift, hopLift, isLow, jumpEdges, nearFence, neighborStyle, separated, styled, styleOf } from "./fences.js";
 import { TRADER_SPOT, TraderSprites } from "./trader.js";
-import { edgeKey, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
+import { edgeKey, insideKennel, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
 import { landPrice, plotReady } from "../systems/economy.js";
 import { PlantSprites, plantLook } from "./plants.js";
 import { Drive, machineLight } from "./machines.js";
@@ -1700,7 +1700,7 @@ export class FarmRenderer {
 
     if(this.state.dog){
       const p=this.petPosition("dog");
-      addLayer(p.y,()=>this.dog.draw(c,p.x,p.y,this.scale,this.dog.moving?hopLift(this.state,this.state.dog):0),"dog",this.state.dog);
+      addLayer(p.y,()=>this.dog.draw(c,p.x,p.y,this.scale,this.dog.moving?hopLift(this.state,this.state.dog):0,this.kennelOf(this.state.dog)),"dog",this.state.dog);
     }
     if(this.state.cat){
       const p=this.petPosition("cat");
@@ -2354,6 +2354,17 @@ export class FarmRenderer {
         }
       });
     }
+  }
+  /** A casinha em que o cachorro está ou está entrando, ou null: { x, y, flip, inside }, com o centro dela no chão. */
+  kennelOf(dog) {
+    if(this.dog.quarry)return null;
+    for(const home of petSpots(this.state,"doghouse")){
+      const inside=insideKennel(home,dog);
+      if(!inside)continue;
+      const {left,top}=this.gridSize();
+      return {...this.tileGround(home.item.col+left,home.item.row+top),flip:!!home.item.flip,inside};
+    }
+    return null;
   }
   /** dogSpotCost, sem um sentar em cima do outro. */
   petSpotCost(kind,col,row) {
