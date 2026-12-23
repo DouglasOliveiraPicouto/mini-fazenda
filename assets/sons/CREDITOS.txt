@@ -39,6 +39,11 @@ Os outros
   gato: "Meow cat #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/meow-cat-1-s1889.html
   galinha: "Annoyed Hen" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/annoyed-hen-s0453.html
   galinha: "Hen scared" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/hen-scared-s1040.html
+  cabra: "Dwarf goat bleating" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/dwarf-goat-bleating-s0880.html
+  cabra: "Bleating Goat #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/bleating-goat-1-s0279.html
+  pato: "Sound of a Duck" by florianreichelt (CC0 1.0), https://freesound.org/people/florianreichelt/sounds/448208/
+  cavalo: "Neighing of a Horse #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/neighing-of-a-horse-1-s0284.html
+  cavalo: "Horse Neighing #3" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/horse-neighing-3-s0863.html
   corvo: "Carrion Crow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/carrion-crow-2-s3462.html
   corvo: "Crow #2" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/crow-2-s2765.html
   corvo: "Crow #1" by BigSoundBank (bigsoundbank.com) (CC0 1.0), https://bigsoundbank.com/crow-1-s2764.html

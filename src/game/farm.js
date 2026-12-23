@@ -1653,7 +1653,7 @@ export class FarmRenderer {
       if(sign)this.animals.drawSign(c,p.x,p.y,this.scale,animal,sign);
       if(!ready)return;
       if(animal.type==="cow")this.animals.drawBucket(c,p.x,p.y,this.scale,animal,index);
-      else this.animals.drawProducts(c,p.x,p.y,this.scale,animal,index);
+      else this.animals.drawProducts(c,p.x,p.y,this.scale,animal,index,this.items.own);
     });
 
     if(this.coolerMilk()&&!this.coolerMovePreview&&!this.visiting){

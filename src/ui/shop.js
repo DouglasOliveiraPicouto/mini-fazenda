@@ -1,7 +1,8 @@
 // Loja: uma aba para cada tipo de compra, com todos os itens dela à vista.
 //
 // Os cartões vêm do config.js. Um animal, semente ou item novo entra sozinho na aba certa;
-// só o desenho precisa ser acrescentado em assets/loja.webp e na lista PICTURES.
+// só o desenho precisa ser acrescentado em assets/loja.webp e na lista PICTURES
+// (os animais mais novos, em assets/loja-animais.webp e ANIMAL_PICTURES).
 import { CONFIG } from "../config.js";
 import { isBuilt, stagesDone } from "../game/buildings.js";
 import { styleOf, styleStock } from "../game/fences.js";
@@ -24,6 +25,8 @@ const PICTURES = [
   "hen", "doghouse", "catbed", "house", "barn",
   "bull", "planter", "harvester", "formula"
 ];
+/** Os que vieram depois têm imagem própria, assets/loja-animais.webp, em uma linha só. */
+const ANIMAL_PICTURES = ["horse", "goat", "duck"];
 /** Ordem dos desenhos em assets/loja-enfeites.webp. */
 const ORNAMENTS = ["plazafountain", "bandstand", "stonepath", "bridge"];
 const SEED_AMOUNTS = [1, 5, 10, 50];
@@ -53,6 +56,8 @@ let slot = "hat", trying = {};
 
 /* ---------- peças dos cartões ---------- */
 function picture(name) {
+  const own = ANIMAL_PICTURES.indexOf(name);
+  if (own >= 0) return `<span class="shop-picture shop-animal" style="--col:${own}" aria-hidden="true"></span>`;
   const ornament = ORNAMENTS.indexOf(name);
   if (ornament >= 0) return `<span class="shop-picture shop-ornament" style="--col:${ornament}" aria-hidden="true"></span>`;
   const at = PICTURES.indexOf(name);
