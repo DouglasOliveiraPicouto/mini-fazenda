@@ -156,7 +156,7 @@ state.inventory.milk=Math.max(0,Number(state.inventory.milk)||0);
 state.dairyCooler=state.dairyCooler&&typeof state.dairyCooler==="object"?state.dairyCooler:null;
 if(state.dairyCooler){state.dairyCooler.col=Number.isFinite(Number(state.dairyCooler.col))?Number(state.dairyCooler.col):0;state.dairyCooler.row=Number.isFinite(Number(state.dairyCooler.row))?Number(state.dairyCooler.row):5;const savedCoolerMilk=Math.max(0,Number(state.dairyCooler.milk)||0);state.dairyCooler.milk=Math.min(50,savedCoolerMilk);if(savedCoolerMilk>50)state.inventory.milk+=savedCoolerMilk-50;state.dairyCooler.installed=!!state.dairyCooler.installed;}
 // Vacas antigas recebem o primeiro ciclo de produção ao atualizar o jogo.
-state.animals.forEach(animal=>{if(animal.type==="cow"&&!Number.isFinite(Number(animal.milkReadyAt)))animal.milkReadyAt=Date.now()+60000;});
+state.animals.forEach(animal=>{if(animal.type==="cow"&&!Number.isFinite(Number(animal.milkReadyAt)))animal.milkReadyAt=Date.now()+milkTime(state);});
 prepareHerd(state);
 // O cenário decorativo é compartilhado: nenhum save individual pode
 // reposicionar ou substituir árvores, coqueiros ou lagoa.
@@ -378,7 +378,7 @@ function queueCowMilk(index){
   const animal=state.animals[index];
   if(!animal||animal.type!=="cow")return;
   const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now+milkTime(state);
-  if(now<readyAt){notify(`O leite ficará pronto em ${Math.ceil((readyAt-now)/1000)}s. 🥛`);return;}
+  if(now<readyAt){notify(`O leite ficará pronto em ${formatTime((readyAt-now)/1000)}. 🥛`);return;}
   queueFarmAction({type:"milk",animalIndex:index,...tendingCell(animal,index)});
 }
 /** Lã da ovelha e cogumelos do porco. */

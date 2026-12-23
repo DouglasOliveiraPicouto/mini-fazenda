@@ -3,6 +3,8 @@ export const CONFIG = {
   startingCoins: 100,
   startingPlots: 8,
   milkSell: 8,
+  // Segundos para cada vaca dar um leite. O celeiro encurta (`animalPace`).
+  milkSeconds: 3 * 60,
   // Quem cuida da fazenda. O jogador escolhe ao começar e pode trocar na aba Mais.
   // `portrait` é a posição do retrato em assets/personagens.webp.
   characters: {
@@ -205,7 +207,7 @@ export const CONFIG = {
    *   born: não se compra, nasce na fazenda (veja `breeding`)
    */
   animals: {
-    cow: { name: "Vaca", one: "uma vaca", emoji: "🐄", price: 80, sell: 60, raisedSell: 300, level: 1, text: "Dá um leite por minuto." },
+    cow: { name: "Vaca", one: "uma vaca", emoji: "🐄", price: 80, sell: 60, raisedSell: 300, level: 1, text: "Dá um leite a cada 3 min." },
     bull: { name: "Boi", one: "um boi", emoji: "🐂", price: 1000, sell: 500, raisedSell: 700, level: 8, text: "Coloque ao lado de uma vaca para nascerem bezerros." },
     calf: { name: "Bezerro", one: "um bezerro", emoji: "🐮", sell: 100, born: true },
     sheep: { name: "Ovelha", one: "uma ovelha", emoji: "🐑", price: 250, sell: 150, level: 9, text: "Dá lã a cada 3 min, até juntar 3.", waiting: "A lã cresce em", makes: { product: "wool", seconds: 180, max: 3 } },

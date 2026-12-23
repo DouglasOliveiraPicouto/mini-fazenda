@@ -826,3 +826,8 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - As tarefas da fila (plantar, colher, limpar) contam pelo espaço, então mudam junto com os canteiros. Loja, pesca, cercas e itens encerram a escolha.
 - O grupo fica em `renderer.plotGroup`, fora de `state`: não é salvo. Gestos e desenho em `src/game/farm.js` (`dragGroup`, `shownCell`, `drawGroupMarks`), regras em `src/main.js` (`placeGroup`, `removeGroup`).
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e mouse no computador: escolher, tirar, espaço ocupado, borda do terreno, dois dedos no meio do arrasto, fila em andamento, remover, reabrir o jogo e mover um canteiro só. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Leite da vaca mais lento (cache v270)
+- A pedido: cada vaca dá um leite a cada 3 minutos, no lugar de 1 (`milkSeconds` em `src/config.js`). É o mesmo ritmo da lã da ovelha. Com o celeiro pronto, 2 min 15 s. O preço do leite (8 moedas), o cocho em dobro e o limite de 50 do resfriador não mudaram.
+- O aviso de quanto falta mostra minutos, e não só segundos.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
