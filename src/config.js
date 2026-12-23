@@ -178,7 +178,7 @@ export const CONFIG = {
     make: { name: "Mestre-cuca", emoji: "🍞", text: "Faça # produtos na fábrica ou na cozinha", goals: [10, 100, 500] },
     build: { name: "Mão na massa", emoji: "🔨", one: "Termine uma etapa da casa ou do celeiro", text: "Termine # etapas da casa e do celeiro", goals: [1, 3, 6] },
     land: { name: "Terra à vista", emoji: "🗺️", one: "Compre um terreno", text: "Compre # terrenos", goals: [1, 5, 12] },
-    sell: { name: "Bom negócio", emoji: "💰", text: "Ganhe # moedas vendendo no Armazém", goals: [1000, 20000, 200000] },
+    sell: { name: "Bom negócio", emoji: "💰", text: "Ganhe # moedas vendendo no Armazém ou na banca", goals: [1000, 20000, 200000] },
     shoo: { name: "Xô, bicho!", emoji: "🐺", text: "Espante os bichos # vezes", goals: [3, 25, 100] },
     friend: { name: "Bom vizinho", emoji: "🤝", one: "Ajude na fazenda de um amigo", text: "Ajude nas fazendas dos amigos # vezes", goals: [1, 10, 50] },
     level: { name: "Fazenda famosa", emoji: "⭐", text: "Chegue ao nível #", goals: [5, 10, 20] }
@@ -300,6 +300,9 @@ export const CONFIG = {
    *   rare: só vem no presente do sétimo dia; não tem preço
    *   walkable: o personagem passa por cima
    *   unique: só cabe um na fazenda
+   *   stall: banca de feira (src/game/stall.js). `slots`: caixotes, um produto em cada; `lot`: quantos
+   *     cabem em cada um; `reward`: quanto paga em relação ao Armazém (os pedidos pagam mais);
+   *     `seconds` e `perCoin`: tempo para sair uma unidade, mais um tanto por moeda que ela vale no Armazém
    *   stages: construção erguida por etapas (src/game/buildings.js). `price` compra o terreno da
    *     obra; cada etapa pede moedas e produtos do Armazém e leva `seconds` para subir. O que a
    *     construção faz só vale depois da última
@@ -327,6 +330,11 @@ export const CONFIG = {
         { name: "Paredes", coins: 400, needs: { tomato: 10, bread: 4 }, seconds: 5 * 60, xp: 70 },
         { name: "Telhado", coins: 700, needs: { strawberry: 8, egg: 6 }, seconds: 12 * 60, xp: 130 }
       ]
+    },
+    stall: {
+      name: "Banca de feira", emoji: "🧺", level: 3, price: 400, unique: true,
+      text: "Vende seus produtos aos poucos, até com o jogo fechado, por 20% a mais que no Armazém.",
+      stall: { slots: 4, lot: 20, reward: 1.2, seconds: 60, perCoin: 1.5 }
     },
     factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo, geleias, sucos e bananada, que valem mais na venda. Ocupa 2 × 2 espaços.", slots: 8, size: 2 },
     trough: { name: "Cocho", level: 2, price: 60, text: "Encha com trigo ou milho: as vacas dão leite em dobro.", feed: { wheat: 3, corn: 5 }, capacity: 30 },
