@@ -14,6 +14,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Itens para a fazenda: cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
 - Cinco estilos de cerca: a de madeira, a tela que segura as galinhas, a cerquinha branca, a cerca viva e a mureta de pedra, com porteira que combina com cada um.
 - Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, cabras, ovelhas, porcos e patos; a casa tem uma cozinha com sete receitas.
+- Modelos de casa: quem já tem a casa pode reformar para casa de madeira, sobrado ou casarão, no mesmo lugar e sem perder a cozinha (`houses` em `src/config.js`, regras e desenho em `src/game/houses.js`). Um modelo feito fica para sempre, e trocar é grátis.
 - Moinho que faz farinha e fubá, para receitas da fábrica e da cozinha (`at: "mill"` em `recipes`, em `src/config.js`; fila em `src/game/factory.js`).
 - Silo que guarda trigo ou milho como ração: com ela, vacas, cabras, ovelhas, porcos e patos rendem em dobro (`src/game/silo.js`).
 - Estufa com oito canteiros, onde a planta cresce duas vezes mais rápido e não murcha (`src/game/greenhouse.js`, janela em `src/ui/greenhousePanel.js`).

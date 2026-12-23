@@ -304,6 +304,18 @@ export const CONFIG = {
     stone: { name: "Mureta de pedra", price: 12, text: "Pedras empilhadas, como em sítio antigo.", picture: 3, low: true }
   },
   /**
+   * Modelos da casa (src/game/houses.js). Quem já tem a casa reforma no mesmo lugar: entrega moedas e
+   * produtos, espera `seconds`, e a cozinha continua funcionando. Um modelo feito fica para sempre, e
+   * trocar entre eles é grátis. A casa caipira é a de `items.house`.
+   *   picture: coluna em assets/loja-casas.webp
+   */
+  houses: {
+    country: { name: "Casa caipira", text: "Paredes brancas, janelas azuis e varandinha." },
+    cabin: { name: "Casa de madeira", emoji: "🏡", level: 6, picture: 0, text: "De toras, com deque, sacada e chaminé de pedra.", coins: 1200, needs: { corn: 20, egg: 8, bread: 4 }, seconds: 10 * 60, xp: 150 },
+    townhouse: { name: "Sobrado", emoji: "🏡", level: 8, picture: 1, text: "Dois andares, sacada de ferro e janelas floridas.", coins: 2500, needs: { strawberry: 12, cheese: 6, cheesebread: 3 }, seconds: 20 * 60, xp: 260 },
+    mansion: { name: "Casarão", emoji: "🏡", level: 11, picture: 2, text: "Varanda em arcos, terraço e um mirante no telhado.", coins: 6000, needs: { eggplant: 10, honey: 6, carrotcake: 4 }, seconds: 45 * 60, xp: 500 }
+  },
+  /**
    * Itens da loja. Cada um ocupa um espaço da fazenda; a porteira fica na borda, como as cercas.
    *   feed/capacity: rações que cada colheita rende e quantas cabem no cocho
    *   makes: produto, segundos para cada um e quantos cabem antes de recolher

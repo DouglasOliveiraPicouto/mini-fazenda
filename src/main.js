@@ -22,6 +22,8 @@ import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime,
 import { cloudiness, forcedWeather, forceWeather, isForced, isNaturalNight, isNight, isRaining, isWatering, setRealWeather, waterPlots } from "./systems/weather.js";
 import { renderUI } from "./ui/interface.js";
 import { canDeliver, cleanBuilding, finishStages, isBuilding, isBuilt, isUnderWork, milkTime, nextStage, paceAnimals, startStage } from "./game/buildings.js";
+import { canReform, cleanHouse, finishReforms, ownsModel, reforming, startReform, useModel } from "./game/houses.js";
+import { chooseCategory } from "./ui/shop.js";
 import { createBuildPanel } from "./ui/buildPanel.js";
 import { cleanStall, clearLot, isStall, stallCoins, stallEmpty, stallWaiting, stockStall, takeSales } from "./game/stall.js";
 import { createStallPanel } from "./ui/stallPanel.js";
@@ -98,7 +100,7 @@ const SHARED_SCENERY={
   buildings:{}
 };
 
-const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,buyBridge,startPaving,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem,buyFormula:buyFormulaInShop,useFormula,buyClothes:buyPiece,wearClothes,setSkin:pickSkin,farmer:()=>renderer};
+const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,buyBridge,startPaving,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem,buyFormula:buyFormulaInShop,useFormula,openReform,useHouse,buyClothes:buyPiece,wearClothes,setSkin:pickSkin,farmer:()=>renderer};
 
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
@@ -148,6 +150,7 @@ for(const pet of ["dog","cat"])if(!Number.isFinite(state[pet]?.col)||!Number.isF
 state.items=(Array.isArray(state.items)?state.items:[]).filter(item=>CONFIG.items[item?.type]);
 state.items.filter(isFactory).forEach(cleanJobs);
 state.items.filter(isBuilding).forEach(cleanBuilding);
+state.items.filter(item=>item.type==="house").forEach(cleanHouse);
 state.items.filter(isGreenhouse).forEach(cleanBeds);
 state.items.filter(isSilo).forEach(cleanSilo);
 state.items.filter(isStall).forEach(item=>cleanStall(item));
@@ -791,7 +794,7 @@ const actionQueue=[];
     }else if(action.type==="cooler"){
       collectCoolerMilk();
     }else if(action.type==="build"){
-      buildStage(action.item);
+      if(action.model)buildHouse(action.item,action.model);else buildStage(action.item);
     }else if(action.type==="collect"&&isStall(action.item)){
       if(state.items.includes(action.item))collectStall(action.item);
     }else if(action.type==="collect"&&isFactory(action.item)){
@@ -864,7 +867,7 @@ const actionQueue=[];
           // O animal pode ter mudado de lugar enquanto esperava a vez.
           if(state.animals.includes(action.item))Object.assign(action,tendingCell(action.item,state.animals.indexOf(action.item)));
         }else if(action.type==="build"){
-          if(!stillOnFarm(action.item)||!canDeliver(state,action.item)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
+          if(!stillOnFarm(action.item)||!(action.model?canReform(state,action.item,action.model):canDeliver(state,action.item))){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
           // A obra pode ter mudado de lugar enquanto esperava a vez.
           Object.assign(action,cellBeside(action.item));
         }else if(action.type==="drive"){
@@ -1682,6 +1685,7 @@ function tellDrive({seed,done,xp,crops,missed}){
 function hideItemActions(){
   if(itemActions.hidden&&!factoryPanel.open&&!greenhousePanel.open&&!buildPanel.open&&!stallPanel.open)return;
   selectedItem=renderer.selectedItem=null;
+  reformModel=null;
   itemActions.hidden=true;
   factoryPanel.hide();
   greenhousePanel.hide();
@@ -1755,6 +1759,12 @@ const factoryPanel=createFactoryPanel(factoryPanelElement,{
     factoryPanel.update(state,selectedItem);
   },
   onCollect(){if(selectedItem)collectItem(selectedItem);},
+  onReform(){
+    const works=reforming(selectedItem);
+    if(works){openReform(works.model);return;}
+    chooseCategory("build");
+    setMobileView("shop");
+  },
   onMove:moveSelectedItem,
   onStore:storeSelectedItem,
   onClose:hideItemActions
@@ -1871,13 +1881,15 @@ document.querySelector("#testStallBtn").addEventListener("click",()=>{
 /* Obras: tocar na construção mostra o que falta entregar; o personagem leva o material até lá. */
 const buildPanelElement=document.querySelector("#buildPanel");
 const buildKey=item=>`build:${item.type}`;
+/** Modelo da reforma que a janela mostra; null: a obra da construção escolhida. */
+let reformModel=null;
 const buildPanel=createBuildPanel(buildPanelElement,{
   onDeliver(){
     const item=selectedItem;
-    if(!item||!canDeliver(state,item))return;
+    if(!item||!(reformModel?canReform(state,item,reformModel):canDeliver(state,item)))return;
     const cell=cellBeside(item);
     if(!cell){notify(`Não foi possível chegar até ${CONFIG.items[item.type].name}.`);return;}
-    queueFarmAction({type:"build",key:buildKey(item),item,...cell});
+    queueFarmAction({type:"build",key:buildKey(item),item,model:reformModel,...cell});
     updateBuildPanel();
   },
   onMove:moveSelectedItem,
@@ -1886,11 +1898,12 @@ const buildPanel=createBuildPanel(buildPanelElement,{
 function updateBuildPanel(){
   if(!buildPanel.open)return;
   // A última etapa terminou com a janela aberta.
-  if(!selectedItem||isBuilt(selectedItem)){hideItemActions();return;}
-  buildPanel.update(state,selectedItem,queuedFarmKeys.has(buildKey(selectedItem)));
+  if(!selectedItem||(reformModel?ownsModel(selectedItem,reformModel):isBuilt(selectedItem))){hideItemActions();return;}
+  buildPanel.update(state,selectedItem,queuedFarmKeys.has(buildKey(selectedItem)),reformModel);
 }
 function openBuilding(item){
   itemActions.hidden=true;
+  factoryPanel.hide();
   hint.hidden=true;
   buildPanel.show();
   updateBuildPanel();
@@ -1903,8 +1916,42 @@ function buildStage(item){
   if(startStage(state,item)){sound.play("martelo");notify(`${name} em obras! Pronto em ${formatTime(seconds)}. 🔨`,2600);}
   else if(name)notify("Falta material para esta etapa.");
 }
+/** A reforma aparece na fazenda, com a casa à vista. */
+function openReform(model){
+  const house=state.items.find(item=>item.type==="house"&&isBuilt(item));
+  if(!house)return;
+  setMobileView("farm");
+  hideItemActions();
+  selectedItem=renderer.selectedItem=house;
+  reformModel=model;
+  openBuilding(house);
+}
+function buildHouse(house,model){
+  if(!state.items.includes(house))return;
+  const {name,seconds}=CONFIG.houses[model];
+  if(startReform(state,house,model)){sound.play("martelo");notify(`${name} em obras! Pronto em ${formatTime(seconds)}. A cozinha continua funcionando. 🔨`,3400);}
+  else notify("Falta material para a reforma.");
+}
+/** Volta, de graça, para um modelo que a pessoa já fez. */
+function useHouse(model){
+  const house=state.items.find(item=>item.type==="house");
+  if(!house||!useModel(house,model))return;
+  sound.play("colocar");
+  persist();
+  notify(`${CONFIG.houses[model].name} na fazenda! 🏡`);
+}
+function followReforms(){
+  const finished=finishReforms(state);
+  if(!finished.length)return;
+  const {model,xp}=finished.at(-1);
+  sound.play("pronto");
+  persist();
+  updateBuildPanel();
+  notify(`${CONFIG.houses[model].name}: reforma terminada! 🎉 +${xp} XP`,5000);
+}
 /** Fecha as etapas que terminaram, também as que acabaram com o jogo fechado. */
 function followBuildings(){
+  followReforms();
   const finished=finishStages(state);
   paceAnimals(state);
   if(!finished.length)return;
@@ -2107,7 +2154,8 @@ document.querySelector("#testBuildGoodsBtn").addEventListener("click",()=>{
   // Completa o que falta para a obra inteira de cada construção.
   const wanted={};
   let coins=0;
-  for(const {stages} of Object.values(CONFIG.items))for(const stage of stages||[]){
+  const works=[...Object.values(CONFIG.items).flatMap(({stages})=>stages||[]),...Object.values(CONFIG.houses).filter(({needs})=>needs)];
+  for(const stage of works){
     coins+=stage.coins;
     for(const [key,amount] of Object.entries(stage.needs))wanted[key]=(wanted[key]||0)+amount;
   }
@@ -2117,9 +2165,9 @@ document.querySelector("#testBuildGoodsBtn").addEventListener("click",()=>{
   notify("Material das obras no Armazém! 📦");
 });
 document.querySelector("#testBuildBtn").addEventListener("click",()=>{
-  const working=state.items.filter(item=>isUnderWork(item));
+  const working=state.items.filter(item=>isUnderWork(item)||reforming(item));
   if(!working.length){notify("Nenhuma etapa em obras agora.");return;}
-  working.forEach(item=>{item.readyAt=Date.now();});
+  working.forEach(item=>{(item.reform||item).readyAt=Date.now();});
   followBuildings();
 });
 document.querySelector("#testCalfBtn").addEventListener("click",()=>{
