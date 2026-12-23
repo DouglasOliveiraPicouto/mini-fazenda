@@ -815,7 +815,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Em Mais, Ferramentas de teste: cumprir as missões, trocar as missões e avançar as medalhas.
 - Testado: regras em Node (sorteio nos níveis 1 e 15, contagem, prêmios, virada do dia, sem internet, relógio adiantado, dados estragados) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: colher, recolher ovos e leite, vender, entregar o pedido especial, receber prêmios, trocar as missões, recomeçar e fazenda nova. Pesca, fábrica, espantar bichos e ajuda a amigos não foram jogados de ponta a ponta. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-23 — Mover ou remover vários canteiros (cache v268)
+### 2026-12-23 — Leva as missões a quem já instalou (cache v268)
+- Logo depois da publicação da v267, o site ainda entregou por instantes o `src/systems/orders.js` antigo junto com os arquivos novos, e o jogo só abria na segunda tentativa. Quem atualizou nesse minuto pode ter guardado a mistura. Só o número do cache mudou, para todos baixarem tudo de novo.
+- Verificado antes: os arquivos do site publicado iguais aos do repositório, e três aberturas sem erro.
+
+### 2026-12-23 — Mover ou remover vários canteiros (cache v269)
 - A pedido: segurar o dedo em um canteiro mostra também Selecionar vários. Passar o dedo acrescenta canteiros à escolha, e um toque acrescenta ou tira. Mover leva todos juntos, com as plantas; Remover pergunta antes e diz quantos têm plantação.
 - Levando o grupo, os espaços ficam verdes onde cabem e vermelhos onde há algo no caminho. O grupo não sai do terreno, e nada muda na fazenda até tocar em Pronto. Voltar devolve à escolha.
 - As tarefas da fila (plantar, colher, limpar) contam pelo espaço, então mudam junto com os canteiros. Loja, pesca, cercas e itens encerram a escolha.
