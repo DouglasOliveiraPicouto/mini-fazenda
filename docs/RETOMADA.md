@@ -19,8 +19,8 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | 23/12/2026 | Claude | Vacas que caminham e buscam abrigo (v281) | `game/stroll.js` |
 | 23/12/2026 | Claude | Arco-íris, cogumelos, poças e raios depois da chuva (v280) | `systems/finds.js`, `game/afterRain.js` |
 | 23/12/2026 | Claude | Vaca só dá leite com bezerro (v278) | `game/herd.js` |
-| 23/12/2026 | Claude | Plantas douradas (v277) | `systems/golden.js` |
-| 23/12/2026 | Claude | Modelos de casa e álbum de peixes (v276) | `game/houses.js`, `ui/fishAlbum.js` |
+| 23/12/2026 | Claude | Plantas douradas e modelos de casa (v277) | `systems/golden.js`, `game/houses.js` |
+| 23/12/2026 | Claude | Álbum de peixes (v276) | `ui/fishAlbum.js` |
 
 ## O que falta terminar
 - Nada do que foi pedido ficou pela metade.
