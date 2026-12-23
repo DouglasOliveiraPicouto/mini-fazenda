@@ -14,4 +14,4 @@
   - O dedo que passa marca e troca de semente, mas não desmarca. Um toque no canteiro que já tem a semente em uso desmarca.
   - Arrastar a partir da grama ou de um canteiro ocupado move a fazenda, para alcançar o que o painel cobre.
 - **Testado:** em Chromium, nos tamanhos de iPhone 13 em pé e deitado, iPhone SE e computador: marcar, trocar, desmarcar, desfazer, mover a fazenda, plantar duas sementes na mesma viagem, custo e sementes gastos, poucas moedas, Esc e terreno todo. No iPhone 13, também arrastar a semente da lista, plantar e colher com o dedo, a colheitadeira e a Loja. Não foi testado no Safari nem em um aparelho de verdade.
-- **O que falta:** depois de publicar, o segundo pull request com o número novo em `service-worker.js`, incluindo `src/systems/sowPlan.js` em `APP_SHELL`.
+- **O que falta:** nada. Publicado na v293, com `src/systems/sowPlan.js` em `APP_SHELL`.
