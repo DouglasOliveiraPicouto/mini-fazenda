@@ -3,6 +3,7 @@
 // Este arquivo não desenha nada; o visual fica em src/game/sky.js.
 import { CONFIG } from "../config.js";
 import { isTree } from "../game/trees.js";
+import { plotSeconds } from "./economy.js";
 
 const { rainGrowth, showers, drySeasonShowers } = CONFIG.weather;
 const HOUR = 3600;
@@ -127,8 +128,19 @@ export function waterPlots(state, now = Date.now()) {
   if (!Number.isFinite(last) || last >= now) return;
   for (const plot of state.plots) {
     if (!plot.crop) continue;
-    const from = Math.max(last, plot.plantedAt);
-    if (from < now) plot.plantedAt -= Math.round(rainBetween(from, now) * (rainGrowth - 1) * 1000);
+    const from = Math.max(last, plot.plantedAt), ripe = plot.plantedAt + plotSeconds(plot) * 1000;
+    if (from >= now || ripe <= from) continue;
+    const gain = to => rainBetween(from, to) * (rainGrowth - 1) * 1000;
+    let to = now;
+    if (now + gain(now) > ripe) {
+      // Ficou pronta no meio do caminho. A chuva de depois não conta: ela só apressaria a murcha.
+      let early = from;
+      for (to = Math.min(now, ripe); to - early > 500;) {
+        const middle = (early + to) / 2;
+        if (middle + gain(middle) < ripe) early = middle; else to = middle;
+      }
+      plot.plantedAt -= Math.max(0, Math.round(ripe - to));
+    } else plot.plantedAt -= Math.round(gain(now));
   }
   // As árvores aproveitam a chuva até ficarem adultas.
   for (const item of state.items) {

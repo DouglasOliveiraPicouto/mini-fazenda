@@ -769,3 +769,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Sem o risquinho (Safari e iPhone com botão), a barra ficou 8 pontos mais baixa.
 - Instalado e em pé, moedas e botões de cima descem 10 pontos, para sair da faixa que o iPhone embaça perto do relógio.
 - Testado em Chromium com as margens do iPhone (59 e 34 pontos), no Safari simulado, em tela de 320 pontos, deitado e no computador. Teste em aparelho real ainda não executado.
+
+### 2026-12-23 — Plantação que murcha e Fórmula Reviver (cache v263)
+- A pedido, a planta pronta que ninguém colhe murcha 1 dia depois, também com o jogo fechado. Nas últimas 6 horas ela fica amarelada e o jogo avisa. As árvores frutíferas ficam de fora.
+- Tocar em uma planta murcha abre duas saídas, que valem para todas: a Fórmula Reviver, de 1.000 moedas (também em Loja, Sementes, para guardar), devolve tudo pronto e com mais 1 dia de prazo; Limpar é grátis, e o personagem esvazia os canteiros. As duas perguntam antes quando há moedas ou plantas a perder.
+- Fazendas que já existiam: o que estava pronto ganha o prazo inteiro a partir da primeira abertura (`state.withering`). Durante os primeiros passos nada murcha.
+- A chuva só apressa a planta até ela ficar pronta; antes, continuava adiantando `plantedAt` depois disso, o que encurtaria o prazo (`waterPlots`).
+- A colheitadeira e o dedo passando pelos canteiros pulam as murchas, corvos e ratinho não as querem, e elas aparecem na visita como na última cópia guardada da fazenda.
+- Campos novos: `plot.withered`, `state.formulas` e `state.withering`. Regras em `src/systems/wither.js`, valores em `CONFIG.withering`. `clearPlot` (`src/systems/economy.js`) é o único lugar que esvazia um canteiro.
+- Imagem nova: `plantas-murchas.webp`; `loja.webp` ganhou a fórmula. Em Mais, Ferramentas de teste, há botões para deixar pronto, amarelar e murchar.
+- Testado: regras em Node (chuva, prazo, fazenda antiga, guia, compra, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: avisos, reviver, limpar e comprar na Loja; no iPhone em pé, também fazenda antiga, falta de moedas, colheitadeira e primeiros passos. Na visita, só a preparação da fazenda foi conferida. Teste no motor do Safari e em aparelho real ainda não executado.

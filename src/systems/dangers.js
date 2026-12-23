@@ -4,7 +4,7 @@
 // Nada acontece com o jogo fechado ou com a fazenda fora da tela: quem chama `update` é o
 // desenho da fazenda. A visita em andamento não vai para o progresso salvo; só a espera vai.
 import { CONFIG } from "../config.js";
-import { plotReady } from "./economy.js";
+import { clearPlot, plotReady, plotWithered } from "./economy.js";
 import { reaches } from "../game/items.js";
 import { hensIn, isScared, loseHen, scareHens } from "../game/coop.js";
 import { aroundPond } from "./wildlife.js";
@@ -45,7 +45,7 @@ export class Dangers {
 
   /* ---------- quem vem, e quando ---------- */
   plotsFor(state, kind) {
-    return state.plots.filter(plot => plot.crop && CONFIG.dangers[kind].crops.includes(plot.crop));
+    return state.plots.filter(plot => plot.crop && !plotWithered(plot) && CONFIG.dangers[kind].crops.includes(plot.crop));
   }
   coopsWithHens(state) {
     return state.items.filter(item => item.type === "coop" && hensIn(item) > 0 && !isScared(item));
@@ -193,8 +193,8 @@ export class Dangers {
       return;
     }
     if (this.visit.harmless) return;
-    // Colhida ou removida antes da hora, a planta deixa de interessar.
-    if (actor.plot && (!actor.plot.crop || !state.plots.includes(actor.plot))) return this.nextPlant(state, actor);
+    // Colhida, murcha ou removida antes da hora, a planta deixa de interessar.
+    if (actor.plot && (!actor.plot.crop || plotWithered(actor.plot) || !state.plots.includes(actor.plot))) return this.nextPlant(state, actor);
     if (actor.coop && !state.items.includes(actor.coop)) return this.leave(actor);
     actor.done += seconds / CONFIG.dangers[actor.kind].seconds;
     if (actor.done < 1) return;
@@ -208,7 +208,7 @@ export class Dangers {
       return this.leave(actor);
     }
     const crop = actor.plot.crop;
-    actor.plot.crop = null; actor.plot.plantedAt = null; delete actor.plot.seconds;
+    clearPlot(actor.plot);
     this.visit.eaten[crop] = (this.visit.eaten[crop] || 0) + 1;
     this.tell("eaten", { kind: actor.kind, crop, plot: actor.plot });
     this.nextPlant(state, actor);
