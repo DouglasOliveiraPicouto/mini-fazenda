@@ -874,3 +874,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Uma troca de cidade por dia, com 10 minutos para corrigir (`FIX_MS` em `src/systems/localWeather.js`), porque a chuva dobra o crescimento. Vale também para a localização. Quem para de usar pode voltar à mesma cidade enquanto o jogo estiver aberto. O horário da escolha (`chosenAt`) fica só no aparelho.
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador, com o serviço de clima simulado: buscar, não achar, escolher, corrigir, limite, parar, voltar e o dia seguinte. Teste no motor do Safari, com o teclado do celular e em aparelho real ainda não executado.
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+
+### 2026-12-23 — Álbum de peixes
+- A pedido: o álbum mostra os seis peixes do lago. Os já pescados aparecem com o maior de cada um, o preço e de uma a três estrelas pelo tamanho; os que faltam, só com a sombra e a dica de quando aparecem. Abre pelo botão 📖 no lago e no Armazém (`src/ui/fishAlbum.js`).
+- Nada novo é salvo: ele usa o maior de cada tipo (`state.lake.records`), então quem já pescava abre com os peixes que tem. As estrelas saem de `stars`, em `CONFIG.fishing`.
+- O botão some enquanto a linha está na água, para ninguém perder o peixe sem querer.
+- "Novo no álbum!" aparece na primeira vez de cada peixe e passou a olhar o maior guardado, e não o Armazém.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: abrir pelo lago e pelo Armazém, fechar no ✕ e com Esc, e pescar um peixe novo. Teste no motor do Safari e em aparelho real ainda não executado.

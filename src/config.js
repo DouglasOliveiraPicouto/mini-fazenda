@@ -275,12 +275,13 @@ export const CONFIG = {
    * Pesca no lago (src/systems/fishing.js). Pescar é grátis; o que limita é o número de peixes.
    *   capacity/every: quantos cabem no lago e segundos para voltar um; na chuva, rainGrowth vezes mais rápido
    *   wait/rainWait: segundos até morder, e quanto disso sobra na chuva   bite: tempo para fisgar
+   *   stars: no álbum, de que tamanho em diante o peixe ganha a segunda e a terceira estrela (0 é o menor, 1 o maior)
    *   fish: cada um é um produto de `products`, que tem o preço e o nível
    *     when: quando ele mais aparece ("day", "night" ou "rain"); fora disso, a chance cai para `offTime`
    *     pull: segundos puxando até sair   strength: de 0 a 1; acima de 0,2 dá arrancadas   kilos: tamanho
    */
   fishing: {
-    capacity: 12, every: 90, rainGrowth: 2, wait: [2.6, 6.5], rainWait: 0.6, bite: 2.2, offTime: 0.12,
+    capacity: 12, every: 90, rainGrowth: 2, wait: [2.6, 6.5], rainWait: 0.6, bite: 2.2, offTime: 0.12, stars: [0.5, 0.85],
     fish: {
       lambari: { chance: 40, pull: 1.2, strength: 0.1, kilos: [0.03, 0.12], xp: 4 },
       tilapia: { chance: 32, pull: 2, strength: 0.25, kilos: [0.4, 2.5], xp: 8 },

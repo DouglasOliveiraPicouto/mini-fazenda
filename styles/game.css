@@ -722,6 +722,38 @@ html.wide .fishing-list{grid-template-columns:repeat(2,1fr)}
 html.wide .fishing-meters{grid-row:3;align-content:center}
 html.wide .fishing-button{grid-row:4}
 html.wide .fishing-catch{flex-direction:column;text-align:center;gap:4px}
+/* Álbum de peixes (src/ui/fishAlbum.js) */
+.album-button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid #cfe3ea;border-radius:12px;background:#eaf6fa;color:#24607a;font:800 14px Nunito,sans-serif;cursor:pointer}
+.album-button small{font-size:13px;font-weight:800}
+.fishing-head .album-button{width:auto;margin:-4px 0;padding:0 10px;border:0;background:#eaf6fa;color:#24607a;font-weight:800}
+.fishing-head .album-button>span{flex:none;font-size:16px}
+#warehousePanel .album-button{width:100%;margin-bottom:12px}
+.fish-album{width:min(560px,calc(100% - 20px));max-height:calc(100dvh - 24px - var(--safe-top) - var(--safe-bottom));padding:0 14px 14px;border:1px solid #e1ead9;border-radius:22px;background:#fff;color:#314b35;box-shadow:0 14px 38px #203b2b45;overflow:auto;overscroll-behavior:contain}
+.fish-album::backdrop{background:#1e342d70}
+.album-head{position:sticky;z-index:1;top:0;display:flex;align-items:center;justify-content:space-between;margin:0 -14px;padding:10px 10px 6px 16px;background:#fff}
+.album-head h2{margin:0;color:#3e6038;font-size:19px;font-weight:900}
+.album-head button{flex:none;width:44px;height:44px;border:0;border-radius:14px;background:#eef5e8;color:#496b3d;font-size:16px;font-weight:900;cursor:pointer}
+.fish-album>p{margin:0 2px 12px;color:#5d6f55;font-size:14px;line-height:1.4}
+.fish-album ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.album-card{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 6px 10px;border:1px solid #d6e6ec;border-radius:17px;background:#fbfdfe;text-align:center}
+.album-water{display:grid;place-items:center;width:100%;height:92px;margin-bottom:4px;border-radius:12px;background:radial-gradient(ellipse at 50% 35%,#d9f3f8,#9dd3e2);overflow:hidden}
+.album-water .fish-picture{width:104px;height:104px}
+.album-card b{color:#3e6038;font-size:16px;line-height:1.2}
+.album-card small{color:#5d6f55;font-size:13px;line-height:1.3}
+.album-card p{margin:0;font-size:14px;line-height:1.3}
+.album-card p small{display:block;font-size:12px}
+.album-stars{display:flex;gap:2px;font-size:20px;line-height:1.1}
+.album-stars i{color:#d5ddd0;font-style:normal}
+.album-stars .won{color:#eab52c}
+.album-card.unknown{border-style:dashed;background:#f8faf6}
+.album-card.unknown .album-water{background:#e6edea}
+.album-card.unknown .fish-picture{filter:brightness(0) opacity(.28)}
+.album-card.unknown p{margin:auto 0;color:#66785d}
+html.wide .fishing-head .album-button b{display:none}
+html.wide .fish-album{width:min(660px,calc(100% - 20px))}
+html.wide .fish-album ul{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:350px){.fishing-head .album-button b{display:none}}
+@media(min-width:650.02px) and (min-height:500.02px){.fish-album{width:640px}.fish-album ul{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* Amigos: lista em Mais e a visita na tela inteira (src/ui/friendsPanel.js e visitView.js) */
 .friends-panel [hidden]{display:none}
