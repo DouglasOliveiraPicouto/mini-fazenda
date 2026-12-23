@@ -892,7 +892,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: abrir pelo lago e pelo Armazém, fechar no ✕ e com Esc, e pescar um peixe novo. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-23 — Plantas douradas (cache na etapa seguinte)
+### 2026-12-23 — Plantas douradas (cache v277)
 - A pedido: de vez em quando uma planta nasce dourada. A chance é de 2%, e chega a 6% se ela pegar chuva enquanto cresce, também com o jogo fechado. Vende por cinco vezes o preço da comum; a experiência é a mesma. Valores em `golden`, em `src/config.js`, e regras em `src/systems/golden.js`.
 - Ela se mostra a partir da terceira fase, com folhas e frutos dourados, um clarão e brilhos. As imagens douradas são feitas no aparelho, a partir das que já existiam. Perto de murchar, amarela como as outras e mantém o clarão.
 - A colheita dourada é um produto à parte (`golden-…` em `products`), que fica no Armazém até a pessoa vender, lá ou na banca. Pedidos e receitas não a usam. Conta para as missões e a medalha de colher.
