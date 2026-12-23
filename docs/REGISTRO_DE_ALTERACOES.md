@@ -847,3 +847,31 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O pedido guardado continua com o valor de sempre: o cavalo só muda o que é mostrado e pago, então vender o cavalo volta ao normal.
 - Imagens novas, em arquivos separados: `cavalo-`, `cabra-` e `pato-sprites.webp`, `loja-animais.webp` e `produtos-animais.webp`. Vozes do pacote earshot, com a origem em `assets/sons/CREDITOS.txt`.
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, recolher, vender, entregar com o cavalo, fazer as duas receitas e reabrir o jogo. O lobo não ataca os patos. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Fonte, coreto, caminho de pedra e ponte no lago (cache v273)
+- A pedido, quatro enfeites novos em Loja, Enfeites: Caminho de pedra (nível 2, 5 moedas por espaço), Fonte da praça (nível 6, 800), Ponte do lago (nível 7, 1.200) e Coreto (nível 9, 1.500).
+- O caminho é desenhado passando o dedo, no mesmo modo de preparar a terra (`state.paving`, com `placePaving` em `src/main.js`). Cada espaço é pago ao ser colocado; Desfazer devolve as moedas, e tocar em uma pedra, no modo de desenhar, guarda essa pedra na Loja. É chão: fica embaixo de tudo, e o personagem anda por cima. O espaço não aceita canteiro, animal nem outro item.
+- A fonte e o coreto ocupam 2 × 2 espaços. A água da fonte é desenhada em `src/game/plaza.js` e fica parada com movimento reduzido. O coreto ilumina a fazenda à noite.
+- A ponte tem lugar fixo e é só enfeite: o personagem não sobe nela. Com ela, o lago usa `lago-ponte.webp`, gravado do mesmo modelo, com o reflexo na água. Só carrega em quem tem a ponte.
+- Campos novos: `state.bridge`, que aparece também para os amigos (`VISIBLE`, em `functions/_lib/friends.js`), e `state.paving`, zerado ao abrir. Imagens novas: `praca.webp`, `caminho.webp`, `loja-enfeites.webp` e `lago-ponte.webp`.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, desenhar o caminho, desfazer, tirar e guardar, colocar a fonte e o coreto, comprar a ponte e reabrir o jogo. Dia e noite, girar e mover só no computador. Na visita, só a preparação da fazenda foi conferida. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Moinho, silo e estufa (cache na etapa seguinte)
+- A pedido: três construções novas em Loja, Construir, erguidas em três etapas como a casa e o celeiro, uma de cada por fazenda.
+- Silo (nível 6, 250 moedas, 1 espaço): guarda até 200 rações, 3 por trigo e 5 por milho. Com ração, leite, lã, cogumelos, leite de cabra e ovos de pata vêm em dobro, gastando 1 ou 2 rações por produto extra (`rations` em `CONFIG.items.silo`). O cocho continua valendo e é usado primeiro.
+- Moinho (nível 7, 400 moedas, 2 × 2): faz farinha (3 trigos) e fubá (3 milhos). Receitas novas: macarrão e broa de milho, na fábrica, e bolo de fubá e pizza, na cozinha. Vendem por 1,36 a 1,61 vez o que valem os ingredientes. As pás giram enquanto ele mói.
+- Estufa (nível 9, 600 moedas, 2 × 2): 8 canteiros, plantas na metade do tempo, sem murchar e sem bichos. Tocar nela colhe o que está pronto e abre a janela para plantar. A chuva e o poço não valem lá dentro.
+- Salvos: `feed` no silo, `jobs` no moinho e `beds` na estufa, conferidos ao abrir o jogo.
+- As silhuetas de toque dos itens saem agora de uma lista só (`OWN_IMAGE`, em `src/game/items.js`): imagem nova não precisa mais de linha própria em `buildMasks`.
+- Responder a uma pergunta do jogo não fecha mais a janela que estava aberta por baixo.
+- Imagens novas: `moinho.webp`, `moinho-pas.webp`, `silo.webp`, `estufa.webp`, `massas.webp` e `loja-obras.webp`, feitas em Blender.
+- Testado: regras em Node (receitas, etapas, plantio, colheita, ração, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: comprar, erguer as três etapas, plantar, colher, encher o silo, recolher em dobro, moer e cozinhar. Visita de amigo só conferida nas regras. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Álbum de peixes
+- A pedido: o álbum mostra os seis peixes do lago. Os já pescados aparecem com o maior de cada um, o preço e de uma a três estrelas pelo tamanho; os que faltam, só com a sombra e a dica de quando aparecem. Abre pelo botão 📖 no lago e no Armazém (`src/ui/fishAlbum.js`).
+- Nada novo é salvo: ele usa o maior de cada tipo (`state.lake.records`), então quem já pescava abre com os peixes que tem. As estrelas saem de `stars`, em `CONFIG.fishing`.
+- O botão some enquanto a linha está na água, para ninguém perder o peixe sem querer.
+- "Novo no álbum!" aparece na primeira vez de cada peixe e passou a olhar o maior guardado, e não o Armazém.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: abrir pelo lago e pelo Armazém, fechar no ✕ e com Esc, e pescar um peixe novo. Teste no motor do Safari e em aparelho real ainda não executado.

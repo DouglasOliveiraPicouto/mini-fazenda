@@ -25,8 +25,12 @@ const PICTURES = [
   "hen", "doghouse", "catbed", "house", "barn",
   "bull", "planter", "harvester", "formula"
 ];
+/** Construções com imagem própria, assets/loja-obras.webp, em uma linha só. */
+const WORKS = ["silo", "mill", "greenhouse"];
 /** Os que vieram depois têm imagem própria, assets/loja-animais.webp, em uma linha só. */
 const ANIMAL_PICTURES = ["horse", "goat", "duck"];
+/** Ordem dos desenhos em assets/loja-enfeites.webp. */
+const ORNAMENTS = ["plazafountain", "bandstand", "stonepath", "bridge"];
 const SEED_AMOUNTS = [1, 5, 10, 50];
 
 const itemsWhere = test => Object.keys(CONFIG.items).filter(key => test(CONFIG.items[key]));
@@ -39,7 +43,7 @@ const CATEGORIES = {
     name: "Produção", picture: "coop",
     cards: state => [...itemsWhere(item => !item.decor && !item.edge && !item.pet && !item.stages && !item.stall && !item.tree).map(key => itemCard(state, key)), coolerCard(state)]
   },
-  decor: { name: "Enfeites", picture: "flowers", cards: state => itemsWhere(item => item.decor).map(key => itemCard(state, key)) },
+  decor: { name: "Enfeites", picture: "flowers", cards: state => [...itemsWhere(item => item.decor && !item.rare).map(key => itemCard(state, key)), bridgeCard(state), ...itemsWhere(item => item.rare).map(key => itemCard(state, key))] },
   land: {
     name: "Terreno", picture: "fence",
     cards: state => [soilCard(state), landCard(state), ...Object.keys(CONFIG.fences).map(style => fenceCard(state, style)), ...itemsWhere(item => item.edge).map(key => itemCard(state, key))]
@@ -54,8 +58,12 @@ let slot = "hat", trying = {};
 
 /* ---------- peças dos cartões ---------- */
 function picture(name) {
+  const work = WORKS.indexOf(name);
+  if (work >= 0) return `<span class="shop-picture shop-work" style="--col:${work}" aria-hidden="true"></span>`;
   const own = ANIMAL_PICTURES.indexOf(name);
   if (own >= 0) return `<span class="shop-picture shop-animal" style="--col:${own}" aria-hidden="true"></span>`;
+  const ornament = ORNAMENTS.indexOf(name);
+  if (ornament >= 0) return `<span class="shop-picture shop-ornament" style="--col:${ornament}" aria-hidden="true"></span>`;
   const at = PICTURES.indexOf(name);
   return `<span class="shop-picture" style="--col:${at % SHEET_COLS};--row:${Math.floor(at / SHEET_COLS)}" aria-hidden="true"></span>`;
 }
@@ -129,9 +137,14 @@ function itemCard(state, key) {
     });
   }
   const stock = state.itemStock?.[key] || 0;
+  if (item.paving) return card({
+    art: picture(key), name: item.name, text: item.text, locked, owned,
+    actions: placeButton("startPaving", key, stock, item.name) +
+      (locked ? lockedLabel("items", key) : stock ? "" : button("startPaving", key, `${COIN} ${item.price} cada`, { disabled: state.coins < item.price, aria: `Colocar ${item.name}, ${item.price} moedas por espaço` }))
+  });
   if (item.stages) return card({
     art: picture(key), name: item.name, locked,
-    text: `${item.text}<br>Você constrói em ${item.stages.length} etapas. Ocupa ${item.size} × ${item.size} espaços.`,
+    text: `${item.text}<br>Você constrói em ${item.stages.length} etapas. Ocupa ${item.size === 1 ? "1 espaço" : `${item.size} × ${item.size} espaços`}.`,
     actions: locked ? lockedLabel("items", key) : placeButton("useStoredItem", key, stock, item.name) || priceButton(state, "buyItem", key, item.price, `Começar a obra: ${item.name},`, "Começar · ")
   });
   return card({
@@ -159,6 +172,13 @@ function coolerCard(state) {
     art: picture("cooler"), name, text: "Guarda sozinho o leite das vacas, até 50.", locked,
     actions: cooler ? doneLabel(cooler.installed ? "Na fazenda" : "Falta instalar")
       : locked ? lockedLabel("equipment", "cooler") : priceButton(state, "buyDairyCooler", "", price, `Comprar ${name}`)
+  });
+}
+function bridgeCard(state) {
+  const { name, price, text } = CONFIG.equipment.bridge, locked = !state.bridge && !isUnlocked(state, "equipment", "bridge");
+  return card({
+    art: picture("bridge"), name, text, locked,
+    actions: state.bridge ? doneLabel("No lago") : locked ? lockedLabel("equipment", "bridge") : priceButton(state, "buyBridge", "", price, `Comprar ${name}`)
   });
 }
 function soilCard(state) {
