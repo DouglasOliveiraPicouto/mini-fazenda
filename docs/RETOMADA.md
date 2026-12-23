@@ -12,7 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
-| 23/12/2026 | Claude | [Entrar no cercado de madeira pela porteira](registro/2026-12-23-entrar-no-cercado.md) | `game/farm.js`, `game/fences.js`, `main.js` |
+| 23/12/2026 | Claude | [Entrar no cercado de madeira pela porteira (v297)](registro/2026-12-23-entrar-no-cercado.md) | `game/farm.js`, `game/fences.js`, `main.js` |
 | 23/12/2026 | Claude | [Leite vai para o resfriador assim que ele é comprado (v296)](registro/2026-12-23-leite-no-resfriador.md) | `main.js`, `ui/shop.js` |
 | 23/12/2026 | Claude | [Casinha na proporção do cachorro (v295)](registro/2026-12-23-casinha-proporcional.md) | `game/items.js`, `game/dog.js`, `assets/casinhas.webp` |
 | 23/12/2026 | Claude | [Selecionar uma área e mover tudo junto (v294)](registro/2026-12-23-selecionar-e-mover-area.md) | `game/area.js`, `ui/areaBar.js`, `game/farm.js`, `main.js` |
