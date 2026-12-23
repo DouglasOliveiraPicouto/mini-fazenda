@@ -891,3 +891,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - "Novo no álbum!" aparece na primeira vez de cada peixe e passou a olhar o maior guardado, e não o Armazém.
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: abrir pelo lago e pelo Armazém, fechar no ✕ e com Esc, e pescar um peixe novo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Plantas douradas (cache na etapa seguinte)
+- A pedido: de vez em quando uma planta nasce dourada. A chance é de 2%, e chega a 6% se ela pegar chuva enquanto cresce, também com o jogo fechado. Vende por cinco vezes o preço da comum; a experiência é a mesma. Valores em `golden`, em `src/config.js`, e regras em `src/systems/golden.js`.
+- Ela se mostra a partir da terceira fase, com folhas e frutos dourados, um clarão e brilhos. As imagens douradas são feitas no aparelho, a partir das que já existiam. Perto de murchar, amarela como as outras e mantém o clarão.
+- A colheita dourada é um produto à parte (`golden-…` em `products`), que fica no Armazém até a pessoa vender, lá ou na banca. Pedidos e receitas não a usam. Conta para as missões e a medalha de colher.
+- Não nasce na estufa nem durante os primeiros passos. O espantalho dobra a colheita dela também, e os amigos que visitam a veem e podem colher para o dono.
+- Campos novos em cada canteiro: `golden` e `rained`, que saem com a planta (`clearPlot`).
+- Em Mais, Ferramentas de teste: dourar todas as plantas.
+- Testado: regras em Node (chance no seco e na chuva, chuva depois de pronta, visita, banca) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: colher, usar a colheitadeira, vender e pôr na banca. A colheita por um amigo não foi jogada de ponta a ponta. Teste no motor do Safari e em aparelho real ainda não executado.

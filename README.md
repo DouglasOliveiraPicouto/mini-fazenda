@@ -34,6 +34,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Vários canteiros de uma vez: segurando o dedo em um e tocando em Selecionar vários, dá para escolher outros passando o dedo e mover ou remover todos juntos, com as plantas.
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
 - Plantação que murcha: a planta pronta espera 1 dia pela colheita, também com o jogo fechado, e amarela nas últimas 6 horas. Murcha, ou a Fórmula Reviver (1.000 moedas) recupera todas de uma vez, ou a pessoa limpa os canteiros de graça (`withering` em `src/config.js`, regras em `src/systems/wither.js`).
+- Plantas douradas: raras, com mais chance para as que pegam chuva crescendo, valem cinco vezes mais e ficam no Armazém até a pessoa vender (`golden` em `src/config.js`, regras em `src/systems/golden.js`).
 - Onze plantas com desenho próprio em cinco fases, do broto à colheita, com o fruto preso ao pé.
 - Escolha entre fazendeiro e fazendeira, com troca a qualquer momento em Mais, Personagem.
 - Oito cores de pele, grátis, e chapéus, roupas e botas na aba Roupas da Loja, com provador (`skins` e `clothes` em `src/config.js`, regras em `src/systems/wardrobe.js`). Cada peça tem um modelo para cada personagem, em `assets/fazendeir*-roupas.glb`.

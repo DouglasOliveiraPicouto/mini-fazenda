@@ -39,8 +39,8 @@ export function prepareVisit(farm, scenery) {
     level: Math.max(1, Math.floor(Number(farm.level)) || 1),
     landExpansionsBySide: land,
     landExpansions: land.left + land.right + land.top + land.bottom,
-    plots: placed(farm.plots).map(({ id, col, row, crop, plantedAt, seconds, withered }) => known("crops", crop) && Number.isFinite(plantedAt)
-      ? { col, row, crop, plantedAt, ...(seconds > 0 && { seconds }), ...(withered === true && { withered }), ...(typeof id === "string" && { id }) }
+    plots: placed(farm.plots).map(({ id, col, row, crop, plantedAt, seconds, withered, golden }) => known("crops", crop) && Number.isFinite(plantedAt)
+      ? { col, row, crop, plantedAt, ...(seconds > 0 && { seconds }), ...(withered === true && { withered }), ...(golden === true && { golden }), ...(typeof id === "string" && { id }) }
       : { col, row, crop: null, plantedAt: null }),
     fences: placed(farm.fences, 1).map(fence => ({ ...fence, side: [0, 1, 2, 3].includes(fence.side) ? fence.side : 0 })),
     animals: placed(farm.animals).filter(animal => known("animals", animal.type)),

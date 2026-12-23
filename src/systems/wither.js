@@ -5,6 +5,7 @@
 // planta de novo. As árvores frutíferas ficam de fora. Valores em CONFIG.withering.
 import { CONFIG } from "../config.js";
 import { plotReady, plotSeconds, plotWithered } from "./economy.js";
+import { harvestGood } from "./golden.js";
 
 const { after, warnBefore, formulaPrice } = CONFIG.withering;
 const ripeAt = plot => plot.plantedAt + plotSeconds(plot) * 1000;
@@ -17,7 +18,7 @@ export const witherLeft = (plot, now = Date.now()) => after - (now - ripeAt(plot
 export const isWilting = plot => plotReady(plot) && witherLeft(plot) <= warnBefore;
 export const witheredPlots = state => state.plots.filter(plotWithered);
 /** Quanto as plantas murchas renderiam no Armazém, se revividas e colhidas. */
-export const witheredWorth = state => witheredPlots(state).reduce((sum, plot) => sum + CONFIG.crops[plot.crop].sell, 0);
+export const witheredWorth = state => witheredPlots(state).reduce((sum, plot) => sum + harvestGood(plot).sell, 0);
 
 /**
  * state.withering: false em fazenda de antes desta regra. O que já estava pronto nela ganha o
