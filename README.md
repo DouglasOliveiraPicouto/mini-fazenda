@@ -2,6 +2,9 @@
 
 Jogo de fazenda isométrico para navegador, adaptável a computador e celular e preparado como Progressive Web App (PWA).
 
+## Para continuar o trabalho
+O jogo é feito com o Claude e o ChatGPT. Antes de mudar algo, leia [`AGENTS.md`](AGENTS.md) (regras) e [`docs/RETOMADA.md`](docs/RETOMADA.md) (como o jogo está e o que mudou por último).
+
 ## Executar localmente
 Use um servidor estático na raiz do projeto:
 `python -m http.server 8000`

@@ -1,19 +1,6 @@
 # Registro de alterações — Mini Fazenda
 
-Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é facilitar auditoria, diagnóstico e reversão sem precisar reconstruir arquivos inteiros.
-
-## Regras obrigatórias para futuras alterações
-
-1. Consultar a versão atual do arquivo na branch `main` imediatamente antes de editar.
-2. Fazer mudanças localizadas: substituir ou acrescentar somente o trecho necessário. Não reescrever arquivos inteiros sem necessidade técnica comprovada.
-3. Antes de salvar, conferir o trecho original, o trecho novo e os limites da alteração. Evitar operações frágeis baseadas em índices ou marcadores presumidos.
-4. Alterar um arquivo por vez. Buscar o SHA atualizado antes de cada gravação.
-5. Conferir o diff ou comparar o conteúdo antes/depois; verificar que funções e seções não relacionadas continuam presentes.
-6. Executar verificações de sintaxe nos arquivos JavaScript alterados e testes pertinentes. Distinguir claramente testes locais de testes no site publicado.
-7. Atualizar a versão do cache do service worker quando arquivos servidos pelo cache forem modificados.
-8. Registrar neste documento cada mudança: data, objetivo, arquivos, resumo do trecho alterado, verificações, resultado e commit.
-9. Se houver falha, interromper novas mudanças, identificar o último estado funcional e reverter somente os arquivos/trechos afetados.
-10. Nunca afirmar que o site publicado foi testado ou que os dados foram preservados sem confirmação real.
+**Registro encerrado em 23/12/2026: não acrescente nada aqui.** Ele continua valendo como histórico, até a v290. Cada trabalho novo tem um arquivo próprio em [`registro/`](registro/), para o Claude e o ChatGPT não escreverem no mesmo lugar. As regras estão em [`../AGENTS.md`](../AGENTS.md), e o ponto de partida é [`RETOMADA.md`](RETOMADA.md).
 
 ## Histórico conhecido
 
@@ -52,19 +39,6 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - **Cache:** atualizado para `mini-fazenda-shell-v177`.
 - **Verificações:** alterações aplicadas por marcadores únicos; verificação de sintaxe e conferência final dos arquivos pendentes.
 - **Limitação:** teste visual no site publicado e no iPhone não executado nesta etapa.
-
-## Modelo para novos registros
-
-### AAAA-MM-DD — Título curto
-
-- **Objetivo:**
-- **Arquivos alterados:**
-- **Alteração localizada:** descrever exatamente o que foi acrescentado, removido ou substituído.
-- **O que foi preservado:**
-- **Verificações executadas:**
-- **Resultado / limitações:**
-- **Commit(s):**
-
 
 ### 2026-12-17 — Ajuste do reconhecimento de toque nos canteiros (cache v163)
 
