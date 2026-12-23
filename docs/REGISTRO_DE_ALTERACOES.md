@@ -841,12 +841,21 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagem nova: `assets/banca.webp` (quadro da fazenda e da Loja). Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
 - Testado: regras em Node (tempo, reposição, retirada, relógio atrasado, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, colocar, pôr à venda, receber, tirar, mover, guardar, noite e reabrir o jogo. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-23 — Cavalo, pato e cabra (cache na etapa seguinte)
+### 2026-12-23 — Cavalo, pato e cabra (cache v272)
 - A pedido: três animais novos na Loja. Pato (nível 4, 120 moedas): um ovo de pata a cada 6 min. Cabra (nível 7, 200): um leite de cabra a cada 5 min. Os dois juntam até 3. Cavalo (nível 10, 1.200): leva as entregas, e os vizinhos pagam 20% a mais nos pedidos (`orderBonus` em `src/config.js`, conta em `orderPay`, em `src/systems/orders.js`). Ter mais de um cavalo não soma.
 - Receitas novas: queijo de cabra, na fábrica, e pudim, na cozinha da casa. O leite de cabra não vai para o resfriador nem conta como leite de vaca.
 - O pedido guardado continua com o valor de sempre: o cavalo só muda o que é mostrado e pago, então vender o cavalo volta ao normal.
 - Imagens novas, em arquivos separados: `cavalo-`, `cabra-` e `pato-sprites.webp`, `loja-animais.webp` e `produtos-animais.webp`. Vozes do pacote earshot, com a origem em `assets/sons/CREDITOS.txt`.
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, recolher, vender, entregar com o cavalo, fazer as duas receitas e reabrir o jogo. O lobo não ataca os patos. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Fonte, coreto, caminho de pedra e ponte no lago
+- A pedido, quatro enfeites novos em Loja, Enfeites: Caminho de pedra (nível 2, 5 moedas por espaço), Fonte da praça (nível 6, 800), Ponte do lago (nível 7, 1.200) e Coreto (nível 9, 1.500).
+- O caminho é desenhado passando o dedo, no mesmo modo de preparar a terra (`state.paving`, com `placePaving` em `src/main.js`). Cada espaço é pago ao ser colocado; Desfazer devolve as moedas, e tocar em uma pedra, no modo de desenhar, guarda essa pedra na Loja. É chão: fica embaixo de tudo, e o personagem anda por cima. O espaço não aceita canteiro, animal nem outro item.
+- A fonte e o coreto ocupam 2 × 2 espaços. A água da fonte é desenhada em `src/game/plaza.js` e fica parada com movimento reduzido. O coreto ilumina a fazenda à noite.
+- A ponte tem lugar fixo e é só enfeite: o personagem não sobe nela. Com ela, o lago usa `lago-ponte.webp`, gravado do mesmo modelo, com o reflexo na água. Só carrega em quem tem a ponte.
+- Campos novos: `state.bridge`, que aparece também para os amigos (`VISIBLE`, em `functions/_lib/friends.js`), e `state.paving`, zerado ao abrir. Imagens novas: `praca.webp`, `caminho.webp`, `loja-enfeites.webp` e `lago-ponte.webp`.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, desenhar o caminho, desfazer, tirar e guardar, colocar a fonte e o coreto, comprar a ponte e reabrir o jogo. Dia e noite, girar e mover só no computador. Na visita, só a preparação da fazenda foi conferida. Teste no motor do Safari e em aparelho real ainda não executado.
 
 ### 2026-12-23 — Moinho, silo e estufa (cache na etapa seguinte)
 - A pedido: três construções novas em Loja, Construir, erguidas em três etapas como a casa e o celeiro, uma de cada por fazenda.

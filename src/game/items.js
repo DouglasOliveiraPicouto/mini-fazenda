@@ -8,6 +8,7 @@ import { isFactory, isWorking, jobsDone } from "./factory.js";
 import { bedsReady, freeBeds, isGreenhouse, isPlanted } from "./greenhouse.js";
 import { eatFromSilo } from "./silo.js";
 import { isMachine, MachineSprites } from "./machines.js";
+import { BANDSTAND_LIGHT, isPath, isPlaza, PlazaSprites } from "./plaza.js";
 import { isStall, lotSold, stallSold, stallWaiting } from "./stall.js";
 import { isTree, treeLook, TreeSprites } from "./trees.js";
 
@@ -53,9 +54,9 @@ const MASK_ROWS = Math.ceil((Math.max(...Object.keys(OWN_IMAGE)) + 1) / SHEET_CO
 /** Pás do moinho girando: quadros de um quarto de volta, em uma grade, e o lugar deles no quadro do moinho. */
 const SAILS = { cols: 6, count: 18, width: 392, height: 363, left: 154, top: 190, side: 700, turn: 6000 };
 /** Tamanho da sombra dos itens que ocupam menos chão. */
-const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25, planter: 2, harvester: 2 };
+const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25, planter: 2, harvester: 2, plazafountain: 2.1, bandstand: 2.2 };
 /** Itens desenhados maiores que o quadro. O resfriador ocupa a célula de ponta a ponta; os prédios, 2 × 2 células. */
-const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, harvester: 2.4, mill: 2.4, greenhouse: 2.4, silo: 1.2, stall: 1.3 };
+const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, harvester: 2.4, mill: 2.4, greenhouse: 2.4, silo: 1.2, stall: 1.3, plazafountain: 2.1, bandstand: 2.1 };
 const BUBBLE_LIFT = { cooler: 22, factory: 74, stall: 34 }; // o balão acompanha a altura do item
 /** E, nas construções, a de cada etapa. */
 const SITE_LIFT = { house: [-14, -4, 42, 60], barn: [-14, -4, 42, 60], mill: [-14, 6, 62, 90], silo: [-30, -28, 10, 44], greenhouse: [-14, -4, 45, 45] };
@@ -117,6 +118,7 @@ export function itemReady(item, now = Date.now()) {
  */
 export function itemLight(item) {
   if (item.type === "lamp") return { radius: 150, power: 1, bulbs: [[0, -45, 34]] };
+  if (item.type === "bandstand") return BANDSTAND_LIGHT;
   if (item.type === "house" && isBuilt(item)) {
     const side = item.flip ? -1 : 1;
     return { radius: 135, power: 0.7, bulbs: [[6 * side, -13, 20], [39 * side, -18, 22], [39 * side, -43, 10]] };
@@ -231,6 +233,7 @@ export class ItemSprites {
     this.sheet.src = SHEET_URL;
     this.trees = new TreeSprites(onReady);
     this.machines = new MachineSprites(onReady);
+    this.plaza = new PlazaSprites(onReady);
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
     for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["mill", MILL_URL], ["sails", SAILS_URL], ["silo", SILO_URL], ["greenhouse", GREENHOUSE_URL], ["stall", STALL_URL], ["coin", COIN_URL], ["fish", FISH_URL], ["freshes", FRESH_URL], ["flours", FLOUR_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
@@ -270,6 +273,7 @@ export class ItemSprites {
   }
 
   draw(c, x, y, scale, item, { selected = false, preview = false, drive = null } = {}) {
+    if (isPath(item)) { this.drawPath(c, x, y, scale, item, { selected, preview }); return; }
     const tree = isTree(item) && treeLook(item, itemReady(item) > 0);
     const size = SIZE[item.type] || 1, shadow = (tree ? this.trees.shadow(tree) : SHADOW[item.type] || size) * scale;
     c.save();
@@ -282,6 +286,7 @@ export class ItemSprites {
     if (preview) c.globalAlpha = 0.85;
     if (tree) this.trees.draw(c, x, y, scale, item, tree);
     else if (isMachine(item)) this.machines.draw(c, x, y, scale, item, drive);
+    else if (isPlaza(item)) this.plaza.draw(c, x, y, scale, item);
     else {
       const frame = itemFrame(item);
       this.drawFrame(c, frame, x, y, scale * size, item.flip);
@@ -303,6 +308,18 @@ export class ItemSprites {
     c.scale(flip ? -scale : scale, scale);
     c.drawImage(image, at % cols * width, Math.floor(at / cols) * height, width, height,
       left * unit - BOX * FEET.x, top * unit - BOX * FEET.y, width * unit, height * unit);
+    c.restore();
+  }
+
+  /** O caminho é chão: não tem sombra, e a marca de escolhido segue o espaço. */
+  drawPath(c, x, y, scale, item, { selected, preview }) {
+    c.save();
+    if (preview) c.globalAlpha = 0.85;
+    this.plaza.drawPath(c, x, y, scale, item);
+    if (selected) {
+      c.strokeStyle = "#fff6a8"; c.lineWidth = 2.5 * scale; c.lineJoin = "round";
+      c.beginPath(); c.moveTo(x, y - 18 * scale); c.lineTo(x + 36 * scale, y); c.lineTo(x, y + 18 * scale); c.lineTo(x - 36 * scale, y); c.closePath(); c.stroke();
+    }
     c.restore();
   }
 
@@ -379,6 +396,7 @@ export class ItemSprites {
   hit(dx, dy, item) {
     if (isTree(item)) return this.trees.hit(dx, dy, item, treeLook(item, itemReady(item) > 0));
     if (isMachine(item)) return this.machines.hit(dx, dy, item);
+    if (isPath(item) || isPlaza(item)) return this.plaza.hit(dx, dy, item);
     const drawn = SIZE[item.type] || 1;
     dx /= drawn; dy /= drawn;
     if (!this.masks) return Math.abs(dx) < 25 && dy > -50 && dy < 12;

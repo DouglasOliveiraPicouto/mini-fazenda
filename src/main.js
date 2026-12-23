@@ -30,6 +30,7 @@ import { createGreenhousePanel } from "./ui/greenhousePanel.js";
 import { createFishingPanel } from "./ui/fishingPanel.js";
 import { chooseFish, FishingSession, keepFish, prepareLake, refreshLake } from "./systems/fishing.js";
 import { CAST, LAKE_SPOT } from "./game/lake.js";
+import { isPath } from "./game/plaza.js";
 import { COIN, setCoinText } from "./ui/coin.js";
 import { createCharacterPicker } from "./ui/characterPicker.js";
 import { skinSwatches } from "./ui/dresser.js";
@@ -96,14 +97,14 @@ const SHARED_SCENERY={
   buildings:{}
 };
 
-const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem,buyFormula:buyFormulaInShop,useFormula,buyClothes:buyPiece,wearClothes,setSkin:pickSkin,farmer:()=>renderer};
+const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,buyBridge,startPaving,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem,buyFormula:buyFormulaInShop,useFormula,buyClothes:buyPiece,wearClothes,setSkin:pickSkin,farmer:()=>renderer};
 
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0,milk:0},
-  dairyCooler:null,
-  fenceInventory:0,fenceMode:false,fences:[],animals:[],dog:null,cat:null,plotMode:false,
+  dairyCooler:null,bridge:false, // bridge: a ponte do lago
+  fenceInventory:0,fenceMode:false,fences:[],animals:[],dog:null,cat:null,plotMode:false,paving:null, // paving: o caminho que está sendo desenhado, no modo de preparar a terra
   items:[],itemStock:{},
   // spareHens: galinhas de galinheiros guardados (null: fazenda de antes das galinhas).
   // dangerWait: segundos de jogo até a próxima visita de corvos, ratinho ou lobo.
@@ -177,6 +178,8 @@ prepareWithering(state);
 state.fenceMode=false;
 state.fenceKind="wood";
 state.plotMode=false;
+state.paving=null;
+state.bridge=state.bridge===true;
 // Construções decorativas removidas do cenário compartilhado.
 state.buildings={};
 const sound=createSound({onChange:()=>soundButtons.update()}),soundButtons=createSoundButtons(sound);
@@ -261,27 +264,35 @@ const plotBar=document.querySelector("#plotBar");
 let plotStrokes=[],currentStroke=[];
 function showPlotBar(){
   const made=plotStrokes.reduce((sum,stroke)=>sum+stroke.length,0)+currentStroke.length;
-  document.querySelector("#plotBarCount").textContent=made
+  const count=document.querySelector("#plotBarCount"),paving=CONFIG.items[state.paving];
+  document.querySelector("#plotBarIcon").textContent=paving?"🪨":"🟫";
+  plotBar.setAttribute("aria-label",paving?paving.name:"Preparar terra");
+  if(paving){
+    const stock=state.itemStock[state.paving]||0;
+    setCoinText(count,`${made?`${made} no caminho`:"Passe o dedo no gramado"} · ${stock?`${stock} em estoque`:`🪙 ${paving.price} cada`}`);
+  }else count.textContent=made
     ? `${made} ${made===1?"canteiro preparado":"canteiros preparados"}`
     : "Passe o dedo no gramado. É grátis!";
   document.querySelector("#plotUndoBtn").disabled=!made;
   plotBar.hidden=!state.plotMode;
   hint.hidden=state.plotMode;
 }
-function setPlotMode(on){
+function setPlotMode(on,paving=null){
   state.plotMode=on;
+  state.paving=on?paving:null;
   renderer.plotPreview=null;
   plotStrokes=[];currentStroke=[];
   showPlotBar();
 }
-function togglePlotMode(){
+/** `paving`: o caminho a desenhar, em vez de canteiros. */
+function togglePlotMode(paving=null){
   finishGroup();
   cancelItemPlacement();
   hideItemActions();
   closeSeedPicker();
   hideAnimalActions();
   finishFences();
-  setPlotMode(!state.plotMode);
+  setPlotMode(!state.plotMode,paving||null);
   if(state.plotMode)setMobileView("farm");
   persist();
   renderer.resize();
@@ -295,10 +306,47 @@ function finishPlotMode(){
   persist();
   if(renderer.canvas.offsetParent)renderer.resetCamera();
 }
+/** Caminho de pedra: usa o que está guardado e depois compra, um espaço de cada vez. */
+function startPaving(type){
+  if(!(state.itemStock[type]>0)&&lockedByLevel("items",type))return;
+  finishPlotMode();
+  togglePlotMode(type);
+}
+function placePaving(col,row,how){
+  const type=state.paving,{name,price}=CONFIG.items[type],there=itemOnCell(state,col,row);
+  if(there?.type===type){
+    // Tocar em uma pedra tira; passar o dedo por ela, não.
+    if(how!=="tap")return;
+    state.items.splice(state.items.indexOf(there),1);
+    state.itemStock[type]=(state.itemStock[type]||0)+1;
+    plotStrokes=plotStrokes.map(stroke=>stroke.filter(({piece})=>piece!==there)).filter(stroke=>stroke.length);
+    sound.play("recolher",{volume:.7});
+    persist();
+    showPlotBar();
+    return;
+  }
+  const blocker=plotCellBlocker(col,row);
+  if(blocker){if(how==="tap")notify(blocker);return;}
+  const paid=!(state.itemStock[type]>0);
+  if(paid&&state.coins<price){notify(`${name}: cada espaço custa ${price} moedas.`);return;}
+  if(paid)state.coins-=price;else state.itemStock[type]--;
+  const piece={type,col,row,flip:false};
+  state.items.push(piece);
+  currentStroke.push({piece,paid});
+  sound.play("colocar",{volume:.6});
+  showPlotBar();
+}
+function undoPaving(stroke){
+  for(const {piece,paid} of stroke){
+    state.items.splice(state.items.indexOf(piece),1);
+    if(paid)state.coins+=CONFIG.items[piece.type].price;else state.itemStock[piece.type]=(state.itemStock[piece.type]||0)+1;
+  }
+}
 function undoPlotStroke(){
   const stroke=plotStrokes.pop();
   if(!stroke)return;
-  state.plots=state.plots.filter(plot=>!stroke.includes(plot));
+  if(state.paving)undoPaving(stroke);
+  else state.plots=state.plots.filter(plot=>!stroke.includes(plot));
   persist();
   showPlotBar();
 }
@@ -328,6 +376,7 @@ function plotCellBlocker(col,row,self=null,moving=null){
 }
 function placePlot(col,row,how){
   if(!state.plotMode)return;
+  if(state.paving){placePaving(col,row,how);return;}
   const blocker=plotCellBlocker(col,row);
   // Passando o dedo, os espaços ocupados são pulados sem aviso.
   if(blocker){if(how==="tap")notify(blocker);return;}
@@ -406,6 +455,20 @@ function buyDairyCooler(){
   notify("Resfriador comprado! Toque nele e arraste.");
   persist();
   setMobileView("farm");
+}
+/** A ponte já tem lugar certo: a tela vai até o lago para mostrar como ficou. */
+function buyBridge(){
+  const {name,price}=CONFIG.equipment.bridge;
+  if(state.bridge||lockedByLevel("equipment","bridge"))return;
+  if(state.coins<price){notify(`Faltam ${price-state.coins} moedas para comprar: ${name}.`);return;}
+  state.coins-=price;
+  state.bridge=true;
+  sound.play("colocar");
+  persist();
+  setMobileView("farm");
+  renderer.resize();
+  renderer.showLake();
+  notify("A ponte já está no lago! 🌉",2600);
 }
 function transferReadyMilk(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
@@ -1314,6 +1377,7 @@ function buyItem(type){
 function useStoredItem(type){
   if(!(state.itemStock[type]>0))return;
   if(CONFIG.items[type].edge)startFences("gate");
+  else if(CONFIG.items[type].paving)startPaving(type);
   else startItemPlacement({type,flip:false});
 }
 /** Por que o item não cabe com o canto de trás neste espaço. */
@@ -1339,7 +1403,7 @@ function stepOutOf(item){
 function hiddenBehind(type,col,row){
   if(itemSize({type})<2&&!isTree({type})&&!isBuilding({type}))return 0;
   const front=itemCenter({type,col,row});
-  return [...state.plots,...state.items.map(itemCenter),...state.animals,state.player,...(state.dairyCooler?[state.dairyCooler]:[])].filter(thing=>{
+  return [...state.plots,...state.items.filter(item=>!isPath(item)).map(itemCenter),...state.animals,state.player,...(state.dairyCooler?[state.dairyCooler]:[])].filter(thing=>{
     const dx=front.col-thing.col,dy=front.row-thing.row;
     return Math.abs(dx-dy)<2&&dx+dy>-1.5&&dx+dy<7;
   }).length;
@@ -2117,7 +2181,11 @@ renderer.groupCellFree=(col,row)=>!plotCellBlocker(col,row,null,renderer.plotGro
 renderer.onGroupMove=showGroupBar;
 renderer.itemCellFree=(col,row)=>!itemSpotBlocker(renderer.itemGhost.type,col,row,renderer.itemGhost.item);
 renderer.itemCellEmpty=(col,row)=>!plotCellBlocker(col,row,renderer.itemGhost.item);
-renderer.onItemTap=showItemActions;
+renderer.onItemTap=item=>{
+  // No caminho dá para andar, como no gramado.
+  if(isPath(item))renderer.movePlayerTo(item.col,item.row);
+  showItemActions(item);
+};
 renderer.onDogTap=()=>{sound.animal("dog");notify("Au au! 🐶");};
 renderer.onCatTap=()=>{sound.animal("cat");notify("Miau! 🐱");};
 /* Perigos: corvos, ratinho e lobo. As regras estão em src/systems/dangers.js. */
