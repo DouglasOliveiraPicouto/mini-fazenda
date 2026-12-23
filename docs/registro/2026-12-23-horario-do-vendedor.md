@@ -1,4 +1,4 @@
-# Vendedor viajante das 18h às 20h
+# Vendedor viajante das 18h às 20h (cache v285)
 
 - **Quem:** Claude. **Data:** 23/12/2026.
 - **Pedido do Douglas:** a visita estava longa demais; passar a ser das 18h às 20h.
