@@ -12,7 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
-| 23/12/2026 | Claude | [Selecionar uma área e mover tudo junto](registro/2026-12-23-selecionar-e-mover-area.md) | `game/area.js`, `ui/areaBar.js`, `game/farm.js`, `main.js` |
+| 23/12/2026 | Claude | [Selecionar uma área e mover tudo junto (v294)](registro/2026-12-23-selecionar-e-mover-area.md) | `game/area.js`, `ui/areaBar.js`, `game/farm.js`, `main.js` |
 | 23/12/2026 | Claude | [Plantadeira: terreno todo ou por partes (v293)](registro/2026-12-23-plantadeira-por-partes.md) | `main.js`, `systems/sowPlan.js`, `ui/seedPicker.js`, `game/farm.js` |
 | 23/12/2026 | Claude | [Casinha maior, com o cachorro dentro (v292)](registro/2026-12-23-cachorro-dentro-da-casinha.md) | `game/dog.js`, `game/items.js`, `assets/casinhas.webp` |
 | 23/12/2026 | Claude | [Organização do trabalho entre Claude e ChatGPT](registro/2026-12-23-organizacao-claude-chatgpt.md) | só documentos |

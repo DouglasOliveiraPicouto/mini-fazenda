@@ -1,7 +1,7 @@
 # Selecionar uma área e mover tudo junto
 
 - **Quem:** Claude
-- **Situação:** pronto
+- **Situação:** pronto, publicado na v294
 - **Objetivo:** o Douglas quer marcar um curral pronto (cercas, porteira, vacas, boi, cocho e telheiro) e arrastar tudo de uma vez para outro lugar, do jeito que está.
 - **Arquivos:** `src/game/area.js` e `src/ui/areaBar.js` (novos), `src/main.js`, `src/game/farm.js`, `index.html`, `styles/game.css`
 - **O que mudou:**
