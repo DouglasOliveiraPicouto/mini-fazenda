@@ -137,7 +137,8 @@ export class Strolls {
     const go = (path, hurry = false) => {
       place.path = path;
       place.hurry = hurry;
-      place.tries = 0;
+      // Se precisou aceitar passar pelos outros, continua aceitando até chegar.
+      if (place.tries <= 3) place.tries = 0;
       return true;
     };
     const goHome = hurry => {
@@ -172,7 +173,7 @@ export class Strolls {
       if (!world().canEnter(place, next)) {
         place.blockedAt ??= now;
         // Alguém parou no caminho: escolhe outro.
-        if (now - place.blockedAt > 1200) { place.path = []; place.blockedAt = null; place.tries++; place.until = now; }
+        if (now - place.blockedAt > 1200) { place.path = []; place.blockedAt = null; place.tries = Math.min(place.tries + 1, 4); place.until = now; }
       } else {
         place.blockedAt = null;
         place.to = place.path.shift();
@@ -189,6 +190,7 @@ export class Strolls {
       if (place.face !== restingFace(right)) { this.turn(place, restingFace(right), now); return; }
       if (!place.walked) return;
       place.walked = false;
+      place.tries = 0;
       place.since = now;
       place.until = this.raining ? now : now + (same(place, place.home) ? between(12000, 35000) : between(8000, 20000));
       return;
@@ -248,7 +250,9 @@ class Ground {
   canStop(place, cell) {
     const key = keyOf(cell);
     if (!this.open(cell) || this.plots.has(key) || this.paths.has(key) || this.occupied(place, key)) return false;
-    if (this.homes.has(key) && this.homes.get(key) !== place) return false;
+    // Se o dono do lugar já se abrigou em outro, este fica livre até a chuva passar.
+    const owner = this.homes.get(key);
+    if (owner && owner !== place && owner.shelter !== "in") return false;
     return !this.places.some(other => other !== place && other.path.length && same(other.path.at(-1), cell));
   }
 
