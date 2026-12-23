@@ -14,6 +14,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Itens para a fazenda: cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
 - Cinco estilos de cerca: a de madeira, a tela que segura as galinhas, a cerquinha branca, a cerca viva e a mureta de pedra, com porteira que combina com cada um.
 - Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, ovelhas e porcos; a casa tem uma cozinha com quatro receitas.
+- Banca de feira: até quatro produtos do Armazém à venda, que saem aos poucos, também com o jogo fechado, por 20% a mais (`stall` em `items`, em `src/config.js`; regras em `src/game/stall.js`).
 - Fábrica que transforma trigo em pão, leite em queijo e frutas em sucos, geleias e bananada (receitas em `src/config.js`).
 - Plantadeira e colheitadeira: o personagem dirige por todos os canteiros, três fileiras por vez (`machine` em `items`, em `src/config.js`; caminho e desenho em `src/game/machines.js`).
 - Vacas, ovelhas que dão lã, porcos que acham cogumelos e um cachorro que segue o personagem.
