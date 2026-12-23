@@ -62,7 +62,7 @@ export function createVisitView({ notify, onClose }) {
     };
     renderer.onGroundTap = stopWork;
     renderer.onDogTap = () => { renderer.dog.pet(); notify("Au au! 🐶"); };
-    renderer.onCatTap = () => notify("Miau! 🐱");
+    renderer.onCatTap = () => { renderer.cat.pet(); notify("Miau! 🐱"); };
     renderer.onThreatTap = () => addTask(GUESTS_TASK);
     renderer.onDanger = (name, { by }) => { if (name === "scared" && by === "player") help(); };
     window.addEventListener("farm:player-moved", ({ detail }) => {
