@@ -820,6 +820,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Verificado antes: os arquivos do site publicado iguais aos do repositório, e três aberturas sem erro.
 
 ### 2026-12-23 — Mover ou remover vários canteiros (cache v269)
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar, para ninguém guardar uma mistura de versões.
 - A pedido: segurar o dedo em um canteiro mostra também Selecionar vários. Passar o dedo acrescenta canteiros à escolha, e um toque acrescenta ou tira. Mover leva todos juntos, com as plantas; Remover pergunta antes e diz quantos têm plantação.
 - Levando o grupo, os espaços ficam verdes onde cabem e vermelhos onde há algo no caminho. O grupo não sai do terreno, e nada muda na fazenda até tocar em Pronto. Voltar devolve à escolha.
 - As tarefas da fila (plantar, colher, limpar) contam pelo espaço, então mudam junto com os canteiros. Loja, pesca, cercas e itens encerram a escolha.
