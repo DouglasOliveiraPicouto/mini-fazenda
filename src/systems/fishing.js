@@ -5,7 +5,7 @@ import { addXp } from "./economy.js";
 import { isUnlocked } from "./levels.js";
 import { rainBetween } from "./weather.js";
 
-const { capacity, every, rainGrowth, wait, rainWait, bite, offTime, fish: FISH } = CONFIG.fishing;
+const { capacity, every, rainGrowth, wait, rainWait, bite, offTime, stars, fish: FISH } = CONFIG.fishing;
 export const FISH_KEYS = Object.keys(FISH);
 const between = ([from, to]) => from + Math.random() * (to - from);
 
@@ -46,9 +46,18 @@ export function chooseFish(state, conditions) {
   return (options.find(({ chance }) => (draw -= chance) < 0) || options[0]).key;
 }
 
+/** O álbum: quem já foi pescado tem o tamanho do maior guardado. */
+export const knowsFish = (state, key) => state.lake.records[key] > 0;
+export const knownFish = state => FISH_KEYS.filter(key => knowsFish(state, key));
+/** De 1 a 3 estrelas, pelo tamanho entre o menor e o maior que o peixe pode ter. */
+export function fishStars(key, kilos) {
+  const [from, to] = FISH[key].kilos, size = (kilos - from) / (to - from);
+  return 1 + stars.filter(least => size >= least).length;
+}
+
 /** Guarda o peixe no Armazém. Devolve o que há de especial nele. */
 export function keepFish(state, key, kilos, now = Date.now()) {
-  const { lake } = state, isNew = !Object.hasOwn(state.inventory, key), record = !isNew && kilos > (lake.records[key] || 0);
+  const { lake } = state, isNew = !knowsFish(state, key), record = !isNew && kilos > (lake.records[key] || 0);
   if (lake.fish >= capacity) lake.since = now;
   lake.fish = Math.max(0, lake.fish - 1);
   lake.records[key] = Math.max(kilos, lake.records[key] || 0);

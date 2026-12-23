@@ -39,6 +39,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Missões do dia: três por dia, sorteadas entre o que a fazenda consegue fazer, com um prêmio a mais por cumprir todas (`missions` em `src/config.js`, regras em `src/systems/missions.js`).
 - Dezoito medalhas em bronze, prata e ouro (`medals` em `src/config.js`; o que cada uma conta está em `src/systems/medals.js`).
 - Lago com pesca, à esquerda da fazenda: seis peixes para vender no Armazém e entregar nos pedidos (`src/systems/fishing.js`, `src/game/lake.js`).
+- Álbum de peixes, no lago e no Armazém: os já descobertos, com o maior de cada um e até três estrelas pelo tamanho, e a sombra dos que faltam (`src/ui/fishAlbum.js`).
 - Níveis que liberam sementes e itens novos.
 - Dia e noite pela hora de verdade, com lampiões que acendem, e chuva que faz as plantas crescerem duas vezes mais rápido.
 - Clima da cidade de quem joga, opcional: pede a localização, envia só a região aproximada ao [Open-Meteo](https://open-meteo.com) (dados CC BY 4.0, grátis para uso não comercial). Se ele falhar, consulta a [MET Norway](https://www.met.no/en) (CC BY 4.0). O céu de agora vem do aeroporto mais próximo (METAR da NOAA, por `functions/api/sky.js`), e o nome da cidade, do [GeoNames](https://www.geonames.org) (CC BY 4.0). Sem localização, a chuva é inventada pelo jogo.

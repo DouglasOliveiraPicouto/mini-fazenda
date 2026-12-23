@@ -25,6 +25,7 @@ import { cleanStall, clearLot, isStall, stallCoins, stallEmpty, stallWaiting, st
 import { createStallPanel } from "./ui/stallPanel.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { createFishingPanel } from "./ui/fishingPanel.js";
+import { createFishAlbum } from "./ui/fishAlbum.js";
 import { chooseFish, FishingSession, keepFish, prepareLake, refreshLake } from "./systems/fishing.js";
 import { CAST, LAKE_SPOT } from "./game/lake.js";
 import { COIN, setCoinText } from "./ui/coin.js";
@@ -201,6 +202,7 @@ function persist(){
   ordersPanel.update(state);
   goalsPanel.update(state);
   giftPanel.update(state);
+  fishAlbum.update(state);
 }
 /** Avisa e devolve true quando o nível ainda não libera a compra. */
 function lockedByLevel(group,key){
@@ -2097,6 +2099,8 @@ const fishingPanel=createFishingPanel(fishingPanelElement,{
   onRelease:()=>renderer.fishing?.release(),
   onClose:()=>stopFishing()
 });
+const fishAlbum=createFishAlbum({getState:()=>state});
+fishAlbum.update(state);
 /** Parte da tela que sobra para o lago: acima do painel ou, com o celular deitado, ao lado dele. */
 function lakeWindow(){
   const canvas=renderer.canvas.getBoundingClientRect(),panel=fishingPanelElement.getBoundingClientRect(),{top,left}=renderer.insets;
