@@ -4,6 +4,7 @@ import { CONFIG } from "../config.js";
 import { eggSeconds, isCoop, isScared, layingTime, setLayingTime } from "./coop.js";
 import { canDeliver, isBuilding, isBuilt, isUnderWork, stagesDone } from "./buildings.js";
 import { isFactory, isWorking, jobsDone } from "./factory.js";
+import { houseLight, houseLook, HouseSprites, reforming } from "./houses.js";
 import { isMachine, MachineSprites } from "./machines.js";
 import { isTree, treeLook, TreeSprites } from "./trees.js";
 
@@ -39,7 +40,7 @@ const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, h
 const BUBBLE_LIFT = { cooler: 22, factory: 74 }; // o balão acompanha a altura do item
 const SITE_LIFT = [-14, -4, 42, 60];             // e, na casa e no celeiro, a de cada etapa
 const TREE_LIFT = 50;                            // por cima da copa
-const bubbleLift = item => isTree(item) ? TREE_LIFT : isBuilding(item) ? SITE_LIFT[stagesDone(item)] : BUBBLE_LIFT[item.type] || 0;
+const bubbleLift = item => isTree(item) ? TREE_LIFT : houseLook(item) ? houseLook(item).lift : isBuilding(item) ? SITE_LIFT[stagesDone(item)] : BUBBLE_LIFT[item.type] || 0;
 /** Boca da chaminé, antes do aumento de SIZE. */
 const CHIMNEY = { factory: { x: -2.2, y: -57 }, house: { x: 0.5, y: -47 } };
 
@@ -91,6 +92,7 @@ export function itemReady(item, now = Date.now()) {
  */
 export function itemLight(item) {
   if (item.type === "lamp") return { radius: 150, power: 1, bulbs: [[0, -45, 34]] };
+  if (houseLook(item)) return houseLight(item);
   if (item.type === "house" && isBuilt(item)) {
     const side = item.flip ? -1 : 1;
     return { radius: 135, power: 0.7, bulbs: [[6 * side, -13, 20], [39 * side, -18, 22], [39 * side, -43, 10]] };
@@ -165,7 +167,7 @@ function itemFrame(item) {
 }
 
 /** Balão de uma obra: o martelo, trabalhando, ou os tijolos, quando já dá para fazer a próxima etapa. */
-export const siteSign = (state, item) => isUnderWork(item) ? "🔨" : isBuilding(item) && canDeliver(state, item) ? "🧱" : null;
+export const siteSign = (state, item) => isUnderWork(item) || reforming(item) ? "🔨" : isBuilding(item) && canDeliver(state, item) ? "🧱" : null;
 
 /** Balão com um emoji e a quantidade. x, y: centro do balão. */
 export function drawBadge(c, x, y, scale, { emoji, picture, fruit }, amount, full, { products, fruits } = {}) {
@@ -195,6 +197,7 @@ export class ItemSprites {
     this.sheet.src = SHEET_URL;
     this.trees = new TreeSprites(onReady);
     this.machines = new MachineSprites(onReady);
+    this.houses = new HouseSprites(onReady);
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
     for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
@@ -231,8 +234,15 @@ export class ItemSprites {
     c.restore();
   }
 
+  /** O modelo de casa a desenhar, ou null quando o quadro está na folha. */
+  houseLook(item) {
+    const look = houseLook(item);
+    return look && !this.houses.failed(look) ? look : null;
+  }
+
   draw(c, x, y, scale, item, { selected = false, preview = false, drive = null } = {}) {
     const tree = isTree(item) && treeLook(item, itemReady(item) > 0);
+    const house = this.houseLook(item);
     const size = SIZE[item.type] || 1, shadow = (tree ? this.trees.shadow(tree) : SHADOW[item.type] || size) * scale;
     c.save();
     c.fillStyle = "rgba(52,78,40,.22)";
@@ -244,10 +254,11 @@ export class ItemSprites {
     if (preview) c.globalAlpha = 0.85;
     if (tree) this.trees.draw(c, x, y, scale, item, tree);
     else if (isMachine(item)) this.machines.draw(c, x, y, scale, item, drive);
+    else if (house) this.houses.draw(c, x, y, scale, item, house, isWorking(item));
     else this.drawFrame(c, itemFrame(item), x, y, scale * size, item.flip);
     c.restore();
-    const chimney = CHIMNEY[item.type];
-    if (chimney && !preview && isWorking(item)) this.drawSmoke(c, x + (item.flip ? -1 : 1) * chimney.x * size * scale, y + chimney.y * size * scale, scale * 1.6);
+    const chimney = house?.chimney || CHIMNEY[item.type], tall = house ? 1 : size;
+    if (chimney && !preview && isWorking(item)) this.drawSmoke(c, x + (item.flip ? -1 : 1) * chimney.x * tall * scale, y + chimney.y * tall * scale, scale * 1.6);
   }
 
   /** Fumaça da chaminé enquanto a fábrica ou a cozinha trabalha. */
@@ -272,7 +283,7 @@ export class ItemSprites {
   /** Balão com o que já pode ser recolhido; o número fica laranja quando está cheio. */
   drawBubble(c, x, y, scale, item, state) {
     const amount = itemReady(item), site = siteSign(state, item);
-    if (site) drawBadge(c, x, y + (BUBBLE.y - bubbleLift(item)) * scale, scale, { emoji: site }, 1);
+    if (site && !amount) drawBadge(c, x, y + (BUBBLE.y - bubbleLift(item)) * scale, scale, { emoji: site }, 1);
     if (isCoop(item) && isScared(item) && !amount) drawBadge(c, x, y + BUBBLE.y * scale, scale, { emoji: "😨" }, 1);
     if (!amount) return;
     const { makes, slots } = CONFIG.items[item.type];
@@ -292,6 +303,8 @@ export class ItemSprites {
   hit(dx, dy, item) {
     if (isTree(item)) return this.trees.hit(dx, dy, item, treeLook(item, itemReady(item) > 0));
     if (isMachine(item)) return this.machines.hit(dx, dy, item);
+    const house = this.houseLook(item);
+    if (house) return this.houses.hit(dx, dy, item, house);
     const drawn = SIZE[item.type] || 1;
     dx /= drawn; dy /= drawn;
     if (!this.masks) return Math.abs(dx) < 25 && dy > -50 && dy < 12;

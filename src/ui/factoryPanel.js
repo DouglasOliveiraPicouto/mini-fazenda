@@ -1,14 +1,16 @@
 import { CONFIG } from "../config.js";
 import { canMake, ingredient, isWorking, jobsDone, recipesFor } from "../game/factory.js";
+import { reforming } from "../game/houses.js";
 import { formatTime } from "../systems/economy.js";
 import { COIN } from "./coin.js";
 import { productPicture } from "./productPicture.js";
 
 /** Janela da fábrica: a fila de produção em cima e as receitas embaixo. */
-export function createFactoryPanel(root, { onMake, onCollect, onMove, onStore, onClose }) {
+export function createFactoryPanel(root, { onMake, onCollect, onReform, onMove, onStore, onClose }) {
   const find = name => root.querySelector(`[data-factory="${name}"]`);
   const title = find("title"), status = find("status"), queue = find("queue"), recipes = find("recipes"), collect = find("collect");
   collect.addEventListener("click", onCollect);
+  find("reform").addEventListener("click", onReform);
   find("move").addEventListener("click", onMove);
   find("store").addEventListener("click", onStore);
   find("close").addEventListener("click", onClose);
@@ -51,6 +53,10 @@ export function createFactoryPanel(root, { onMake, onCollect, onMove, onStore, o
       queue.innerHTML = Array.from({ length: slots }, (_, index) => slot(item.jobs[index], index, item, now)).join("");
       collect.hidden = !done;
       collect.textContent = `Recolher ${done}`;
+      const works = reforming(item, now);
+      find("reform").hidden = item.type !== "house";
+      find("reform").textContent = works ? `🔨 ${formatTime((works.readyAt - now) / 1000)}` : "🏡 Reformar";
+      find("reform").setAttribute("aria-label", works ? "Ver a reforma em andamento" : "Escolher outro modelo de casa");
       find("store").hidden = !!CONFIG.items[item.type].stages || !!done || isWorking(item, now);
       for (const card of recipes.children) {
         const { needs } = CONFIG.recipes[card.dataset.recipe], possible = canMake(state, item, card.dataset.recipe);

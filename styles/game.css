@@ -364,7 +364,7 @@ html.wide .character-choice .character-portrait{max-width:130px}
 .build-steps .now{color:#3e6038;font-weight:900}
 .build-steps .now i{background:linear-gradient(to right,#e2b04a var(--done),#fbeccb var(--done))}
 .build-steps .done{color:#5f9140}
-.build-needs{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
+.build-needs{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
 .build-needs li{display:grid;justify-items:center;gap:1px;padding:8px 4px 7px;border:1px solid #efd9c9;border-radius:15px;background:#fdf6f0;color:#b4472f;text-align:center}
 .build-needs li.enough{border-color:#cfe3bf;background:#f1f8ea;color:#3e6038}
 .build-needs span{height:34px;font-size:27px;line-height:34px}
@@ -452,6 +452,7 @@ html.wide .level-up{top:12%;padding:12px}
 .shop-picture{--size:96px;flex:none;width:var(--size);height:var(--size);background:url("../assets/loja.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*5) calc(var(--size)*6) no-repeat}
 .shop-emoji{font-size:54px;line-height:1.2}
 .shop-fence{background:url("../assets/loja-cercas.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*4) var(--size) no-repeat}
+.shop-house{background:url("../assets/loja-casas.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*3) var(--size) no-repeat}
 .shop-clothes{background:url("../assets/roupas.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*15) calc(var(--size)*2) no-repeat}
 .shop-tree{width:130px;height:130px;margin:-14px 0 -6px;background:url("../assets/arvores.webp") 100% calc(var(--row)*20%)/500% 600% no-repeat}
 .shop-tabs .shop-picture{--size:42px}

@@ -5,6 +5,7 @@
 import { CONFIG } from "../config.js";
 import { isBuilt, stagesDone } from "../game/buildings.js";
 import { styleOf, styleStock } from "../game/fences.js";
+import { houseModel, ownsModel } from "../game/houses.js";
 import { isGate } from "../game/items.js";
 import { formatTime, landPrice } from "../systems/economy.js";
 import { isUnlocked, requiredLevel } from "../systems/levels.js";
@@ -31,7 +32,7 @@ const CATEGORIES = {
   animals: { name: "Animais", picture: "cow", cards: state => [...Object.keys(CONFIG.animals).filter(key => !CONFIG.animals[key].born).map(key => animalCard(state, key)), ...itemsWhere(item => item.pet).map(key => itemCard(state, key))] },
   seeds: { name: "Sementes", emoji: "🌾", cards: state => [...Object.keys(CONFIG.crops).map(key => seedCard(state, key)), formulaCard(state)] },
   trees: { name: "Árvores", emoji: "🌳", cards: state => itemsWhere(item => item.tree).map(key => treeCard(state, key)) },
-  build: { name: "Construir", picture: "house", cards: state => itemsWhere(item => item.stages).map(key => itemCard(state, key)) },
+  build: { name: "Construir", picture: "house", cards: state => itemsWhere(item => item.stages).flatMap(key => key === "house" ? houseCards(state) : [itemCard(state, key)]) },
   produce: {
     name: "Produção", picture: "coop",
     cards: state => [...itemsWhere(item => !item.decor && !item.edge && !item.pet && !item.stages && !item.tree).map(key => itemCard(state, key)), coolerCard(state)]
@@ -132,6 +133,30 @@ function itemCard(state, key) {
       (locked ? lockedLabel("items", key) : item.unique && stock ? "" : priceButton(state, "buyItem", key, item.price, `Comprar ${item.name}`))
   });
 }
+/** A casa e os modelos dela. Com outro modelo em uso, o cartão da casa serve para voltar à caipira. */
+function houseCards(state) {
+  const own = state.items.find(({ type }) => type === "house"), built = !!own && isBuilt(own);
+  return [
+    built && own.models ? houseCard(state, "country", own) : itemCard(state, "house"),
+    ...Object.keys(CONFIG.houses).filter(key => key !== "country").map(key => houseCard(state, key, built ? own : null))
+  ];
+}
+/** `own`: a casa pronta, ou null. */
+function houseCard(state, key, own) {
+  const { name, text, picture: at, coins, needs } = CONFIG.houses[key], done = !!own && ownsModel(own, key);
+  const locked = !done && !isUnlocked(state, "houses", key), works = own?.reform?.model;
+  const status = label => `<span class="shop-status">${label}</span>`;
+  return card({
+    art: at === undefined ? picture("house") : `<span class="shop-picture shop-house" style="--col:${at}" aria-hidden="true"></span>`,
+    name, locked, text: done ? text : `${text}<br>Reforma a sua casa, no mesmo lugar. A cozinha fica.`,
+    actions: locked ? lockedLabel("houses", key)
+      : !own ? status("Construa a casa antes")
+      : works === key ? button("openReform", key, "🔨 Ver a reforma", { kind: "use" })
+      : done ? (houseModel(own) === key && !works ? doneLabel("Usando") : works ? status("Já é sua") : button("useHouse", key, "Usar", { kind: "use", aria: `Usar: ${name}` }))
+      : works ? status("Depois da reforma")
+      : button("openReform", key, `Reformar · ${COIN} ${coins}`, { aria: `Reformar: ${name}. ${coins} moedas e ${Object.keys(needs).length} produtos` })
+  });
+}
 /** O desenho é o da árvore carregada, em assets/arvores.webp, na ordem de CONFIG.items. */
 function treeCard(state, key) {
   const { name, price, tree, makes } = CONFIG.items[key], fruit = CONFIG.products[makes.product];
@@ -217,6 +242,9 @@ function renderDresser(root, state, handlers) {
   // Com a Loja fechada não há o que desenhar; ela é atualizada ao abrir.
   if (root.offsetParent) updateDresser(state, trying, handlers.farmer());
 }
+
+/** Deixa uma aba escolhida para quando a Loja abrir. */
+export function chooseCategory(key) { category = key; trying = {}; }
 
 export function renderShop(state, handlers) {
   const root = document.querySelector("#landPanel");
