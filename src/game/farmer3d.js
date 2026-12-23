@@ -230,13 +230,27 @@ export class Farmer3D {
     this.grip = { x: (at.x + 1) / 2, y: (1 - at.y) / 2 };
   }
 
+  /** Passa a mão na cabeça do cachorro, à frente. reach: de 0, braço solto, a 1; stroke: de -1 a 1, vai e vem. */
+  petHead(reach, stroke) {
+    const ahead = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
+    // O braço do lado de quem joga, para a mão aparecer.
+    const bones = this.arms[ahead.x > 0 ? 1 : 0];
+    if (!bones.every(Boolean)) return;
+    const [upper, fore, hand] = bones, direction = (forward, up) => ahead.clone().multiplyScalar(forward).add(new THREE.Vector3(0, up, 0));
+    this.posed = bones.map(bone => [bone, bone.quaternion.clone()]);
+    this.aim(upper, fore, direction(1, 0.12 + stroke * 0.12));
+    this.aim(fore, hand, direction(1, 0.42 - stroke * 0.3));
+    for (const [bone, rest] of this.posed) bone.quaternion.copy(rest.clone().slerp(bone.quaternion, reach));
+  }
+
   /**
    * Desenha o personagem e devolve o canvas.
    * heading: ângulo em radianos (0 = de frente, positivo = virado para a direita da tela).
    * move: "idle", "walk", "crouch" ou "wave". progress: de 0 a 1 em "crouch" e "wave".
    * rod: segurando a vara de pesca, com que força puxa, de 0 a 1.
+   * pet: fazendo carinho, os valores de petHead.
    */
-  render({ heading = 0, move = "idle", progress = 0, milking = false, rod, now = performance.now(), size = 256 } = {}) {
+  render({ heading = 0, move = "idle", progress = 0, milking = false, rod, pet, now = performance.now(), size = 256 } = {}) {
     if (this.contextLost) throw new Error("Contexto WebGL perdido.");
     if (size !== this.size) {
       this.size = size;
@@ -264,11 +278,12 @@ export class Farmer3D {
       else if (key === move) action.time = Math.min(0.999, Math.max(0, progress)) * duration;
       action.setEffectiveWeight(this.weights[key] / total);
     }
-    // Desfaz a pose da vara: o movimento gravado só regrava os ossos que mudam.
+    // Desfaz a pose da vara ou do carinho: o movimento gravado só regrava os ossos que mudam.
     this.posed?.forEach(([bone, rest]) => bone.quaternion.copy(rest));
     this.posed = null;
     this.mixer.update(0);
     if (rod !== undefined) this.holdRod(rod);
+    if (pet) this.petHead(pet.reach, pet.stroke);
 
     this.milkBucket.visible = milking && !!this.hand;
     if (this.milkBucket.visible) {

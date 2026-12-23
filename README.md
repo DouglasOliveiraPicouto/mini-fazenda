@@ -22,7 +22,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Vendedor viajante: chega às quartas e aos sábados, das 18h às 20h, e, às vezes, depois da chuva, com sementes e enfeites que não há na Loja, sempre por moedas do jogo (`visitors.trader`, em `src/config.js`; regras em `src/systems/trader.js`).
 - Fábrica que transforma trigo em pão, leite em queijo, farinha e fubá em macarrão e broa, e frutas em sucos, geleias e bananada (receitas em `src/config.js`).
 - Plantadeira e colheitadeira: o personagem dirige por todos os canteiros, três fileiras por vez (`machine` em `items`, em `src/config.js`; caminho e desenho em `src/game/machines.js`).
-- Vacas, ovelhas que dão lã, cabras que dão leite de cabra, porcos que acham cogumelos, patas que botam ovos e um cachorro que segue o personagem.
+- Vacas, ovelhas que dão lã, cabras que dão leite de cabra, porcos que acham cogumelos, patas que botam ovos e um cachorro que passeia sozinho, descansa na casinha, se abriga nela quando chove e ganha carinho do personagem ao ser tocado.
 - Cavalo que leva as entregas: com ele, os vizinhos pagam mais nos pedidos (`orderBonus` em `animals`, em `src/config.js`).
 - Seis árvores frutíferas (maçã, banana, laranja, manga, jabuticaba e caju): a pessoa planta a muda, ela cresce e, adulta, dá frutas sem replantar (`tree` em `items`, em `src/config.js`; regras e desenho em `src/game/trees.js`).
 - Boi e bezerros: ao lado de um boi, a vaca fica prenhe, nasce um bezerro, e ele cresce e vira vaca ou boi (tempos e chance em `breeding`, em `src/config.js`; regras em `src/game/herd.js`).

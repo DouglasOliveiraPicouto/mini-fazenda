@@ -3,7 +3,7 @@ import { isoToScreen } from "./tiles.js";
 import * as scenery from "./scenery.js";
 import { herdSign } from "./herd.js";
 import { animalCellFree, animalReady, BUCKET_RADIUS, AnimalSprites, bubbleOffset } from "./animals.js";
-import { Strolls } from "./stroll.js";
+import { shelterCells, Strolls } from "./stroll.js";
 import { Dog } from "./dog.js";
 import { Cat, CritterSprites, HenFlock, hopSpaces } from "./critters.js";
 import { Dangers, distance } from "../systems/dangers.js";
@@ -146,6 +146,8 @@ export class FarmRenderer {
     this.isTending = null;
     this.dog = new Dog(() => { this.draw(); this.startAmbientAnimation(); });
     this.onDogTap = null;
+    // Devolve se o personagem está indo fazer carinho no cachorro, que então espera.
+    this.isCallingDog = null;
     // Bichos pequenos e os perigos (corvos, ratinho e lobo).
     this.critters = new CritterSprites(() => this.draw());
     this.cat = new Cat();
@@ -625,6 +627,11 @@ export class FarmRenderer {
         const covers=!isTree(inFront)||(itemReady(inFront)>0&&!plotReady(plot));
         if(inFront&&covers&&itemDepth(inFront)>plot.col+plot.row)plotIndex=-1;
       }
+      // O cachorro sentado na frente do canteiro também, se não há o que colher nem plantar ali.
+      if(plotIndex!==-1&&this.armedPlotIndex==null){
+        const plot=this.state.plots[plotIndex];
+        if(!this.sweepTask?.(plot)&&this.dogAt(point.x,point.y,plot,this.itemAt(point.x,point.y)))plotIndex=-1;
+      }
       // A parte alta de uma planta, acima do canteiro, também recebe o toque.
       if(plotIndex===-1&&bubbleIndex===-1&&this.armedPlotIndex==null&&!coolerHit&&this.animalAt(point.x,point.y)===-1&&(!this.itemAt(point.x,point.y)||isPath(this.itemAt(point.x,point.y)))&&!this.dogAt(point.x,point.y,null,null)&&!this.petAt("cat",point.x,point.y,null,null))plotIndex=this.plantAt(point.x,point.y);
       if(plotIndex!==-1){
@@ -1044,7 +1051,7 @@ export class FarmRenderer {
       } else if (finishedGesture?.type === "item-collect") {
         if (!p.moved) this.onItemCollect?.(finishedGesture.item);
       } else if (finishedGesture?.type === "dog-tap") {
-        if (!p.moved) { this.dog.pet(); this.onDogTap?.(); }
+        if (!p.moved) this.onDogTap?.();
       } else if (finishedGesture?.type === "cat-tap") {
         if (!p.moved) { this.cat.pet(); this.onCatTap?.(); }
       } else if (finishedGesture?.type === "threat-tap") {
@@ -1524,7 +1531,7 @@ export class FarmRenderer {
     const c = this.ctx;
     const { cols, rows, left, top } = this.gridSize();
     this.updateCritters();
-    this.dog.update(this.state.dog, this.dryPlayer(), { walking: !!this.playerMove, busy: !!(this.playerMove || this.playerAction) }, (col, row) => this.dogSpotCost(col, row), petSpots(this.state, "doghouse"));
+    this.updateDog();
     this.sky.update();
     this.afterRain.update(this.sky.rain > 0.3);
     this.drawBackground(c, cols, rows);
@@ -2311,6 +2318,27 @@ export class FarmRenderer {
     return kind==="dog"?this.dog.hit(dx,dy):this.critters.hit(kind,dx,dy+this.cat.lift);
   }
 
+  /** O passeio do cachorro. */
+  updateDog() {
+    const {state}=this;
+    this.dog.update(state.dog,state.player,{
+      raining:this.sky.rain>.15,called:!!this.isCallingDog?.(),homes:petSpots(state,"doghouse"),land:this.gridSize(),
+      shelters:()=>[...shelterCells(state)].map(([key,cost])=>{const [col,row]=key.split(",").map(Number);return {col,row,cost};}),
+      spotCost:(col,row)=>this.dogSpotCost(col,row),
+      route:(from,to)=>{
+        const path=this.findLandPath(to,from),end=path.at(-1)||{col:Math.round(from.col),row:Math.round(from.row)};
+        return end.col===to.col&&end.row===to.row?path:null;
+      }
+    });
+  }
+  /** O personagem chegou perto do cachorro: passa a mão na cabeça dele. */
+  petDog() {
+    const {player}=this.state,spot=this.dog.comeTo(player,(col,row)=>this.dogSpotCost(col,row));
+    this.playPlantingAnimation("petting");
+    // Quase de lado, para o braço aparecer.
+    this.playerHeading=Math.sign((spot.col-player.col)-(spot.row-player.row))*Math.PI*.42;
+  }
+
   /** Quanto um lugar é ruim para o cachorro sentar. */
   dogSpotCost(col,row) {
     const {cols,rows,left,top}=this.gridSize();
@@ -2689,7 +2717,7 @@ export class FarmRenderer {
     return {col:PIER.tip-left,row:PIER.row-top};
   }
   onPier() { const {left}=this.gridSize(); return this.state.player.col<-left-.5; }
-  /** O personagem ou, se ele está no píer, a beirada do terreno mais perto: é até onde o cachorro vai. */
+  /** O personagem ou, se ele está no píer, a beirada do terreno mais perto. */
   dryPlayer() {
     const {player}=this.state;
     return player&&this.onPier()?{...player,col:-this.gridSize().left}:player;
@@ -2855,7 +2883,7 @@ export class FarmRenderer {
       const dx=Math.round(target.col)-this.state.player.col,dy=Math.round(target.row)-this.state.player.row;
       if(dx||dy)this.playerHeading=Math.atan2(dx-dy,dx+dy);
     }
-    this.playerAction=action;const started=frameTime(),duration=(action==="harvesting"?1050:action==="milking"?1650:1350)*this.pace;
+    this.playerAction=action;const started=frameTime(),duration=action==="petting"?3300:(action==="harvesting"?1050:action==="milking"?1650:1350)*this.pace;
     const animate=now=>{
       if(this.playerAction!==action)return;
       this.playerActionProgress=Math.min(1,Math.max(0,(now-started)/duration));this.draw();
@@ -2942,7 +2970,7 @@ export class FarmRenderer {
       // Andar e trabalhar já redesenham a fazenda a cada quadro.
       if(this.playerMove||this.playerAction||!this.canvas.offsetParent)return;
       if(still&&!this.dangers.visit&&!this.fishing)return;
-      if(now-last<(this.trader.moving||this.dangers.visit||this.afterRain.flashing||this.fishing||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.wildlife.guest?.moving||this.hens.shown?.some(hen=>hen.moving)||this.strolls.moving?32:this.greetingStarted===null?80:32))return;
+      if(now-last<(this.trader.moving||this.dangers.visit||this.afterRain.flashing||this.fishing||this.dog.quarry||this.cat.hunting?0:this.dog.moving||this.cat.moving||this.wildlife.guest?.moving||this.hens.shown?.some(hen=>hen.moving)||this.strolls.moving?32:this.greetingStarted===null?80:32))return;
       last=now;this.draw();
     };
     requestAnimationFrame(animate);
@@ -2963,6 +2991,11 @@ export class FarmRenderer {
   farmerPose() {
     if(this.playerMove||this.playerAction)this.idleSince=null;
     if(this.playerMove)return {move:"walk"};
+    if(this.playerAction==="petting"){
+      // O braço sobe quando o cachorro senta, e desce no fim do carinho.
+      const petted=this.dog.petted(),reach=Math.max(0,Math.min(1,petted*7,(1-petted)*7));
+      return {move:"idle",pet:{reach:reach*reach*(3-2*reach),stroke:Math.sin(petted*Math.PI*8)}};
+    }
     if(this.playerAction)return {move:"crouch",progress:this.playerActionProgress,milking:this.playerAction==="milking"};
     if(this.greetingStarted!==null){
       const progress=(performance.now()-this.greetingStarted)/2900;

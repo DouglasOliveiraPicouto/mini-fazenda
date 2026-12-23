@@ -1,5 +1,5 @@
-// O cachorro da fazenda: anda atrás do personagem, senta por perto e gosta de carinho.
-// Com uma casinha, descansa nela quando o personagem fica parado.
+// O cachorro da fazenda: passeia sozinho, senta onde quer, descansa na casinha e se abriga nela
+// quando chove. Ao ser chamado para um carinho, espera o personagem chegar e senta ao lado dele.
 // Os quadros são gravados de um modelo 3D, em cinco direções; as outras três são espelhadas.
 const SHEET_URL = new URL("../../assets/cachorro-sprites.webp", import.meta.url).href;
 
@@ -10,18 +10,20 @@ const FEET = { x: 0.5, y: 0.805 };
 const POSE_FRAMES = 8;        // cada direção tem 8 quadros correndo e 8 sentado
 const SIT_MS = 95;
 export const PET_MS = 1500;
+const LONG_PET_MS = 2600;     // com a mão do personagem na cabeça dele
 
 // Distâncias em células, velocidades em células por segundo.
-const FOLLOW_FROM = 1.15;     // mais longe que isso, ele vem atrás
-const FOLLOW_UNTIL = 0.8;
-const SETTLE_MS = 500;        // tempo do personagem parado até ele escolher onde sentar
-const HOME_MS = 8000;         // tempo do personagem parado até ele ir para a casinha
-const MIN_SPEED = 2.6;
-const MAX_SPEED = 9;
+const STROLL_SPEED = 1.3;
+const HURRY_SPEED = 3.2;      // fugindo da chuva ou indo receber carinho
 const CHASE_SPEED = 7;
-/** Lugares ao lado e à frente do personagem, onde um não esconde o outro. */
-const SPOTS = [[0.55, -0.55], [-0.55, 0.55], [0.95, -0.15], [-0.15, 0.95], [0.9, 0.9]];
+const STRIDE = 8;             // quadros por célula andada
+const REACH = { least: 1.5, most: 7 }; // tamanho de um passeio
+const TRIES = 12;             // lugares sorteados para escolher aonde ir
+const OUTINGS = [3, 6];       // passeios entre um descanso e outro na casinha
+/** Ao lado do personagem na tela, um pouco atrás, para a mão aparecer na frente dele. */
+const PET_SPOTS = [{ col: 0.35, row: -0.39 }, { col: -0.39, row: 0.35 }];
 
+const between = (least, most) => least + Math.random() * (most - least);
 const distance = (a, b) => Math.hypot(a.col - b.col, a.row - b.row);
 /** Ângulo na tela: 0 = de frente, positivo = para a direita. */
 const headingTo = (from, to) => Math.atan2((to.col - from.col) - (to.row - from.row), (to.col - from.col) + (to.row - from.row));
@@ -61,28 +63,36 @@ export class Dog {
 
   reset(dog) {
     this.dog = dog;             // {col, row} dentro do progresso salvo
-    this.trail = [];            // por onde o personagem passou e ele ainda não
-    this.spot = null;
-    this.home = null;            // casinha onde ele está descansando
+    this.goal = null;
+    this.path = [];             // os pontos que faltam até onde ele vai
+    this.hurry = false;
+    this.until = 0;             // até quando fica parado
+    this.checkAt = 0;
+    this.home = null;           // a casinha onde ele está
+    this.trips = 0;
+    this.outings = Math.round(between(...OUTINGS));
+    this.raining = false;
+    this.coming = false;         // indo sentar ao lado do personagem
     this.moving = false;
-    this.standing = false;       // de pé, pronto para andar
-    this.following = false;
     this.heading = 0;
     this.stride = 0;
-    this.playerStillSince = null;
     this.pettedAt = -Infinity;
+    this.petMs = PET_MS;
     this.quarry = null;          // o lobo que ele está espantando
     this.lastUpdate = null;
   }
 
   /**
-   * dog e player: posições na fazenda. walking e busy: o personagem está andando; está
-   * andando ou trabalhando.
-   * spotCost(col, row): quanto o lugar é ruim para sentar; Infinity se não der.
+   * dog e player: posições na fazenda.
+   * called: o personagem está indo fazer carinho, e ele espera.
    * homes: o tapete na frente de cada casinha, {col, row, heading}.
+   * shelters(): sem casinha, onde se abrigar: [{col, row, cost}].
+   * land: { cols, rows, left, top }.   spotCost(col, row): quanto o lugar é ruim para sentar; Infinity se não der.
+   * route(from, to): os espaços do caminho, ou null se não houver.
    */
-  update(dog, player, { walking, busy }, spotCost, homes = [], now = performance.now()) {
-    if (dog !== this.dog) this.reset(dog);
+  update(dog, player, { raining, called, homes, shelters, land, spotCost, route }, now = performance.now()) {
+    const opening = dog !== this.dog;
+    if (opening) this.reset(dog);
     if (!dog || !player) return;
     const seconds = Math.min(0.1, (now - (this.lastUpdate ?? now)) / 1000);
     this.lastUpdate = now;
@@ -97,86 +107,174 @@ export class Dog {
       return;
     }
 
-    const last = this.trail.at(-1);
-    if (!last || distance(last, player) > 0.2) this.trail.push({ col: player.col, row: player.row });
-    if (busy) { this.playerStillSince = null; this.spot = null; }
-    else this.playerStillSince ??= now;
-
-    const away = distance(dog, player);
-    if (away > FOLLOW_FROM && !this.spot) this.following = true;
-    this.standing = walking;
-    if (away < FOLLOW_UNTIL && !walking) { this.following = false; this.trail.length = 0; }
-
-    if (!this.following && !this.spot && this.playerStillSince !== null && now - this.playerStillSince > SETTLE_MS) {
-      this.spot = this.chooseSpot(player, spotCost);
+    this.home = homes.find(home => distance(home, dog) < 0.06) || null;
+    if (opening) {
+      this.until = now + between(2000, 6000);
+      // Quem abre o jogo no meio da chuva já o encontra abrigado.
+      if (raining) {
+        this.path = this.wayToShelter(homes, shelters, spotCost, route) || [];
+        this.arrive();
+      }
+    } else if (raining !== this.raining) {
+      if (!this.coming) this.stop();
+      this.until = now + (raining ? between(200, 1200) : between(2000, 8000));
     }
-    // Parado há mais tempo, vai para a casinha mais perto; quando o personagem anda, ele volta.
-    if (this.home && !homes.some(home => distance(home, this.home) < 0.01)) { this.home = null; this.spot = null; }
-    if (busy) this.home = null;
-    else if (homes.length && !this.home && now - this.playerStillSince > HOME_MS) {
-      this.home = homes.map(home => ({ home, away: distance(home, dog) })).sort((a, b) => a.away - b.away)[0].home;
-      this.spot = this.home; this.following = false; this.trail.length = 0;
+    this.raining = raining;
+
+    if (called && !this.coming) {
+      this.stop();
+      this.until = now + 1500;
+      this.heading = this.home ? this.home.heading : this.facing(player);
     }
+    // Algo foi colocado em cima do lugar em que ele está.
+    if (!this.path.length && !this.home && now > this.checkAt) {
+      this.checkAt = now + 1000;
+      if (spotCost(dog.col, dog.row) === Infinity) this.until = Math.min(this.until, now);
+    }
+    if (!this.path.length && !called && now >= this.until) this.decide({ homes, shelters, land, spotCost, route }, player, now);
     // Com movimento reduzido, ele aparece direto no lugar.
-    if (this.still && this.playerStillSince !== null) {
-      const { col, row } = this.home || this.chooseSpot(player, spotCost);
-      Object.assign(dog, { col, row });
-      this.trail.length = 0; this.following = false; this.moving = false; this.standing = false;
-      this.heading = this.restHeading(player);
-      return;
-    }
+    if (this.still && this.path.length) this.arrive();
+    this.walk((this.hurry ? HURRY_SPEED : STROLL_SPEED) * seconds, player, now);
+  }
 
-    // Andando juntos, ele acerta o passo e mantém distância; depois, chega até o lugar dele.
-    const speed = walking ? (away - FOLLOW_UNTIL) * 9 : Math.max(MIN_SPEED, away * 3.2);
-    let budget = Math.max(0, Math.min(MAX_SPEED, speed)) * seconds;
-    const wanted = this.following || (this.spot && distance(dog, this.spot) > 0.02);
-    this.moving = !!wanted;
-    while (wanted && budget > 0) {
-      const target = this.following ? this.trail[0] || player : this.spot;
-      const left = distance(dog, target);
+  /** Anda pelo caminho. Ao chegar, decide quanto tempo fica. */
+  walk(budget, player, now) {
+    const { dog } = this;
+    const going = this.moving || this.coming;
+    this.moving = this.path.length > 0;
+    while (this.path.length && budget > 0) {
+      const [target] = this.path, left = distance(dog, target), step = Math.min(left, budget);
       if (left > 0.02) this.heading = headingTo(dog, target);
-      const step = Math.min(left, budget);
       if (left > 0) {
         dog.col += (target.col - dog.col) * step / left;
         dog.row += (target.row - dog.row) * step / left;
-        this.stride += Math.min(step * 8, seconds * 28);
+        this.stride += step * STRIDE;
       }
       budget -= step;
-      if (left - step > 0.001) break;
-      if (!this.following || !this.trail.length) break;
-      this.trail.shift();
+      if (left - step < 0.001) this.path.shift();
     }
-    if (!this.moving && !this.standing) this.heading = this.restHeading(player);
+    if (this.path.length || !going) return;
+    this.moving = false;
+    if (this.coming) {
+      this.coming = false;
+      this.pet(LONG_PET_MS, now);
+      this.heading = headingTo(dog, player);
+      this.until = now + LONG_PET_MS + 1500;
+      return;
+    }
+    const mat = this.goal?.heading !== undefined && distance(dog, this.goal) < 0.01;
+    if (mat) { this.trips = 0; this.outings = Math.round(between(...OUTINGS)); }
+    this.heading = mat ? this.goal.heading : this.facing(player);
+    this.until = now + (mat ? between(25000, 45000) : between(4000, 11000));
+  }
+
+  /** Aparece direto no fim do caminho. */
+  arrive() {
+    if (this.path.length) Object.assign(this.dog, { col: this.path.at(-1).col, row: this.path.at(-1).row });
+    this.path = [];
+    this.moving = true; // `walk` completa a chegada
+  }
+
+  /** Escolhe o que fazer agora que está parado. */
+  decide({ homes, shelters, land, spotCost, route }, player, now) {
+    if (this.raining) {
+      const way = this.wayToShelter(homes, shelters, spotCost, route);
+      if (way?.length) this.go(way, true); else this.until = now + 3000;
+      return;
+    }
+    if (this.trips >= this.outings && !this.home) {
+      const way = this.wayHome(homes, route);
+      if (way) { this.go(way); return; }
+    }
+    const way = this.outing(land, player, spotCost, route);
+    if (way) { this.trips++; this.go(way); } else this.until = now + 3000;
+  }
+
+  stop() { this.path = []; this.moving = false; }
+  go(path, hurry = false) { this.path = path; this.goal = path.at(-1); this.hurry = hurry; }
+
+  /** O espaço na frente de uma casinha: o tapete fica um pouco para o lado dele. */
+  static doorOf(home) { return { col: Math.ceil(home.col), row: Math.ceil(home.row) }; }
+
+  /** O da casinha onde ele está, ou null. */
+  get door() { return this.home && Dog.doorOf(this.home); }
+
+  /** O caminho até um espaço. Da casinha, ele sai pela frente. */
+  wayTo(goal, route) {
+    const { door } = this;
+    if (!door) return route(this.dog, goal);
+    const way = route(door, goal);
+    return way && [door, ...way];
+  }
+
+  /** O caminho até o tapete da casinha mais perto que ele alcança. */
+  wayHome(homes, route) {
+    for (const home of [...homes].sort((a, b) => distance(a, this.dog) - distance(b, this.dog))) {
+      const way = this.wayTo(Dog.doorOf(home), route);
+      if (way) return [...way, home];
+    }
+    return null;
+  }
+
+  /** Na chuva: a casinha ou, sem ela, o abrigo mais perto. Vazio se já está abrigado; null se não há. */
+  wayToShelter(homes, shelters, spotCost, route) {
+    if (this.home) return [];
+    const way = this.wayHome(homes, route);
+    if (way) return way;
+    const spots = shelters().map(spot => ({ spot, cost: spot.cost + distance(spot, this.dog) })).sort((a, b) => a.cost - b.cost);
+    for (const { spot } of spots) {
+      if (distance(spot, this.dog) < 0.1) return [];
+      const path = spotCost(spot.col, spot.row) < Infinity && this.wayTo(spot, route);
+      if (path) return path;
+    }
+    return null;
+  }
+
+  /** Um passeio até um lugar livre, de preferência longe dos canteiros e das cercas. */
+  outing({ cols, rows, left, top }, player, spotCost, route) {
+    const spots = [];
+    for (let i = 0; i < TRIES; i++) {
+      const spot = { col: Math.floor(Math.random() * cols) - left, row: Math.floor(Math.random() * rows) - top };
+      const far = distance(spot, this.dog), cost = spotCost(spot.col, spot.row);
+      if (far < REACH.least || far > REACH.most || cost === Infinity || distance(spot, player) < 1) continue;
+      spots.push({ spot, cost });
+    }
+    for (const { spot } of spots.sort((a, b) => a.cost - b.cost).slice(0, 3)) {
+      const way = this.wayTo(spot, route);
+      if (way?.length) return way;
+    }
+    return null;
+  }
+
+  /** O personagem chegou: ele vem sentar ao lado para receber o carinho. Devolve o lugar. */
+  comeTo(player, spotCost) {
+    const [spot] = PET_SPOTS.map(({ col, row }) => ({ col: player.col + col, row: player.row + row }))
+      .map(spot => ({ spot, cost: Math.min(9, spotCost(spot.col, spot.row)) + distance(spot, this.dog) }))
+      .sort((a, b) => a.cost - b.cost).map(({ spot }) => spot);
+    this.go([spot], true);
+    this.coming = true;
+    return spot;
   }
 
   /** Sentado, olha para quem joga, um pouco virado para o personagem. */
-  restHeading(player) {
-    if (this.home) return this.home.heading;
+  facing(player) {
     const side = (this.dog.col - player.col) - (this.dog.row - player.row);
     return Math.abs(side) < 0.4 ? 0 : -Math.sign(side) * Math.PI / 4;
   }
 
-  chooseSpot(player, spotCost) {
-    let best = { col: this.dog.col, row: this.dog.row }, bestCost = Infinity;
-    SPOTS.forEach(([col, row], index) => {
-      const spot = { col: player.col + col, row: player.row + row };
-      const cost = spotCost(spot.col, spot.row) + index * 0.4 + distance(spot, this.dog) * 0.5;
-      if (cost < bestCost) { best = spot; bestCost = cost; }
-    });
-    return best;
-  }
-
-  /** Corre atrás do lobo; com null, volta para perto do personagem. */
+  /** Corre atrás do lobo; com null, volta a passear. */
   chase(quarry) {
     if (quarry === this.quarry) return;
     this.quarry = quarry;
-    this.trail.length = 0;
-    this.spot = null;
-    this.home = null;
-    this.following = !quarry;
+    this.stop();
+    this.coming = false;
+    this.until = 0;
   }
 
-  pet(now = performance.now()) { this.pettedAt = now; }
+  /** ms: quanto dura. */
+  pet(ms = PET_MS, now = performance.now()) { this.pettedAt = now; this.petMs = ms; this.until = Math.max(this.until, now + ms); }
+  /** Quanto do carinho já passou, de 0 a 1. */
+  petted(now = performance.now()) { return Math.min(1, (now - this.pettedAt) / this.petMs); }
 
   get ready() { return this.sheet.complete && this.sheet.naturalWidth > 0; }
 
@@ -185,12 +283,13 @@ export class Dog {
   draw(c, x, y, scale, lift = 0, now = performance.now()) {
     const turn = Math.atan2(Math.sin(this.heading), Math.cos(this.heading));
     const direction = Math.round(Math.abs(turn) / (Math.PI / 4));
-    const pose = this.moving || this.standing
+    const pose = this.moving
       ? Math.floor(this.stride) % POSE_FRAMES
       : POSE_FRAMES + (this.still ? 0 : Math.floor(now / SIT_MS) % POSE_FRAMES);
     const frame = direction * POSE_FRAMES * 2 + pose;
-    const petted = (now - this.pettedAt) / PET_MS, happy = petted < 1;
-    const hop = happy && !this.still ? Math.abs(Math.sin(petted * Math.PI * 4)) * 5 * (1 - petted) : 0;
+    const petted = this.petted(now), happy = petted < 1, held = this.petMs === LONG_PET_MS;
+    // Com a mão do personagem na cabeça, ele fica quietinho.
+    const hop = happy && !held && !this.still ? Math.abs(Math.sin(petted * Math.PI * 4)) * 5 * (1 - petted) : 0;
 
     c.save();
     c.translate(x, y);
@@ -204,7 +303,7 @@ export class Dog {
       c.drawImage(this.sheet, (frame % SHEET_COLS) * FRAME, Math.floor(frame / SHEET_COLS) * FRAME, FRAME, FRAME, -BOX * FEET.x, -BOX * FEET.y - hop, BOX, BOX);
       c.restore();
     }
-    if (happy) drawHearts(c, petted);
+    if (happy) drawHearts(c, held ? petted * 2 % 1 : petted);
     if (this.quarry && Math.floor(now / 350) % 2 === 0) drawShout(c, "Au!", 14, -46);
     c.restore();
   }
