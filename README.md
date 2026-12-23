@@ -15,6 +15,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Cinco estilos de cerca: a de madeira, a tela que segura as galinhas, a cerquinha branca, a cerca viva e a mureta de pedra, com porteira que combina com cada um.
 - Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, ovelhas e porcos; a casa tem uma cozinha com quatro receitas.
 - Fábrica que transforma trigo em pão, leite em queijo e frutas em sucos, geleias e bananada (receitas em `src/config.js`).
+- Plantadeira e colheitadeira: o personagem dirige por todos os canteiros, três fileiras por vez (`machine` em `items`, em `src/config.js`; caminho e desenho em `src/game/machines.js`).
 - Vacas, ovelhas que dão lã, porcos que acham cogumelos e um cachorro que segue o personagem.
 - Seis árvores frutíferas (maçã, banana, laranja, manga, jabuticaba e caju): a pessoa planta a muda, ela cresce e, adulta, dá frutas sem replantar (`tree` em `items`, em `src/config.js`; regras e desenho em `src/game/trees.js`).
 - Boi e bezerros: ao lado de um boi, a vaca fica prenhe, nasce um bezerro, e ele cresce e vira vaca ou boi (tempos e chance em `breeding`, em `src/config.js`; regras em `src/game/herd.js`).

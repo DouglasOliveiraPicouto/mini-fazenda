@@ -109,8 +109,9 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
       if (left < list.scrollLeft || left + width > list.scrollLeft + list.clientWidth) list.scrollLeft = left - (list.clientWidth - width) / 2;
     },
     hide() { root.hidden = true; },
-    update(state, active) {
-      title.textContent = active ? "Toque ou passe o dedo nos canteiros" : "O que você quer plantar?";
+    /** `ask`: outra pergunta no lugar da de sempre. */
+    update(state, active, ask) {
+      title.textContent = ask ? ask : active ? "Toque ou passe o dedo nos canteiros" : "O que você quer plantar?";
       for (const [key, button] of buttons) {
         const crop = crops[key], stock = state.seeds[key] || 0;
         button.classList.toggle("active", key === active);

@@ -8,7 +8,7 @@
 const KEY = "mini-fazenda-som-v1";
 const FILES = "./assets/sons/";
 const EFFECTS = ["plantar", "colher", "moedas", "pagar", "pronto", "colocar", "martelo", "recolher", "toque", "agua", "fisgada",
-  "nivel", "presente", "vaca", "ovelha", "porco", "cachorro", "gato", "galinha", "corvo", "ratinho", "lobo"];
+  "nivel", "presente", "vaca", "ovelha", "porco", "cachorro", "gato", "galinha", "corvo", "ratinho", "lobo", "buzina"];
 const MUSIC_VOLUME = .75;
 const MUSIC_REST = [20, 40];      // segundos só com o ambiente entre uma música e outra
 const LOOPS = { chuva: 1, noite: .7, dia: .7 };
@@ -34,6 +34,7 @@ export function createSound({ onChange = () => {} } = {}) {
 
   let context = null, buses = null, lastEffect = -1, before = null, nextCall = 0;
   let song = null, songTimer = 0, songWanted = false;
+  let engine = null, driving = false;
   let scene = { rain: false, night: false };
   const buffers = new Map();      // nome -> promessa do som pronto para tocar
   const ready = new Map();        // nome -> som pronto
@@ -157,6 +158,26 @@ export function createSound({ onChange = () => {} } = {}) {
     source.connect(gain).connect(buses.effects);
     source.start();
   }
+  /** Motor da plantadeira e da colheitadeira, enquanto trabalham. */
+  function motor(on) {
+    if (engine) {
+      engine.gain.gain.setTargetAtTime(0, context.currentTime, .15);
+      engine.source.stop(context.currentTime + 1);
+      engine = null;
+    }
+    driving = on;
+    if (!on || !context || !wantsEffects()) return;
+    load("motor").then(buffer => {
+      if (!driving || engine) return;
+      const gain = context.createGain(), source = context.createBufferSource();
+      gain.gain.value = 0;
+      gain.gain.setTargetAtTime(.5, context.currentTime, .2);
+      Object.assign(source, { buffer, loop: true, loopStart: LOOP_EDGE, loopEnd: buffer.duration - LOOP_EDGE });
+      source.connect(gain).connect(buses.effects);
+      source.start(0, LOOP_EDGE);
+      engine = { source, gain };
+    }).catch(() => {});
+  }
   function animal(type, volume = 1) {
     const [name, pitch] = VOICES[type] || [];
     if (name) play(name, { volume, pitch });
@@ -175,6 +196,7 @@ export function createSound({ onChange = () => {} } = {}) {
     prefs,
     play,
     animal,
+    motor,
     /** Liga ou desliga tudo. Com música e sons desligados um a um, ligar traz os dois. */
     toggle() {
       const on = !(prefs.on && (prefs.music || prefs.effects));

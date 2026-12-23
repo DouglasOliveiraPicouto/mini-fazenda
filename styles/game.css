@@ -230,6 +230,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .item-bar{flex-wrap:wrap;justify-content:flex-end;padding:10px}
 .item-bar strong{flex:1 1 100%;padding-left:4px}
 .item-bar button[hidden]{display:none}
+@media(max-width:350px){.item-bar{gap:5px}.item-bar button{padding-inline:9px}}
 html.wide .item-bar{flex-wrap:nowrap}
 html.wide .item-bar strong{flex:0 1 auto}
 

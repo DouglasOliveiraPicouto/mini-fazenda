@@ -4,6 +4,7 @@ import { CONFIG } from "../config.js";
 import { eggSeconds, isCoop, isScared, layingTime, setLayingTime } from "./coop.js";
 import { canDeliver, isBuilding, isBuilt, isUnderWork, stagesDone } from "./buildings.js";
 import { isFactory, isWorking, jobsDone } from "./factory.js";
+import { isMachine, MachineSprites } from "./machines.js";
 import { isTree, treeLook, TreeSprites } from "./trees.js";
 
 const SHEET_URL = new URL("../../assets/itens-sprites.webp", import.meta.url).href;
@@ -32,9 +33,9 @@ for (let i = 0; i < 5; i++) OWN_IMAGE[FRAMES.house + i] = ["house", i];
 for (let i = 0; i < 4; i++) OWN_IMAGE[FRAMES.barn + i] = ["barn", i];
 const MASK_ROWS = 7;            // os quadros da folha e as linhas da fábrica e das casinhas, dos enfeites raros, da casa e do celeiro
 /** Tamanho da sombra dos itens que ocupam menos chão. */
-const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25 };
+const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25, planter: 2, harvester: 2 };
 /** Itens desenhados maiores que o quadro. O resfriador ocupa a célula de ponta a ponta; os prédios, 2 × 2 células. */
-const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4 };
+const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, harvester: 2.4 };
 const BUBBLE_LIFT = { cooler: 22, factory: 74 }; // o balão acompanha a altura do item
 const SITE_LIFT = [-14, -4, 42, 60];             // e, na casa e no celeiro, a de cada etapa
 const TREE_LIFT = 50;                            // por cima da copa
@@ -193,6 +194,7 @@ export class ItemSprites {
     this.sheet.onerror = () => console.warn("Não foi possível carregar a imagem dos itens.");
     this.sheet.src = SHEET_URL;
     this.trees = new TreeSprites(onReady);
+    this.machines = new MachineSprites(onReady);
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
     for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
@@ -229,7 +231,7 @@ export class ItemSprites {
     c.restore();
   }
 
-  draw(c, x, y, scale, item, { selected = false, preview = false } = {}) {
+  draw(c, x, y, scale, item, { selected = false, preview = false, drive = null } = {}) {
     const tree = isTree(item) && treeLook(item, itemReady(item) > 0);
     const size = SIZE[item.type] || 1, shadow = (tree ? this.trees.shadow(tree) : SHADOW[item.type] || size) * scale;
     c.save();
@@ -241,6 +243,7 @@ export class ItemSprites {
     }
     if (preview) c.globalAlpha = 0.85;
     if (tree) this.trees.draw(c, x, y, scale, item, tree);
+    else if (isMachine(item)) this.machines.draw(c, x, y, scale, item, drive);
     else this.drawFrame(c, itemFrame(item), x, y, scale * size, item.flip);
     c.restore();
     const chimney = CHIMNEY[item.type];
@@ -288,6 +291,7 @@ export class ItemSprites {
 
   hit(dx, dy, item) {
     if (isTree(item)) return this.trees.hit(dx, dy, item, treeLook(item, itemReady(item) > 0));
+    if (isMachine(item)) return this.machines.hit(dx, dy, item);
     const drawn = SIZE[item.type] || 1;
     dx /= drawn; dy /= drawn;
     if (!this.masks) return Math.abs(dx) < 25 && dy > -50 && dy < 12;
