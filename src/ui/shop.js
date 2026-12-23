@@ -41,10 +41,10 @@ const CATEGORIES = {
   animals: { name: "Animais", picture: "cow", cards: state => [...Object.keys(CONFIG.animals).filter(key => !CONFIG.animals[key].born).map(key => animalCard(state, key)), ...itemsWhere(item => item.pet).map(key => itemCard(state, key))] },
   seeds: { name: "Sementes", emoji: "🌾", cards: state => [...Object.keys(CONFIG.crops).map(key => seedCard(state, key)), formulaCard(state)] },
   trees: { name: "Árvores", emoji: "🌳", cards: state => itemsWhere(item => item.tree).map(key => treeCard(state, key)) },
-  build: { name: "Construir", picture: "house", cards: state => itemsWhere(item => item.stages || item.stall).flatMap(key => key === "house" ? houseCards(state) : [itemCard(state, key)]) },
+  build: { name: "Construir", picture: "house", cards: state => itemsWhere(item => item.stages || item.stall || item.shelter).flatMap(key => key === "house" ? houseCards(state) : [itemCard(state, key)]) },
   produce: {
     name: "Produção", picture: "coop",
-    cards: state => [...itemsWhere(item => !item.decor && !item.edge && !item.pet && !item.stages && !item.stall && !item.tree).map(key => itemCard(state, key)), coolerCard(state)]
+    cards: state => [...itemsWhere(item => !item.decor && !item.edge && !item.pet && !item.stages && !item.stall && !item.shelter && !item.tree).map(key => itemCard(state, key)), coolerCard(state)]
   },
   decor: { name: "Enfeites", picture: "flowers", cards: state => [...itemsWhere(item => item.decor && !item.rare).map(key => itemCard(state, key)), bridgeCard(state), ...itemsWhere(item => item.rare).map(key => itemCard(state, key))] },
   land: {
@@ -87,8 +87,9 @@ function card({ art, name, text, owned = 0, locked = false, actions }) {
   return `<li class="shop-card${locked ? " locked" : ""}">${owned ? `<span class="shop-owned">Tem ${owned}</span>` : ""}${art}<b>${name}</b><small>${text}</small><span class="shop-actions">${actions}</span></li>`;
 }
 
-/** A banca tem imagem própria, em assets/banca.webp. */
-const itemPicture = key => CONFIG.items[key].stall ? `<span class="shop-picture shop-stall" aria-hidden="true"></span>` : picture(key);
+/** A banca e o telheiro têm imagem própria, em assets/banca.webp e assets/telheiro.webp. */
+const itemPicture = key => CONFIG.items[key].stall ? `<span class="shop-picture shop-stall" aria-hidden="true"></span>`
+  : CONFIG.items[key].shelter ? `<span class="shop-picture shop-shed" aria-hidden="true"></span>` : picture(key);
 
 /* ---------- cartões ---------- */
 function animalCard(state, key) {

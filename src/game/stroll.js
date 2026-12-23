@@ -1,5 +1,5 @@
 // O passeio das vacas, dos bois e dos bezerros: andam um pouco em volta do lugar deles, pastam e
-// voltam. Com chuva, procuram abrigo junto da casa, do celeiro, da fábrica ou de uma árvore.
+// voltam. Com chuva, procuram abrigo embaixo do telheiro ou junto da casa, do celeiro, da fábrica ou de uma árvore.
 //
 // O lugar do animal (animal.col e animal.row, que a pessoa escolhe e que é salvo) não muda: é
 // para lá que ele volta, e é o que vale para o boi e a vaca estarem juntos (src/game/herd.js).
@@ -10,6 +10,7 @@ import { isBuilding, isBuilt } from "./buildings.js";
 import { edgeBetween } from "./fences.js";
 import { isFactory } from "./factory.js";
 import { edgeKey, itemCells, itemSize } from "./items.js";
+import { isShed } from "./shed.js";
 import { isTree, treeLook } from "./trees.js";
 
 const REACH = 2;                  // até quantos espaços do lugar dele o animal vai
@@ -223,7 +224,7 @@ class Ground {
     this.places = herd.map(({ place }) => place);
     this.homes = new Map(this.places.map(place => [keyOf(place.home), place]));
     this.paths = new Set();
-    for (const item of state.items || []) for (const cell of itemCells(item)) (CONFIG.items[item.type].paving ? this.paths : this.blocked).add(keyOf(cell));
+    for (const item of state.items || []) if (!isShed(item)) for (const cell of itemCells(item)) (CONFIG.items[item.type].paving ? this.paths : this.blocked).add(keyOf(cell));
     if (state.dairyCooler) this.blocked.add(keyOf(homeOf(state.dairyCooler)));
     for (const animal of state.animals) if (!walks(animal)) this.blocked.add(keyOf(homeOf(animal)));
     this.standing = new Map();
@@ -304,7 +305,8 @@ class Ground {
     const add = (col, row, cost) => { const key = keyOf({ col, row }); cells.set(key, Math.min(cost, cells.get(key) ?? Infinity)); };
     for (const item of this.state.items || []) {
       const { col, row } = item;
-      if (isBuilding(item) ? isBuilt(item) : isFactory(item)) {
+      if (isShed(item)) for (const cell of itemCells(item)) add(cell.col, cell.row, 0);
+      else if (isBuilding(item) ? isBuilt(item) : isFactory(item)) {
         // Nos dois lados da frente: atrás do prédio ninguém os veria.
         const size = itemSize(item), cost = item.type === "barn" ? 0 : 3;
         for (let i = 0; i < size; i++) { add(col + size, row + i, cost); add(col + i, row + size, cost); }

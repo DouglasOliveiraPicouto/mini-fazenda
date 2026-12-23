@@ -14,6 +14,7 @@ import { landPrice, plotReady } from "../systems/economy.js";
 import { PlantSprites, plantLook } from "./plants.js";
 import { Drive, machineLight } from "./machines.js";
 import { isPath } from "./plaza.js";
+import { isShed, underShed } from "./shed.js";
 import { growthLeft, isTree } from "./trees.js";
 import { Sky } from "./sky.js";
 import { FIND_SPOTS } from "../systems/finds.js";
@@ -36,6 +37,7 @@ const EDGE = 72, EDGE_SLOW = 160, EDGE_FAST = 900;
 const frameTime = () => document.timeline?.currentTime ?? performance.now();
 /** Tempo para andar de um espaço ao outro, em milissegundos. */
 const stepTime = (from, to) => Math.max(240, Math.hypot(to.col - from.col, to.row - from.row) * 360);
+const SHED_FRONT = 0.1; // quanto a frente do telheiro fica à frente do fundo dele, na fila do desenho
 const JUMP_COST = 60; // passos que o personagem anda a mais para não pular uma cerca
 /** Quanto maior, mais à frente na tela. O caminho de pedra é chão: fica atrás de tudo. */
 const itemDepth = item => { if (isPath(item)) return -Infinity; const { col, row } = itemCenter(item); return col + row; };
@@ -634,7 +636,7 @@ export class FarmRenderer {
         return;
       }
       // Uma cerca na beira do caminho recebe o toque dado nela.
-      if (item && !(isPath(item) && this.fenceAt(point.x, point.y) !== -1) && !(animal && (isTree(item) || standing.col + standing.row > itemDepth(item)))) {
+      if (item && !(isPath(item) && this.fenceAt(point.x, point.y) !== -1) && !(animal && (isTree(item) || standing.col + standing.row > itemDepth(item) || this.belowRoof(item, standing, point.x, point.y)))) {
         this.selectedAnimalIndex = null;
         this.gesture = { type: "item-tap", item, pointerId: e.pointerId };
         return;
@@ -1277,6 +1279,13 @@ export class FarmRenderer {
     };
   }
 
+  /** O toque é em quem está embaixo do telheiro, e não no telhado? */
+  belowRoof(item, place, screenX, screenY) {
+    if (!isShed(item) || !place || !underShed(item, place)) return false;
+    const { dx, dy } = this.itemOffset(item, screenX, screenY);
+    return !this.items.sheds.hitRoof(dx, dy, item);
+  }
+
   /** Item sob o ponto da tela, começando pelo mais à frente. */
   findItem(test) {
     return (this.state?.items || []).filter(item => item !== this.drive?.item).sort((a, b) => isPath(a) - isPath(b) || itemDepth(b) - itemDepth(a)).find(test) || null;
@@ -1520,7 +1529,8 @@ export class FarmRenderer {
     // de profundidade. Quanto mais ao sul (maior Y de contato com o chão),
     // mais à frente o elemento deve ser desenhado.
     const renderQueue=[];
-    const addLayer=(depth,draw,kind)=>renderQueue.push({depth,draw,kind});
+    // `at`: o lugar, em espaços, de quem pode estar embaixo de um telheiro.
+    const addLayer=(depth,draw,kind,at=null)=>renderQueue.push({depth,draw,kind,at});
 
     // Construções: a base do edifício é seu ponto de contato com o chão.
     for(const name of ["house","barn"]){
@@ -1545,11 +1555,11 @@ export class FarmRenderer {
       const place=this.animalPlace(animal,index),p=this.tileGround(place.col+left,place.row+top);
       addLayer(p.y,()=>{
         this.animals.draw(c,p.x,p.y,this.scale,animal,index,place,{selected:index===this.selectedAnimalIndex});
-      },"animal");
+      },"animal",place);
     });
     if(this.gesture?.type==="animal-drag" && this.animalMovePreview){
       const p=this.tileGround(this.animalMovePreview.col+left,this.animalMovePreview.row+top),index=this.gesture.animalIndex;
-      addLayer(p.y,()=>this.animals.draw(c,p.x,p.y,this.scale,this.state.animals[index],index,this.strolls.resting(this.state.animals[index],index),{selected:true,preview:true}),"animal-preview");
+      addLayer(p.y,()=>this.animals.draw(c,p.x,p.y,this.scale,this.state.animals[index],index,this.strolls.resting(this.state.animals[index],index),{selected:true,preview:true}),"animal-preview",this.animalMovePreview);
     }
 
     if(this.state.dairyCooler){
@@ -1560,8 +1570,21 @@ export class FarmRenderer {
     // Itens da loja. O que está mudando de lugar aparece só na posição nova.
     const ghost=this.itemGhost;
     if(ghost||this.selectedItem)this.drawReach(c,ghost||this.selectedItem);
+    const sheds=[];
     for(const item of [...(this.state.items||[]).filter(item=>!isPath(item)&&item!==ghost?.item&&item!==this.drive?.item),...(ghost?[ghost]:[])]){
       const center=itemCenter(item),p=this.tileGround(center.col+left,center.row+top);
+      if(isShed(item)){
+        const marks={selected:item===this.selectedItem||item===ghost,preview:item===ghost};
+        addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,item,{...marks,part:"back"}),"item");
+        addLayer(p.y+SHED_FRONT,()=>{
+          c.save();
+          c.globalAlpha*=this.shedAlpha(item,item===ghost);
+          this.items.draw(c,p.x,p.y,this.scale,item,{part:"front"});
+          c.restore();
+        },"item");
+        sheds.push({item,y:p.y});
+        continue;
+      }
       addLayer(p.y,()=>{
         c.save();
         if(isTree(item)&&item!==ghost)c.globalAlpha*=this.treeAlpha(p,item);
@@ -1621,20 +1644,20 @@ export class FarmRenderer {
       addLayer(p.y,()=>{
         this.drawFarmer(c,p.x,p.y-pierLift(this.state.player.col+left)*this.scale,this.playerMove?hopLift(this.state,this.state.player):0);
         if(this.fishing&&this.state.pond)this.atLake(c,()=>this.lake.drawTackle(c,this.fishing,this.rodHand));
-      },"farmer");
+      },"farmer",this.state.player);
     }
 
     if(this.state.dog){
       const p=this.petPosition("dog");
-      addLayer(p.y,()=>this.dog.draw(c,p.x,p.y,this.scale,this.dog.moving?hopLift(this.state,this.state.dog):0),"dog");
+      addLayer(p.y,()=>this.dog.draw(c,p.x,p.y,this.scale,this.dog.moving?hopLift(this.state,this.state.dog):0),"dog",this.state.dog);
     }
     if(this.state.cat){
       const p=this.petPosition("cat");
-      addLayer(p.y,()=>this.cat.draw(c,this.critters,p.x,p.y,this.scale,this.cat.moving?hopLift(this.state,this.state.cat):0),"cat");
+      addLayer(p.y,()=>this.cat.draw(c,this.critters,p.x,p.y,this.scale,this.cat.moving?hopLift(this.state,this.state.cat):0),"cat",this.state.cat);
     }
     for(const hen of this.hens.shown||[]){
       const p=this.tileGround(hen.col+left,hen.row+top);
-      addLayer(p.y,()=>this.critters.draw(c,"hen",p.x,p.y,this.scale,hen.moving?{...hen,z:hopSpaces(hopLift(this.state,hen))}:hen),"hen");
+      addLayer(p.y,()=>this.critters.draw(c,"hen",p.x,p.y,this.scale,hen.moving?{...hen,z:hopSpaces(hopLift(this.state,hen))}:hen),"hen",hen);
     }
     for(const {spot,look} of this.finds()){
       const p=this.findPosition(spot);
@@ -1652,7 +1675,13 @@ export class FarmRenderer {
       if(actor.delay>0)continue;
       const p=this.tileGround(actor.col+left,actor.row+top),size=this.scale*farScale(this.dangers.toForest(actor));
       const z=actor.z+(actor.kind==="crow"||actor.mode==="busy"?0:hopSpaces(hopLift(this.state,actor)));
-      addLayer(p.y,()=>actor.carrying?this.critters.drawThief(c,p.x,p.y,size,{...actor,z}):this.critters.draw(c,actor.kind,p.x,p.y,size,{...actor,z,moving:actor.mode!=="busy",phase:actor.index*3}),actor.kind);
+      addLayer(p.y,()=>actor.carrying?this.critters.drawThief(c,p.x,p.y,size,{...actor,z}):this.critters.draw(c,actor.kind,p.x,p.y,size,{...actor,z,moving:actor.mode!=="busy",phase:actor.index*3}),actor.kind,actor);
+    }
+
+    // Quem está embaixo de um telheiro fica entre as duas partes dele, na ordem de sempre entre si.
+    if(sheds.length)for(const layer of renderQueue){
+      const shed=layer.at&&sheds.find(({item})=>underShed(item,layer.at));
+      if(shed)layer.depth=shed.y+SHED_FRONT*(0.5+Math.max(-0.45,Math.min(0.45,(layer.depth-shed.y)/(this.tileH*4))));
     }
 
     // Ordem estável para elementos na mesma profundidade.
@@ -1928,6 +1957,14 @@ export class FarmRenderer {
     return this.fade(tree, target);
   }
 
+  /** O telhado também, para mostrar o personagem, o animal tocado ou o lugar onde soltar um deles. */
+  shedAlpha(shed, ghost) {
+    const chosen = this.state.animals?.[this.selectedAnimalIndex], under = place => !!place && underShed(shed, place);
+    const show = this.gesture?.type === "animal-drag" || under(this.state.player) || chosen && under(this.animalPlace(chosen, this.selectedAnimalIndex)) ||
+      ghost && (this.state.animals || []).some(under);
+    return this.fade(shed, show ? 0.45 : 1);
+  }
+
   fade(thing, target) {
     const now = performance.now(), last = this.plantFades.get(thing);
     // Sem movimento contínuo na tela, muda de uma vez.
@@ -2192,7 +2229,7 @@ export class FarmRenderer {
   dogAt(screenX,screenY,...others) { return this.petAt("dog",screenX,screenY,...others); }
   petAt(kind,screenX,screenY,...others) {
     const pet=this.state?.[kind];
-    if(!pet||others.some(other=>other&&itemDepth(other)>pet.col+pet.row))return false;
+    if(!pet||others.some(other=>other&&itemDepth(other)>pet.col+pet.row&&!this.belowRoof(other,pet,screenX,screenY)))return false;
     const p=this.petPosition(kind),dx=((screenX-this.camera.x)/this.camera.zoom-p.x)/this.scale,dy=((screenY-this.camera.y)/this.camera.zoom-p.y)/this.scale;
     return kind==="dog"?this.dog.hit(dx,dy):this.critters.hit(kind,dx,dy+this.cat.lift);
   }
