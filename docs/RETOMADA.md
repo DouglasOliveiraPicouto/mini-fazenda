@@ -12,6 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
+| 23/12/2026 | Claude | [Plantadeira: terreno todo ou por partes](registro/2026-12-23-plantadeira-por-partes.md) | `main.js`, `systems/sowPlan.js`, `ui/seedPicker.js`, `game/farm.js` |
 | 23/12/2026 | Claude | [Casinha maior, com o cachorro dentro (v292)](registro/2026-12-23-cachorro-dentro-da-casinha.md) | `game/dog.js`, `game/items.js`, `assets/casinhas.webp` |
 | 23/12/2026 | Claude | [Organização do trabalho entre Claude e ChatGPT](registro/2026-12-23-organizacao-claude-chatgpt.md) | só documentos |
 | 23/12/2026 | Claude | [Gato solto, como o cachorro (v291)](registro/2026-12-23-gato-solto.md) | `game/pet.js`, `game/dog.js`, `game/critters.js` |
@@ -26,7 +27,6 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | 23/12/2026 | Claude | Vendedor viajante (v282) | `systems/trader.js`, `game/trader.js`, `ui/traderPanel.js` |
 | 23/12/2026 | Claude | Vacas que caminham e buscam abrigo (v281) | `game/stroll.js` |
 | 23/12/2026 | Claude | Arco-íris, cogumelos, poças e raios depois da chuva (v280) | `systems/finds.js`, `game/afterRain.js` |
-| 23/12/2026 | Claude | Vaca só dá leite com bezerro (v278) | `game/herd.js` |
 
 ## O que falta terminar
 - Nada do que foi pedido ficou pela metade.

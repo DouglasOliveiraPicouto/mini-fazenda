@@ -13,6 +13,7 @@ import { setCoinText } from "./coin.js";
 export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver, onClose }) {
   const title = root.querySelector(".seed-picker-title");
   const list = root.querySelector(".seed-picker-list");
+  const where = root.querySelector(".sow-where"), plan = root.querySelector(".sow-plan");
   const buttons = new Map();
 
   for (const [key, crop] of Object.entries(crops)) {
@@ -109,6 +110,19 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
       if (left < list.scrollLeft || left + width > list.scrollLeft + list.clientWidth) list.scrollLeft = left - (list.clientWidth - width) / 2;
     },
     hide() { root.hidden = true; },
+    /** Plantadeira: "where" pergunta onde plantar e "parts" mostra o plano junto das sementes. */
+    setStep(step) {
+      root.classList.toggle("parts", step === "parts");
+      where.hidden = step !== "where";
+      list.hidden = step === "where";
+      plan.hidden = step !== "parts";
+    },
+    showPlan({ amounts, cost }, canUndo) {
+      const sown = Object.entries(amounts).map(([key, amount]) => `${crops[key].emoji} ${amount}`);
+      setCoinText(plan.querySelector("span"), sown.length ? `${sown.join("  ")}${cost ? `  ·  🪙 ${cost}` : ""}` : "Nada marcado");
+      plan.querySelector("[data-sow=undo]").disabled = !canUndo;
+      plan.querySelector("[data-sow=go]").disabled = !sown.length;
+    },
     /** `ask`: outra pergunta no lugar da de sempre. */
     update(state, active, ask) {
       title.textContent = ask ? ask : active ? "Toque ou passe o dedo nos canteiros" : "O que você quer plantar?";
