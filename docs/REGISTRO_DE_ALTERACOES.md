@@ -785,7 +785,17 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A marca é desenhada depois das plantas e da noite (`drawQueueMarks`, em `src/game/farm.js`) e lê a fila que já existia (`queuedPlots`), então vale também para plantar e limpar.
 - Testado em Chromium simulando iPhone em pé, de dia e de noite, e deitado: a marca aparece nos canteiros tocados, some conforme cada um é atendido, e nenhuma sobra no fim da fila (em pé). Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-23 — Colher para o amigo e aviso de visita (cache v265)
+### 2026-12-23 — Barra de baixo sempre do mesmo tamanho no iPhone
+
+**Motivo:** ao sair do jogo e voltar, sobrava uma faixa de 59 pontos embaixo da barra (Fazenda, Loja etc.), que sumia só depois de um tempo. É um defeito do iPhone (WebKit 301108): no jogo instalado, enquanto a página não passa da altura da tela, o sistema desconta a altura do relógio. A fazenda tem exatamente a altura da tela; Loja e Armazém são mais compridos.
+
+**Mudanças:** em `styles/game.css`, só no jogo instalado, a página passa a ter pelo menos a altura do aparelho (`100lvh`, limitada para não rolar onde a tela já vem inteira). Na fazenda, com o celular em pé, `overflow:visible` no lugar de `hidden`, que pode impedir o iPhone de perceber a altura nova; arrastar a barra ou o topo continua sem rolar nada.
+
+**Verificações:** Chromium simulando a tela curta (página de 852 em uma tela de 793; ao receber 852, a barra encosta embaixo sem rolagem), iPhone inteiro, 320 px, Safari comum, Android, deitado e computador: sem rolagem na fazenda e sem erros. O defeito do iPhone não existe no simulador: **falta conferir em um aparelho de verdade**.
+
+**Cache:** a versão muda em uma segunda publicação, depois que o estilo estiver no ar.
+
+### 2026-12-23 — Colher para o amigo e aviso de visita (cache v266)
 - A pedido: na visita, tocar ou passar o dedo nas plantas prontas colhe para o dono. A colheita e a experiência dela vão para ele; quem colhe ganha 3 moedas e 1 XP por planta, nas primeiras 40 do dia (`CONFIG.visits.harvest`, contado no servidor).
 - O dono recebe, dentro do jogo, um aviso com quem visitou, se espantou os bichos e o que colheu. Uma visita sem ajuda também é contada, uma vez por amigo por dia. Com o jogo aberto, as novidades são procuradas a cada 5 minutos. Não há notificação no celular com o jogo fechado.
 - Cada plantio ganhou `plot.id`, porque a chuva muda `plantedAt`. O visitante não grava na fazenda do dono: o servidor confere amizade, planta pronta e prazo, e anota em `harvests` (uma linha por planta, seja quem for que colheu). O jogo do dono aplica pelo `id` e só depois de guardar a fazenda na conta avisa que recebeu. Repetir não dobra, e perder a resposta não perde a colheita.
