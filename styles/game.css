@@ -288,6 +288,8 @@ html.wide .item-bar strong{flex:0 1 auto}
   body.mobile-view-farm .pond-actions,
   body.mobile-view-farm .fence-actions{top:var(--hud)}
   .plot-actions button,.fence-actions button{min-height:44px;font-size:13px}
+  .fence-actions{flex-wrap:wrap;width:max-content}
+  .fence-actions strong{flex:1 1 100%}
 }
 /* Celular deitado: a altura é pouca, então o menu vira uma coluna estreita na lateral
    e as sementes ficam em uma linha. screen.js liga html.wide com o aparelho virado. */
@@ -299,6 +301,9 @@ html.wide body{padding-bottom:0}
 html.wide body.mobile-view-farm{--hud:calc(56px + var(--safe-top));--dock:calc(8px + var(--safe-bottom))}
 html.wide body.mobile-view-farm .topbar{padding-top:calc(8px + var(--safe-top));padding-left:calc(var(--side) + 10px)}
 html.wide body.mobile-view-farm .zoom-controls{top:calc(8px + var(--safe-top))}
+/* Com a tela baixa, os botões que não cabem na coluna da direita formam outra ao lado dela */
+html.wide body.mobile-view-farm .zoom-controls{display:grid;grid-auto-flow:column;grid-template-rows:repeat(auto-fill,44px);height:calc(100% - 16px - var(--safe-top));direction:rtl;pointer-events:none}
+html.wide body.mobile-view-farm .zoom-controls button{pointer-events:auto}
 /* Na fazenda o menu fica recolhido em um botão (src/main.js liga html.menu-open) e a tela fica livre */
 .menu-toggle{display:none}
 html.wide body.mobile-view-farm{--side:calc(max(8px,var(--safe-left)) + 44px)}
@@ -713,7 +718,7 @@ html.wide .weather-buttons button{min-height:42px;font-size:13px}
 }
 
 /* Pesca no lago */
-.canvas-wrap.fishing .zoom-controls{display:none}
+.canvas-wrap.fishing .zoom-controls{display:none!important}
 .fresh-picture{background:url("../assets/produtos-animais.webp") calc(var(--at)*100%/3) 0/400% 100% no-repeat}
 .fruit-picture{background:url("../assets/frutas.webp") calc(var(--at)*100%/11) 0/1200% 100% no-repeat}
 .flour-picture{background:url("../assets/massas.webp") calc(var(--at)*20%) 0/600% 100% no-repeat}
@@ -987,7 +992,7 @@ html,body{overscroll-behavior:none}
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input,.account-email{-webkit-user-select:text;user-select:text}
-:is(#fullscreenBtn,#soundBtn){display:grid;place-items:center;padding:0}
+:is(#fullscreenBtn,#soundBtn,#areaBtn){display:grid;place-items:center;padding:0}
 :is(#fullscreenBtn,#soundBtn)[hidden]{display:none}
 /* Instalado no iPhone, o relógio e a bateria ficam por cima do jogo, em branco: fora da fazenda,
    que tem céu, precisam de uma faixa escura atrás */

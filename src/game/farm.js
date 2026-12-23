@@ -1,3 +1,4 @@
+import { cellsOf, holds, shownMoved, thingsIn, travel } from "./area.js";
 import { CONFIG } from "../config.js";
 import { isoToScreen } from "./tiles.js";
 import * as scenery from "./scenery.js";
@@ -31,8 +32,8 @@ const SLOW_MS = 26, SLOW_FRAMES = 30, MIN_DETAIL = 0.7;
 const POSE_MS = 55;
 const CALL_MS = 15000; // tempo que um animal tocado espera antes de voltar a passear
 // O que o dedo leva pelo terreno. Os de HELD continuam no dedo durante uma pinça; preparar a terra, não.
-const HELD = new Set(["animal-drag", "plot-drag", "fence-armed-drag", "cooler-drag", "item-placement", "fence-placement", "group-drag"]);
-const CARRIED = new Set([...HELD, "plot-placement", "plot-pick"]);
+const HELD = new Set(["animal-drag", "plot-drag", "fence-armed-drag", "cooler-drag", "item-placement", "fence-placement", "group-drag", "area-drag"]);
+const CARRIED = new Set([...HELD, "plot-placement", "plot-pick", "area-box"]);
 // Perto da beirada, a tela anda sozinha: largura da faixa e velocidade, em pontos por segundo.
 const EDGE = 72, EDGE_SLOW = 160, EDGE_FAST = 900;
 /** Hora do quadro atual. Um movimento que começa com performance.now() perde o primeiro quadro parado. */
@@ -108,6 +109,10 @@ export class FarmRenderer {
     this.onGroupMove = null;
     this.sowPlan = null;
     this.canSow = null;
+    // Selecionar: a área marcada e tudo o que está nela (src/game/area.js), ou null.
+    this.area = null;
+    this.onAreaChange = null;
+    this.onAreaCarry = null;
     // Canteiros na fila do fazendeiro: "coluna:linha" -> semente ou null (colheita).
     this.queuedPlots = new Map();
     // Menor que 1 deixa o fazendeiro mais rápido quando há fila.
@@ -589,7 +594,7 @@ export class FarmRenderer {
       this.gesture = { type: "animal-press-pending", animalIndex: armedAnimal, pointerId: e.pointerId, armed: true };
     } else if (this.pointers.size === 1) {
       // Preparando a terra, uma placa no caminho do dedo não abre a compra de terreno.
-      const landSide=this.state?.plotMode||this.itemGhost||this.plotGroup||this.sowPlan?null:this.landSignAt(point.x,point.y);
+      const landSide=this.state?.plotMode||this.itemGhost||this.plotGroup||this.sowPlan||this.area?null:this.landSignAt(point.x,point.y);
       if(landSide){const worldX=(point.x-this.camera.x)/this.camera.zoom,worldY=(point.y-this.camera.y)/this.camera.zoom;const sign=this.landSignPositions()[landSide];this.gesture={type:"land-sign",side:landSide,pointerId:e.pointerId,offsetX:sign.x-worldX,offsetY:sign.y-worldY};return;}
       if (this.armedFenceIndex !== null && this.armedFenceIndex !== undefined) {
         this.gesture = { type: "fence-armed-drag", fenceIndex: this.armedFenceIndex, pointerId: e.pointerId };
@@ -604,6 +609,11 @@ export class FarmRenderer {
         this.updatePlotPreview(point.x, point.y);
       } else if (this.itemGhost) {
         this.gesture = { type: "item-placement", pointerId: e.pointerId };
+      } else if (this.area?.move) {
+        this.gesture = { type: "area-drag", pointerId: e.pointerId };
+        this.holdGroup(point);
+      } else if (this.area) {
+        this.gesture = { type: "area-press", pointerId: e.pointerId, from: this.landCell(point.x, point.y), point: { ...point } };
       } else if (this.plotGroup?.move) {
         this.gesture = { type: "group-drag", pointerId: e.pointerId };
         this.holdGroup(point);
@@ -776,6 +786,7 @@ export class FarmRenderer {
       if (!HELD.has(this.gesture?.type) || !this.pointers.get(this.gesture.pointerId)?.moved) {
         if (this.gesture?.type === "plot-placement") { this.plotPreview = null; this.onPlotStrokeEnd?.(); }
         if (this.gesture?.type === "fence-placement") this.fencePreview = null;
+        if (this.gesture?.type === "area-box") { this.area.things = this.gesture.before; this.onAreaChange?.(); }
         this.gesture = { type: "pinch" };
         this.keepChosen();
       }
@@ -815,6 +826,8 @@ export class FarmRenderer {
     else if (gesture.type === "fence-placement") this.updateFencePreview(x, y);
     else if (gesture.type === "item-placement") this.moveItemGhost(x, y, true);
     else if (gesture.type === "group-drag") this.dragGroup(point);
+    else if (gesture.type === "area-drag") this.dragArea(point);
+    else if (gesture.type === "area-box") this.growArea(point);
     else if (gesture.type === "cooler-drag") {
       const worldX = (x - this.camera.x) / this.camera.zoom + gesture.offsetX, worldY = (y - this.camera.y) / this.camera.zoom + gesture.offsetY;
       // O ponto de apoio fica no meio da célula, meia altura abaixo do canto dela.
@@ -900,6 +913,16 @@ export class FarmRenderer {
     }
     if (["plot-sweep", "plot-pick"].includes(this.gesture?.type)) this.sweep(p, { x, y }, this.gesture.task);
 
+    // Selecionar: arrastar marca uma área ou, a partir do que já foi escolhido, leva tudo junto.
+    if (this.pointers.size === 1 && distanceFromStart > 10 && this.gesture?.type === "area-press") {
+      const { from, point } = this.gesture;
+      if (this.area.things.size && holds(this.state, this.area, from)) {
+        this.gesture = { type: "area-drag", pointerId: e.pointerId };
+        this.onAreaCarry?.();
+        this.holdGroup(point);
+      } else this.gesture = { type: "area-box", pointerId: e.pointerId, from, to: from, before: new Set(this.area.things) };
+    }
+
     // O primeiro toque apenas seleciona. O movimento da câmera continua
     // disponível até que o jogador toque novamente no mesmo objeto.
     // Objetos já selecionados iniciam o arrasto no segundo gesto.
@@ -912,6 +935,7 @@ export class FarmRenderer {
         this.gesture?.type !== "plot-sweep" &&
         this.gesture?.type !== "plot-pick" &&
         this.gesture?.type !== "group-drag" &&
+        !this.gesture?.type?.startsWith("area-") &&
         this.gesture?.type !== "animal-select-pending" &&
         this.gesture?.type !== "animal-press-pending" &&
         this.gesture?.type !== "animal-drag" &&
@@ -1037,7 +1061,7 @@ export class FarmRenderer {
         const [id, point] = [...this.pointers.entries()][0], rect = this.canvas.getBoundingClientRect();
         Object.assign(finishedGesture, { pointerId: id, lifted: false, handed: true });
         this.pointers.set(id, { ...point, startX: point.x + rect.left, startY: point.y + rect.top });
-        if (finishedGesture.type === "group-drag") this.holdGroup(point);
+        if (["group-drag", "area-drag"].includes(finishedGesture.type)) this.holdGroup(point);
       }
       if (this.pointers.size > 1) this.startPinch();
     } else if (this.pointers.size > 1) this.startPinch();
@@ -1048,8 +1072,12 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if(["plot-sweep","plot-pick","group-drag"].includes(finishedGesture?.type)){
+      if(["plot-sweep","plot-pick","group-drag","area-drag"].includes(finishedGesture?.type)){
         // Tudo já foi feito durante o gesto.
+      } else if (finishedGesture?.type === "area-box") {
+        if (thingsIn(this.state, finishedGesture, this.drive?.item).length) this.area.zones.push({ from: finishedGesture.from, to: finishedGesture.to });
+      } else if (this.area) {
+        if (!p.moved && finishedGesture?.type === "area-press") this.pickThing(p.x, p.y);
       } else if (finishedGesture?.type === "item-placement") {
         if (!p.moved) this.moveItemGhost(p.x, p.y);
       } else if (finishedGesture?.type === "cooler-collect") {
@@ -1213,7 +1241,7 @@ export class FarmRenderer {
 
   /** Marca onde o dedo pegou o grupo: ele anda junto, sem pular para baixo do dedo. */
   holdGroup(point) {
-    const { col, row } = this.gridPoint(point), { move } = this.plotGroup;
+    const { col, row } = this.gridPoint(point), { move } = this.area || this.plotGroup;
     this.gesture.hold = { col: col - move.col, row: row - move.row };
   }
 
@@ -1229,6 +1257,47 @@ export class FarmRenderer {
     this.plotGroup.move = { col, row };
     this.onGroupMove?.();
   }
+
+  /** Célula sob o ponto da tela ou, fora do terreno, a mais perto dela. */
+  landCell(screenX, screenY) {
+    const { left, top } = this.gridSize(), touched = this.cellAt(screenX, screenY), { col, row } = this.insideLand(touched.col + left, touched.row + top);
+    return { col: col - left, row: row - top };
+  }
+
+  /** Aumenta ou diminui a área que o dedo está marcando. */
+  growArea({ x, y }) {
+    const { gesture } = this, to = this.landCell(x, y);
+    if (gesture.grown && to.col === gesture.to.col && to.row === gesture.to.row) return;
+    Object.assign(gesture, { to, grown: true });
+    this.area.things = new Set([...gesture.before, ...thingsIn(this.state, gesture, this.drive?.item)]);
+    this.onAreaChange?.();
+  }
+
+  /** Leva a área escolhida com o dedo, sem deixar nada sair do terreno. */
+  dragArea(point) {
+    const { hold } = this.gesture, at = this.gridPoint(point), { move } = this.area, reach = travel(this.state, this.area, this.gridSize());
+    const inside = key => Math.max(reach[key][0], Math.min(reach[key][1], Math.round(at[key] - hold[key])));
+    const col = inside("col"), row = inside("row");
+    if (col === move.col && row === move.row) return;
+    this.area.move = { col, row };
+    this.onAreaChange?.();
+  }
+
+  /** Um toque põe na escolha, ou tira dela, só o que está embaixo do dedo. */
+  pickThing(x, y) {
+    const { state } = this, { things } = this.area, index = this.animalAt(x, y), animal = state.animals[index], item = this.itemAt(x, y);
+    const place = animal && this.animalPlace(animal, index), plot = this.plotAt(x, y), fence = this.fenceAt(x, y);
+    const front = item && !isPath(item) && !(animal && (isTree(item) || place.col + place.row > itemDepth(item) || this.belowRoof(item, place, x, y)));
+    const thing = front ? item : animal || (this.coolerAt(x, y) ? state.dairyCooler : null) || state.plots[plot] || state.fences[fence] || item || state.plots[this.plantAt(x, y)];
+    if (!thing || thing === this.drive?.item) return;
+    if (!things.delete(thing)) things.add(thing);
+    // Sem nada escolhido, os pedaços marcados deixam de valer.
+    if (!things.size) this.area.zones = [];
+    this.onAreaChange?.();
+  }
+
+  /** Está sendo levado junto com a área escolhida? */
+  carried(thing) { return !!this.area?.move && this.area.things.has(thing); }
 
   updatePlotPreview(screenX,screenY) {
     if(!this.state?.plotMode)return;
@@ -1534,12 +1603,15 @@ export class FarmRenderer {
     if (!this.ctx || !this.state) return;
     // Com a fazenda já centralizada, o botão de centralizar não tem o que fazer (no celular ele some).
     if (this.shownFramed !== this.framed) { this.shownFramed = this.framed; this.controls?.classList.toggle("framed", this.framed); }
-    const c = this.ctx;
-    const { cols, rows, left, top } = this.gridSize();
     this.updateCritters();
     this.updatePets();
     this.sky.update();
     this.afterRain.update(this.sky.rain > 0.3);
+    shownMoved(this.area, () => this.paintFarm());
+  }
+
+  paintFarm() {
+    const c = this.ctx, { cols, rows, left, top } = this.gridSize();
     this.drawBackground(c, cols, rows);
     c.save();
     // Uma única câmera transforma toda a paisagem: o céu, as nuvens,
@@ -1749,7 +1821,7 @@ export class FarmRenderer {
     this.drawWeatherLight(c);
     this.inScenery(c, view => this.afterRain.drawFlash(c, view));
     for (const { spot } of this.finds()) { const p = this.findPosition(spot); this.afterRain.drawTwinkle(c, p.x, p.y, this.scale, spot); }
-    if (this.plotGroup) this.drawGroupMarks(c); else if (this.sowPlan) this.drawSowMarks(c); else this.drawQueueMarks(c);
+    if (this.area) this.drawAreaMarks(c); else if (this.plotGroup) this.drawGroupMarks(c); else if (this.sowPlan) this.drawSowMarks(c); else this.drawQueueMarks(c);
 
     if(this.fishing?.phase==="bite")this.atLake(c,()=>this.lake.drawBite(c,this.fishing.bobber));
 
@@ -1758,7 +1830,7 @@ export class FarmRenderer {
     if(!this.visiting)(this.state.animals||[]).forEach((animal,index)=>{
       const sign=herdSign(animal),ready=animalReady(animal);
       if((!ready&&!sign) || (this.gesture?.type==="animal-drag" && this.gesture.animalIndex===index)) return;
-      const place=this.strolls.yieldPlace(animal,index),p=this.tileGround(place.col+left,place.row+top);
+      const place=this.carried(animal)?this.animalPlace(animal,index):this.strolls.yieldPlace(animal,index),p=this.tileGround(place.col+left,place.row+top);
       if(sign)this.animals.drawSign(c,p.x,p.y,this.scale,animal,sign);
       if(!ready)return;
       if(animal.type==="cow")this.animals.drawBucket(c,p.x,p.y,this.scale,animal,index,place);
@@ -1956,6 +2028,34 @@ export class FarmRenderer {
     this.markPlots(c, blocked, { line: "#ff6b57", width: 3, fill: "rgba(235, 60, 40, 0.45)", check: false });
   }
 
+  /** Selecionar: a área sob o dedo e o que foi escolhido; sendo levado, verde onde cabe e vermelho onde não. */
+  drawAreaMarks(c) {
+    const { left, top } = this.gridSize(), s = this.scale, { things, move, blocked } = this.area, { gesture } = this;
+    const corner = (col, row) => isoToScreen(col + left, row + top, this.origin.x, this.origin.y, this.tileW, this.tileH);
+    const box = (from, to) => { for (const [i, p] of [corner(from.col, from.row), corner(to.col + 1, from.row), corner(to.col + 1, to.row + 1), corner(from.col, to.row + 1)].entries()) i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y); c.closePath(); };
+    const mark = (list, line, fill) => {
+      c.beginPath();
+      for (const thing of list) if (!("side" in thing)) { const cells = cellsOf(this.state, thing); box(cells[0], cells.at(-1)); }
+      c.fillStyle = fill; c.fill();
+      c.strokeStyle = line; c.lineWidth = 2.2 * s; c.stroke();
+      c.beginPath();
+      for (const thing of list) if ("side" in thing) { const { a, b } = this.fenceScreenSegment(thing); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); }
+      c.lineWidth = 4.5 * s; c.stroke();
+    };
+    c.save();
+    c.lineCap = c.lineJoin = "round";
+    if (gesture?.type === "area-box") {
+      const { from, to } = gesture, edge = (pick, key) => pick(from[key], to[key]);
+      c.beginPath();
+      box({ col: edge(Math.min, "col"), row: edge(Math.min, "row") }, { col: edge(Math.max, "col"), row: edge(Math.max, "row") });
+      c.fillStyle = "rgba(255, 255, 255, .24)"; c.fill();
+      c.strokeStyle = "#fff"; c.lineWidth = 3 * s; c.setLineDash([9 * s, 7 * s]); c.stroke(); c.setLineDash([]);
+    }
+    mark([...things].filter(thing => !blocked.has(thing)), move ? "#c9f58f" : "#fff6a8", move ? "rgba(160, 230, 90, .2)" : "rgba(255, 246, 168, .26)");
+    mark([...blocked.keys()], "#ff6b57", "rgba(235, 60, 40, .45)");
+    c.restore();
+  }
+
   /** As partes que a plantadeira vai plantar, com o desenho da semente de cada canteiro. */
   drawSowMarks(c) {
     const { left, top } = this.gridSize(), s = this.scale, { seeds } = this.sowPlan;
@@ -2024,7 +2124,7 @@ export class FarmRenderer {
   /** A árvore também, quando esconde o personagem ou enquanto a pessoa escolhe um lugar no terreno. */
   treeAlpha(foot, tree) {
     let target = 1;
-    if (this.itemGhost || this.plotGroup || this.sowPlan || this.state.plotMode || this.state.fenceMode) target = 0.45;
+    if (this.itemGhost || this.plotGroup || this.sowPlan || this.area || this.state.plotMode || this.state.fenceMode) target = 0.45;
     else if (this.state.player && growthLeft(tree) < CONFIG.items[tree.type].tree.growth * 0.75) {
       const { left, top } = this.gridSize(), { player } = this.state, s = this.scale;
       const feet = this.tileGround(player.col + left, player.row + top), ahead = foot.y - feet.y;
@@ -2219,7 +2319,7 @@ export class FarmRenderer {
     this.wildlife.update(seconds,{trees:(state.trees||[]).filter(tree=>tree.fixed),pond:state.pond?.fixed?state.pond:null,view:this.sceneryView(),widest:this.width/(this.scale*MIN_ZOOM),night:this.isNight?.(),busy:!!dangers.visit});
     if(this.fishing){this.fishing.update(seconds);this.onFishingFrame?.(this.fishing);}
     // Quem está pescando não é surpreendido: uma visita só começa depois.
-    if(!state.plotMode&&!state.fenceMode&&!this.itemGhost&&(!this.fishing||dangers.visit)){
+    if(!state.plotMode&&!state.fenceMode&&!this.itemGhost&&!this.area&&(!this.fishing||dangers.visit)){
       dangers.update(state,seconds,{player:state.player,cat:state.cat,dog:state.dog,night:this.isNaturalNight?.(),dark:this.isNight?.()});
     }
     const wolf=dangers.actors.find(({kind})=>kind==="wolf"),mouse=!dangers.visit?.harmless&&dangers.actors.find(({kind})=>kind==="mouse");
@@ -2289,12 +2389,15 @@ export class FarmRenderer {
   }
 
   /** Onde o animal está agora: { col, row, right, ... }, de src/game/stroll.js. */
-  animalPlace(animal,index) { return this.strolls.of(animal,index); }
+  animalPlace(animal,index) {
+    if(this.carried(animal))return {col:Math.round(animal.col),row:Math.round(animal.row),...this.strolls.resting(animal,index)};
+    return this.strolls.of(animal,index);
+  }
 
   /** Os patos, com a posição de cada um em state.animals, menos o que está sendo arrastado. */
   ducks() {
     return (this.state.animals||[]).map((animal,index)=>({animal,index}))
-      .filter(({animal,index})=>isDuck(animal)&&!(this.gesture?.type==="animal-drag"&&this.gesture.animalIndex===index));
+      .filter(({animal,index})=>isDuck(animal)&&!this.carried(animal)&&!(this.gesture?.type==="animal-drag"&&this.gesture.animalIndex===index));
   }
   /** Em que parte do pato é o toque: "body", "nest" ou null. */
   duckTouch(animal,index,screenX,screenY) {
@@ -2304,6 +2407,7 @@ export class FarmRenderer {
   /** O ninho e, em terra, o pato e os patinhos entram na fila de profundidade. */
   queueDuck(c,animal,index,addLayer) {
     const {left,top}=this.gridSize(),{ducks}=this.strolls,nest=this.tileGround(Math.round(animal.col)+left,Math.round(animal.row)+top);
+    if(this.carried(animal)){addLayer(nest.y,()=>{c.save();c.translate(nest.x,nest.y);c.scale(this.scale,this.scale);ducks.drawPreview(c,0,0,animal,index);c.restore();},"nest",animal);return;}
     addLayer(nest.y-.5,()=>{c.save();c.translate(nest.x,nest.y);c.scale(this.scale,this.scale);ducks.drawNest(c,0,0,animal);c.restore();},"nest",animal);
     for(const walker of ducks.walkers(animal,index,index===this.selectedAnimalIndex)){
       addLayer(this.lakeCenter().y+walker.y*this.scale,()=>this.atLake(c,()=>walker.draw(c,flutterLift(this.state,walker))),"duck",walker);
@@ -2312,7 +2416,7 @@ export class FarmRenderer {
 
   /** Os passeios das vacas, dos bois, dos bezerros e dos patos. */
   updateStrolls(seconds,now) {
-    const {state}=this,grid=this.gridSize(),{left,top}=grid,arranging=!!(state.plotMode||state.fenceMode||state.paving||this.itemGhost||this.plotGroup||this.sowPlan);
+    const {state}=this,grid=this.gridSize(),{left,top}=grid,arranging=!!(state.plotMode||state.fenceMode||state.paving||this.itemGhost||this.plotGroup||this.sowPlan||this.area);
     // Tocado, o animal espera um pouco: dá tempo de girar, vender ou arrastar.
     const touched=this.gesture?.animalIndex;
     if(this.calledIndex!==this.selectedAnimalIndex||touched!=null){this.calledIndex=this.selectedAnimalIndex;this.calledAt=now;}
