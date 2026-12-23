@@ -371,13 +371,15 @@ function sellMilk(){
   persist();
   notify(`${amount} leite(s) vendido(s)! +${total} moedas. 🪙`);
 }
+/** De onde se cuida do animal, que pode estar passeando: ele para e espera. */
+function tendingSpot(animal,index){return tendingCell(renderer.strolls.stopOf(animal,index));}
 function queueCowMilk(index){
   if(state.dairyCooler?.installed){transferReadyMilk();notify("O leite está sendo armazenado automaticamente no resfriador. 🥛");return;}
   const animal=state.animals[index];
   if(!animal||animal.type!=="cow")return;
   const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now+milkTime(state);
   if(now<readyAt){notify(`O leite ficará pronto em ${formatTime((readyAt-now)/1000)}. 🥛`);return;}
-  queueFarmAction({type:"milk",animalIndex:index,...tendingCell(animal,index)});
+  queueFarmAction({type:"milk",animalIndex:index,...tendingSpot(animal,index)});
 }
 /** Lã da ovelha, leite da cabra, cogumelos do porco e ovos do pato. */
 function queueAnimalProducts(index){
@@ -386,7 +388,7 @@ function queueAnimalProducts(index){
     notify(`${waiting} ${formatTime(makeSeconds(animal)-(Date.now()-animal.since)/1000)}. ${CONFIG.products[makes.product].emoji}`);
     return;
   }
-  queueFarmAction({type:"collect",key:`animal:${index}`,item:animal,...tendingCell(animal,index)});
+  queueFarmAction({type:"collect",key:`animal:${index}`,item:animal,...tendingSpot(animal,index)});
 }
 
 function buyDairyCooler(){
@@ -673,7 +675,8 @@ const actionQueue=[];
    if(action.type==="fish"){startFishing();return;}
    if(action.type==="drive"){startDrive(action);return;}
    const move=action.type==="plant"?"planting":action.type==="milk"||action.type==="cooler"?"milking":"harvesting";
-   renderer.playPlantingAnimation(move,action.item||state.animals[action.animalIndex]);
+   const target=action.item||state.animals[action.animalIndex],index=state.animals.indexOf(target);
+   renderer.playPlantingAnimation(move,index===-1?target:renderer.strolls.stopOf(target,index));
  }
  /** Tira o leite pronto da vaca, com a ajuda do cocho, e guarda no Armazém. */
  function takeMilk(cow,readyAt,now){
@@ -786,7 +789,7 @@ const actionQueue=[];
         }else if(action.type==="collect"){
           if(!stillOnFarm(action.item)||!itemReady(action.item)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
           // O animal pode ter mudado de lugar enquanto esperava a vez.
-          if(state.animals.includes(action.item))Object.assign(action,tendingCell(action.item,state.animals.indexOf(action.item)));
+          if(state.animals.includes(action.item))Object.assign(action,tendingSpot(action.item,state.animals.indexOf(action.item)));
         }else if(action.type==="build"){
           if(!stillOnFarm(action.item)||!canDeliver(state,action.item)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
           // A obra pode ter mudado de lugar enquanto esperava a vez.
@@ -796,7 +799,7 @@ const actionQueue=[];
           Object.assign(action,cellBeside(action.item));
         }else if(action.type==="milk"){
           if(!animal||animal.type!=="cow"||Date.now()<(Number(animal.milkReadyAt)||0)){queuedFarmKeys.delete(farmActionKey(action));notify("O leite dessa vaca ainda não está pronto.");processFarmQueue();return;}
-          Object.assign(action,tendingCell(animal,action.animalIndex));
+          Object.assign(action,tendingSpot(animal,action.animalIndex));
         }else{
           if(!plot){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
           if(action.type==="plant"&&(plot.crop||seedSupply(action.seed)<=0)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
@@ -1205,7 +1208,8 @@ function updateAnimalLabel(){
   const {type,pregnantUntil,birthWaiting,growsAt}=selectedAnimal,{name,emoji}=CONFIG.animals[type];
   const left=time=>formatTime(Math.max(1,Math.ceil((time-Date.now())/1000)));
   const note=birthWaiting?" prenhe · falta espaço perto dela":pregnantUntil?` prenhe · nasce em ${left(pregnantUntil)}`:growsAt?` · cresce em ${left(growsAt)}`:"";
-  document.querySelector("#animalActionsLabel").textContent=`${emoji} ${name}${note}`;
+  const shelter={in:" · abrigado da chuva",none:" · sem abrigo por perto"}[renderer.strolls.shelterNote(selectedAnimal)]||"";
+  document.querySelector("#animalActionsLabel").textContent=`${emoji} ${name}${note}${shelter.replace("abrigado",type==="cow"?"abrigada":"abrigado")}`;
   setCoinText(animalSellBtn,`Vender · 🪙 ${salePrice(selectedAnimal)}`);
   animalSellBtn.setAttribute("aria-label",`Vender por ${salePrice(selectedAnimal)} moedas`);
 }
@@ -2038,6 +2042,7 @@ renderer.onGroupMove=showGroupBar;
 renderer.itemCellFree=(col,row)=>!itemSpotBlocker(renderer.itemGhost.type,col,row,renderer.itemGhost.item);
 renderer.itemCellEmpty=(col,row)=>!plotCellBlocker(col,row,renderer.itemGhost.item);
 renderer.onItemTap=showItemActions;
+renderer.isTending=animal=>[activeFarmAction,...actionQueue].some(task=>task&&(task.item===animal||task.type==="milk"&&state.animals[task.animalIndex]===animal));
 renderer.onDogTap=()=>{sound.animal("dog");notify("Au au! 🐶");};
 renderer.onCatTap=()=>{sound.animal("cat");notify("Miau! 🐱");};
 /* Perigos: corvos, ratinho e lobo. As regras estão em src/systems/dangers.js. */

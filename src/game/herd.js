@@ -3,7 +3,7 @@
 //   vaca.birthWaiting: passou da hora, mas não há espaço livre perto dela
 //   bezerro.growsAt: hora em que ele vira vaca ou boi    raised: nasceu e cresceu na fazenda
 import { CONFIG } from "../config.js";
-import { animalCellFree, tendingCell } from "./animals.js";
+import { animalCellFree, facesRight, tendingCell } from "./animals.js";
 import { separated } from "./fences.js";
 
 const ms = seconds => seconds * 1000;
@@ -36,7 +36,7 @@ export function prepareHerd(state, now = Date.now()) {
 
 /** Espaço livre para o bezerro, do mesmo lado da cerca em que está a mãe, ou null. */
 function birthCell(state, grid, mother) {
-  const home = cellOf(mother), tending = tendingCell(mother, state.animals.indexOf(mother));
+  const home = cellOf(mother), tending = tendingCell({ ...home, right: facesRight(mother, state.animals.indexOf(mother)) });
   let best = null, bestScore = Infinity;
   for (let row = home.row - 2; row <= home.row + 2; row++) for (let col = home.col - 2; col <= home.col + 2; col++) {
     const cell = { col, row };
