@@ -1302,9 +1302,18 @@ document.querySelector("#groupCloseBtn").addEventListener("click",finishGroup);
 document.querySelector("#plotDoneBtn").addEventListener("click",finishPlotMode);
 document.querySelector("#plotUndoBtn").addEventListener("click",undoPlotStroke);
 
-// Tocar em um animal recolhe o que ele tem pronto e mostra o botão de girar.
+// Tocar em um animal mostra o que dá para fazer com ele. Tocar no balde, na lã ou no ovo já recolhe.
 const animalActions=document.querySelector("#animalActions"),animalSellBtn=document.querySelector("#animalSellBtn");
+const animalCollectBtn=document.querySelector("#animalCollectBtn"),animalTurnBtn=document.querySelector("#animalTurnBtn"),animalMoveBtn=document.querySelector("#animalMoveBtn");
 let selectedAnimal=null;
+/** Com o resfriador, o leite das vacas vai sozinho para ele. */
+const canCollect=animal=>animalReady(animal)&&!(animal.type==="cow"&&state.dairyCooler?.installed);
+/** Manda o personagem recolher o que o animal tem pronto ou diz quanto falta. */
+function collectFromAnimal(index){
+  const animal=state.animals[index];
+  if(!animal)return;
+  if(animal.type==="cow")queueCowMilk(index);else queueAnimalProducts(index);
+}
 function showAnimalActions(index){
   closeSeedPicker();
   selectedAnimal=state.animals[index]||null;
@@ -1313,12 +1322,11 @@ function showAnimalActions(index){
   if(!selectedAnimal)return;
   updateAnimalLabel();
   sound.animal(selectedAnimal.type);
-  if(selectedAnimal.type==="cow")queueCowMilk(index);
-  else if(selectedAnimal.type==="bull")notify("Ao lado de uma vaca, sem cerca no meio, o boi faz nascer bezerros. 🐂",3000);
+  if(selectedAnimal.type==="bull")notify("Ao lado de uma vaca, sem cerca no meio, o boi faz nascer bezerros. 🐂",3000);
   else if(selectedAnimal.type==="calf")notify("Quando crescer, ele vira vaca ou boi. Quase sempre é vaca! 🐮",3000);
   else if(selectedAnimal.type==="horse")notify(`O cavalo leva as entregas: os vizinhos pagam ${Math.round(CONFIG.animals.horse.orderBonus*100)}% a mais nos pedidos. 🐴`,3000);
   else if(selectedAnimal.type==="drake")notify("Com ele na fazenda, as patas têm patinhos de vez em quando. 🐥",3000);
-  else queueAnimalProducts(index);
+  else if(!canCollect(selectedAnimal))collectFromAnimal(index);
 }
 /** Nome do animal tocado e quanto falta para o bezerro nascer ou crescer. */
 function updateAnimalLabel(){
@@ -1330,6 +1338,12 @@ function updateAnimalLabel(){
   document.querySelector("#animalActionsLabel").textContent=`${emoji} ${name}${note}${shelter.replace("abrigado",type==="cow"?"abrigada":"abrigado")}`;
   setCoinText(animalSellBtn,`Vender · 🪙 ${salePrice(selectedAnimal)}`);
   animalSellBtn.setAttribute("aria-label",`Vender por ${salePrice(selectedAnimal)} moedas`);
+  const moving=renderer.armedAnimalIndex!=null;
+  if(moving)document.querySelector("#animalActionsLabel").textContent=`${emoji} ${name}: arraste ou toque no lugar novo`;
+  animalActions.classList.toggle("moving",moving);
+  animalTurnBtn.hidden=animalMoveBtn.hidden=animalSellBtn.hidden=moving;
+  animalCollectBtn.hidden=moving||!canCollect(selectedAnimal)||renderer.isTending(selectedAnimal);
+  animalCollectBtn.textContent=`${type==="cow"?"🥛":CONFIG.products[CONFIG.animals[type].makes?.product]?.emoji||""} Coletar`;
 }
 /** Gestações, nascimentos e bezerros que cresceram, também com o jogo fechado. */
 function followAnimals(){
@@ -1368,12 +1382,27 @@ function followDucks(){
 }
 function hideAnimalActions(){
   if(animalActions.hidden)return;
+  renderer.armedAnimalIndex=null;
   selectedAnimal=null;
   animalActions.hidden=true;
   hint.hidden=false;
 }
 document.addEventListener("pointerdown",event=>{if(!animalActions.contains(event.target))hideAnimalActions();});
-document.querySelector("#animalTurnBtn").addEventListener("click",()=>{
+animalCollectBtn.addEventListener("click",()=>{
+  if(!selectedAnimal)return;
+  const index=state.animals.indexOf(selectedAnimal);
+  hideAnimalActions();
+  renderer.selectedAnimalIndex=null;
+  collectFromAnimal(index);
+  renderer.draw();
+});
+animalMoveBtn.addEventListener("click",()=>{
+  if(!selectedAnimal)return;
+  renderer.armedAnimalIndex=renderer.selectedAnimalIndex=state.animals.indexOf(selectedAnimal);
+  updateAnimalLabel();
+  renderer.draw();
+});
+animalTurnBtn.addEventListener("click",()=>{
   if(!selectedAnimal)return;
   selectedAnimal.facing=facesRight(selectedAnimal,state.animals.indexOf(selectedAnimal))?"left":"right";
   persist();
@@ -2453,6 +2482,7 @@ renderer.onDanger=(name,data)=>{
   notify(news.eaten(data),4200);
 };
 renderer.onItemCollect=collectItem;
+renderer.onAnimalCollect=index=>{sound.animal(state.animals[index]?.type);collectFromAnimal(index);};
 
 /* Pesca: tocar no lago leva o personagem até a ponta do píer e abre a pescaria. As regras estão
    em src/systems/fishing.js. */
