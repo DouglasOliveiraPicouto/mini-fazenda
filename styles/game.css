@@ -972,3 +972,65 @@ html.wide .guide-card .primary{white-space:nowrap;grid-column:auto;margin:0;padd
 html.wide .guide-card:has([data-guide=next]:not([hidden])) .guide-steps{display:none}
 html.wide body:not(.mobile-view-farm) .guide-card{bottom:calc(8px + var(--safe-bottom))}
 html.wide body.guiding:not(.mobile-view-farm) .toast{bottom:calc(12px + var(--safe-bottom) + var(--guide))}
+
+/* Missões do dia e medalhas (src/ui/goalsPanel.js) */
+#missionBtn{position:relative}
+#missionBtn .nav-badge{top:-3px;left:auto;right:-4px;font-style:normal}
+.goal-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 12px;padding:4px;border-radius:16px;background:#eef4e8}
+.goal-tabs button{position:relative;min-height:44px;padding:4px;border:0;border-radius:13px;background:none;color:#54694b;font-size:14px;font-weight:800;cursor:pointer}
+.goal-tabs button[aria-pressed="true"]{background:#fff;color:#2f5426;font-weight:900;box-shadow:0 1px 5px #304d2626}
+.goal-tabs .nav-badge{top:-3px;left:auto;right:2px;font-style:normal}
+.goal-count{flex:none;color:#5d6f55;font-size:13px;font-weight:900}
+.goal-bar{height:10px;border-radius:5px;background:#e3ebdc;overflow:hidden}
+.goal-bar i{display:block;height:100%;border-radius:5px;background:#6fae48;transition:width .4s}
+.order-card>.goal-bar{margin:11px 0}
+.daily .goal-bar{background:#f3e6bd}
+.daily .goal-bar i{background:#e0a52c}
+.goal-paid{color:#3f6d2b;font-size:13px;font-weight:900}
+.order-foot>.goal-paid{display:flex;align-items:center;min-height:44px;padding:0 6px}
+.order-card.paid{background:#f3f7ef}
+.order-card.paid :is(.order-face,.order-pay,.goal-bar){opacity:.5}
+.goal-note{margin:12px 2px 0;color:#5d6f55;font-size:13px;line-height:1.45}
+.medal-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin-bottom:10px}
+.medal-top .goal-note{margin:0 2px}
+.medal-top button{flex:none;min-height:44px;padding:7px 14px;border:0;border-radius:13px;background:#5f9140;color:#fff;font-size:14px;font-weight:900;cursor:pointer}
+.medal-top button[hidden]{display:none}
+.medal-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:9px;margin:0;padding:0;list-style:none}
+.medal-card{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:12px 9px 10px;border:1px solid #e3ecdc;border-radius:17px;background:#fbfcf9;text-align:center}
+.medal-card.ready{border-color:#ecd48a;background:#fffaea}
+.medal-card b{color:#3e6038;font-size:15px;line-height:1.2}
+.medal-card small{flex:1;color:#5d6f55;font-size:13px;line-height:1.3;text-wrap:balance}
+.medal-foot{display:grid;align-content:center;justify-items:center;gap:4px;width:100%;min-height:44px}
+.medal-foot .goal-bar{width:100%}
+.medal-foot button{width:100%;min-height:44px;padding:4px;border:0;border-radius:13px;background:#5f9140;color:#fff;font-size:14px;font-weight:900;cursor:pointer}
+/* A medalha: duas pontas de fita e o disco de metal, com o desenho no meio */
+.medal{--light:#f1f4ee;--metal:#cfd8c9;--dark:#aab6a3;--ribbon:#c3cebd;position:relative;display:block;width:66px;height:74px}
+.medal::before,.medal::after{content:"";position:absolute;top:44px;width:19px;height:30px;background:var(--ribbon);clip-path:polygon(0 0,100% 0,100% 100%,50% 74%,0 100%)}
+.medal::before{left:12px;transform:rotate(14deg)}
+.medal::after{right:12px;transform:rotate(-14deg)}
+.medal span{position:absolute;z-index:1;inset:0 2px auto;display:grid;place-items:center;height:62px;border:4px solid var(--metal);border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff,var(--light) 70%);box-shadow:0 0 0 1.5px var(--dark),inset 0 0 0 1.5px var(--dark),0 3px 6px #304d2630;font-size:28px;line-height:1}
+.medal.none span{filter:grayscale(1);opacity:.75}
+.medal.bronze{--light:#f8dcc2;--metal:#d28a52;--dark:#a5622f;--ribbon:#5f9140}
+.medal.prata{--light:#eef3f7;--metal:#b9c5cf;--dark:#8494a1;--ribbon:#4f8fb8}
+.medal.ouro{--light:#fff0b8;--metal:#f3c23c;--dark:#c08a16;--ribbon:#d9512b}
+.medal-pips{display:flex;gap:5px}
+.medal-pips i{width:9px;height:9px;border-radius:50%;background:#dde5d7}
+.medal-pips .bronze.won{background:#d28a52}
+.medal-pips .prata.won{background:#a3b1bd}
+.medal-pips .ouro.won{background:#eab52c}
+.goal-news{position:fixed;z-index:1100;left:50%;top:calc(var(--hud,68px) + 50px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 28px);min-height:54px;padding:7px 8px 7px 12px;border:2px solid #f3cf5e;border-radius:20px;background:#fffdf4;box-shadow:0 8px 24px #203b2b45;color:#5d6f55;text-align:left;cursor:pointer;animation:level-up .35s ease-out}
+.goal-news[hidden]{display:none}
+.goal-news>span{font-size:26px;line-height:1}
+.goal-news div{min-width:0}
+.goal-news b{display:block;color:#3e6038;font-size:15px;line-height:1.2}
+.goal-news small{display:block;font-size:13px;line-height:1.25}
+.goal-news>i{flex:none;padding:8px 14px;border-radius:13px;background:#5f9140;color:#fff;font-size:14px;font-style:normal;font-weight:900}
+.opening-on .goal-news{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.goal-news{animation:none}.goal-bar i{transition:none}}
+@media(min-width:650.02px) and (min-height:500.02px){
+  #ordersPanel{height:min(760px,100%)}
+  .mission-list>div:first-child{grid-column:auto}
+  .mission-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .medal-list{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+}
+html.wide .mission-list{grid-template-columns:repeat(2,minmax(0,1fr))}

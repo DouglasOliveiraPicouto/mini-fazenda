@@ -170,7 +170,7 @@ export function createVisitView({ notify, onClose }) {
     say(GUESTS[visit.guest].gone);
     const result = await insist(() => visit.help(visit.token));
     const { coins, xp } = CONFIG.visits, done = result.status === 200;
-    if (done && result.rewarded) visit.onReward({ coins, xp });
+    if (done && result.rewarded) visit.onReward({ coins, xp, helped: true });
     if (current !== visit) return;
     if (done && result.rewarded) say(`Você ajudou ${visit.name}! +${coins} 🪙 +${xp} XP`);
     else if (done) say(`Você ajudou ${visit.name}! O agrado de hoje já acabou, amanhã tem mais.`);
