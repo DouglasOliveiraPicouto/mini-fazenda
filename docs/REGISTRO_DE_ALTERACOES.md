@@ -780,6 +780,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagem nova: `plantas-murchas.webp`; `loja.webp` ganhou a fórmula. Em Mais, Ferramentas de teste, há botões para deixar pronto, amarelar e murchar.
 - Testado: regras em Node (chuva, prazo, fazenda antiga, guia, compra, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: avisos, reviver, limpar e comprar na Loja; no iPhone em pé, também fazenda antiga, falta de moedas, colheitadeira e primeiros passos. Na visita, só a preparação da fazenda foi conferida. Teste no motor do Safari e em aparelho real ainda não executado.
 
+### 2026-12-23 — Marca nos canteiros escolhidos (cache v264)
+- A pedido, o canteiro tocado para colher fica fácil de reconhecer até o personagem passar por ele: contorno claro e um sinal pequeno de "certo" no canto da frente. Antes havia só um clareado na terra, que a planta escondia.
+- A marca é desenhada depois das plantas e da noite (`drawQueueMarks`, em `src/game/farm.js`) e lê a fila que já existia (`queuedPlots`), então vale também para plantar e limpar.
+- Testado em Chromium simulando iPhone em pé, de dia e de noite, e deitado: a marca aparece nos canteiros tocados, some conforme cada um é atendido, e nenhuma sobra no fim da fila (em pé). Teste no motor do Safari e em aparelho real ainda não executado.
+
 ### 2026-12-23 — Barra de baixo sempre do mesmo tamanho no iPhone
 
 **Motivo:** ao sair do jogo e voltar, sobrava uma faixa de 59 pontos embaixo da barra (Fazenda, Loja etc.), que sumia só depois de um tempo. É um defeito do iPhone (WebKit 301108): no jogo instalado, enquanto a página não passa da altura da tela, o sistema desconta a altura do relógio. A fazenda tem exatamente a altura da tela; Loja e Armazém são mais compridos.
