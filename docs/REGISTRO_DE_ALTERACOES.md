@@ -955,3 +955,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
 - O ninho pode ficar embaixo do telheiro.
 - Testado: regras em Node (ninhada, limite em 90 dias, jogo fechado, sem espaço, dados estragados, visita) e 20 minutos simulados em 24 fazendas; em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, recolher, vender, arrastar, pescar, ponte, noite, reabrir e movimento reduzido. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Chuva só quando chove na cidade (cache v288)
+- Relato: às 13:19 o jogo mostrava chuva, com o tempo seco na cidade. O dado era uma previsão, e não há aeroporto por perto para conferir o céu. O satélite, às 13:00, não media chuva num raio de 10 km.
+- A chuva de agora vem do satélite GOES-19 (Enterprise Rain Rate, NOAA: a cada 10 min, quadrados de 2 km, no ar uns 2 min depois da varredura, sem cadastro). `src/systems/rainSatellite.js` baixa só o pedaço da cidade, cerca de 26 KB em 5 pedidos, direto do aparelho.
+- Ordem: aeroporto a até 12 km, satélite, aeroporto a até 40 km e, só se ninguém puder conferir, a previsão. Cada hora conferida fica marcada com `seen` e não é trocada pelo cálculo feito depois. A chuva apenas prevista não aparece na tela, mas conta para as plantas e os cogumelos nas horas com o jogo fechado.
+- Quem segue uma cidade não recebe mais chuva inventada, nem na seca, nem sem notícias (saiu `drySeasonShowers`). A consulta passou de 30 para 15 minutos.
+- Conferido com 1.235 observações de aeroportos em um dia: em 96% das horas secas o satélite também dizia seco. Das 71 com chuva, viu 46%: garoa e pancada pequena ainda escapam.
+- Outros serviços vistos: RainViewer (só radar, uso pessoal) e Apple WeatherKit, a fonte do app Tempo do iPhone, que exige a assinatura de desenvolvedor da Apple.
+- Testado: leitura do arquivo igual à de uma biblioteca de referência em 168 pontos e, em Chromium simulando iPhone, nove combinações de respostas, uma delas com o satélite ao vivo.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.

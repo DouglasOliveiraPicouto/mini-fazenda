@@ -298,13 +298,11 @@ export const CONFIG = {
    *   rainGrowth: velocidade das plantas enquanto chove
    *   showers: pancadas inventadas para quem não usa o clima da própria cidade. A cada `every`
    *     segundos há esta chance de uma chuva de `seconds`
-   *   drySeasonShowers: o mesmo, para cidades sem nenhuma chuva nos últimos três dias
    *   stormChance: parte das pancadas inventadas que vêm com raios, só para ver e ouvir
    */
   weather: {
     rainGrowth: 2,
     showers: { every: 15 * 60, chance: 0.6, seconds: 120 },
-    drySeasonShowers: { every: 3 * 60 * 60, chance: 1, seconds: 180 },
     stormChance: 0.25
   },
   /**
