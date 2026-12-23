@@ -795,8 +795,6 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 
 **Cache:** v265, em uma segunda publicação, depois que o estilo já estava no ar.
 
-**Cache:** a versão muda em uma segunda publicação, depois que o estilo estiver no ar.
-
 ### 2026-12-23 — Colher para o amigo e aviso de visita (cache v266)
 - A pedido: na visita, tocar ou passar o dedo nas plantas prontas colhe para o dono. A colheita e a experiência dela vão para ele; quem colhe ganha 3 moedas e 1 XP por planta, nas primeiras 40 do dia (`CONFIG.visits.harvest`, contado no servidor).
 - O dono recebe, dentro do jogo, um aviso com quem visitou, se espantou os bichos e o que colheu. Uma visita sem ajuda também é contada, uma vez por amigo por dia. Com o jogo aberto, as novidades são procuradas a cada 5 minutos. Não há notificação no celular com o jogo fechado.
