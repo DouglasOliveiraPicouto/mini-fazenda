@@ -1,0 +1,42 @@
+# Retomada
+
+Ponto de partida para quem vai continuar o jogo, Claude ou ChatGPT. As regras de trabalho estão em [`AGENTS.md`](../AGENTS.md).
+
+- **Jogo publicado:** https://mini-fazenda.pages.dev, a partir da `main`.
+- **Versão:** o número em `CACHE_NAME`, na primeira linha de `service-worker.js`.
+- **Em andamento agora:** os [pull requests abertos](https://github.com/DouglasOliveiraPicouto/mini-fazenda/pulls). Não há lista aqui, para ela não ficar velha.
+- **O que o jogo já tem:** [`README.md`](../README.md).
+
+## Últimas mudanças
+A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`registro/`](registro/) e, até a v284, no [registro antigo](REGISTRO_DE_ALTERACOES.md).
+
+| Data | Quem | O que mudou | Onde mexeu |
+|---|---|---|---|
+| 23/12/2026 | Claude | [Organização do trabalho entre Claude e ChatGPT](registro/2026-12-23-organizacao-claude-chatgpt.md) | só documentos |
+| 23/12/2026 | Claude | Patos no lago, pato macho e patinhos (v284) | `game/ducks.js`, `game/brood.js` |
+| 23/12/2026 | Claude | Telheiro para os animais do curral (v283) | `game/shed.js`, `game/stroll.js` |
+| 23/12/2026 | Claude | Vendedor viajante (v282) | `systems/trader.js`, `game/trader.js`, `ui/traderPanel.js` |
+| 23/12/2026 | Claude | Vacas que caminham e buscam abrigo (v281) | `game/stroll.js` |
+| 23/12/2026 | Claude | Arco-íris, cogumelos, poças e raios depois da chuva (v280) | `systems/finds.js`, `game/afterRain.js` |
+| 23/12/2026 | Claude | Vaca só dá leite com bezerro (v278) | `game/herd.js` |
+| 23/12/2026 | Claude | Plantas douradas (v277) | `systems/golden.js` |
+| 23/12/2026 | Claude | Modelos de casa e álbum de peixes (v276) | `game/houses.js`, `ui/fishAlbum.js` |
+
+## O que falta terminar
+- Nada do que foi pedido ficou pela metade.
+- As novidades foram testadas em Chromium simulando celular. Falta testar no Safari e em um iPhone de verdade.
+
+## Próximas ideias
+Pedidas pelo Douglas, para depois:
+- Estações do ano, planta gigante, aquário e bônus no nublado e na tempestade.
+- Natal de 2027, para começar no início de dezembro: pinheiro enfeitado, luzinhas na cerca, gorro nos personagens e um presente para abrir no dia 25.
+
+Sugeridas, sem resposta dele ainda (não comece sem perguntar):
+- Novidades depois do nível 15, como trator e mais plantas.
+- Presentear amigos na visita.
+- Moinho e poço construídos por etapas.
+- Outras festas do ano: festa junina e Páscoa.
+
+Antes de abrir para o público:
+- Tirar as Ferramentas de teste do menu Mais.
+- Acertar preços e ganho de moedas.
