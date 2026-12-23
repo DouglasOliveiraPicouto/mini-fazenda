@@ -591,6 +591,16 @@ html.wide .shop-list[data-category="seeds"]{grid-template-columns:repeat(5,minma
 .weather-buttons button:disabled{opacity:.7}
 .weather-privacy{display:block;color:#6f8067;font-size:11px;line-height:1.45}
 .weather-privacy a{color:inherit}
+/* Escolha da cidade: no alto, para o teclado do celular não cobrir os nomes */
+#weatherChoice.picking{place-items:start center;padding-top:calc(var(--safe-top) + 16px)}
+.weather-card [hidden]{display:none}
+.weather-card input{width:100%;min-height:48px;padding:8px 14px;border:2px solid #cfe0c2;border-radius:12px;background:#f8fbf5;color:#314b35;font:700 17px Nunito,system-ui,sans-serif}
+.weather-card input:focus{border-color:#5f9140;outline:none}
+.city-results{display:grid;gap:6px;max-height:236px;margin:10px 0 0;padding:0;overflow:auto;list-style:none;touch-action:pan-y}
+.city-results button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:6px 14px;border:1px solid #dfe9d8;border-radius:12px;background:#f7faf4;color:#3e6038;font:800 15px Nunito,system-ui,sans-serif;text-align:left;cursor:pointer}
+.city-results small{color:#6f8067;font-size:12px}
+.weather-card .city-empty:empty{display:none}
+html.wide .city-results{grid-template-columns:1fr 1fr;max-height:144px}
 html.wide .weather-card{width:min(560px,100%);max-height:100%;overflow:auto}
 html.wide .weather-card p{margin-top:8px}
 html.wide .weather-buttons{grid-auto-flow:column;grid-auto-columns:1fr;margin:10px 0 8px}
