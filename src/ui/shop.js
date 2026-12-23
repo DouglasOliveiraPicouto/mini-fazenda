@@ -25,6 +25,8 @@ const PICTURES = [
   "hen", "doghouse", "catbed", "house", "barn",
   "bull", "planter", "harvester", "formula"
 ];
+/** Construções com imagem própria, assets/loja-obras.webp, em uma linha só. */
+const WORKS = ["silo", "mill", "greenhouse"];
 /** Os que vieram depois têm imagem própria, assets/loja-animais.webp, em uma linha só. */
 const ANIMAL_PICTURES = ["horse", "goat", "duck"];
 /** Ordem dos desenhos em assets/loja-enfeites.webp. */
@@ -56,6 +58,8 @@ let slot = "hat", trying = {};
 
 /* ---------- peças dos cartões ---------- */
 function picture(name) {
+  const work = WORKS.indexOf(name);
+  if (work >= 0) return `<span class="shop-picture shop-work" style="--col:${work}" aria-hidden="true"></span>`;
   const own = ANIMAL_PICTURES.indexOf(name);
   if (own >= 0) return `<span class="shop-picture shop-animal" style="--col:${own}" aria-hidden="true"></span>`;
   const ornament = ORNAMENTS.indexOf(name);
@@ -140,7 +144,7 @@ function itemCard(state, key) {
   });
   if (item.stages) return card({
     art: picture(key), name: item.name, locked,
-    text: `${item.text}<br>Você constrói em ${item.stages.length} etapas. Ocupa ${item.size} × ${item.size} espaços.`,
+    text: `${item.text}<br>Você constrói em ${item.stages.length} etapas. Ocupa ${item.size === 1 ? "1 espaço" : `${item.size} × ${item.size} espaços`}.`,
     actions: locked ? lockedLabel("items", key) : placeButton("useStoredItem", key, stock, item.name) || priceButton(state, "buyItem", key, item.price, `Começar a obra: ${item.name},`, "Começar · ")
   });
   return card({

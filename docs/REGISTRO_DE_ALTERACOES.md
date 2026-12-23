@@ -856,3 +856,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Campos novos: `state.bridge`, que aparece também para os amigos (`VISIBLE`, em `functions/_lib/friends.js`), e `state.paving`, zerado ao abrir. Imagens novas: `praca.webp`, `caminho.webp`, `loja-enfeites.webp` e `lago-ponte.webp`.
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, desenhar o caminho, desfazer, tirar e guardar, colocar a fonte e o coreto, comprar a ponte e reabrir o jogo. Dia e noite, girar e mover só no computador. Na visita, só a preparação da fazenda foi conferida. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Moinho, silo e estufa (cache na etapa seguinte)
+- A pedido: três construções novas em Loja, Construir, erguidas em três etapas como a casa e o celeiro, uma de cada por fazenda.
+- Silo (nível 6, 250 moedas, 1 espaço): guarda até 200 rações, 3 por trigo e 5 por milho. Com ração, leite, lã, cogumelos, leite de cabra e ovos de pata vêm em dobro, gastando 1 ou 2 rações por produto extra (`rations` em `CONFIG.items.silo`). O cocho continua valendo e é usado primeiro.
+- Moinho (nível 7, 400 moedas, 2 × 2): faz farinha (3 trigos) e fubá (3 milhos). Receitas novas: macarrão e broa de milho, na fábrica, e bolo de fubá e pizza, na cozinha. Vendem por 1,36 a 1,61 vez o que valem os ingredientes. As pás giram enquanto ele mói.
+- Estufa (nível 9, 600 moedas, 2 × 2): 8 canteiros, plantas na metade do tempo, sem murchar e sem bichos. Tocar nela colhe o que está pronto e abre a janela para plantar. A chuva e o poço não valem lá dentro.
+- Salvos: `feed` no silo, `jobs` no moinho e `beds` na estufa, conferidos ao abrir o jogo.
+- As silhuetas de toque dos itens saem agora de uma lista só (`OWN_IMAGE`, em `src/game/items.js`): imagem nova não precisa mais de linha própria em `buildMasks`.
+- Responder a uma pergunta do jogo não fecha mais a janela que estava aberta por baixo.
+- Imagens novas: `moinho.webp`, `moinho-pas.webp`, `silo.webp`, `estufa.webp`, `massas.webp` e `loja-obras.webp`, feitas em Blender.
+- Testado: regras em Node (receitas, etapas, plantio, colheita, ração, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: comprar, erguer as três etapas, plantar, colher, encher o silo, recolher em dobro, moer e cozinhar. Visita de amigo só conferida nas regras. Teste no motor do Safari e em aparelho real ainda não executado.

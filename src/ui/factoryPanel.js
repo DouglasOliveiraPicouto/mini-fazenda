@@ -18,7 +18,7 @@ export function createFactoryPanel(root, { onMake, onCollect, onMove, onStore, o
   });
 
   function build(type) {
-    title.textContent = CONFIG.items[type].stages ? `Cozinha da ${CONFIG.items[type].name.toLowerCase()}` : CONFIG.items[type].name;
+    title.textContent = type === "house" ? "Cozinha da casa" : CONFIG.items[type].name;
     root.setAttribute("aria-label", title.textContent);
     recipes.innerHTML = recipesFor(type).map(([key, recipe]) => {
       const product = CONFIG.products[recipe.makes];
