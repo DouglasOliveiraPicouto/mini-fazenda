@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v280";
+const CACHE_NAME = "mini-fazenda-shell-v281";
 const APP_SHELL = [
   "./",
   "./manifest.json",
@@ -16,6 +16,10 @@ const APP_SHELL = [
   "./assets/vaca-prenhe-sprites.webp",
   "./assets/boi-sprites.webp",
   "./assets/bezerro-sprites.webp",
+  "./assets/vaca-andando.webp",
+  "./assets/vaca-prenhe-andando.webp",
+  "./assets/boi-andando.webp",
+  "./assets/bezerro-andando.webp",
   "./assets/ovelha-sprites.webp",
   "./assets/porco-sprites.webp",
   "./assets/cabra-sprites.webp",
@@ -128,6 +132,7 @@ const APP_SHELL = [
   "./src/game/farm.js",
   "./src/game/animals.js",
   "./src/game/herd.js",
+  "./src/game/stroll.js",
   "./src/game/dog.js",
   "./src/game/critters.js",
   "./src/game/coop.js",
