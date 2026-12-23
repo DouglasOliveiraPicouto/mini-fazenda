@@ -746,3 +746,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - `src/systems/sound.js` cuida de tudo e `src/ui/soundButtons.js`, dos botões. `sound.play("nome")` toca `assets/sons/nome.mp3`; um som novo entra em `EFFECTS` e no service worker. Moedas e nível tocam sozinhos em `persist` (`sound.follow`).
 - Origem e licenças em `assets/sons/CREDITOS.txt`: música composta para o jogo; sons com licença MIT ou CC0, que permitem uso comercial.
 - Testado em Chromium simulando iPhone em pé, tela baixa deitada e computador, conferindo qual som dispara em cada ação. Volume e timbre foram ajustados só por medida; falta o teste no Safari e em aparelho real. Fazendas de amigos têm só a música e o ambiente.
+
+### 2026-12-23 — Primeiros passos (cache v260)
+- Quem começa uma fazenda vê um cartão e uma mão que aponta onde tocar, em três passos: plantar, colher e vender. Nada fica bloqueado, e o botão Pular encerra. No fim, abre o presente diário, se houver um esperando.
+- Só aparece em fazenda ainda não jogada. As outras são marcadas como concluídas ao abrir, e quem recomeça depois de concluir ou pular não vê de novo. Para rever: botão em Mais, Como jogar.
+- O andamento fica em `state.guide` (`step`, `planted`, `harvested`), continua de onde parou e vai junto para a conta. Regras e desenho em `src/ui/guide.js`; `src/main.js` avisa quando algo é plantado, colhido, vendido ou entregue.
+- Enquanto o guia está ativo, as janelas do presente e do clima da cidade não se abrem sozinhas.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: do começo ao presente. No iPhone em pé, também: fazenda antiga, rever com tudo crescendo e sem canteiros, pular, fechar e voltar, recomeçar. Teste no motor do Safari e em aparelho real ainda não executado.

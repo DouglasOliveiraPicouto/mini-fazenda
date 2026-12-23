@@ -87,6 +87,7 @@
         <section class="panel-card" id="helpPanel"><div class="panel-title"><span>☰</span><div><h2>Mais</h2><p>Conta, ajuda e ajustes</p></div><button class="panel-close" type="button" aria-label="Fechar">✕</button></div>
           <div class="more-menu" id="moreMenu">
             <details class="more-item" id="moreGuide"><summary><span class="more-icon" aria-hidden="true">📖</span><span class="more-name"><b>Como jogar</b><small>Plantar, vender, animais e perigos</small></span></summary><div class="more-body more-guide">
+              <button id="guideAgainBtn" class="primary" type="button">👆 Mostrar na fazenda como plantar e vender</button>
               <h3>🌱 Plantar e colher</h3><ul><li>Toque em um canteiro vazio e escolha a semente. Passe o dedo pelos canteiros para plantar em vários.</li><li>Quando a planta estiver pronta, toque ou passe o dedo para colher e ganhar XP.</li><li>Quando chove, as plantas crescem duas vezes mais rápido.</li></ul>
               <h3>🪙 Ganhar moedas</h3><ul><li>Em Pedidos, entregue o que os vizinhos querem: eles pagam mais e dão XP.</li><li>No Armazém, venda o que você colheu.</li><li>Todo dia tem um presente na fazenda, no botão da caixa. O sétimo traz um enfeite raro, que não dá para comprar.</li><li>Suba de nível para liberar sementes e itens novos.</li></ul>
               <h3>🌳 Árvores</h3><ul><li>Em Loja, Árvores, compre uma muda e escolha o lugar dela no gramado.</li><li>Ela leva de 1 a 3 dias para crescer, menos se chover, também com o jogo fechado. Adulta, dá frutas de tempos em tempos, sem precisar replantar.</li><li>Toque na árvore para colher, ver quanto falta ou mudar de lugar.</li></ul>
@@ -155,6 +156,16 @@
     <button class="mobile-nav-item" type="button" data-view="warehouse"><span>🧺</span><small>Armazém</small></button>
     <button class="mobile-nav-item" type="button" data-view="help"><span>☰<i class="nav-badge" id="friendsBadge" hidden></i></span><small>Mais</small></button>
   </nav>
+  <div class="guide" id="guide" hidden>
+    <div class="guide-card" role="group" aria-label="Primeiros passos">
+      <ol class="guide-steps"><li>Plantar</li><li>Colher</li><li>Vender</li></ol>
+      <button type="button" class="guide-skip" data-guide="skip" aria-label="Pular os primeiros passos">Pular</button>
+      <p><span data-guide="text" role="status"></span> <b data-guide="time" hidden></b></p>
+      <button type="button" class="primary" data-guide="next" hidden></button>
+    </div>
+    <i class="guide-ring" hidden></i>
+    <span class="guide-hand" aria-hidden="true" hidden><i></i></span>
+  </div>
   <section class="opening" id="opening" aria-label="Mini Fazenda">
     <div class="opening-title"><img src="assets/farm-icon.svg" width="104" height="104" alt=""><h1>Mini Fazenda</h1></div>
     <div class="opening-actions" data-opening="start"><button class="opening-play" data-opening="play" type="button" disabled>Carregando…</button><button class="opening-link" data-opening="install" type="button" hidden>📲 Instalar o jogo</button></div>

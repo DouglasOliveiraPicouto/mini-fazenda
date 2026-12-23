@@ -35,6 +35,7 @@ import { createWeatherPanel } from "./ui/weatherPanel.js";
 import { createFriendsPanel } from "./ui/friendsPanel.js";
 import { createVisitView } from "./ui/visitView.js";
 import { createMoreMenu } from "./ui/moreMenu.js";
+import { createGuide, prepareGuide } from "./ui/guide.js";
 import { createSoundButtons } from "./ui/soundButtons.js";
 import { ask } from "./ui/ask.js";
 import { createOpening } from "./ui/opening.js";
@@ -107,6 +108,7 @@ const initial={
   orders:[],dailyOrder:null,
   // Peixes no lago e o maior de cada tipo (src/systems/fishing.js).
   lake:null,
+  guide:null, // primeiros passos (src/ui/guide.js)
   dailyGift:null, // presente diário (src/systems/dailyGift.js)
   // Até quando a chuva já foi contada nas plantas (src/systems/weather.js).
   wateredAt:null,
@@ -151,6 +153,7 @@ prepareCoops(state);
 prepareOrders(state);
 prepareLake(state);
 prepareGift(state);
+prepareGuide(state);
 state.fenceMode=false;
 state.fenceKind="wood";
 state.plotMode=false;
@@ -322,6 +325,7 @@ function sellCrop(key){
   const total=amount*crop.sell;
   state.inventory[key]=0;
   state.coins+=total;
+  guide.did("sell");
   persist();
   notify(`${amount} ${crop.name.toLowerCase()}(s) vendido(s)! +${total} moedas. 🪙`);
 }
@@ -692,6 +696,7 @@ const actionQueue=[];
           state.seeds[action.seed]--;plot.crop=action.seed;plot.plantedAt=Date.now();
           delete plot.seconds;
           if(reaches(state,"well",plot.col,plot.row))plot.seconds=Math.ceil(crop.seconds*CONFIG.items.well.growth);
+          guide.did("plant");
           notify(`${crop.name} plantado! ${bought?`−${crop.price} 🪙`:"🌱"}`);
         }else if(action.type==="harvest"&&plot.crop){
           const crop=CONFIG.crops[plot.crop];
@@ -699,6 +704,7 @@ const actionQueue=[];
             const double=reaches(state,"scarecrow",plot.col,plot.row)&&Math.random()<CONFIG.items.scarecrow.bonusHarvest;
             state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+(double?2:1);
             addXp(state,crop.xp);
+            guide.did("harvest");
             sound.play("colher");
             notify(double?`${crop.emoji} Colheita em dobro! O espantalho ajudou. +${crop.xp} XP.`:`Colheita realizada! ${crop.name} armazenado +${crop.xp} XP.`);
             plot.crop=null;plot.plantedAt=null;delete plot.seconds;
@@ -1452,6 +1458,7 @@ const ordersPanel=createOrdersPanel(state,{
   deliver(slot){
     const order=deliverOrder(state,slot);
     if(!order)return;
+    guide.did("sell");
     persist();
     notify(`${CONFIG.neighbors[order.who].name} agradece! +${order.coins} 🪙 +${order.xp} XP`);
   },
@@ -1522,7 +1529,7 @@ let giftOffer=false;
 /** Janela que espera uma resposta, ou a abertura do jogo. */
 const WINDOW_OPEN="dialog[open],.character-choice:not([hidden]),.opening:not([hidden])";
 function offerGift(){
-  if(!giftOffer||document.querySelector(WINDOW_OPEN))return;
+  if(!giftOffer||guide.active||document.querySelector(WINDOW_OPEN))return;
   giftOffer=false;
   const busy=lakeTrip||activeFarmAction||seedPicker.open||state.plotMode||state.fenceMode||renderer.itemGhost||selectedItem||selectedAnimal;
   if(!busy&&document.body.classList.contains("mobile-view-farm")&&giftStatus(state)==="ready")giftPanel.open();
@@ -1808,6 +1815,25 @@ document.addEventListener("keydown",event=>{
   if(event.key==="Escape"&&!document.querySelector(WINDOW_OPEN))closeFront();
 },true);
 
+/* Primeiros passos: plantar, colher e vender, para quem está começando. */
+const guide=createGuide({
+  getState:()=>state,renderer,
+  armedSeed:()=>armedSeed,
+  queued:plot=>queuedFarmKeys.has(`${plot.col}:${plot.row}`),
+  paused:()=>!state.character||visitView.open||lakeTrip||state.plotMode||state.fenceMode||!!renderer.itemGhost||!landConfirm.hidden||!!document.querySelector(WINDOW_OPEN),
+  save:()=>saveGame(state),
+  gift:()=>giftStatus(state)==="ready",
+  onEnd(openGift){
+    giftOffer=false;
+    setMobileView("farm");
+    if(openGift)giftPanel.open();
+  }
+});
+document.querySelector("#guideAgainBtn").addEventListener("click",()=>{
+  setMobileView("farm");
+  guide.restart();
+});
+
 /* Abertura com JOGAR, tela cheia e instalação. */
 const opening=createOpening({
   account:()=>({phase:cloud.view.phase,started:!!state.character}),
@@ -1853,7 +1879,7 @@ Promise.resolve(localWeather.refresh()).finally(()=>{
   weatherSettled=true;
   followWeather();
   // A novidade é explicada uma vez, depois que a pessoa já tem a fazenda dela.
-  opening.entered.then(()=>{if(state.character&&!localWeather.asked&&!localWeather.on&&!document.querySelector(WINDOW_OPEN))weatherPanel.open();});
+  opening.entered.then(()=>{if(state.character&&!guide.active&&!localWeather.asked&&!localWeather.on&&!document.querySelector(WINDOW_OPEN))weatherPanel.open();});
 });
 weatherBtn.addEventListener("click",weatherPanel.open);
 document.querySelector("#weatherSettingBtn").addEventListener("click",weatherPanel.open);
@@ -1890,6 +1916,7 @@ async function resetFarm(){
   stopFishing();
   // Reiniciar afeta somente o progresso individual; o cenário oficial permanece igual.
   localStorage.removeItem("mini-fazenda-save-v1");
+  const {step}=state.guide;
   state=structuredClone(initial);
   prepareWardrobe(state);
   state.trees=structuredClone(SHARED_SCENERY.trees);
@@ -1901,6 +1928,10 @@ async function resetFarm(){
   prepareOrders(state);
   prepareLake(state);
   prepareGift(state);
+  // Quem já passou pelos primeiros passos não precisa deles de novo.
+  if(step==="done")state.guide={step};
+  prepareGuide(state);
+  guide.follow();
   ordersPanel.restart(state);
   selected=null;
   closeSeedPicker();

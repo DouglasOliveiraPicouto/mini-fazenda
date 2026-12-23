@@ -918,3 +918,43 @@ html.wide .opening-guide{width:min(620px,100%)}
 /* Pergunta de sim ou não (src/ui/ask.js) */
 .ask-dialog p{font-size:15px}
 .ask-dialog>div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+
+/* Primeiros passos (src/ui/guide.js): por cima do jogo, sem impedir nenhum toque */
+.guide{position:fixed;inset:0;z-index:55;pointer-events:none}
+.guide[hidden],.guide [hidden]{display:none}
+.guide-card{position:absolute;left:50%;top:calc(var(--hud) + 4px);transform:translateX(-50%);display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;width:min(400px,calc(100% - 20px));padding:8px 10px 11px 14px;border:2px solid #f3cf5e;border-radius:20px;background:#fffdf4;box-shadow:0 8px 26px #203b2b40;pointer-events:auto}
+.guide-card p{grid-column:1/-1;margin:0;color:#314b35;font-size:16px;font-weight:800;line-height:1.35;text-wrap:balance}
+.guide-card b{color:#8a5a00;font-variant-numeric:tabular-nums;white-space:nowrap}
+.guide-card .primary{grid-column:1/-1;min-height:46px;margin-top:5px;border:0;border-radius:14px;background:#4f8135;color:#fff;font-size:16px;font-weight:900;cursor:pointer}
+.guide-skip{min-width:52px;min-height:44px;margin:-6px -6px -6px 0;border:0;background:none;color:#5f7057;font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.guide-steps{display:flex;gap:5px;margin:0;padding:0;list-style:none;color:#66785d;font-size:12px;font-weight:900}
+.guide-steps li{padding:3px 9px;white-space:nowrap;border-radius:10px;background:#eef3e8}
+.guide-steps li[aria-current]{background:#4f8135;color:#fff}
+.guide-steps li.done{background:#dcedcf;color:#355d2e}
+.guide-steps li.done::before{content:"✓ "}
+.guide-hand{position:absolute;left:0;top:0;width:0;height:0;font-size:46px;line-height:1;filter:drop-shadow(0 3px 4px #203b2b66)}
+.guide-hand i{position:absolute;left:-23px;bottom:0;font-style:normal;animation:guide-tap 1s ease-in-out infinite}
+.guide-hand i::before{content:"👇"}
+.guide-hand.up i{bottom:auto;top:0}
+.guide-hand.up i::before{content:"👆"}
+.guide-hand.sweep i{animation:none}
+.guide-ring{position:absolute;left:0;top:0;border:3px solid #f0b429;box-shadow:0 0 0 4px #f3cf5e66;animation:guide-ring 1s ease-in-out infinite}
+.guiding .hint{visibility:hidden}
+.more-guide #guideAgainBtn{width:100%;min-height:46px;margin-bottom:6px;border:0;border-radius:14px;background:#4f8135;color:#fff;font-size:14px;font-weight:900;cursor:pointer}
+/* Em pé, a coluna de botões da direita (presente, pesca, clima) continua livre */
+@media(max-width:650px) and (orientation:portrait){body.mobile-view-farm .guide-card{left:10px;transform:none;width:min(400px,calc(100% - 76px))}}
+@media(max-width:370px){.guide-steps{gap:3px}.guide-steps li{padding:3px 6px;font-size:11px}.guide-steps li.done::before{content:none}}
+/* Os avisos passam para baixo do cartão; nas outras telas, o cartão fica embaixo, longe da lista */
+body.guiding.mobile-view-farm .toast{top:calc(var(--hud) + var(--guide) + 4px)}
+body:not(.mobile-view-farm) .guide-card{top:auto;bottom:calc(84px + var(--safe-bottom))}
+body.guiding:not(.mobile-view-farm) .toast{bottom:calc(84px + var(--safe-bottom) + var(--guide))}
+@keyframes guide-tap{50%{translate:0 9px}}
+@keyframes guide-ring{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.guide-hand i,.guide-ring{animation:none}}
+html.wide .guide-card{grid-template-columns:auto 1fr auto;width:max-content;max-width:min(600px,calc(100% - 140px));padding:4px 8px 4px 12px}
+html.wide .guide-card p{grid-column:auto;font-size:14px}
+html.wide .guide-card .guide-skip{order:1;margin:0}
+html.wide .guide-card .primary{white-space:nowrap;grid-column:auto;margin:0;padding:0 14px;font-size:14px}
+html.wide .guide-card:has([data-guide=next]:not([hidden])) .guide-steps{display:none}
+html.wide body:not(.mobile-view-farm) .guide-card{bottom:calc(8px + var(--safe-bottom))}
+html.wide body.guiding:not(.mobile-view-farm) .toast{bottom:calc(12px + var(--safe-bottom) + var(--guide))}
