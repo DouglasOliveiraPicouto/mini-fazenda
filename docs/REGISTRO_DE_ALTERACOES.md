@@ -763,3 +763,9 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Nada do trabalho fica guardado: cada canteiro muda na hora em que a máquina passa. Fechar o jogo no meio só a devolve para a vaga.
 - Regras e desenho em `src/game/machines.js`, valores em `CONFIG.items` (`machine`). Imagem nova: `maquinas.webp`; `loja.webp` ganhou dois desenhos. Sons novos: `motor.mp3` e `buzina.mp3`. `sowPlot` e `reapPlot` (`src/main.js`) servem ao personagem e às máquinas.
 - Testado: caminhos em Node (terreno aberto, cercado, com porteira, com itens, 2.024 canteiros) e, em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos e no computador: comprar, colocar, colher e plantar 55 canteiros, faltar moeda, corvos no caminho, recomeçar e reabrir o jogo no meio do trabalho, guardar. Os sons foram decodificados e ligados sem erro, mas não ouvidos; na visita, só a preparação da fazenda foi conferida. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Barra de baixo mais baixa no iPhone em pé (cache v262)
+- A pedido, com um print do iPhone 15 em mãos: a barra tinha 101 pontos de altura, 42 deles vazios embaixo dos nomes. Agora tem 73, e os botões ficam 24 pontos mais perto da borda, ainda acima do risquinho. `--foot` guarda o espaço de baixo; sementes, barras de ação e avisos acompanham.
+- Sem o risquinho (Safari e iPhone com botão), a barra ficou 8 pontos mais baixa.
+- Instalado e em pé, moedas e botões de cima descem 10 pontos, para sair da faixa que o iPhone embaça perto do relógio.
+- Testado em Chromium com as margens do iPhone (59 e 34 pontos), no Safari simulado, em tela de 320 pontos, deitado e no computador. Teste em aparelho real ainda não executado.
