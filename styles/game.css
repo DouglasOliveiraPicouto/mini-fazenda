@@ -6,7 +6,9 @@ button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 @media(max-width:650px),(orientation:landscape) and (max-height:500px){
   html{min-height:100%;background:#edf4e7}
-  body{min-height:100vh;min-height:100dvh;padding-bottom:calc(68px + var(--safe-bottom))}
+  /* A barra de baixo pode descer até perto do risquinho do iPhone, como nos aplicativos */
+  :root{--foot:max(0px,calc(var(--safe-bottom) - 20px))}
+  body{min-height:100vh;min-height:100dvh;padding-bottom:calc(62px + var(--foot))}
   .app{padding:0 0 14px;max-width:none}
   .topbar{
     position:sticky;top:0;z-index:20;display:flex;flex-direction:row;align-items:center;
@@ -34,7 +36,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   .mobile-nav{
     position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;
     grid-template-columns:repeat(5,1fr);gap:3px;
-    padding:7px 8px calc(7px + var(--safe-bottom));
+    padding:5px 8px calc(5px + var(--foot));
     background:#ffffffed;border-top:1px solid #dfe9d8;
     box-shadow:0 -5px 20px #314b3510;backdrop-filter:blur(16px);
   }
@@ -53,7 +55,7 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
   body.mobile-view-shop #landPanel,
   body.mobile-view-warehouse #warehousePanel,
   body.mobile-view-help #helpPanel{display:block}
-  .toast{bottom:calc(78px + var(--safe-bottom));width:max-content;max-width:calc(100% - 28px);text-align:center;text-wrap:balance}
+  .toast{bottom:calc(70px + var(--foot));width:max-content;max-width:calc(100% - 28px);text-align:center;text-wrap:balance}
 }
 
 
@@ -72,9 +74,9 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
     box-sizing:border-box;
     width:100%;
     min-width:0;
-    min-height:52px;
+    min-height:48px;
     margin:0;
-    padding:6px 1px;
+    padding:4px 1px;
     display:flex;
     flex:1 1 0;
     align-items:center;
@@ -238,7 +240,7 @@ html.wide .item-bar strong{flex:0 1 auto}
 
 /* A fazenda é a tela inteira (no computador, veja o fim deste arquivo); moedas, nível e navegação flutuam por cima */
 @media(max-width:650px),(orientation:landscape) and (max-height:500px){
-  body.mobile-view-farm{overflow:hidden;--hud:calc(62px + var(--safe-top));--dock:calc(76px + var(--safe-bottom))}
+  body.mobile-view-farm{overflow:hidden;--hud:calc(62px + var(--safe-top));--dock:calc(68px + var(--foot))}
   body.mobile-view-farm .world-panel{position:fixed;inset:0;z-index:0;min-height:0;padding:0}
   body.mobile-view-farm .footer,
   body.mobile-view-farm .brand{display:none}
@@ -880,6 +882,8 @@ input,.account-email{-webkit-user-select:text;user-select:text}
 /* Instalado no iPhone, o relógio e a bateria ficam por cima do jogo, em branco: fora da fazenda,
    que tem céu, precisam de uma faixa escura atrás */
 @media(display-mode:standalone),(display-mode:fullscreen){
+  /* O iPhone embaça uns pontos além da faixa do relógio: em pé, moedas e botões começam depois disso */
+  @media(orientation:portrait){:root{--safe-top:calc(env(safe-area-inset-top) + min(10px,env(safe-area-inset-top)))}}
   body:not(.mobile-view-farm)::before{content:"";position:fixed;z-index:30;left:0;right:0;top:0;height:var(--safe-top);background:#4f8135}
 }
 
@@ -947,8 +951,8 @@ html.wide .opening-guide{width:min(620px,100%)}
 @media(max-width:370px){.guide-steps{gap:3px}.guide-steps li{padding:3px 6px;font-size:11px}.guide-steps li.done::before{content:none}}
 /* Os avisos passam para baixo do cartão; nas outras telas, o cartão fica embaixo, longe da lista */
 body.guiding.mobile-view-farm .toast{top:calc(var(--hud) + var(--guide) + 4px)}
-body:not(.mobile-view-farm) .guide-card{top:auto;bottom:calc(84px + var(--safe-bottom))}
-body.guiding:not(.mobile-view-farm) .toast{bottom:calc(84px + var(--safe-bottom) + var(--guide))}
+body:not(.mobile-view-farm) .guide-card{top:auto;bottom:calc(76px + var(--foot,var(--safe-bottom)))}
+body.guiding:not(.mobile-view-farm) .toast{bottom:calc(76px + var(--foot,var(--safe-bottom)) + var(--guide))}
 @keyframes guide-tap{50%{translate:0 9px}}
 @keyframes guide-ring{50%{opacity:.45}}
 @media(prefers-reduced-motion:reduce){.guide-hand i,.guide-ring{animation:none}}
