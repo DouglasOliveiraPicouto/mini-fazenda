@@ -766,14 +766,14 @@ function moveSelectedFence(){
 const actionQueue=[];
  let activeFarmAction=null;
  const queuedFarmKeys=new Set();
- function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.type==="cooler"||action.type==="shoo"||action.type==="fish"||action.type==="pet"?action.type:action.type==="collect"||action.type==="build"||action.type==="drive"||action.type==="find"?action.key:action.col+":"+action.row;}
+ function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.type==="cooler"||action.type==="shoo"||action.type==="fish"?action.type:action.type==="pet"?"pet:"+action.pet:action.type==="collect"||action.type==="build"||action.type==="drive"||action.type==="find"?action.key:action.col+":"+action.row;}
  const stillOnFarm=thing=>state.items.includes(thing)||state.animals.includes(thing);
  const catalog=thing=>CONFIG.items[thing.type]||CONFIG.animals[thing.type];
  const isPlotAction=action=>action.type==="plant"||action.type==="harvest"||action.type==="clear";
  function animateFarmAction(action){
    if(action.type==="shoo"){renderer.dangers.shoo();renderer.greet();finishFarmAction();return;}
    if(action.type==="fish"){startFishing();return;}
-   if(action.type==="pet"){renderer.petDog();return;}
+   if(action.type==="pet"){renderer.strokePet(action.pet);return;}
    if(action.type==="drive"){startDrive(action);return;}
    const move=action.type==="plant"?"planting":action.type==="milk"||action.type==="cooler"?"milking":"harvesting";
    const target=action.item||state.animals[action.animalIndex],index=state.animals.indexOf(target);
@@ -902,8 +902,8 @@ const actionQueue=[];
         }else if(action.type==="fish"){
           if(!lakeTrip){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
         }else if(action.type==="pet"){
-          if(!state.dog){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
-          Object.assign(action,besideDog());
+          if(!state[action.pet]){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
+          Object.assign(action,besidePet(action.pet));
         }else if(action.type==="find"){
           if(!findThere(state,action.spot)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
         }else if(action.type==="cooler"){
@@ -934,7 +934,7 @@ const actionQueue=[];
         if(!alreadyThere&&!path.length){
           queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;
           // Sem caminho até ele, o carinho vai de longe.
-          if(action.type==="pet"){renderer.dog.pet();processFarmQueue();return;}
+          if(action.type==="pet"){renderer[action.pet].pet();processFarmQueue();return;}
           notify(action.type==="shoo"||action.type==="fish"||action.type==="find"?"Não há caminho livre até lá.":action.type==="milk"?"Não foi possível chegar até essa vaca.":action.type==="cooler"?"Não foi possível chegar até o resfriador.":action.type==="collect"||action.type==="build"||action.type==="drive"?`Não foi possível chegar até ${catalog(action.item).name}.`:"Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
         }
         const destination=path.length?path[path.length-1]:{col:action.col,row:action.row};
@@ -945,7 +945,7 @@ const actionQueue=[];
  function queueFarmAction(action){
    const key=farmActionKey(action);if(queuedFarmKeys.has(key))return;
    queuedFarmKeys.add(key);
-   // Espantar um bicho e fazer carinho no cachorro passam na frente das outras tarefas.
+   // Espantar um bicho e fazer carinho passam na frente das outras tarefas.
    if(action.type==="shoo"||action.type==="pet")actionQueue.unshift(action);else actionQueue.push(action);
    // Com mais de uma tarefa, o fazendeiro aperta o passo.
    if(activeFarmAction||actionQueue.length>1||action.type==="shoo")renderer.pace=.4;
@@ -2459,19 +2459,19 @@ renderer.onItemTap=item=>{
   if(isPath(item))renderer.movePlayerTo(item.col,item.row);
   showItemActions(item);
 };
-/* Carinho no cachorro: o personagem vai até ele e passa a mão na cabeça dele. */
-renderer.onDogTap=()=>{sound.animal("dog");notify("Au au! 🐶");queueFarmAction({type:"pet"});};
-renderer.isCallingDog=()=>activeFarmAction?.type==="pet";
+/* Carinho no cachorro e no gato: o personagem vai até ele e passa a mão na cabeça dele. */
+renderer.onDogTap=()=>{sound.animal("dog");notify("Au au! 🐶");queueFarmAction({type:"pet",pet:"dog"});};
+renderer.onCatTap=()=>{sound.animal("cat");notify("Miau! 🐱");queueFarmAction({type:"pet",pet:"cat"});};
+renderer.isCallingPet=kind=>activeFarmAction?.type==="pet"&&activeFarmAction.pet===kind;
 /** De onde fazer o carinho: daqui mesmo, se ele está perto, ou de um espaço ao lado dele. */
-function besideDog(){
-  const {dog,player}=state,{left,top}=renderer.gridSize(),here={col:Math.round(player.col),row:Math.round(player.row)};
-  if(!renderer.onPier()&&Math.hypot(dog.col-player.col,dog.row-player.row)<1.6)return here;
-  // Na casinha, é pela frente.
-  const {door}=renderer.dog;
+function besidePet(kind){
+  const {[kind]:pet,player}=state,{left,top}=renderer.gridSize(),here={col:Math.round(player.col),row:Math.round(player.row)};
+  if(!renderer.onPier()&&Math.hypot(pet.col-player.col,pet.row-player.row)<1.6)return here;
+  // Na casinha ou no cantinho, é pela frente.
+  const {door}=renderer[kind];
   if(door&&insideFarm(door.col,door.row)&&!renderer.playerCellBlocked(door.col,door.row,left,top))return door;
-  return cellBeside(dog)||{col:Math.round(dog.col),row:Math.round(dog.row)};
+  return cellBeside(pet)||{col:Math.round(pet.col),row:Math.round(pet.row)};
 }
-renderer.onCatTap=()=>{sound.animal("cat");notify("Miau! 🐱");};
 /* Cogumelos depois da chuva: o personagem vai até a beirada do terreno mais perto e recolhe. */
 renderer.onFindTap=spot=>{
   const {cols,rows,left,top}=renderer.gridSize(),{col,row}=FIND_SPOTS[spot],inside=(value,size)=>Math.max(0,Math.min(size-1,Math.round(value)));

@@ -35,7 +35,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Enfeites da praça: fonte com água correndo, coreto que acende à noite, caminho de pedra desenhado com o dedo (`paving` em `items`, em `src/config.js`; desenho em `src/game/plaza.js`) e uma ponte no lago (`equipment.bridge`).
 - Galinhas compradas para o galinheiro: quanto mais galinhas, mais ovos.
 - Corvos (só de dia), ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda.
-- Casinha para o cachorro e cantinho para o gato.
+- Casinha para o cachorro e cantinho para o gato, onde eles descansam e se abrigam da chuva. O gato também passeia sozinho e ganha carinho ao ser tocado (`src/game/pet.js`).
 - Ao mover ou colocar algo, a tela acompanha o dedo perto da beirada até o terreno escondido, e dá para usar o zoom sem soltar o objeto.
 - Vários canteiros de uma vez: segurando o dedo em um e tocando em Selecionar vários, dá para escolher outros passando o dedo e mover ou remover todos juntos, com as plantas.
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.

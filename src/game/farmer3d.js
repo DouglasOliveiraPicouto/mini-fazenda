@@ -230,16 +230,16 @@ export class Farmer3D {
     this.grip = { x: (at.x + 1) / 2, y: (1 - at.y) / 2 };
   }
 
-  /** Passa a mão na cabeça do cachorro, à frente. reach: de 0, braço solto, a 1; stroke: de -1 a 1, vai e vem. */
-  petHead(reach, stroke) {
+  /** Passa a mão na cabeça do cachorro ou do gato (low), à frente. reach: de 0, braço solto, a 1; stroke: de -1 a 1, vai e vem. */
+  petHead(reach, stroke, low) {
     const ahead = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
     // O braço do lado de quem joga, para a mão aparecer.
     const bones = this.arms[ahead.x > 0 ? 1 : 0];
     if (!bones.every(Boolean)) return;
     const [upper, fore, hand] = bones, direction = (forward, up) => ahead.clone().multiplyScalar(forward).add(new THREE.Vector3(0, up, 0));
     this.posed = bones.map(bone => [bone, bone.quaternion.clone()]);
-    this.aim(upper, fore, direction(1, 0.12 + stroke * 0.12));
-    this.aim(fore, hand, direction(1, 0.42 - stroke * 0.3));
+    this.aim(upper, fore, low ? direction(1, -0.05 + stroke * 0.12) : direction(1, 0.12 + stroke * 0.12));
+    this.aim(fore, hand, low ? direction(1, 0.3 - stroke * 0.25) : direction(1, 0.42 - stroke * 0.3));
     for (const [bone, rest] of this.posed) bone.quaternion.copy(rest.clone().slerp(bone.quaternion, reach));
   }
 
@@ -283,7 +283,7 @@ export class Farmer3D {
     this.posed = null;
     this.mixer.update(0);
     if (rod !== undefined) this.holdRod(rod);
-    if (pet) this.petHead(pet.reach, pet.stroke);
+    if (pet) this.petHead(pet.reach, pet.stroke, pet.low);
 
     this.milkBucket.visible = milking && !!this.hand;
     if (this.milkBucket.visible) {
