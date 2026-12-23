@@ -12,7 +12,8 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
-| 23/12/2026 | Claude | [Leite vai para o resfriador assim que ele é comprado (v295)](registro/2026-12-23-leite-no-resfriador.md) | `main.js`, `ui/shop.js` |
+| 23/12/2026 | Claude | [Leite vai para o resfriador assim que ele é comprado (v296)](registro/2026-12-23-leite-no-resfriador.md) | `main.js`, `ui/shop.js` |
+| 23/12/2026 | Claude | [Casinha na proporção do cachorro (v295)](registro/2026-12-23-casinha-proporcional.md) | `game/items.js`, `game/dog.js`, `assets/casinhas.webp` |
 | 23/12/2026 | Claude | [Selecionar uma área e mover tudo junto (v294)](registro/2026-12-23-selecionar-e-mover-area.md) | `game/area.js`, `ui/areaBar.js`, `game/farm.js`, `main.js` |
 | 23/12/2026 | Claude | [Plantadeira: terreno todo ou por partes (v293)](registro/2026-12-23-plantadeira-por-partes.md) | `main.js`, `systems/sowPlan.js`, `ui/seedPicker.js`, `game/farm.js` |
 | 23/12/2026 | Claude | [Casinha maior, com o cachorro dentro (v292)](registro/2026-12-23-cachorro-dentro-da-casinha.md) | `game/dog.js`, `game/items.js`, `assets/casinhas.webp` |
@@ -26,7 +27,6 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | 23/12/2026 | Claude | [Vendedor das 18h às 20h (v285)](registro/2026-12-23-horario-do-vendedor.md) | `systems/trader.js`, `systems/clock.js`, `ui/traderPanel.js` |
 | 23/12/2026 | Claude | Patos no lago, pato macho e patinhos (v284) | `game/ducks.js`, `game/brood.js` |
 | 23/12/2026 | Claude | Telheiro para os animais do curral (v283) | `game/shed.js`, `game/stroll.js` |
-| 23/12/2026 | Claude | Vendedor viajante (v282) | `systems/trader.js`, `game/trader.js`, `ui/traderPanel.js` |
 
 ## O que falta terminar
 - Nada do que foi pedido ficou pela metade.
