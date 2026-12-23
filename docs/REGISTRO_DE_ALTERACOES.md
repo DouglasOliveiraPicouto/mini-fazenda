@@ -827,6 +827,20 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O grupo fica em `renderer.plotGroup`, fora de `state`: não é salvo. Gestos e desenho em `src/game/farm.js` (`dragGroup`, `shownCell`, `drawGroupMarks`), regras em `src/main.js` (`placeGroup`, `removeGroup`).
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e mouse no computador: escolher, tirar, espaço ocupado, borda do terreno, dois dedos no meio do arrasto, fila em andamento, remover, reabrir o jogo e mover um canteiro só. Teste no motor do Safari e em aparelho real ainda não executado.
 
+### 2026-12-23 — Leite da vaca mais lento (cache v270)
+- A pedido: cada vaca dá um leite a cada 3 minutos, no lugar de 1 (`milkSeconds` em `src/config.js`). É o mesmo ritmo da lã da ovelha. Com o celeiro pronto, 2 min 15 s. O preço do leite (8 moedas), o cocho em dobro e o limite de 50 do resfriador não mudaram.
+- O aviso de quanto falta mostra minutos, e não só segundos.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+
+### 2026-12-23 — Banca de feira (cache v271)
+- A pedido: em Loja, Construir, a Banca de feira (nível 3, 400 moedas, uma por fazenda, ocupa 1 espaço). Tem quatro caixotes, com até 20 unidades de um produto em cada, e vende também com o jogo fechado.
+- Paga 20% a mais que o Armazém e menos que os pedidos, que pagam 50% a mais. Cada unidade leva 1 minuto mais 1,5 segundo por moeda que vale no Armazém: 20 trigos saem em 26 minutos e 20 uvas, em 6 horas e meia. Valores em `stall`, em `CONFIG.items`.
+- Tocar na banca recebe pelo que já saiu e abre a janela para pôr mais. Tocar em um caixote devolve o resto ao Armazém. Ao abrir o jogo, um aviso conta o que foi vendido. As vendas contam para a missão e a medalha de vender.
+- Só `item.lots` é salvo (produto, quantidade e hora em que começou); o que já saiu é calculado pela hora (`src/game/stall.js`). O desenho mostra nos caixotes o que está à venda, também para os amigos que visitam.
+- Em Mais, Ferramentas de teste: vender 1 hora de banca.
+- Imagem nova: `assets/banca.webp` (quadro da fazenda e da Loja). Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado: regras em Node (tempo, reposição, retirada, relógio atrasado, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, colocar, pôr à venda, receber, tirar, mover, guardar, noite e reabrir o jogo. Teste no motor do Safari e em aparelho real ainda não executado.
+
 ### 2026-12-23 — Fonte, coreto, caminho de pedra e ponte no lago
 - A pedido, quatro enfeites novos em Loja, Enfeites: Caminho de pedra (nível 2, 5 moedas por espaço), Fonte da praça (nível 6, 800), Ponte do lago (nível 7, 1.200) e Coreto (nível 9, 1.500).
 - O caminho é desenhado passando o dedo, no mesmo modo de preparar a terra (`state.paving`, com `placePaving` em `src/main.js`). Cada espaço é pago ao ser colocado; Desfazer devolve as moedas, e tocar em uma pedra, no modo de desenhar, guarda essa pedra na Loja. É chão: fica embaixo de tudo, e o personagem anda por cima. O espaço não aceita canteiro, animal nem outro item.

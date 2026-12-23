@@ -53,9 +53,8 @@ export function finishStages(state, now = Date.now()) {
 
 /* Celeiro pronto: os animais produzem mais rápido. */
 const barnPace = state => hasBuilt(state, "barn") ? CONFIG.items.barn.animalPace : 1;
-const MILK_SECONDS = 60;
 /** Tempo de uma vaca para dar cada leite, em ms. */
-export const milkTime = state => MILK_SECONDS * 1000 * barnPace(state);
+export const milkTime = state => CONFIG.milkSeconds * 1000 * barnPace(state);
 
 /** Leva o ritmo do celeiro para ovelhas e porcos, sem perder o que já andou da produção. */
 export function paceAnimals(state, now = Date.now()) {
