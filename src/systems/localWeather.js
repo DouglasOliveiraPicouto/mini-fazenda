@@ -1,6 +1,6 @@
-// Clima da cidade de quem joga, só quando a pessoa pede. A posição é arredondada para cerca
-// de 10 km antes de sair do aparelho e vai apenas para o serviço de clima. Ela fica guardada
-// neste aparelho, separada do progresso da fazenda.
+// Clima da cidade de quem joga, só quando a pessoa pede: ela escolhe a cidade pelo nome ou usa a
+// localização, que é arredondada para cerca de 10 km antes de sair do aparelho. A posição vai
+// apenas para o serviço de clima e fica guardada neste aparelho, separada do progresso da fazenda.
 // Os serviços consultados ficam em src/systems/weatherSources.js.
 import { askWeather } from "./weatherSources.js";
 
@@ -10,6 +10,9 @@ const REFRESH_MS = 30 * 60 * 1000;
 const RETRY_MS = 2 * 60 * 1000;
 const KEEP_HOURS = 72;
 const HOUR = 3600;
+// A chuva apressa as plantas: uma troca de cidade por dia, para ninguém sair atrás dela, com um
+// tempinho para corrigir uma escolha errada.
+const FIX_MS = 10 * 60 * 1000;
 
 function read() {
   try {
@@ -21,8 +24,9 @@ function read() {
 
 /** onChange(real): recebe { place, hours } quando há notícia, ou null ao desligar. */
 export function createLocalWeather(onChange) {
-  // { asked, place: {lat, lon}, hours: [[hora, {rain, clouds}]], fetchedAt, temperature, source, at }
+  // { asked, place: {lat, lon, name?}, chosenAt, hours: [[hora, {rain, clouds}]], fetchedAt, temperature, source, at }
   let saved = read(), triedAt = 0, loading = null;
+  let left = null; // a cidade que a pessoa acabou de desligar: dá para voltar a ela até fechar o jogo
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* sem espaço: vale só agora */ } };
   const announce = () => onChange(saved.place ? { place: saved.place, hours: new Map(saved.hours || []) } : null);
 
@@ -58,6 +62,25 @@ export function createLocalWeather(onChange) {
     navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, maximumAge: 60 * 60 * 1000, timeout: 20000 });
   });
 
+  /** Já trocou de cidade hoje, e passou o tempo de corrigir? */
+  function isLocked(now = Date.now()) {
+    const since = now - saved.chosenAt;
+    return since > FIX_MS && new Date(now).toDateString() === new Date(saved.chosenAt).toDateString();
+  }
+
+  /** Passa a seguir `place`. Corrigir a escolha não recomeça a contagem. Devolve "ok" ou "offline". */
+  async function follow(place, chosenAt) {
+    saved = { format: FORMAT, asked: true, place, chosenAt };
+    left = null;
+    store();
+    announce();
+    return await download() ? "ok" : "offline";
+  }
+  function choose(place) {
+    const now = Date.now(), since = now - saved.chosenAt;
+    return follow(place, since >= 0 && since <= FIX_MS ? saved.chosenAt : now);
+  }
+
   announce();
   return {
     refresh,
@@ -66,22 +89,35 @@ export function createLocalWeather(onChange) {
     /** Há notícia para agora? Sem ela, vale o tempo do jogo. */
     get known() { return !!saved.place && (saved.hours || []).some(([hour]) => hour === Math.floor(Date.now() / 1000 / HOUR)); },
     get temperature() { return saved.fetchedAt > Date.now() - 2 * REFRESH_MS && Number.isFinite(saved.temperature) ? Math.round(saved.temperature) : null; },
-    /** Posição aproximada guardada, ou null. */
+    /** A troca de cidade de hoje já foi usada? */
+    get locked() { return isLocked(); },
+    /** Dá para voltar à cidade que acabou de ser desligada? */
+    get canResume() { return !saved.place && !!left; },
+    /** Posição aproximada guardada, ou null. Tem `name` quando a cidade foi escolhida pelo nome. */
     get place() { return saved.place || null; },
     /** De onde veio e de quando é a última notícia: { source, at }. */
     get news() { return saved.fetchedAt ? { source: saved.source, at: saved.at } : null; },
     markAsked() { saved.asked = true; store(); },
-    /** Pede a posição ao aparelho. Devolve "ok", "denied", "unavailable" ou "offline". */
+    /** Pede a posição ao aparelho. Devolve "ok", "denied", "unavailable", "offline" ou "locked". */
     async turnOn() {
+      if (isLocked()) return "locked";
       let coords;
       try { ({ coords } = await locate()); }
       catch (error) { return error?.code === 1 ? "denied" : "unavailable"; }
       const round = value => Math.round(value * 10) / 10;
-      saved = { format: FORMAT, asked: true, place: { lat: round(coords.latitude), lon: round(coords.longitude) } };
+      return choose({ lat: round(coords.latitude), lon: round(coords.longitude) });
+    },
+    /** Usa uma cidade de findCities (src/systems/cities.js). Devolve "ok", "offline" ou "locked". */
+    async chooseCity({ name, state, lat, lon }) {
+      return isLocked() ? "locked" : choose({ lat, lon, name: `${name}, ${state}` });
+    },
+    /** Volta à cidade que acabou de ser desligada. Não conta como troca. */
+    resume() { return follow(left, saved.chosenAt); },
+    turnOff() {
+      left = saved.place;
+      saved = { format: FORMAT, asked: true, chosenAt: saved.chosenAt };
       store();
       announce();
-      return await download() ? "ok" : "offline";
-    },
-    turnOff() { saved = { format: FORMAT, asked: true }; store(); announce(); }
+    }
   };
 }

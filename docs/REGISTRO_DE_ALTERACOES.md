@@ -847,3 +847,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O pedido guardado continua com o valor de sempre: o cavalo só muda o que é mostrado e pago, então vender o cavalo volta ao normal.
 - Imagens novas, em arquivos separados: `cavalo-`, `cabra-` e `pato-sprites.webp`, `loja-animais.webp` e `produtos-animais.webp`. Vozes do pacote earshot, com a origem em `assets/sons/CREDITOS.txt`.
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, recolher, vender, entregar com o cavalo, fazer as duas receitas e reabrir o jogo. O lobo não ataca os patos. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Escolher a cidade do clima pelo nome
+- A pedido: em Clima, Escolher minha cidade abre uma busca pelo nome, com ou sem acento e estado, sem usar a localização. Usar minha localização continua ali.
+- `src/systems/cities.js` ganhou o estado de cada cidade e os municípios que faltavam (lista de https://github.com/kelvins/municipios-brasileiros, MIT); nomes repetidos no mesmo estado saíram e algumas posições erradas foram corrigidas. A busca é `findCities`.
+- Uma troca de cidade por dia, com 10 minutos para corrigir (`FIX_MS` em `src/systems/localWeather.js`), porque a chuva dobra o crescimento. Vale também para a localização. Quem para de usar pode voltar à mesma cidade enquanto o jogo estiver aberto. O horário da escolha (`chosenAt`) fica só no aparelho.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador, com o serviço de clima simulado: buscar, não achar, escolher, corrigir, limite, parar, voltar e o dia seguinte. Teste no motor do Safari, com o teclado do celular e em aparelho real ainda não executado.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
