@@ -139,7 +139,7 @@ const friendOf = (db, userId, id) => db.prepare(`SELECT profiles.user_id, profil
  * sementes e pedidos não saem daqui. Algo novo e visível em `state` precisa entrar nesta
  * lista (e em src/systems/visit.js) para aparecer na visita.
  */
-const VISIBLE = ["level", "landExpansions", "landExpansionsBySide", "plots", "withering", "fences", "animals", "items", "dog", "cat"];
+const VISIBLE = ["level", "landExpansions", "landExpansionsBySide", "plots", "withering", "fences", "animals", "items", "dog", "cat", "bridge"];
 export function visibleFarm(state) {
   const farm = Object.fromEntries(VISIBLE.filter(key => state[key] !== undefined).map(key => [key, state[key]]));
   const cooler = state.dairyCooler;

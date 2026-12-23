@@ -45,6 +45,7 @@ export function prepareVisit(farm, scenery) {
     items: placed(farm.items).filter(item => known("items", item.type)),
     dog: pet(farm.dog), cat: pet(farm.cat),
     dairyCooler: pet(farm.dairyCooler),
+    bridge: farm.bridge === true,
     itemStock: {}, buildings: {}, ...structuredClone(scenery)
   };
   for (const item of state.items) {

@@ -475,6 +475,7 @@ html.wide .level-up{top:12%;padding:12px}
 .shop-emoji{font-size:54px;line-height:1.2}
 .shop-fence{background:url("../assets/loja-cercas.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*4) var(--size) no-repeat}
 .shop-animal{background:url("../assets/loja-animais.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*3) var(--size) no-repeat}
+.shop-ornament{background:url("../assets/loja-enfeites.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*4) var(--size) no-repeat}
 .shop-clothes{background:url("../assets/roupas.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*15) calc(var(--size)*2) no-repeat}
 .shop-stall{background:url("../assets/banca.webp") 100% 0/200% 100% no-repeat}
 .shop-tree{width:130px;height:130px;margin:-14px 0 -6px;background:url("../assets/arvores.webp") 100% calc(var(--row)*20%)/500% 600% no-repeat}
