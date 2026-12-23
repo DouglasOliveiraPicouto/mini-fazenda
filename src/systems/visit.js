@@ -4,6 +4,7 @@
 // ou estiver fora do lugar fica de fora, em vez de atrapalhar a visita.
 import { CONFIG } from "../config.js";
 import { cleanJobs, isFactory } from "../game/factory.js";
+import { cleanBeds, isGreenhouse } from "../game/greenhouse.js";
 import { cleanBuilding, isBuilding } from "../game/buildings.js";
 import { cleanStall, isStall } from "../game/stall.js";
 import { witherPlots } from "./wither.js";
@@ -45,6 +46,7 @@ export function prepareVisit(farm, scenery) {
     items: placed(farm.items).filter(item => known("items", item.type)),
     dog: pet(farm.dog), cat: pet(farm.cat),
     dairyCooler: pet(farm.dairyCooler),
+    bridge: farm.bridge === true,
     itemStock: {}, buildings: {}, ...structuredClone(scenery)
   };
   for (const item of state.items) {
@@ -52,6 +54,7 @@ export function prepareVisit(farm, scenery) {
     if (isCoop(item)) item.hens = Math.max(0, Math.min(CONFIG.items.coop.hens, Math.floor(item.hens) || 0));
   }
   state.items.filter(isFactory).forEach(cleanJobs);
+  state.items.filter(isGreenhouse).forEach(cleanBeds);
   state.items.filter(isBuilding).forEach(cleanBuilding);
   state.items.filter(isStall).forEach(item => cleanStall(item));
   prepareCoops(state);
