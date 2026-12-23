@@ -5,6 +5,7 @@
 import { CONFIG } from "../config.js";
 import { cleanJobs, isFactory } from "../game/factory.js";
 import { cleanBuilding, isBuilding } from "../game/buildings.js";
+import { witherPlots } from "./wither.js";
 import { isCoop, prepareCoops } from "../game/coop.js";
 
 const MOST_LAND = 40;     // compras de terreno para cada lado
@@ -35,8 +36,8 @@ export function prepareVisit(farm, scenery) {
     level: Math.max(1, Math.floor(Number(farm.level)) || 1),
     landExpansionsBySide: land,
     landExpansions: land.left + land.right + land.top + land.bottom,
-    plots: placed(farm.plots).map(({ col, row, crop, plantedAt, seconds, withered }) => known("crops", crop) && Number.isFinite(plantedAt)
-      ? { col, row, crop, plantedAt, ...(seconds > 0 && { seconds }), ...(withered === true && { withered }) }
+    plots: placed(farm.plots).map(({ id, col, row, crop, plantedAt, seconds, withered }) => known("crops", crop) && Number.isFinite(plantedAt)
+      ? { col, row, crop, plantedAt, ...(seconds > 0 && { seconds }), ...(withered === true && { withered }), ...(typeof id === "string" && { id }) }
       : { col, row, crop: null, plantedAt: null }),
     fences: placed(farm.fences, 1).map(fence => ({ ...fence, side: [0, 1, 2, 3].includes(fence.side) ? fence.side : 0 })),
     animals: placed(farm.animals).filter(animal => known("animals", animal.type)),
@@ -52,5 +53,7 @@ export function prepareVisit(farm, scenery) {
   state.items.filter(isFactory).forEach(cleanJobs);
   state.items.filter(isBuilding).forEach(cleanBuilding);
   prepareCoops(state);
+  // A última cópia pode ser de dias atrás: o que passou do prazo já aparece murcho.
+  if (farm.withering === true) witherPlots(state);
   return state;
 }

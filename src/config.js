@@ -195,7 +195,7 @@ export const CONFIG = {
    *   coins/xp: agrado de quem espanta os bichos
    *   calmSeconds: quanto tempo de jogo o dono da fazenda fica sem ataques
    */
-  visits: { coins: 30, xp: 10, calmSeconds: 10 * 60 },
+  visits: { coins: 30, xp: 10, calmSeconds: 10 * 60, harvest: { coins: 3, xp: 1, perDay: 40 } },
   /**
    * Chuva (src/systems/weather.js). O sol segue a hora de verdade.
    *   rainGrowth: velocidade das plantas enquanto chove
