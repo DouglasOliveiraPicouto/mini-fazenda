@@ -9,9 +9,9 @@ import { giftStatus, prepareGift, takeGift } from "./systems/dailyGift.js";
 import { countMissions, prepareMissions, refreshMissions, takeMission } from "./systems/missions.js";
 import { countMedals, measureMedals, MEDALS, medalCount, prepareMedals, takeMedal, TIERS } from "./systems/medals.js";
 import { FarmRenderer } from "./game/farm.js";
-import { animalCellFree, facesRight, findAnimalCell, tendingCell } from "./game/animals.js";
+import { animalCellFree, animalReady, facesRight, findAnimalCell, isDry, milkWaiting, tendingCell } from "./game/animals.js";
 import { addStock, fenceLook, styled, styleOf, styleStock } from "./game/fences.js";
-import { followHerd, prepareHerd, salePrice } from "./game/herd.js";
+import { addCowWithCalf, followHerd, motherOf, prepareHerd, salePrice, weanMother } from "./game/herd.js";
 import { edgeKey, feedCows, fillTrough, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, makeSeconds, reaches, takeProducts } from "./game/items.js";
 import { growthLeft, isTree } from "./game/trees.js";
 import { isMachine, planRoute } from "./game/machines.js";
@@ -427,9 +427,13 @@ function sellMilk(){
   notify(`${amount} leite(s) vendido(s)! +${total} moedas. 🪙`);
 }
 function queueCowMilk(index){
-  if(state.dairyCooler?.installed){transferReadyMilk();notify("O leite está sendo armazenado automaticamente no resfriador. 🥛");return;}
   const animal=state.animals[index];
   if(!animal||animal.type!=="cow")return;
+  if(isDry(animal)){
+    notify(animal.pregnantUntil?"Ela vai dar leite quando o bezerro nascer. 🍼":"Esta vaca só dá leite depois de ter um bezerro. Coloque um boi ao lado dela. 🐂",3400);
+    return;
+  }
+  if(state.dairyCooler?.installed){transferReadyMilk();notify("O leite está sendo armazenado automaticamente no resfriador. 🥛");return;}
   const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now+milkTime(state);
   if(now<readyAt){notify(`O leite ficará pronto em ${formatTime((readyAt-now)/1000)}. 🥛`);return;}
   queueFarmAction({type:"milk",animalIndex:index,...tendingCell(animal,index)});
@@ -475,7 +479,7 @@ function transferReadyMilk(){
   const now=Date.now(),capacity=50,current=Math.min(capacity,Math.max(0,Number(cooler.milk)||0));
   if(current>=capacity){for(const animal of state.animals){if(animal.type==="cow")animal.milkReadyAt=now+milkTime(state);}return;}
   let total=0;
-  for(const animal of state.animals){if(animal.type!=="cow")continue;const readyAt=Number(animal.milkReadyAt)||now+milkTime(state);if(now>=readyAt){const amount=Math.floor((now-readyAt)/milkTime(state))+1;total+=amount;animal.milkReadyAt=readyAt+amount*milkTime(state);}}
+  for(const animal of state.animals){if(animal.type!=="cow")continue;const amount=milkWaiting(animal,milkTime(state),now);total+=amount;animal.milkReadyAt+=amount*milkTime(state);}
   let stored=Math.min(total,capacity-current);
   // Com ração no cocho, cada leite vem em dobro, até encher o resfriador.
   stored+=feedCows(state,Math.min(stored,capacity-current-stored));
@@ -518,24 +522,32 @@ function moveCooler(position){
   if(blocked){notify("Esse espaço está ocupado. Escolha um local livre.");return;}
   cooler.col=col;cooler.row=row;cooler.installed=true;sound.play("colocar");renderer.selectCooler(false);persist();notify("Resfriador instalado! O leite será armazenado automaticamente. 🥛");
 }
-function buyAnimal(type){
+async function buyAnimal(type){
   if(lockedByLevel("animals",type))return;
   if(type==="hen"){buyHen();return;}
+  // Sem boi, ela não daria leite: quem está começando precisa saber antes de pagar.
+  if(type==="cow"&&state.coins>=CONFIG.animals.cow.price&&!state.animals.some(animal=>animal.type==="bull")){
+    const wait=isUnlocked(state,"animals","bull")?"":`, que libera no nível ${requiredLevel("animals","bull")}`;
+    if(!await ask(`Esta vaca só dá leite depois de ter um bezerro, e para isso precisa de um boi${wait}. A vaca com bezerro já chega dando leite. Comprar a vaca solteira mesmo assim?`,"Comprar"))return;
+  }
   const {name,one,emoji,price,makes,unique}=CONFIG.animals[type];
   if(unique&&state[type])return;
   if(state.coins<price){notify(`Faltam ${price-state.coins} moedas para comprar ${one}.`);return;}
   if(unique){
     state[type]={col:state.player.col+.55,row:state.player.row-.55};
+  }else if(type==="cowcalf"){
+    if(!addCowWithCalf(state,renderer.gridSize(),{milkTime:milkTime(state)})){notify("Não há espaço livre para a vaca e o bezerro. Compre mais terreno.",2600);return;}
+    state.cowsSpaced=true;
   }else{
     const cell=findAnimalCell(state,renderer.gridSize());
     if(!cell){notify(`Não há espaço livre para mais ${one}. Compre mais terreno.`);return;}
     state.cowsSpaced=true;
     // Os que produzem chegam com o primeiro produto pronto.
-    state.animals.push({type,...cell,...(makes?{since:Date.now()-makes.seconds*1000}:type==="cow"?{milkReadyAt:Date.now()+milkTime(state)}:{})});
+    state.animals.push({type,...cell,...(makes?{since:Date.now()-makes.seconds*1000}:type==="cow"?{milkReadyAt:Date.now()+milkTime(state),milkUntil:0}:{})});
   }
   state.coins-=price;
-  sound.animal(type);
-  notify(type==="dog"?"O cachorro agora segue você! 🐶":type==="cat"?"O gato já está passeando pela fazenda! 🐱":type==="bull"?"Boi na fazenda! Arraste para o lado de uma vaca. 🐂":type==="horse"?"Cavalo na fazenda! Agora os vizinhos pagam mais nos pedidos. 🐴":`${name} na fazenda! ${emoji}`,type==="bull"||type==="horse"?3400:1900);
+  sound.animal(type==="cowcalf"?"cow":type);
+  notify(type==="dog"?"O cachorro agora segue você! 🐶":type==="cat"?"O gato já está passeando pela fazenda! 🐱":type==="bull"?"Boi na fazenda! Arraste para o lado de uma vaca. 🐂":type==="horse"?"Cavalo na fazenda! Agora os vizinhos pagam mais nos pedidos. 🐴":type==="cowcalf"?`Vaca e bezerro na fazenda! O primeiro leite sai em ${formatTime(milkTime(state)/1000)}. 🥛`:type==="cow"?"Vaca na fazenda! Ela dá leite depois de ter um bezerro com o boi. 🐄":`${name} na fazenda! ${emoji}`,["bull","horse","cow","cowcalf"].includes(type)?3400:1900);
   persist();
 }
 /** A galinha vai para o galinheiro indicado ou para o que tem mais lugar. */
@@ -745,10 +757,10 @@ const actionQueue=[];
    renderer.playPlantingAnimation(move,action.item||state.animals[action.animalIndex]);
  }
  /** Tira o leite pronto da vaca, com a ajuda do cocho, e guarda no Armazém. */
- function takeMilk(cow,readyAt,now){
-   const amount=Math.floor((now-readyAt)/milkTime(state))+1,extra=feedCows(state,amount),total=amount+extra;
+ function takeMilk(cow,now){
+   const amount=milkWaiting(cow,milkTime(state),now),extra=feedCows(state,amount),total=amount+extra;
    state.inventory.milk=(state.inventory.milk||0)+total;
-   cow.milkReadyAt=readyAt+amount*milkTime(state);
+   cow.milkReadyAt+=amount*milkTime(state);
    did("milk","milk",total);
    return {total,extra};
  }
@@ -808,9 +820,9 @@ const actionQueue=[];
     }else if(action.type==="milk"){
       const animal=state.animals[action.animalIndex];
       if(animal?.type==="cow"){
-        const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now;
-        if(now>=readyAt){
-          const {total,extra}=takeMilk(animal,readyAt,now);
+        const now=Date.now();
+        if(animalReady(animal,now)){
+          const {total,extra}=takeMilk(animal,now);
           sound.play("recolher");
           notify(total+" "+(total===1?"leite recolhido":"leites recolhidos")+"! 🥛"+(extra?` (+${extra} pela ração)`:""));
         }
@@ -869,7 +881,7 @@ const actionQueue=[];
           if(!stillOnFarm(action.item)||!machinePlots(action.item).length){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
           Object.assign(action,cellBeside(action.item));
         }else if(action.type==="milk"){
-          if(!animal||animal.type!=="cow"||Date.now()<(Number(animal.milkReadyAt)||0)){queuedFarmKeys.delete(farmActionKey(action));notify("O leite dessa vaca ainda não está pronto.");processFarmQueue();return;}
+          if(!animal||animal.type!=="cow"||!animalReady(animal)){queuedFarmKeys.delete(farmActionKey(action));notify("O leite dessa vaca ainda não está pronto.");processFarmQueue();return;}
           Object.assign(action,tendingCell(animal,action.animalIndex));
         }else{
           if(!plot){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
@@ -1276,9 +1288,9 @@ function showAnimalActions(index){
 /** Nome do animal tocado e quanto falta para o bezerro nascer ou crescer. */
 function updateAnimalLabel(){
   if(!selectedAnimal)return;
-  const {type,pregnantUntil,birthWaiting,growsAt}=selectedAnimal,{name,emoji}=CONFIG.animals[type];
+  const {type,pregnantUntil,birthWaiting,growsAt,milkUntil}=selectedAnimal,{name,emoji}=CONFIG.animals[type];
   const left=time=>formatTime(Math.max(1,Math.ceil((time-Date.now())/1000)));
-  const note=birthWaiting?" prenhe · falta espaço perto dela":pregnantUntil?` prenhe · nasce em ${left(pregnantUntil)}`:growsAt?` · cresce em ${left(growsAt)}`:"";
+  const note=birthWaiting?" prenhe · falta espaço perto dela":pregnantUntil?` prenhe · nasce em ${left(pregnantUntil)}`:growsAt?` · cresce em ${left(growsAt)}`:type!=="cow"?"":isDry(selectedAnimal)?" · sem leite":milkUntil>Date.now()?` · leite por mais ${left(milkUntil)}`:"";
   document.querySelector("#animalActionsLabel").textContent=`${emoji} ${name}${note}`;
   setCoinText(animalSellBtn,`Vender · 🪙 ${salePrice(selectedAnimal)}`);
   animalSellBtn.setAttribute("aria-label",`Vender por ${salePrice(selectedAnimal)} moedas`);
@@ -1295,10 +1307,11 @@ function followAnimals(){
   const cows=news.filter(({type})=>type==="cow").length,bulls=news.filter(({type})=>type==="bull").length;
   const born=count("born"),pregnant=count("pregnant"),lines=[];
   // Vários de uma vez, como ao voltar para o jogo, cabem em um aviso só.
-  if(born)lines.push(`${born===1?"Nasceu um bezerro":`Nasceram ${born} bezerros`}! 🍼`+(cows+bulls?"":` Cresce em ${formatTime(growth)}.`));
+  if(born)lines.push(`${born===1?"Nasceu um bezerro":`Nasceram ${born} bezerros`}! 🍼`+(cows+bulls?"":` Cresce em ${formatTime(growth)}, e a mãe está dando leite.`));
   if(cows)lines.push(cows===1?"Uma bezerra cresceu e virou vaca! 🐄":`${cows} bezerras cresceram e viraram vacas! 🐄`);
   if(bulls)lines.push(bulls===1?"Um bezerro cresceu e virou boi! 🐂":`${bulls} bezerros cresceram e viraram bois! 🐂`);
   if(count("waiting"))lines.push("O bezerro vai nascer, mas falta um espaço livre perto da vaca. 🍼");
+  if(count("dry"))lines.push(`${count("dry")===1?"Uma vaca parou":`${count("dry")} vacas pararam`} de dar leite. O leite volta com o próximo bezerro. 🍼`);
   if(pregnant&&!lines.length)lines.push(`${pregnant===1?"A vaca está prenhe! 💕 O bezerro nasce":`${pregnant} vacas prenhes! 💕 Os bezerros nascem`} em ${formatTime(gestation)}.`);
   notify(lines.join(" "),4200);
 }
@@ -1315,10 +1328,12 @@ document.querySelector("#animalTurnBtn").addEventListener("click",()=>{
   persist();
 });
 /** O que a pessoa precisa saber antes de vender este animal. */
-function saleWarning({type,pregnantUntil}){
+function saleWarning(animal){
+  const {type,pregnantUntil}=animal;
   const last=state.animals.filter(animal=>animal.type===type).length===1;
   if(pregnantUntil)return ` Ela está prenhe, e o bezerro vai junto.${last?" É a sua única vaca.":""}`;
-  if(!last||type==="calf")return "";
+  if(type==="calf")return motherOf(state,animal)?` Sem ele, a mãe só dá leite por mais ${formatTime(CONFIG.breeding.milkAfter)}.`:"";
+  if(!last)return "";
   return {cow:" É a sua única vaca: sem ela, não tem leite.",bull:" É o seu único boi: sem ele, não nascem mais bezerros.",horse:" É o seu único cavalo: sem ele, os vizinhos deixam de pagar a mais nos pedidos."}[type]||" É o último da fazenda.";
 }
 animalSellBtn.addEventListener("click",async()=>{
@@ -1337,8 +1352,9 @@ function sellAnimal(animal,name,price){
   transferReadyMilk();
   let kept="";
   if(animal.type==="cow"){
-    if(animal.milkReadyAt<=now)kept=` +${takeMilk(animal,animal.milkReadyAt,now).total} 🥛`;
+    if(animalReady(animal,now))kept=` +${takeMilk(animal,now).total} 🥛`;
   }else if(itemReady(animal))kept=` +${gatherFrom(animal)} ${CONFIG.products[CONFIG.animals[animal.type].makes.product].emoji}`;
+  weanMother(state,animal,now);
   removeAnimal(animal);
   state.coins+=price;
   persist();
@@ -1858,6 +1874,12 @@ function tellStall(){
   const stall=state.items.find(item=>isStall(item)&&itemReady(item));
   if(stall)notify(`A banca vendeu ${itemReady(stall)===1?"1 produto":`${itemReady(stall)} produtos`} enquanto você estava fora. Toque nela para receber ${stallCoins(stall)} 🪙`,5000);
 }
+/** Uma vez só, para quem já tinha vacas antes da regra do bezerro. */
+function tellMilkRule(){
+  if(!state.milkNews||!personIsFree())return;
+  delete state.milkNews;
+  notify(`Novidade: agora a vaca dá leite quando tem bezerro. As suas continuam dando por mais ${formatTime(CONFIG.breeding.oldCowsMilk)}. Depois, coloque um boi ao lado delas. 🐂`,9000);
+}
 document.querySelector("#testStallBtn").addEventListener("click",()=>{
   const stall=state.items.find(item=>isStall(item)&&stallWaiting(item));
   if(!stall){notify("Ponha algum produto à venda na banca primeiro.");return;}
@@ -2124,7 +2146,19 @@ document.querySelector("#testCalfBtn").addEventListener("click",()=>{
   const waiting=state.animals.filter(animal=>animal.pregnantUntil||animal.growsAt);
   if(!waiting.length){notify("Nenhuma vaca prenhe nem bezerro na fazenda.");return;}
   // Uma fase por toque: quem está para nascer nasce, e quem já nasceu cresce.
-  waiting.forEach(animal=>{animal[animal.growsAt?"growsAt":"pregnantUntil"]=Date.now();});
+  waiting.forEach(animal=>{
+    // A mãe acompanha: descansa e dá leite contando de quando o bezerro cresceu.
+    const mother=motherOf(state,animal);
+    if(mother){weanMother(state,animal);mother.restUntil=Date.now();}
+    animal[animal.growsAt?"growsAt":"pregnantUntil"]=Date.now();
+  });
+  followAnimals();
+});
+document.querySelector("#testDryBtn").addEventListener("click",()=>{
+  transferReadyMilk();
+  const cows=state.animals.filter(animal=>animal.type==="cow"&&!isDry(animal));
+  if(!cows.length){notify("Nenhuma vaca está dando leite agora.");return;}
+  cows.forEach(cow=>{cow.milkUntil=Date.now();});
   followAnimals();
 });
 /** Faz de conta que as plantas ficaram prontas há `seconds`. */
@@ -2551,7 +2585,7 @@ function voices(){
   if(visitView.open||lakeTrip||!document.body.classList.contains("mobile-view-farm"))return [];
   return [...state.animals.map(animal=>animal.type),...["dog","cat"].filter(pet=>state[pet]),...state.items.filter(item=>isCoop(item)&&hensIn(item)).map(()=>"hen")];
 }
-function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();tellStall();tellGoals();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(stallPanel.open)stallPanel.update(state,selectedItem);if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);followMachine();followSilo();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
+function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();tellMilkRule();tellStall();tellGoals();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(stallPanel.open)stallPanel.update(state,selectedItem);if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);followMachine();followSilo();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
 function persistAndDraw(){saveGame(state);tick();}
 sound.follow(state); // o ponto de partida, sem som
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();setInterval(persistAndDraw,1000);

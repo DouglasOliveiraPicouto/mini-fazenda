@@ -867,3 +867,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Responder a uma pergunta do jogo não fecha mais a janela que estava aberta por baixo.
 - Imagens novas: `moinho.webp`, `moinho-pas.webp`, `silo.webp`, `estufa.webp`, `massas.webp` e `loja-obras.webp`, feitas em Blender.
 - Testado: regras em Node (receitas, etapas, plantio, colheita, ração, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: comprar, erguer as três etapas, plantar, colher, encher o silo, recolher em dobro, moer e cozinhar. Visita de amigo só conferida nas regras. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Leite só com bezerro (cache na etapa seguinte)
+- A pedido: a vaca só dá leite quando tem bezerro. O leite vai do nascimento até 3 dias depois que o bezerro cresce (`milkAfter`), 5 dias ao todo. Com um boi sempre ao lado, o próximo nasce antes de acabar.
+- Loja: Vaca com bezerro (250 moedas, nível 1) já chega dando leite. Vaca solteira (80) só dá leite depois do primeiro bezerro; sem boi na fazenda, o jogo pergunta antes de vender.
+- Quem já tinha vacas: elas continuam dando leite por 7 dias (`oldCowsMilk`), contados da primeira vez que o jogo abre com a regra, e um aviso conta a novidade uma vez.
+- Vender o bezerro antes de crescer deixa a mãe com 3 dias de leite, e a pergunta da venda avisa. O bezerro que vem da Loja, depois de crescido, vale o preço comum, não o de criado na fazenda.
+- Pedidos novos e missões só pedem leite se alguma vaca estiver dando, ou, nos pedidos, se houver leite no Armazém. Tocar na vaca mostra por quanto tempo ela ainda dá leite.
+- Campos novos: `milkUntil` na vaca (0 é seca), `bought` no bezerro da Loja e `state.milkNews`, apagado depois do aviso. Valores em `breeding`, em `src/config.js`; regras em `src/game/herd.js`, contagem em `milkWaiting`, em `src/game/animals.js`.
+- Imagem nova: `loja-vaca-bezerro.webp`, montada com os desenhos que já existiam. Em Mais, Ferramentas de teste: acabar o leite das vacas.
+- Testado: regras em Node (vacas antigas, secar, parir com o jogo fechado, 30 dias com boi ao lado, venda, falta de espaço) e, em Chromium simulando iPhone e tela de 320 pontos: comprar as duas, recolher, resfriador, nascer, crescer, secar e vender o bezerro. Teste no motor do Safari e em aparelho real ainda não executado.
