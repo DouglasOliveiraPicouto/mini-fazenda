@@ -1,7 +1,7 @@
 // Desenho e andar dos bichos pequenos: corvos, passarinhos, ratinho, lobo, gato e galinhas.
 // Os quadros são gravados de modelos 3D, como os do cachorro: cinco direções (as outras três
 // são espelhadas), cada uma com 8 quadros em movimento e 8 no lugar.
-import { drawHearts, drawShout, PET_MS } from "./dog.js";
+import { drawHearts, drawShout, LONG_PET_MS, Pet } from "./pet.js";
 import { hensIn, isCoop, isScared } from "./coop.js";
 import { distance } from "../systems/dangers.js";
 
@@ -110,98 +110,22 @@ export class CritterSprites {
   }
 }
 
-/** O gato passeia sozinho, descansa no cantinho dele, se tiver, e corre atrás do ratinho. */
-export class Cat {
-  constructor() { this.reset(null); }
-
-  reset(cat) {
-    this.cat = cat;               // {col, row} dentro do progresso salvo
-    this.goal = null;
-    this.inBed = false;
-    this.restUntil = 0;
-    this.moving = false;
-    this.heading = Math.PI / 4;
-    this.stride = 0;
-    this.pettedAt = -Infinity;
-  }
-
-  /**
-   * spotCost(col, row): quanto o lugar é ruim para sentar; Infinity se não dá para passar.
-   * beds: onde ficam as almofadas dos cantinhos do gato.
-   */
-  update(cat, seconds, mouse, land, spotCost, beds = [], now = performance.now()) {
-    if (cat !== this.cat) this.reset(cat);
-    if (!cat) return;
-    // Já deitado, continua no cantinho mesmo depois de fechar e abrir o jogo.
-    const bed = beds.find(spot => distance(spot, cat) < 0.06);
-    if (bed && !this.inBed && !this.goal) this.restUntil = Math.max(this.restUntil, now + 15000);
-    this.inBed = !!bed && !mouse && !this.goal;
-    this.hunting = !!mouse;
-    if (mouse) {
-      this.goal = null; this.restUntil = 0;
-      this.step(mouse, 6 * seconds, 0.6);
-      return;
-    }
-    if (!this.goal && now > this.restUntil) {
-      this.goal = !bed && beds.length && Math.random() < 0.5 ? this.reachable(beds[Math.floor(Math.random() * beds.length)], spotCost, 0.75) : null;
-      this.goal ||= this.chooseGoal(land, spotCost);
-      if (!this.goal) this.restUntil = now + 3000;
-    }
-    if (this.goal && this.step(this.goal, 1.25 * seconds) < 0.03) {
-      const home = beds.includes(this.goal) || beds.some(spot => distance(spot, cat) < 0.06);
-      this.goal = null;
-      this.restUntil = now + (home ? 20000 + Math.random() * 20000 : 5000 + Math.random() * 9000);
-    }
-    this.moving = !!this.goal;
-    if (!this.moving && Math.cos(this.heading) < 0.5) this.heading = Math.sign(this.heading || 1) * Math.PI / 4; // sentado, olha para quem joga
-  }
-
-  step(target, most, stopAt = 0) {
-    const left = distance(this.cat, target), step = Math.min(Math.max(0, left - stopAt), most);
-    this.moving = step > 0.0005;
-    if (!this.moving) return left;
-    this.heading = Math.atan2((target.col - this.cat.col) - (target.row - this.cat.row), (target.col - this.cat.col) + (target.row - this.cat.row));
-    this.cat.col += (target.col - this.cat.col) * step / left;
-    this.cat.row += (target.row - this.cat.row) * step / left;
-    this.stride += step;
-    return left - step;
-  }
-
-  /** Um lugar livre, com caminho reto livre até ele. */
-  chooseGoal({ cols, rows, left, top }, spotCost) {
-    for (let i = 0; i < 12; i++) {
-      const goal = { col: Math.random() * (cols - 1) - left, row: Math.random() * (rows - 1) - top };
-      if (spotCost(goal.col, goal.row) > 0 || distance(this.cat, goal) <= 1) continue;
-      if (this.reachable(goal, spotCost)) return goal;
-    }
-    return null;
-  }
-
-  /** Devolve o lugar se o caminho reto até ele está livre. `margin`: final do caminho que não conta. */
-  reachable(goal, spotCost, margin = 0) {
-    // Preso em cima de algo que chegou depois, ele pode sair por qualquer lado.
-    if (spotCost(this.cat.col, this.cat.row) === Infinity) return goal;
-    const length = distance(this.cat, goal), steps = Math.ceil(length / 0.35);
-    for (let s = 1; s < steps && length * (1 - s / steps) > margin; s++) {
-      if (spotCost(this.cat.col + (goal.col - this.cat.col) * s / steps, this.cat.row + (goal.row - this.cat.row) * s / steps) === Infinity) return null;
-    }
-    return goal;
-  }
+/** O gato: o passeio, o descanso no cantinho e o carinho estão em src/game/pet.js. Ele corre atrás do ratinho. */
+export class Cat extends Pet {
+  constructor() { super({ stroll: 1.25, hurry: 3, chase: 6, stopShort: 0.6, stride: 1, chaseStride: 6, outings: [2, 5], beside: 0.37 }); }
 
   /** Altura da almofada, quando está nela. */
-  get lift() { return this.inBed ? CUSHION : 0; }
-
-  pet(now = performance.now()) { this.pettedAt = now; }
+  get lift() { return this.home ? CUSHION : 0; }
 
   /** hop: altura do pulo sobre uma cerca baixa, em unidades da fazenda. */
   draw(c, sprites, x, y, scale, hop = 0, now = performance.now()) {
     y -= this.lift * scale;
     sprites.draw(c, "cat", x, y, scale, { heading: this.heading, moving: this.moving, stride: this.stride, z: hopSpaces(hop) }, now);
-    const petted = (now - this.pettedAt) / PET_MS;
-    if (petted >= 1 && !this.hunting) return;
+    const petted = this.petted(now);
+    if (petted >= 1 && !this.quarry) return;
     c.save();
     c.translate(x, y); c.scale(scale, scale);
-    if (petted < 1) drawHearts(c, petted, 38); else drawShout(c, "Miau!", 12, -44);
+    if (petted < 1) drawHearts(c, this.petMs === LONG_PET_MS ? petted * 2 % 1 : petted, 38); else drawShout(c, "Miau!", 12, -44);
     c.restore();
   }
 }

@@ -11,6 +11,7 @@ import { isWatering, rainBetween } from "./weather.js";
 const { weekdays, from: FROM, to: TO, rain: RAIN, decors: DECORS } = CONFIG.visitors.trader;
 const LONGEST = Math.max((TO - FROM) * 3600, RAIN.stay) * 1000;
 const whole = value => Number.isSafeInteger(value) && value > 0 ? value : 0;
+const GOODBYE = 6000; // depois de vender tudo, o tempo de acenar
 const keysOf = group => Object.keys(CONFIG[group]).filter(key => CONFIG[group][key].trader);
 const SEEDS = keysOf("crops"), ORNAMENTS = keysOf("items");
 
@@ -18,13 +19,14 @@ const SEEDS = keysOf("crops"), ORNAMENTS = keysOf("items");
  * state.trader
  *   day: dia da última visita (veja clock.js)   until: hora em que ele vai embora
  *   left: { chave: quanto resta }               met: a pessoa já abriu a carroça nesta visita
+ *   sold: vendeu tudo; até o próximo dia marcado, não vem nem depois da chuva
  */
 export function prepareTrader(state) {
-  const { day, until, left, met } = state.trader || {};
+  const { day, until, left, met, sold } = state.trader || {};
   // Visita maior que as de hoje: é de quando ele ficava o dia todo. Não vale, e ele pode vir na hora certa.
   const old = whole(until) - Date.now() > LONGEST;
   state.trader = {
-    day: old ? 0 : whole(day), until: old ? 0 : whole(until), met: met === true,
+    day: old ? 0 : whole(day), until: old ? 0 : whole(until), met: met === true, sold: sold === true,
     left: Object.fromEntries([...SEEDS, ...ORNAMENTS].filter(key => Number.isSafeInteger(left?.[key]) && left[key] >= 0).map(key => [key, left[key]]))
   };
 }
@@ -46,7 +48,7 @@ export function welcomeTrader(state, day, until) {
   const first = day % ORNAMENTS.length;
   const decors = Array.from({ length: DECORS }, (_, i) => ORNAMENTS[(first + i) % ORNAMENTS.length]);
   state.trader = {
-    day, until, met: false,
+    day, until, met: false, sold: false,
     left: Object.fromEntries([...SEEDS.map(key => [key, CONFIG.crops[key].trader]), ...decors.map(key => [key, CONFIG.items[key].trader])])
   };
 }
@@ -63,7 +65,7 @@ export function followTrader(state, now = Date.now()) {
     welcomeTrader(state, day, now + leaves - at);
     return true;
   }
-  if (traderHere(state, now) || day - last < RAIN.gap || luck(day) >= RAIN.chance) return false;
+  if (state.trader.sold || traderHere(state, now) || day - last < RAIN.gap || luck(day) >= RAIN.chance) return false;
   if (isWatering(now) || !rainBetween(now - RAIN.within * 1000, now)) return false;
   welcomeTrader(state, day, now + RAIN.stay * 1000);
   return true;
@@ -82,7 +84,7 @@ export function nextTrader(state) {
 export const traderGoods = state => [["crops", SEEDS], ["items", ORNAMENTS]].flatMap(([group, keys]) =>
   keys.filter(key => key in state.trader.left).map(key => ({ group, key, entry: CONFIG[group][key], left: state.trader.left[key] })));
 
-/** Compra até `wanted`. Devolve quantos vieram: menos, se falta estoque ou moeda. */
+/** Compra até `wanted`. Devolve quantos vieram: menos, se falta estoque ou moeda. Quem leva o último faz ele se despedir. */
 export function buyFromTrader(state, key, wanted = 1, now = Date.now()) {
   const good = traderHere(state, now) && traderGoods(state).find(entry => entry.key === key);
   if (!good) return 0;
@@ -92,5 +94,9 @@ export function buyFromTrader(state, key, wanted = 1, now = Date.now()) {
   state.trader.left[key] -= amount;
   const stock = good.group === "crops" ? state.seeds : state.itemStock;
   stock[key] = (stock[key] || 0) + amount;
+  if (Object.values(state.trader.left).every(left => left === 0)) {
+    state.trader.sold = true;
+    state.trader.until = Math.min(state.trader.until, now + GOODBYE);
+  }
   return amount;
 }

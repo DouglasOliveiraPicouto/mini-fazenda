@@ -252,8 +252,8 @@ export const CONFIG = {
     duck: { name: "Pata", one: "uma pata", emoji: "🦆", price: 120, sell: 70, level: 4, text: "Nada no lago e bota um ovo a cada 6 min, até juntar 3.", waiting: "O próximo ovo de pata vem em", makes: { product: "duckegg", seconds: 360, max: 3 } },
     drake: { name: "Pato macho", one: "um pato macho", emoji: "🦆", price: 150, sell: 80, level: 4, text: "Com ele e uma pata, de vez em quando nascem 3 patinhos." },
     horse: { name: "Cavalo", one: "um cavalo", emoji: "🐴", price: 1200, sell: 700, level: 10, text: "Leva as entregas: os vizinhos pagam 20% a mais nos pedidos.", orderBonus: 0.2 },
-    dog: { name: "Cachorro", one: "um cachorro", emoji: "🐶", price: 300, level: 5, text: "Segue você, adora carinho e põe o lobo para correr.", unique: true },
-    cat: { name: "Gato", one: "um gato", emoji: "🐱", price: 350, level: 6, text: "Passeia pela fazenda e não deixa o ratinho em paz.", unique: true }
+    dog: { name: "Cachorro", one: "um cachorro", emoji: "🐶", price: 300, level: 5, text: "Passeia pela fazenda, adora carinho e põe o lobo para correr.", unique: true },
+    cat: { name: "Gato", one: "um gato", emoji: "🐱", price: 350, level: 6, text: "Passeia pela fazenda, adora carinho e não deixa o ratinho em paz.", unique: true }
   },
   /**
    * Bezerros (src/game/herd.js).
@@ -298,13 +298,11 @@ export const CONFIG = {
    *   rainGrowth: velocidade das plantas enquanto chove
    *   showers: pancadas inventadas para quem não usa o clima da própria cidade. A cada `every`
    *     segundos há esta chance de uma chuva de `seconds`
-   *   drySeasonShowers: o mesmo, para cidades sem nenhuma chuva nos últimos três dias
    *   stormChance: parte das pancadas inventadas que vêm com raios, só para ver e ouvir
    */
   weather: {
     rainGrowth: 2,
     showers: { every: 15 * 60, chance: 0.6, seconds: 120 },
-    drySeasonShowers: { every: 3 * 60 * 60, chance: 1, seconds: 180 },
     stormChance: 0.25
   },
   /**
@@ -456,8 +454,8 @@ export const CONFIG = {
     jabuticabatree: { name: "Jabuticabeira", level: 9, price: 650, tree: { growth: 60 * 60 * 60 }, makes: { product: "jabuticaba", seconds: 5 * 60, max: 8, xp: 7 } },
     cashewtree: { name: "Cajueiro", level: 11, price: 900, tree: { growth: 3 * 24 * 60 * 60 }, makes: { product: "cashew", seconds: 10 * 60, max: 6, xp: 15 } },
     gate: { name: "Porteira", price: 25, text: "Combina com qualquer cerca e abre quando você chega perto.", edge: true },
-    doghouse: { name: "Casinha do cachorro", level: 5, price: 180, text: "Ele descansa no tapete quando você fica parado.", pet: "dog" },
-    catbed: { name: "Cantinho do gato", level: 6, price: 160, text: "Um cesto com almofada para as sonecas dele.", pet: "cat" },
+    doghouse: { name: "Casinha do cachorro", level: 5, price: 180, text: "Ele descansa nela e se abriga quando chove.", pet: "dog" },
+    catbed: { name: "Cantinho do gato", level: 6, price: 160, text: "Ele tira sonecas no cesto e corre para lá quando chove.", pet: "cat" },
     flowers: { name: "Flores", price: 25, text: "Um jardim colorido.", decor: true, walkable: true },
     hay: { name: "Feno", price: 35, text: "Fardos empilhados.", decor: true },
     bench: { name: "Banco", level: 2, price: 45, text: "Um descanso com almofada.", decor: true },

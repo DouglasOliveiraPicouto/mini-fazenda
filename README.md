@@ -25,7 +25,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Vendedor viajante: chega às quartas e aos sábados, das 18h às 20h, e, às vezes, depois da chuva, com sementes e enfeites que não há na Loja, sempre por moedas do jogo (`visitors.trader`, em `src/config.js`; regras em `src/systems/trader.js`).
 - Fábrica que transforma trigo em pão, leite em queijo, farinha e fubá em macarrão e broa, e frutas em sucos, geleias e bananada (receitas em `src/config.js`).
 - Plantadeira e colheitadeira: o personagem dirige por todos os canteiros, três fileiras por vez (`machine` em `items`, em `src/config.js`; caminho e desenho em `src/game/machines.js`).
-- Vacas, ovelhas que dão lã, cabras que dão leite de cabra, porcos que acham cogumelos, patas que botam ovos e um cachorro que segue o personagem.
+- Vacas, ovelhas que dão lã, cabras que dão leite de cabra, porcos que acham cogumelos, patas que botam ovos e um cachorro que passeia sozinho, descansa na casinha, se abriga nela quando chove e ganha carinho do personagem ao ser tocado.
 - Cavalo que leva as entregas: com ele, os vizinhos pagam mais nos pedidos (`orderBonus` em `animals`, em `src/config.js`).
 - Seis árvores frutíferas (maçã, banana, laranja, manga, jabuticaba e caju): a pessoa planta a muda, ela cresce e, adulta, dá frutas sem replantar (`tree` em `items`, em `src/config.js`; regras e desenho em `src/game/trees.js`).
 - Boi e bezerros: ao lado de um boi, a vaca fica prenhe, nasce um bezerro, e ele cresce e vira vaca ou boi (tempos e chance em `breeding`, em `src/config.js`; regras em `src/game/herd.js`).
@@ -33,11 +33,12 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Patos no lago: de dia nadam e passeiam na beira; à noite dormem no ninho, na fazenda, onde ficam os ovos (`src/game/ducks.js`). Com um pato macho, cada pata tem ninhadas de três patinhos, que a seguem em fila e crescem (tempos e limite em `brood`, em `src/config.js`; regras em `src/game/brood.js`).
 - Telheiro: abrigo aberto de 2 × 2 espaços para pôr dentro do curral. Os animais moram e passam embaixo dele, e o telhado fica meio transparente para mostrar quem foi tocado (`shelter` em `items`, em `src/config.js`; desenho em `src/game/shed.js`).
 - Leite só com bezerro: a vaca dá leite do nascimento do bezerro até alguns dias depois que ele cresce (`milkAfter`, em `breeding`; regras em `src/game/herd.js`). A Loja vende a vaca solteira e a vaca já com bezerro.
+- Coleta com um toque no que está pronto: o balde, a lã, o leite de cabra, o cogumelo ou os ovos. O toque no animal abre as opções: coletar, girar, mover e vender.
 - Venda de vacas, bois, bezerros, ovelhas, cabras, porcos, patos e cavalos, por menos do que custam na Loja (`sell`, em `src/config.js`).
 - Enfeites da praça: fonte com água correndo, coreto que acende à noite, caminho de pedra desenhado com o dedo (`paving` em `items`, em `src/config.js`; desenho em `src/game/plaza.js`) e uma ponte no lago (`equipment.bridge`).
 - Galinhas compradas para o galinheiro: quanto mais galinhas, mais ovos.
 - Corvos (só de dia), ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda.
-- Casinha para o cachorro e cantinho para o gato.
+- Casinha para o cachorro e cantinho para o gato, onde eles descansam e se abrigam da chuva. O gato também passeia sozinho e ganha carinho ao ser tocado (`src/game/pet.js`).
 - Ao mover ou colocar algo, a tela acompanha o dedo perto da beirada até o terreno escondido, e dá para usar o zoom sem soltar o objeto.
 - Vários canteiros de uma vez: segurando o dedo em um e tocando em Selecionar vários, dá para escolher outros passando o dedo e mover ou remover todos juntos, com as plantas.
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
@@ -56,7 +57,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Álbum de peixes, no lago e no Armazém: os já descobertos, com o maior de cada um e até três estrelas pelo tamanho, e a sombra dos que faltam (`src/ui/fishAlbum.js`).
 - Níveis que liberam sementes e itens novos.
 - Dia e noite pela hora de verdade, com lampiões que acendem, e chuva que faz as plantas crescerem duas vezes mais rápido.
-- Clima da cidade de quem joga, opcional: a pessoa escolhe a cidade pelo nome (`findCities` em `src/systems/cities.js`) ou usa a localização, com uma troca por dia e 10 minutos para corrigir (`src/systems/localWeather.js`). Envia só a posição da cidade ou a região aproximada ao [Open-Meteo](https://open-meteo.com) (dados CC BY 4.0, grátis para uso não comercial). Se ele falhar, consulta a [MET Norway](https://www.met.no/en) (CC BY 4.0). O céu de agora vem do aeroporto mais próximo (METAR da NOAA, por `functions/api/sky.js`), e o nome da cidade, do [GeoNames](https://www.geonames.org) (CC BY 4.0). Sem cidade escolhida, a chuva é inventada pelo jogo.
+- Clima da cidade de quem joga, opcional: a pessoa escolhe a cidade pelo nome (`findCities` em `src/systems/cities.js`) ou usa a localização, com uma troca por dia e 10 minutos para corrigir (`src/systems/localWeather.js`). Envia só a posição da cidade ou a região aproximada ao [Open-Meteo](https://open-meteo.com) (dados CC BY 4.0, grátis para uso não comercial). Se ele falhar, consulta a [MET Norway](https://www.met.no/en) (CC BY 4.0). O céu de agora vem do aeroporto mais próximo (METAR da NOAA, por `functions/api/sky.js`), a chuva de agora, do satélite GOES-19 ([Enterprise Rain Rate](https://registry.opendata.aws/noaa-enterprise-rainrate/) da NOAA, em `src/systems/rainSatellite.js`), e o nome da cidade, do [GeoNames](https://www.geonames.org) (CC BY 4.0). Sem cidade escolhida, a chuva é inventada pelo jogo.
 - Música, sons das ações, bichos, chuva e noite, com botão para desligar (`src/systems/sound.js`; origem e licenças em `assets/sons/CREDITOS.txt`).
 - Moedas, experiência e inventário.
 - Salvamento automático no navegador (localStorage).

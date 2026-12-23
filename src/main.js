@@ -568,7 +568,7 @@ async function buyAnimal(type){
   }
   state.coins-=price;
   sound.animal(type==="cowcalf"?"cow":type);
-  notify(type==="dog"?"O cachorro agora segue você! 🐶":type==="cat"?"O gato já está passeando pela fazenda! 🐱":type==="bull"?"Boi na fazenda! Arraste para o lado de uma vaca. 🐂":type==="horse"?"Cavalo na fazenda! Agora os vizinhos pagam mais nos pedidos. 🐴":type==="duck"?(isNight()?"Pata na fazenda! De manhã ela vai nadar no lago. 🦆":"Pata na fazenda! Ela já vai nadar no lago. 🦆"):type==="drake"?(state.animals.some(animal=>animal.type==="duck")?"Pato macho na fazenda! Logo uma pata tem patinhos. 🐥":"Pato macho na fazenda! Com uma pata, eles têm patinhos. 🐥"):type==="cowcalf"?`Vaca e bezerro na fazenda! O primeiro leite sai em ${formatTime(milkTime(state)/1000)}. 🥛`:type==="cow"?"Vaca na fazenda! Ela dá leite depois de ter um bezerro com o boi. 🐄":`${name} na fazenda! ${emoji}`,["bull","horse","cow","cowcalf","duck","drake"].includes(type)?3400:1900);
+  notify(type==="dog"?"O cachorro já está passeando pela fazenda! 🐶":type==="cat"?"O gato já está passeando pela fazenda! 🐱":type==="bull"?"Boi na fazenda! Arraste para o lado de uma vaca. 🐂":type==="horse"?"Cavalo na fazenda! Agora os vizinhos pagam mais nos pedidos. 🐴":type==="duck"?(isNight()?"Pata na fazenda! De manhã ela vai nadar no lago. 🦆":"Pata na fazenda! Ela já vai nadar no lago. 🦆"):type==="drake"?(state.animals.some(animal=>animal.type==="duck")?"Pato macho na fazenda! Logo uma pata tem patinhos. 🐥":"Pato macho na fazenda! Com uma pata, eles têm patinhos. 🐥"):type==="cowcalf"?`Vaca e bezerro na fazenda! O primeiro leite sai em ${formatTime(milkTime(state)/1000)}. 🥛`:type==="cow"?"Vaca na fazenda! Ela dá leite depois de ter um bezerro com o boi. 🐄":`${name} na fazenda! ${emoji}`,["bull","horse","cow","cowcalf","duck","drake"].includes(type)?3400:1900);
   persist();
 }
 /** A galinha vai para o galinheiro indicado ou para o que tem mais lugar. */
@@ -766,13 +766,14 @@ function moveSelectedFence(){
 const actionQueue=[];
  let activeFarmAction=null;
  const queuedFarmKeys=new Set();
- function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.type==="cooler"||action.type==="shoo"||action.type==="fish"?action.type:action.type==="collect"||action.type==="build"||action.type==="drive"||action.type==="find"?action.key:action.col+":"+action.row;}
+ function farmActionKey(action){return action.type==="milk"?"cow:"+action.animalIndex:action.type==="cooler"||action.type==="shoo"||action.type==="fish"?action.type:action.type==="pet"?"pet:"+action.pet:action.type==="collect"||action.type==="build"||action.type==="drive"||action.type==="find"?action.key:action.col+":"+action.row;}
  const stillOnFarm=thing=>state.items.includes(thing)||state.animals.includes(thing);
  const catalog=thing=>CONFIG.items[thing.type]||CONFIG.animals[thing.type];
  const isPlotAction=action=>action.type==="plant"||action.type==="harvest"||action.type==="clear";
  function animateFarmAction(action){
    if(action.type==="shoo"){renderer.dangers.shoo();renderer.greet();finishFarmAction();return;}
    if(action.type==="fish"){startFishing();return;}
+   if(action.type==="pet"){renderer.strokePet(action.pet);return;}
    if(action.type==="drive"){startDrive(action);return;}
    const move=action.type==="plant"?"planting":action.type==="milk"||action.type==="cooler"?"milking":"harvesting";
    const target=action.item||state.animals[action.animalIndex],index=state.animals.indexOf(target);
@@ -822,6 +823,8 @@ const actionQueue=[];
    const action=activeFarmAction;if(!action)return;
        if(action.type==="fish"){
       // Os peixes já foram para o Armazém, um a um.
+    }else if(action.type==="pet"){
+      // O carinho já foi feito.
     }else if(action.type==="find"){
       const found=takeFind(state,action.spot);
       if(found){
@@ -898,6 +901,9 @@ const actionQueue=[];
           if(!renderer.dangers.threats.length){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
         }else if(action.type==="fish"){
           if(!lakeTrip){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
+        }else if(action.type==="pet"){
+          if(!state[action.pet]){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
+          Object.assign(action,besidePet(action.pet));
         }else if(action.type==="find"){
           if(!findThere(state,action.spot)){queuedFarmKeys.delete(farmActionKey(action));processFarmQueue();return;}
         }else if(action.type==="cooler"){
@@ -927,6 +933,8 @@ const actionQueue=[];
         const path=renderer.findPlayerPath({col:action.col,row:action.row});
         if(!alreadyThere&&!path.length){
           queuedFarmKeys.delete(farmActionKey(action));activeFarmAction=null;
+          // Sem caminho até ele, o carinho vai de longe.
+          if(action.type==="pet"){renderer[action.pet].pet();processFarmQueue();return;}
           notify(action.type==="shoo"||action.type==="fish"||action.type==="find"?"Não há caminho livre até lá.":action.type==="milk"?"Não foi possível chegar até essa vaca.":action.type==="cooler"?"Não foi possível chegar até o resfriador.":action.type==="collect"||action.type==="build"||action.type==="drive"?`Não foi possível chegar até ${catalog(action.item).name}.`:"Não foi possível chegar a um dos canteiros; seguindo para o próximo.");processFarmQueue();return;
         }
         const destination=path.length?path[path.length-1]:{col:action.col,row:action.row};
@@ -937,8 +945,8 @@ const actionQueue=[];
  function queueFarmAction(action){
    const key=farmActionKey(action);if(queuedFarmKeys.has(key))return;
    queuedFarmKeys.add(key);
-   // Espantar um bicho passa na frente das outras tarefas.
-   if(action.type==="shoo")actionQueue.unshift(action);else actionQueue.push(action);
+   // Espantar um bicho e fazer carinho passam na frente das outras tarefas.
+   if(action.type==="shoo"||action.type==="pet")actionQueue.unshift(action);else actionQueue.push(action);
    // Com mais de uma tarefa, o fazendeiro aperta o passo.
    if(activeFarmAction||actionQueue.length>1||action.type==="shoo")renderer.pace=.4;
    processFarmQueue();
@@ -1302,9 +1310,18 @@ document.querySelector("#groupCloseBtn").addEventListener("click",finishGroup);
 document.querySelector("#plotDoneBtn").addEventListener("click",finishPlotMode);
 document.querySelector("#plotUndoBtn").addEventListener("click",undoPlotStroke);
 
-// Tocar em um animal recolhe o que ele tem pronto e mostra o botão de girar.
+// Tocar em um animal mostra o que dá para fazer com ele. Tocar no balde, na lã ou no ovo já recolhe.
 const animalActions=document.querySelector("#animalActions"),animalSellBtn=document.querySelector("#animalSellBtn");
+const animalCollectBtn=document.querySelector("#animalCollectBtn"),animalTurnBtn=document.querySelector("#animalTurnBtn"),animalMoveBtn=document.querySelector("#animalMoveBtn");
 let selectedAnimal=null;
+/** Com o resfriador, o leite das vacas vai sozinho para ele. */
+const canCollect=animal=>animalReady(animal)&&!(animal.type==="cow"&&state.dairyCooler?.installed);
+/** Manda o personagem recolher o que o animal tem pronto ou diz quanto falta. */
+function collectFromAnimal(index){
+  const animal=state.animals[index];
+  if(!animal)return;
+  if(animal.type==="cow")queueCowMilk(index);else queueAnimalProducts(index);
+}
 function showAnimalActions(index){
   closeSeedPicker();
   selectedAnimal=state.animals[index]||null;
@@ -1313,12 +1330,11 @@ function showAnimalActions(index){
   if(!selectedAnimal)return;
   updateAnimalLabel();
   sound.animal(selectedAnimal.type);
-  if(selectedAnimal.type==="cow")queueCowMilk(index);
-  else if(selectedAnimal.type==="bull")notify("Ao lado de uma vaca, sem cerca no meio, o boi faz nascer bezerros. 🐂",3000);
+  if(selectedAnimal.type==="bull")notify("Ao lado de uma vaca, sem cerca no meio, o boi faz nascer bezerros. 🐂",3000);
   else if(selectedAnimal.type==="calf")notify("Quando crescer, ele vira vaca ou boi. Quase sempre é vaca! 🐮",3000);
   else if(selectedAnimal.type==="horse")notify(`O cavalo leva as entregas: os vizinhos pagam ${Math.round(CONFIG.animals.horse.orderBonus*100)}% a mais nos pedidos. 🐴`,3000);
   else if(selectedAnimal.type==="drake")notify("Com ele na fazenda, as patas têm patinhos de vez em quando. 🐥",3000);
-  else queueAnimalProducts(index);
+  else if(!canCollect(selectedAnimal))collectFromAnimal(index);
 }
 /** Nome do animal tocado e quanto falta para o bezerro nascer ou crescer. */
 function updateAnimalLabel(){
@@ -1330,6 +1346,12 @@ function updateAnimalLabel(){
   document.querySelector("#animalActionsLabel").textContent=`${emoji} ${name}${note}${shelter.replace("abrigado",type==="cow"?"abrigada":"abrigado")}`;
   setCoinText(animalSellBtn,`Vender · 🪙 ${salePrice(selectedAnimal)}`);
   animalSellBtn.setAttribute("aria-label",`Vender por ${salePrice(selectedAnimal)} moedas`);
+  const moving=renderer.armedAnimalIndex!=null;
+  if(moving)document.querySelector("#animalActionsLabel").textContent=`${emoji} ${name}: arraste ou toque no lugar novo`;
+  animalActions.classList.toggle("moving",moving);
+  animalTurnBtn.hidden=animalMoveBtn.hidden=animalSellBtn.hidden=moving;
+  animalCollectBtn.hidden=moving||!canCollect(selectedAnimal)||renderer.isTending(selectedAnimal);
+  animalCollectBtn.textContent=`${type==="cow"?"🥛":CONFIG.products[CONFIG.animals[type].makes?.product]?.emoji||""} Coletar`;
 }
 /** Gestações, nascimentos e bezerros que cresceram, também com o jogo fechado. */
 function followAnimals(){
@@ -1368,12 +1390,27 @@ function followDucks(){
 }
 function hideAnimalActions(){
   if(animalActions.hidden)return;
+  renderer.armedAnimalIndex=null;
   selectedAnimal=null;
   animalActions.hidden=true;
   hint.hidden=false;
 }
 document.addEventListener("pointerdown",event=>{if(!animalActions.contains(event.target))hideAnimalActions();});
-document.querySelector("#animalTurnBtn").addEventListener("click",()=>{
+animalCollectBtn.addEventListener("click",()=>{
+  if(!selectedAnimal)return;
+  const index=state.animals.indexOf(selectedAnimal);
+  hideAnimalActions();
+  renderer.selectedAnimalIndex=null;
+  collectFromAnimal(index);
+  renderer.draw();
+});
+animalMoveBtn.addEventListener("click",()=>{
+  if(!selectedAnimal)return;
+  renderer.armedAnimalIndex=renderer.selectedAnimalIndex=state.animals.indexOf(selectedAnimal);
+  updateAnimalLabel();
+  renderer.draw();
+});
+animalTurnBtn.addEventListener("click",()=>{
   if(!selectedAnimal)return;
   selectedAnimal.facing=facesRight(selectedAnimal,state.animals.indexOf(selectedAnimal))?"left":"right";
   persist();
@@ -1944,11 +1981,21 @@ function tellMilkRule(){
    As regras estão em src/systems/trader.js. */
 const traderPanelElement=document.querySelector("#traderPanel"),traderBtn=document.querySelector("#traderBtn");
 let traderClock=false; // o site já disse que dia é hoje, ou não respondeu
+let lastBought=null; // enfeite comprado por último: escolhe o lugar depois da despedida
 let traderArrived=false; // falta contar que ele chegou
 const traderPanel=createTraderPanel(traderPanelElement,{
   onBuy(key,wanted){
     const bought=buyFromTrader(state,key,wanted),crop=CONFIG.crops[key];
     if(!bought)return;
+    if(state.trader.sold){
+      closeTrader();
+      persist();
+      if(!crop)lastBought=key;
+      renderer.showTrader();
+      const {when,from,to}=nextTrader(state);
+      notify(`Obrigado, você levou tudo! Volto ${when}, das ${from}h às ${to}h. Tchau! 👋`,6000);
+      return;
+    }
     if(crop){
       persist();
       notify(`${bought===1?"1 semente":`${bought} sementes`} de ${crop.name.toLowerCase()}! Plante como as outras. 🌱`,2600);
@@ -1961,7 +2008,7 @@ const traderPanel=createTraderPanel(traderPanelElement,{
   onClose:closeTrader
 });
 function openTrader(){
-  if(!traderHere(state)||lakeTrip)return;
+  if(!traderHere(state)||state.trader.sold||lakeTrip)return;
   finishPlotMode();finishGroup();cancelItemPlacement();finishFences();closeSeedPicker();hideAnimalActions();hideItemActions();hideFenceActions();hideWitherBar();
   state.trader.met=true;
   renderer.traderNews=traderArrived=false;
@@ -1978,11 +2025,18 @@ function closeTrader(){
 }
 /** moving: mostra a carroça chegando ou indo embora. */
 function showVisitor(moving){
-  const here=traderHere(state),left=moving&&!here&&renderer.trader.here;
+  const here=traderHere(state),{sold,met}=state.trader,left=moving&&!here&&!sold&&renderer.trader.here;
   renderer.trader.set(here,moving);
-  renderer.traderNews=here&&!state.trader.met;
-  traderBtn.hidden=!here;
+  if(here&&sold)renderer.trader.wave();
+  renderer.traderNews=here&&(sold||!met);
+  traderBtn.hidden=!here||sold;
   if(!here){traderArrived=false;closeTrader();}
+  if(!here&&lastBought){
+    const key=lastBought;
+    lastBought=null;
+    // Se a pessoa já foi fazer outra coisa, ele espera na Loja.
+    if(!isBusy()&&personIsFree()&&document.body.classList.contains("mobile-view-farm"))useStoredItem(key);
+  }
   if(left&&personIsFree()){
     const {when,from,to}=nextTrader(state);
     notify(`O vendedor viajante foi embora. Ele volta ${when}, das ${from}h às ${to}h. 🧳`,5000);
@@ -2377,11 +2431,12 @@ document.querySelector("#testGiftBtn").addEventListener("click",()=>{
 let giftOffer=false;
 /** Janela que espera uma resposta, ou a abertura do jogo. */
 const WINDOW_OPEN="dialog[open],.character-choice:not([hidden]),.opening:not([hidden])";
+/** No meio de alguma coisa que uma janela atrapalharia. */
+const isBusy=()=>lakeTrip||activeFarmAction||seedPicker.open||state.plotMode||state.fenceMode||renderer.itemGhost||renderer.plotGroup||selectedItem||selectedAnimal;
 function offerGift(){
   if(!giftOffer||guide.active||document.querySelector(WINDOW_OPEN))return;
   giftOffer=false;
-  const busy=lakeTrip||activeFarmAction||seedPicker.open||state.plotMode||state.fenceMode||renderer.itemGhost||renderer.plotGroup||selectedItem||selectedAnimal;
-  if(!busy&&document.body.classList.contains("mobile-view-farm")&&giftStatus(state)==="ready")giftPanel.open();
+  if(!isBusy()&&document.body.classList.contains("mobile-view-farm")&&giftStatus(state)==="ready")giftPanel.open();
 }
 /** Depois que a conta respondeu, para não oferecer o que já foi aberto em outro aparelho. */
 async function arrive(){await cloud.settled();giftOffer=traderClock=true;}
@@ -2404,8 +2459,19 @@ renderer.onItemTap=item=>{
   if(isPath(item))renderer.movePlayerTo(item.col,item.row);
   showItemActions(item);
 };
-renderer.onDogTap=()=>{sound.animal("dog");notify("Au au! 🐶");};
-renderer.onCatTap=()=>{sound.animal("cat");notify("Miau! 🐱");};
+/* Carinho no cachorro e no gato: o personagem vai até ele e passa a mão na cabeça dele. */
+renderer.onDogTap=()=>{sound.animal("dog");notify("Au au! 🐶");queueFarmAction({type:"pet",pet:"dog"});};
+renderer.onCatTap=()=>{sound.animal("cat");notify("Miau! 🐱");queueFarmAction({type:"pet",pet:"cat"});};
+renderer.isCallingPet=kind=>activeFarmAction?.type==="pet"&&activeFarmAction.pet===kind;
+/** De onde fazer o carinho: daqui mesmo, se ele está perto, ou de um espaço ao lado dele. */
+function besidePet(kind){
+  const {[kind]:pet,player}=state,{left,top}=renderer.gridSize(),here={col:Math.round(player.col),row:Math.round(player.row)};
+  if(!renderer.onPier()&&Math.hypot(pet.col-player.col,pet.row-player.row)<1.6)return here;
+  // Na casinha ou no cantinho, é pela frente.
+  const {door}=renderer[kind];
+  if(door&&insideFarm(door.col,door.row)&&!renderer.playerCellBlocked(door.col,door.row,left,top))return door;
+  return cellBeside(pet)||{col:Math.round(pet.col),row:Math.round(pet.row)};
+}
 /* Cogumelos depois da chuva: o personagem vai até a beirada do terreno mais perto e recolhe. */
 renderer.onFindTap=spot=>{
   const {cols,rows,left,top}=renderer.gridSize(),{col,row}=FIND_SPOTS[spot],inside=(value,size)=>Math.max(0,Math.min(size-1,Math.round(value)));
@@ -2457,6 +2523,7 @@ renderer.onDanger=(name,data)=>{
   notify(news.eaten(data),4200);
 };
 renderer.onItemCollect=collectItem;
+renderer.onAnimalCollect=index=>{sound.animal(state.animals[index]?.type);collectFromAnimal(index);};
 
 /* Pesca: tocar no lago leva o personagem até a ponta do píer e abre a pescaria. As regras estão
    em src/systems/fishing.js. */
