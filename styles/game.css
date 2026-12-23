@@ -884,6 +884,15 @@ input,.account-email{-webkit-user-select:text;user-select:text}
 @media(display-mode:standalone),(display-mode:fullscreen){
   /* O iPhone embaça uns pontos além da faixa do relógio: em pé, moedas e botões começam depois disso */
   @media(orientation:portrait){:root{--safe-top:calc(env(safe-area-inset-top) + min(10px,env(safe-area-inset-top)))}}
+  /* O iPhone tira da tela a altura do relógio enquanto a página não passa da altura do aparelho, e sobra
+     uma faixa embaixo da barra (WebKit 301108). A página do tamanho do aparelho evita isso; o min()
+     impede que ela role onde a tela já vem inteira. */
+  html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
+  /* overflow:hidden pode prender a página na altura menor; no lugar dele, arrastar a barra não rola nada */
+  @media(max-width:650px) and (orientation:portrait){
+    body.mobile-view-farm{overflow:visible}
+    body.mobile-view-farm :is(.topbar,.mobile-nav){touch-action:none}
+  }
   body:not(.mobile-view-farm)::before{content:"";position:fixed;z-index:30;left:0;right:0;top:0;height:var(--safe-top);background:#4f8135}
 }
 
