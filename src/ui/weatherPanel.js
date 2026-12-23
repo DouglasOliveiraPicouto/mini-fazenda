@@ -6,13 +6,14 @@ const PROBLEMS = {
   locked: "Você já escolheu a cidade hoje. Amanhã dá para trocar de novo."
 };
 
+const SOURCES = { airport: "visto no aeroporto", satellite: "chuva conferida por satélite" };
 /** "Região de Cuiabá · visto no aeroporto às 18:00" ou, escolhida pelo nome, "Cuiabá, MT · previsão às 18:00" */
 function describeNews(local, city) {
   const { source, at } = local.news || {};
   const where = local.place?.name || (city ? `Região de ${city}` : "Sua região");
-  if (!local.known || !at) return `${where} · o serviço de clima não respondeu, este é o tempo do jogo`;
+  if (!local.known || !at) return `${where} · o serviço de clima não respondeu`;
   const time = new Date(at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  return `${where} · ${source === "airport" ? "visto no aeroporto" : "previsão"} às ${time}`;
+  return `${where} · ${SOURCES[source] || "previsão"} às ${time}`;
 }
 
 /** local: createLocalWeather(). current(): { icon, text } do momento. isForced(): escolhido em Mais, Clima. onChange(): algo mudou. */

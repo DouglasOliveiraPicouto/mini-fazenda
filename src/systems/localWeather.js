@@ -5,8 +5,8 @@
 import { askWeather } from "./weatherSources.js";
 
 const KEY = "mini-fazenda-clima-v1";
-const FORMAT = 2; // muda quando o que está guardado precisa ser buscado de novo
-const REFRESH_MS = 30 * 60 * 1000;
+const FORMAT = 3; // muda quando o que está guardado precisa ser buscado de novo
+const REFRESH_MS = 15 * 60 * 1000;
 const RETRY_MS = 2 * 60 * 1000;
 const KEEP_HOURS = 72;
 const HOUR = 3600;
@@ -24,7 +24,7 @@ function read() {
 
 /** onChange(real): recebe { place, hours } quando há notícia, ou null ao desligar. */
 export function createLocalWeather(onChange) {
-  // { asked, place: {lat, lon, name?}, chosenAt, hours: [[hora, {rain, clouds}]], fetchedAt, temperature, source, at }
+  // { asked, place: {lat, lon, name?}, chosenAt, hours: [[hora, {rain, clouds, storm, seen}]], fetchedAt, temperature, source, at }
   let saved = read(), triedAt = 0, loading = null;
   let left = null; // a cidade que a pessoa acabou de desligar: dá para voltar a ela até fechar o jogo
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* sem espaço: vale só agora */ } };
@@ -37,15 +37,17 @@ export function createLocalWeather(onChange) {
       const { hours, ...news } = await askWeather(place, REFRESH_MS / 1000);
       // A pessoa pode ter desligado ou mudado de cidade durante a espera.
       if (saved.place !== place) return false;
-      // Nem todo serviço conta o passado: o que já se sabia dos últimos dias continua valendo.
+      // Nem todo serviço conta o passado: o que já se sabia dos últimos dias continua valendo, e
+      // uma hora conferida vale mais que o cálculo feito depois.
       const oldest = Math.floor(Date.now() / 1000 / HOUR) - KEEP_HOURS;
-      const known = new Map([...(saved.hours || []).filter(([hour]) => hour >= oldest), ...hours]);
+      const known = new Map((saved.hours || []).filter(([hour]) => hour >= oldest));
+      for (const [hour, sky] of hours) if (sky.seen || !known.get(hour)?.seen) known.set(hour, sky);
       Object.assign(saved, news, { hours: [...known], fetchedAt: Date.now() });
       store();
       announce();
       return true;
     } catch (error) {
-      console.warn("Não foi possível consultar o clima; valem a última previsão e o tempo do jogo.", error);
+      console.warn("Não foi possível consultar o clima; vale o que já se sabia.", error);
       return false;
     }
   }
@@ -86,9 +88,9 @@ export function createLocalWeather(onChange) {
     refresh,
     get on() { return !!saved.place; },
     get asked() { return !!saved.asked; },
-    /** Há notícia para agora? Sem ela, vale o tempo do jogo. */
+    /** Há notícia para agora? */
     get known() { return !!saved.place && (saved.hours || []).some(([hour]) => hour === Math.floor(Date.now() / 1000 / HOUR)); },
-    get temperature() { return saved.fetchedAt > Date.now() - 2 * REFRESH_MS && Number.isFinite(saved.temperature) ? Math.round(saved.temperature) : null; },
+    get temperature() { return saved.fetchedAt > Date.now() - 4 * REFRESH_MS && Number.isFinite(saved.temperature) ? Math.round(saved.temperature) : null; },
     /** A troca de cidade de hoje já foi usada? */
     get locked() { return isLocked(); },
     /** Dá para voltar à cidade que acabou de ser desligada? */
