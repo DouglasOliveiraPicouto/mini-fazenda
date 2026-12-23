@@ -373,6 +373,7 @@ export const CONFIG = {
    *   rare: só vem no presente do sétimo dia; não tem preço
    *   trader: só com o vendedor viajante; quantos ele traz por visita
    *   walkable: o personagem passa por cima
+   *   shelter: telheiro (src/game/shed.js). Os animais ficam embaixo dele, que não ocupa o chão
    *   paving: é chão, colocado passando o dedo; `price` é o de cada espaço (src/game/plaza.js)
    *   unique: só cabe um na fazenda
    *   stall: banca de feira (src/game/stall.js). `slots`: caixotes, um produto em cada; `lot`: quantos
@@ -439,6 +440,7 @@ export const CONFIG = {
       text: "Vende seus produtos aos poucos, até com o jogo fechado, por 20% a mais que no Armazém.",
       stall: { slots: 4, lot: 20, reward: 1.2, seconds: 60, perCoin: 1.5 }
     },
+    shed: { name: "Telheiro", emoji: "🛖", level: 2, price: 300, size: 2, shelter: true, walkable: true, text: "Abriga até 4 animais da chuva, também dentro do curral. Ocupa 2 × 2 espaços." },
     factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo, macarrão, broa, geleias, sucos e bananada, que valem mais na venda. Ocupa 2 × 2 espaços.", slots: 8, size: 2 },
     trough: { name: "Cocho", level: 2, price: 60, text: "Encha com trigo ou milho: as vacas dão leite em dobro.", feed: { wheat: 3, corn: 5 }, capacity: 30 },
     well: { name: "Poço", level: 6, price: 200, text: "Plantas a até 2 espaços crescem 20% mais rápido.", growth: 0.8, reach: 2 },

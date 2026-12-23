@@ -6,6 +6,7 @@
 import { CONFIG } from "../config.js";
 import { edgeBetween } from "./fences.js";
 import { edgeKey, isGate, itemCells, itemCenter } from "./items.js";
+import { isShed } from "./shed.js";
 
 const SHEET_URL = new URL("../../assets/maquinas.webp", import.meta.url).href;
 const ROWS = ["planter", "harvester"]; // ordem das linhas da imagem
@@ -24,7 +25,7 @@ export const isMachine = item => !!CONFIG.items[item?.type]?.machine;
 /** Espaços e bordas por onde a máquina não passa. Porteiras e flores deixam passar. */
 function obstacles(state, machine) {
   const cells = new Set(), add = (col, row) => cells.add(`${col}:${row}`);
-  for (const item of state.items) if (item !== machine && !CONFIG.items[item.type].walkable) itemCells(item).forEach(({ col, row }) => add(col, row));
+  for (const item of state.items) if (item !== machine && (!CONFIG.items[item.type].walkable || isShed(item))) itemCells(item).forEach(({ col, row }) => add(col, row));
   for (const { col, row } of state.animals) add(Math.round(col), Math.round(row));
   if (state.dairyCooler) add(Math.round(state.dairyCooler.col), Math.round(state.dairyCooler.row));
   return { cells, edges: new Set(state.fences.filter(fence => !isGate(fence)).map(edgeKey)) };

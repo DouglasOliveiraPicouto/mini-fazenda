@@ -41,6 +41,7 @@ import { createFishAlbum } from "./ui/fishAlbum.js";
 import { chooseFish, FishingSession, keepFish, prepareLake, refreshLake } from "./systems/fishing.js";
 import { CAST, LAKE_SPOT } from "./game/lake.js";
 import { isPath } from "./game/plaza.js";
+import { isShed } from "./game/shed.js";
 import { COIN, setCoinText } from "./ui/coin.js";
 import { createCharacterPicker } from "./ui/characterPicker.js";
 import { skinSwatches } from "./ui/dresser.js";
@@ -380,11 +381,11 @@ function insideFarm(col,row){
   const {cols,rows,left,top}=renderer.gridSize();
   return col>=-left&&row>=-top&&col<cols-left&&row<rows-top;
 }
-/** Por que o espaço não está livre; `self` é o item e `moving`, os canteiros que estão mudando de lugar. */
-function plotCellBlocker(col,row,self=null,moving=null){
+/** Por que o espaço não está livre; `self` é o item e `moving`, os canteiros que estão mudando de lugar. `roof`: é para o telheiro, que cobre os animais. */
+function plotCellBlocker(col,row,self=null,moving=null,roof=false){
   if(!insideFarm(col,row))return "Escolha um espaço dentro da fazenda.";
   if(state.plots.some(plot=>plot.col===col&&plot.row===row&&!moving?.has(plot)))return "Já existe um canteiro nesse espaço.";
-  const animal=animalAt(col,row);
+  const animal=!roof&&animalAt(col,row);
   if(animal)return `Tem ${CONFIG.animals[animal.type].one} nesse espaço. Mude de lugar primeiro.`;
   const cooler=state.dairyCooler;
   if(cooler&&Math.round(cooler.col)===col&&Math.round(cooler.row)===row)return "O resfriador está nesse espaço.";
@@ -1451,7 +1452,7 @@ function useStoredItem(type){
 /** Por que o item não cabe com o canto de trás neste espaço. */
 function itemSpotBlocker(type,col,row,self=null){
   for(const cell of itemCells({type,col,row})){
-    const blocker=plotCellBlocker(cell.col,cell.row,self);
+    const blocker=plotCellBlocker(cell.col,cell.row,self,null,isShed({type}));
     if(blocker)return itemSize({type})>1?`${CONFIG.items[type].name}: precisa de 2 × 2 espaços livres.`:blocker;
   }
   return null;
@@ -1459,7 +1460,7 @@ function itemSpotBlocker(type,col,row,self=null){
 /** Quem estava bem onde o prédio foi colocado passa para o lado dele. */
 function stepOutOf(item){
   const inside=itemCells(item).some(cell=>cell.col===Math.round(state.player.col)&&cell.row===Math.round(state.player.row));
-  if(itemSize(item)<2||!inside||renderer.playerMove)return;
+  if(itemSize(item)<2||isShed(item)||!inside||renderer.playerMove)return;
   // Pela frente, para não sumir atrás dele.
   const {left,top}=renderer.gridSize(),size=itemSize(item);
   for(const [dx,dy] of [[size,size-1],[size-1,size],[size,0],[0,size],[size,-1],[-1,size],[-1,0],[0,-1]]){

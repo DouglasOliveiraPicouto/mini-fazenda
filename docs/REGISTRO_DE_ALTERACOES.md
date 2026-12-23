@@ -937,6 +937,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
 - Testado: regras em Node (dias, chuva, limites, relógio adiantado, dados estragados, pedidos e missões) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: chegada, compra, plantar, colher, colocar enfeites, partida e reabrir. A visita a um amigo não foi jogada. Teste no motor do Safari e em aparelho real ainda não executado.
 
+### 2026-12-23 — Telheiro para os animais do curral (cache v283)
+- A pedido: abrigo aberto, de 2 × 2 espaços, para as vacas cercadas. Loja, Construir: 300 moedas, nível 2, quantos a pessoa quiser. Cabem 4 animais, um por espaço.
+- Não ocupa o chão (`shelter`, em `items`, em `src/config.js`): pode ser posto em cima de animais, eles podem morar embaixo, e o personagem passa. Canteiros, itens e o resfriador não cabem ali, e as máquinas desviam.
+- Desenhado em duas partes, com quem está embaixo entre elas (`src/game/shed.js`). O telhado fica meio transparente com o personagem ou o animal tocado embaixo, e ao arrastar um animal. O toque abaixo do telhado é do animal; no telhado ou no chão livre, do telheiro.
+- Na chuva, o lugar de uma vaca já abrigada em outro espaço fica livre para as outras. Duas vacas paradas uma no lugar da outra podiam não voltar: corrigido em `src/game/stroll.js`.
+- Imagem nova `telheiro.webp`, feita no Blender. Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado: 400 currais sorteados em Node (todas se abrigam, voltam e não saem da cerca), rota da colheitadeira e visita; em Chromium simulando iPhone em pé e computador: comprar, colocar sobre vacas, chuva, tocar em cada vaca, tirar leite, noite, mover, girar, guardar e reabrir. Teste no motor do Safari e em aparelho real ainda não executado.
+
 ### 2026-12-23 — Patos e patinhos no lago
 - A pedido: de dia os patos nadam no lago, mergulham a cabeça e passeiam na beira; à noite voltam para o ninho, que fica no lugar deles na fazenda. Passam por cima de cercas batendo as asas. O lago não precisou crescer.
 - O pato que existia virou a Pata (`duck`), com desenho próprio. Quem já tinha patos fica com patas, e os ovos continuam iguais, agora à mostra no ninho. O Pato macho (`drake`, nível 4, 150 moedas) usa as cores do pato antigo.
@@ -945,4 +953,5 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Onde cada um está fica em `Ducks` (`src/game/ducks.js`), fora do progresso. Tocar no pato, no patinho ou no ninho seleciona; arrastar muda o ninho. Durante a pescaria, eles saem de perto da boia.
 - Imagens novas: `pata.webp`, `pato.webp`, `patinho.webp` e `ninho.webp`, baixadas quando há patos. `loja-animais.webp` ganhou uma coluna. Em Mais, Ferramentas de teste: patinhos nascerem ou crescerem.
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- O ninho pode ficar embaixo do telheiro.
 - Testado: regras em Node (ninhada, limite em 90 dias, jogo fechado, sem espaço, dados estragados, visita) e 20 minutos simulados em 24 fazendas; em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, recolher, vender, arrastar, pescar, ponte, noite, reabrir e movimento reduzido. Teste no motor do Safari e em aparelho real ainda não executado.
