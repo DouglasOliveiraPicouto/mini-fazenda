@@ -956,7 +956,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O ninho pode ficar embaixo do telheiro.
 - Testado: regras em Node (ninhada, limite em 90 dias, jogo fechado, sem espaço, dados estragados, visita) e 20 minutos simulados em 24 fazendas; em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, recolher, vender, arrastar, pescar, ponte, noite, reabrir e movimento reduzido. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-23 — Chuva só quando chove na cidade (cache v288)
+### 2026-12-23 — Chuva só quando chove na cidade (cache v289)
 - Relato: às 13:19 o jogo mostrava chuva, com o tempo seco na cidade. O dado era uma previsão, e não há aeroporto por perto para conferir o céu. O satélite, às 13:00, não media chuva num raio de 10 km.
 - A chuva de agora vem do satélite GOES-19 (Enterprise Rain Rate, NOAA: a cada 10 min, quadrados de 2 km, no ar uns 2 min depois da varredura, sem cadastro). `src/systems/rainSatellite.js` baixa só o pedaço da cidade, cerca de 26 KB em 5 pedidos, direto do aparelho.
 - Ordem: aeroporto a até 12 km, satélite, aeroporto a até 40 km e, só se ninguém puder conferir, a previsão. Cada hora conferida fica marcada com `seen` e não é trocada pelo cálculo feito depois. A chuva apenas prevista não aparece na tela, mas conta para as plantas e os cogumelos nas horas com o jogo fechado.
