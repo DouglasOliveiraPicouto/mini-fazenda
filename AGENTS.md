@@ -37,6 +37,8 @@ O Cloudflare Pages publica a `main` sozinho, mas quem já abriu o jogo só receb
 1. O pull request da novidade entra na `main` **sem** mexer em `service-worker.js`.
 2. Com os arquivos já no ar, um segundo pull request, só com `service-worker.js` e os registros, soma 1 ao número que estiver na `main` naquele momento e inclui os arquivos novos em `APP_SHELL`.
 
+Nos pull requests, a publicação do jogo é a verificação **Cloudflare Pages**. A **Workers Builds: mini-fazenda** também falha na `main`, sem afetar o jogo no ar. Não mude o código por causa dela.
+
 Mudanças só em `docs/`, `README.md`, `AGENTS.md` ou `CLAUDE.md` não precisam de número novo.
 
 ## Onde fica cada coisa
