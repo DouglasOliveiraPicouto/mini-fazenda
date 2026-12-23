@@ -122,8 +122,8 @@ export class Wildlife {
    * parte de cima do que a câmera mostra.
    */
   skyLine() {
-    const [from, to] = SKY_BAND, lowest = this.clearTop() + SKY * COL + 30;
-    return lowest > from ? lowest + Math.random() * (to - from) : between(SKY_BAND);
+    const [from, to] = SKY_BAND, highest = this.clearTop() + SKY * COL + 75; // o voo faz curva e sobe um pouco
+    return Math.max(from, highest) + Math.random() * (to - from);
   }
   /** Atrás de uma árvore, espiando pelo lado do tronco. */
   hidingSpot() {

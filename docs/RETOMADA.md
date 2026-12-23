@@ -12,6 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
+| 23/12/2026 | Claude | [Pássaros, corvos e ratinho de volta à vista](registro/2026-12-23-bichos-a-vista.md) | `systems/wildlife.js`, `game/farm.js`, `config.js` |
 | 23/12/2026 | Claude | [Entrar no cercado de madeira pela porteira (v297)](registro/2026-12-23-entrar-no-cercado.md) | `game/farm.js`, `game/fences.js`, `main.js` |
 | 23/12/2026 | Claude | [Leite vai para o resfriador assim que ele é comprado (v296)](registro/2026-12-23-leite-no-resfriador.md) | `main.js`, `ui/shop.js` |
 | 23/12/2026 | Claude | [Casinha na proporção do cachorro (v295)](registro/2026-12-23-casinha-proporcional.md) | `game/items.js`, `game/dog.js`, `assets/casinhas.webp` |
@@ -26,7 +27,6 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | 23/12/2026 | Claude | [Vendedor se despede quando vende tudo (v287)](registro/2026-12-23-despedida-do-vendedor.md) | `systems/trader.js`, `game/trader.js` |
 | 23/12/2026 | Claude | [Coletar tocando no balde (v286)](registro/2026-12-23-coletar-pelo-balde.md) | `main.js`, `game/farm.js` |
 | 23/12/2026 | Claude | [Vendedor das 18h às 20h (v285)](registro/2026-12-23-horario-do-vendedor.md) | `systems/trader.js`, `systems/clock.js`, `ui/traderPanel.js` |
-| 23/12/2026 | Claude | Patos no lago, pato macho e patinhos (v284) | `game/ducks.js`, `game/brood.js` |
 
 ## O que falta terminar
 - Nada do que foi pedido ficou pela metade.
