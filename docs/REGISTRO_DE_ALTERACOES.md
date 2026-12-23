@@ -965,3 +965,8 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Outros serviços vistos: RainViewer (só radar, uso pessoal) e Apple WeatherKit, a fonte do app Tempo do iPhone, que exige a assinatura de desenvolvedor da Apple.
 - Testado: leitura do arquivo igual à de uma biblioteca de referência em 168 pontos e, em Chromium simulando iPhone, nove combinações de respostas, uma delas com o satélite ao vivo.
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+
+### 2026-12-23 — Poças pequenas na chuva comum (cache v290)
+- A pedido: a chuva comum deixa só algumas poças pequenas (`LIGHT`, em `src/game/afterRain.js`). As poças grandes e em maior número ficam para a tempestade, também ao abrir o jogo logo depois dela.
+- Publicado em duas etapas: o número do cache só muda depois que o arquivo novo está no ar.
+- Testado: em Chromium simulando iPhone em pé e no computador, as duas chuvas; reabertura depois de cada uma, em Node. Teste no motor do Safari e em aparelho real ainda não executado.
