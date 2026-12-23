@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v277";
+const CACHE_NAME = "mini-fazenda-shell-v278";
 const APP_SHELL = [
   "./",
   "./manifest.json",
@@ -36,6 +36,7 @@ const APP_SHELL = [
   "./assets/presentes.webp",
   "./assets/loja-cercas.webp",
   "./assets/loja-animais.webp",
+  "./assets/loja-vaca-bezerro.webp",
   "./assets/cercas.webp",
   "./assets/resfriador.webp",
   "./assets/fabrica.webp",
@@ -65,6 +66,7 @@ const APP_SHELL = [
   "./assets/caminho.webp",
   "./assets/loja-enfeites.webp",
   "./assets/agua.webp",
+  "./assets/cogumelos.webp",
   "./assets/peixes.webp",
   "./assets/sons/agua.mp3",
   "./assets/sons/buzina.mp3",
@@ -96,6 +98,7 @@ const APP_SHELL = [
   "./assets/sons/ratinho.mp3",
   "./assets/sons/recolher.mp3",
   "./assets/sons/toque.mp3",
+  "./assets/sons/trovao.mp3",
   "./assets/sons/vaca.mp3",
   "./styles/game.css",
   "./src/main.js",
@@ -112,6 +115,7 @@ const APP_SHELL = [
   "./src/systems/dangers.js",
   "./src/systems/wildlife.js",
   "./src/systems/fishing.js",
+  "./src/systems/finds.js",
   "./src/systems/golden.js",
   "./src/systems/visit.js",
   "./src/systems/sound.js",
@@ -143,6 +147,7 @@ const APP_SHELL = [
   "./src/game/plaza.js",
   "./src/game/scenery.js",
   "./src/game/sky.js",
+  "./src/game/afterRain.js",
   "./src/game/tiles.js",
   "./src/vendor/three-fazendeiro.min.js",
   "./src/ui/accountPanel.js",

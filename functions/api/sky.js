@@ -15,6 +15,7 @@ export function readStation({ lat, lon, obsTime, temp, wxString = "", clouds = [
     lat, lon, at: obsTime, temp,
     cover: Math.max(0, ...(clouds || []).map(layer => COVER[layer.cover] || 0)),
     fog: /\bFG\b/.test(weather),
+    storm: falling.some(part => part.includes("TS")),
     rain: !falling.length ? 0 : falling.every(part => part.startsWith("-") || /DZ/.test(part)) ? 0.55 : 1
   };
 }

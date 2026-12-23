@@ -20,6 +20,8 @@ export function canProduce(state, key) {
   if (CONFIG.crops[key]) return isUnlocked(state, "crops", key);
   if (key === "milk") return stock(state, key) > 0 || state.animals.some(animal => animal.type === "cow" && !isDry(animal));
   if (CONFIG.products[key]?.golden) return false; // rara demais para alguém encomendar
+  // Cogumelo achado depois da chuva não garante outro: sem porco, só o que já está guardado.
+  if (key === "mushroom") return stock(state, key) > 0 || state.animals.some(animal => animal.type === "pig");
   // Ovo, mel e os próximos produtos: depois da primeira vez que passaram pelo Armazém.
   return Object.hasOwn(state.inventory, key);
 }
