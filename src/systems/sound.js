@@ -8,7 +8,7 @@
 const KEY = "mini-fazenda-som-v1";
 const FILES = "./assets/sons/";
 const EFFECTS = ["plantar", "colher", "moedas", "pagar", "pronto", "colocar", "martelo", "recolher", "toque", "agua", "fisgada",
-  "nivel", "presente", "vaca", "ovelha", "cabra", "porco", "pato", "cavalo", "cachorro", "gato", "galinha", "corvo", "ratinho", "lobo", "buzina"];
+  "nivel", "presente", "vaca", "ovelha", "cabra", "porco", "pato", "cavalo", "cachorro", "gato", "galinha", "corvo", "ratinho", "lobo", "buzina", "trovao"];
 const MUSIC_VOLUME = .75;
 const MUSIC_REST = [20, 40];      // segundos só com o ambiente entre uma música e outra
 const LOOPS = { chuva: 1, noite: .7, dia: .7 };

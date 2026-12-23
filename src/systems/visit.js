@@ -4,7 +4,9 @@
 // ou estiver fora do lugar fica de fora, em vez de atrapalhar a visita.
 import { CONFIG } from "../config.js";
 import { cleanJobs, isFactory } from "../game/factory.js";
+import { cleanBeds, isGreenhouse } from "../game/greenhouse.js";
 import { cleanBuilding, isBuilding } from "../game/buildings.js";
+import { cleanHouse } from "../game/houses.js";
 import { cleanStall, isStall } from "../game/stall.js";
 import { witherPlots } from "./wither.js";
 import { isCoop, prepareCoops } from "../game/coop.js";
@@ -37,14 +39,15 @@ export function prepareVisit(farm, scenery) {
     level: Math.max(1, Math.floor(Number(farm.level)) || 1),
     landExpansionsBySide: land,
     landExpansions: land.left + land.right + land.top + land.bottom,
-    plots: placed(farm.plots).map(({ id, col, row, crop, plantedAt, seconds, withered }) => known("crops", crop) && Number.isFinite(plantedAt)
-      ? { col, row, crop, plantedAt, ...(seconds > 0 && { seconds }), ...(withered === true && { withered }), ...(typeof id === "string" && { id }) }
+    plots: placed(farm.plots).map(({ id, col, row, crop, plantedAt, seconds, withered, golden }) => known("crops", crop) && Number.isFinite(plantedAt)
+      ? { col, row, crop, plantedAt, ...(seconds > 0 && { seconds }), ...(withered === true && { withered }), ...(golden === true && { golden }), ...(typeof id === "string" && { id }) }
       : { col, row, crop: null, plantedAt: null }),
     fences: placed(farm.fences, 1).map(fence => ({ ...fence, side: [0, 1, 2, 3].includes(fence.side) ? fence.side : 0 })),
     animals: placed(farm.animals).filter(animal => known("animals", animal.type)),
     items: placed(farm.items).filter(item => known("items", item.type)),
     dog: pet(farm.dog), cat: pet(farm.cat),
     dairyCooler: pet(farm.dairyCooler),
+    bridge: farm.bridge === true,
     itemStock: {}, buildings: {}, ...structuredClone(scenery)
   };
   for (const item of state.items) {
@@ -52,7 +55,9 @@ export function prepareVisit(farm, scenery) {
     if (isCoop(item)) item.hens = Math.max(0, Math.min(CONFIG.items.coop.hens, Math.floor(item.hens) || 0));
   }
   state.items.filter(isFactory).forEach(cleanJobs);
+  state.items.filter(isGreenhouse).forEach(cleanBeds);
   state.items.filter(isBuilding).forEach(cleanBuilding);
+  state.items.filter(item => item.type === "house").forEach(cleanHouse);
   state.items.filter(isStall).forEach(item => cleanStall(item));
   prepareCoops(state);
   // A última cópia pode ser de dias atrás: o que passou do prazo já aparece murcho.

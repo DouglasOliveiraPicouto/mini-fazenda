@@ -8,6 +8,7 @@ import { CONFIG } from "../config.js";
 
 const TAU = Math.PI * 2;
 const LAKE_URL = new URL("../../assets/lago.webp", import.meta.url).href;
+const BRIDGE_URL = new URL("../../assets/lago-ponte.webp", import.meta.url).href;
 const SHINE_URL = new URL("../../assets/agua.webp", import.meta.url).href;
 const FISH_URL = new URL("../../assets/peixes.webp", import.meta.url).href;
 
@@ -54,16 +55,16 @@ const loaded = image => image.complete && image.naturalWidth > 0;
 export class Lake {
   constructor(onReady) {
     this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    this.onReady = onReady;
     this.image = load(LAKE_URL, onReady);
+    this.bridged = null;         // o mesmo lago com a ponte, carregado quando a fazenda tem uma
     this.shine = load(SHINE_URL, onReady);
     this.fish = load(FISH_URL, onReady);
     this.jump = null;            // um peixe que salta de vez em quando
     this.nextJump = 0;
   }
 
-  layer(c, index) {
-    const { image } = this;
-    if (!loaded(image)) return;
+  layer(c, index, image) {
     const height = image.naturalHeight / 2;
     c.drawImage(image, 0, index * height, image.naturalWidth, height, LAKE.left, LAKE.top, LAKE.width, LAKE.height);
   }
@@ -72,15 +73,18 @@ export class Lake {
    * O contexto está no centro do lago, em unidades de cenário.
    * stock: quantos peixes há (null: não se sabe, como na fazenda de outra pessoa).
    * session: a pescaria em andamento, ou null.
+   * bridge: a fazenda tem a ponte.
    */
-  draw(c, { stock = null, rain = 0, night = 0, session = null, now = performance.now() } = {}) {
+  draw(c, { bridge = false, stock = null, rain = 0, night = 0, session = null, now = performance.now() } = {}) {
     const time = this.still ? 0 : now / 1000;
-    if (!loaded(this.image)) {
+    if (bridge) this.bridged ||= load(BRIDGE_URL, this.onReady);
+    const image = bridge && loaded(this.bridged) ? this.bridged : this.image;
+    if (!loaded(image)) {
       // Até a imagem chegar, só a água.
       waterPath(c); c.fillStyle = "#3f9fb2"; c.fill();
       return;
     }
-    this.layer(c, 0);
+    this.layer(c, 0, image);
     c.save();
     waterPath(c, 0.985);
     c.clip();
@@ -88,7 +92,7 @@ export class Lake {
     this.drawShine(c, time, night);
     if (rain > 0.05) this.drawRain(c, rain, now);
     c.restore();
-    this.layer(c, 1);
+    this.layer(c, 1, image);
     if (!session) this.drawJump(c, stock ?? 1, rain, now);
   }
 

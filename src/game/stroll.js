@@ -4,6 +4,7 @@
 // O lugar do animal (animal.col e animal.row, que a pessoa escolhe e que é salvo) não muda: é
 // para lá que ele volta, e é o que vale para o boi e a vaca estarem juntos (src/game/herd.js).
 // Onde ele está agora fica só aqui, e o resto do jogo pergunta em `of`.
+import { CONFIG } from "../config.js";
 import { facesRight, headUp, walks } from "./animals.js";
 import { isBuilding, isBuilt } from "./buildings.js";
 import { edgeBetween } from "./fences.js";
@@ -221,7 +222,8 @@ class Ground {
     this.people = new Set(people.map(keyOf));
     this.places = herd.map(({ place }) => place);
     this.homes = new Map(this.places.map(place => [keyOf(place.home), place]));
-    for (const item of state.items || []) for (const cell of itemCells(item)) this.blocked.add(keyOf(cell));
+    this.paths = new Set();
+    for (const item of state.items || []) for (const cell of itemCells(item)) (CONFIG.items[item.type].paving ? this.paths : this.blocked).add(keyOf(cell));
     if (state.dairyCooler) this.blocked.add(keyOf(homeOf(state.dairyCooler)));
     for (const animal of state.animals) if (!walks(animal)) this.blocked.add(keyOf(homeOf(animal)));
     this.standing = new Map();
@@ -244,7 +246,7 @@ class Ground {
   /** Pode ficar parado ali? O lugar de outro animal precisa estar livre para a volta dele. */
   canStop(place, cell) {
     const key = keyOf(cell);
-    if (!this.open(cell) || this.plots.has(key) || this.occupied(place, key)) return false;
+    if (!this.open(cell) || this.plots.has(key) || this.paths.has(key) || this.occupied(place, key)) return false;
     if (this.homes.has(key) && this.homes.get(key) !== place) return false;
     return !this.places.some(other => other !== place && other.path.length && same(other.path.at(-1), cell));
   }

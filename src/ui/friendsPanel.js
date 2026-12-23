@@ -5,6 +5,7 @@
  * Os nomes são escritos por outras pessoas: entram sempre com textContent, nunca como HTML.
  */
 import { CONFIG } from "../config.js";
+import { harvestList } from "../systems/golden.js";
 import { ask } from "./ask.js";
 
 const EVERY = 5 * 60_000; // de quanto em quanto tempo procurar novidades, ao voltar ao jogo
@@ -95,13 +96,13 @@ export function createFriendsPanel({ notify, openLogin, visit, onHelped, onHarve
     toldAt = Math.max(toldAt, ...news.map(({ at }) => at), ...visits.map(({ at }) => at));
     if (names.length) {
       const verb = (one, many) => names.length > 1 ? many : one, crops = {};
-      for (const { crop, amount } of picked) crops[crop] = (crops[crop] || 0) + amount;
+      for (const { key, amount } of picked) crops[key] = (crops[key] || 0) + amount;
       const deeds = [
         visits.length && `${verb("visitou", "visitaram")} sua fazenda`,
         news.length && `${verb("espantou", "espantaram")} os bichos${visits.length ? "" : " da sua fazenda"}`,
         picked.length && `${verb("colheu", "colheram")} ${plural(picked.length, "planta", "plantas")} para você`
       ].filter(Boolean);
-      const stored = picked.length ? ` No Armazém: ${Object.entries(crops).map(([key, amount]) => `${amount} ${CONFIG.crops[key].emoji}`).join(" ")}` : " 💚";
+      const stored = picked.length ? ` No Armazém: ${harvestList(crops)}` : " 💚";
       notify(`${names.length > 2 ? `${names[0]} e mais ${names.length - 1} amigos` : joined(names)} ${joined(deeds)}!${stored}`, TOLD_FOR);
     }
     if (news.length) onHelped();

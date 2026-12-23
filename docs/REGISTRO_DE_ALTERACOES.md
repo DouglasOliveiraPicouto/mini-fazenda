@@ -848,8 +848,78 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagens novas, em arquivos separados: `cavalo-`, `cabra-` e `pato-sprites.webp`, `loja-animais.webp` e `produtos-animais.webp`. Vozes do pacote earshot, com a origem em `assets/sons/CREDITOS.txt`.
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, recolher, vender, entregar com o cavalo, fazer as duas receitas e reabrir o jogo. O lobo não ataca os patos. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-23 — Vacas que caminham e buscam abrigo (cache v273)
-- A pedido: vacas, bois e bezerros andam até 2 espaços do lugar deles, pastam e voltam. Quando chove na tela, também com a chuva escolhida em Mais, Clima, vão depressa para junto do celeiro, da casa, da fábrica ou de uma árvore crescida, e voltam quando ela para. Um animal por espaço; sem abrigo livre, ficam no lugar deles.
+### 2026-12-23 — Fonte, coreto, caminho de pedra e ponte no lago (cache v273)
+- A pedido, quatro enfeites novos em Loja, Enfeites: Caminho de pedra (nível 2, 5 moedas por espaço), Fonte da praça (nível 6, 800), Ponte do lago (nível 7, 1.200) e Coreto (nível 9, 1.500).
+- O caminho é desenhado passando o dedo, no mesmo modo de preparar a terra (`state.paving`, com `placePaving` em `src/main.js`). Cada espaço é pago ao ser colocado; Desfazer devolve as moedas, e tocar em uma pedra, no modo de desenhar, guarda essa pedra na Loja. É chão: fica embaixo de tudo, e o personagem anda por cima. O espaço não aceita canteiro, animal nem outro item.
+- A fonte e o coreto ocupam 2 × 2 espaços. A água da fonte é desenhada em `src/game/plaza.js` e fica parada com movimento reduzido. O coreto ilumina a fazenda à noite.
+- A ponte tem lugar fixo e é só enfeite: o personagem não sobe nela. Com ela, o lago usa `lago-ponte.webp`, gravado do mesmo modelo, com o reflexo na água. Só carrega em quem tem a ponte.
+- Campos novos: `state.bridge`, que aparece também para os amigos (`VISIBLE`, em `functions/_lib/friends.js`), e `state.paving`, zerado ao abrir. Imagens novas: `praca.webp`, `caminho.webp`, `loja-enfeites.webp` e `lago-ponte.webp`.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, desenhar o caminho, desfazer, tirar e guardar, colocar a fonte e o coreto, comprar a ponte e reabrir o jogo. Dia e noite, girar e mover só no computador. Na visita, só a preparação da fazenda foi conferida. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Moinho, silo e estufa (cache v274)
+- A pedido: três construções novas em Loja, Construir, erguidas em três etapas como a casa e o celeiro, uma de cada por fazenda.
+- Silo (nível 6, 250 moedas, 1 espaço): guarda até 200 rações, 3 por trigo e 5 por milho. Com ração, leite, lã, cogumelos, leite de cabra e ovos de pata vêm em dobro, gastando 1 ou 2 rações por produto extra (`rations` em `CONFIG.items.silo`). O cocho continua valendo e é usado primeiro.
+- Moinho (nível 7, 400 moedas, 2 × 2): faz farinha (3 trigos) e fubá (3 milhos). Receitas novas: macarrão e broa de milho, na fábrica, e bolo de fubá e pizza, na cozinha. Vendem por 1,36 a 1,61 vez o que valem os ingredientes. As pás giram enquanto ele mói.
+- Estufa (nível 9, 600 moedas, 2 × 2): 8 canteiros, plantas na metade do tempo, sem murchar e sem bichos. Tocar nela colhe o que está pronto e abre a janela para plantar. A chuva e o poço não valem lá dentro.
+- Salvos: `feed` no silo, `jobs` no moinho e `beds` na estufa, conferidos ao abrir o jogo.
+- As silhuetas de toque dos itens saem agora de uma lista só (`OWN_IMAGE`, em `src/game/items.js`): imagem nova não precisa mais de linha própria em `buildMasks`.
+- Responder a uma pergunta do jogo não fecha mais a janela que estava aberta por baixo.
+- Imagens novas: `moinho.webp`, `moinho-pas.webp`, `silo.webp`, `estufa.webp`, `massas.webp` e `loja-obras.webp`, feitas em Blender.
+- Testado: regras em Node (receitas, etapas, plantio, colheita, ração, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: comprar, erguer as três etapas, plantar, colher, encher o silo, recolher em dobro, moer e cozinhar. Visita de amigo só conferida nas regras. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Modelos de casa e reforma (cache v277)
+- A pedido: quem já tem a casa pode reformar para casa de madeira (nível 6), sobrado (nível 8) ou casarão (nível 11), em Loja, Construir, ou pelo botão Reformar da cozinha. O personagem leva moedas e produtos, a obra aparece no lugar da casa e, no fim, vem a experiência (`CONFIG.houses`).
+- A reforma é no mesmo lugar, 2 × 2 espaços, e a fila da cozinha não para nem se perde. Cada modelo feito fica para sempre; trocar entre eles, ou voltar para a casa caipira, é grátis.
+- Campos novos no item da casa: `model`, `models` e `reform`. Casas antigas não têm nenhum deles e seguem como a caipira. Os amigos veem o modelo na visita.
+- Regras e desenho em `src/game/houses.js`; a imagem de cada modelo (obra, pronta e com as luzes acesas) só é aberta quando uma casa dele aparece. A janela da obra (`src/ui/buildPanel.js`) serve também para a reforma.
+- Testado: regras em Node (material, nível, casa inacabada, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: reformar, abrir a cozinha durante a obra, terminar, trocar de modelo, mover, reabrir, dia e noite. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Escolher a cidade do clima pelo nome (cache v275)
+- A pedido: em Clima, Escolher minha cidade abre uma busca pelo nome, com ou sem acento e estado, sem usar a localização. Usar minha localização continua ali.
+- `src/systems/cities.js` ganhou o estado de cada cidade e os municípios que faltavam (lista de https://github.com/kelvins/municipios-brasileiros, MIT); nomes repetidos no mesmo estado saíram e algumas posições erradas foram corrigidas. A busca é `findCities`.
+- Uma troca de cidade por dia, com 10 minutos para corrigir (`FIX_MS` em `src/systems/localWeather.js`), porque a chuva dobra o crescimento. Vale também para a localização. Quem para de usar pode voltar à mesma cidade enquanto o jogo estiver aberto. O horário da escolha (`chosenAt`) fica só no aparelho.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador, com o serviço de clima simulado: buscar, não achar, escolher, corrigir, limite, parar, voltar e o dia seguinte. Teste no motor do Safari, com o teclado do celular e em aparelho real ainda não executado.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+
+### 2026-12-23 — Álbum de peixes (cache v276)
+- A pedido: o álbum mostra os seis peixes do lago. Os já pescados aparecem com o maior de cada um, o preço e de uma a três estrelas pelo tamanho; os que faltam, só com a sombra e a dica de quando aparecem. Abre pelo botão 📖 no lago e no Armazém (`src/ui/fishAlbum.js`).
+- Nada novo é salvo: ele usa o maior de cada tipo (`state.lake.records`), então quem já pescava abre com os peixes que tem. As estrelas saem de `stars`, em `CONFIG.fishing`.
+- O botão some enquanto a linha está na água, para ninguém perder o peixe sem querer.
+- "Novo no álbum!" aparece na primeira vez de cada peixe e passou a olhar o maior guardado, e não o Armazém.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: abrir pelo lago e pelo Armazém, fechar no ✕ e com Esc, e pescar um peixe novo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Plantas douradas (cache v277)
+- A pedido: de vez em quando uma planta nasce dourada. A chance é de 2%, e chega a 6% se ela pegar chuva enquanto cresce, também com o jogo fechado. Vende por cinco vezes o preço da comum; a experiência é a mesma. Valores em `golden`, em `src/config.js`, e regras em `src/systems/golden.js`.
+- Ela se mostra a partir da terceira fase, com folhas e frutos dourados, um clarão e brilhos. As imagens douradas são feitas no aparelho, a partir das que já existiam. Perto de murchar, amarela como as outras e mantém o clarão.
+- A colheita dourada é um produto à parte (`golden-…` em `products`), que fica no Armazém até a pessoa vender, lá ou na banca. Pedidos e receitas não a usam. Conta para as missões e a medalha de colher.
+- Não nasce na estufa nem durante os primeiros passos. O espantalho dobra a colheita dela também, e os amigos que visitam a veem e podem colher para o dono.
+- Campos novos em cada canteiro: `golden` e `rained`, que saem com a planta (`clearPlot`).
+- Em Mais, Ferramentas de teste: dourar todas as plantas.
+- Testado: regras em Node (chance no seco e na chuva, chuva depois de pronta, visita, banca) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: colher, usar a colheitadeira, vender e pôr na banca. A colheita por um amigo não foi jogada de ponta a ponta. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Leite só com bezerro (cache v278)
+- A pedido: a vaca só dá leite quando tem bezerro. O leite vai do nascimento até 3 dias depois que o bezerro cresce (`milkAfter`), 5 dias ao todo. Com um boi sempre ao lado, o próximo nasce antes de acabar.
+- Loja: Vaca com bezerro (250 moedas, nível 1) já chega dando leite. Vaca solteira (80) só dá leite depois do primeiro bezerro; sem boi na fazenda, o jogo pergunta antes de vender.
+- Quem já tinha vacas: elas continuam dando leite por 7 dias (`oldCowsMilk`), contados da primeira vez que o jogo abre com a regra, e um aviso conta a novidade uma vez.
+- Vender o bezerro antes de crescer deixa a mãe com 3 dias de leite, e a pergunta da venda avisa. O bezerro que vem da Loja, depois de crescido, vale o preço comum, não o de criado na fazenda.
+- Pedidos novos e missões só pedem leite se alguma vaca estiver dando, ou, nos pedidos, se houver leite no Armazém. Tocar na vaca mostra por quanto tempo ela ainda dá leite.
+- Campos novos: `milkUntil` na vaca (0 é seca), `bought` no bezerro da Loja e `state.milkNews`, apagado depois do aviso. Valores em `breeding`, em `src/config.js`; regras em `src/game/herd.js`, contagem em `milkWaiting`, em `src/game/animals.js`.
+- Imagem nova: `loja-vaca-bezerro.webp`, montada com os desenhos que já existiam. Em Mais, Ferramentas de teste: acabar o leite das vacas.
+- Testado: regras em Node (vacas antigas, secar, parir com o jogo fechado, 30 dias com boi ao lado, venda, falta de espaço) e, em Chromium simulando iPhone e tela de 320 pontos: comprar as duas, recolher, resfriador, nascer, crescer, secar e vender o bezerro. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Depois da chuva (cache v280)
+- A pedido: arco-íris por 5 minutos quando a chuva passa de dia, poças no terreno que secam em 4 minutos, borboletas de dia nas flores, raios e trovão na tempestade e galinhas recolhidas no galinheiro na chuva e à noite.
+- Cogumelos: a chuva de verdade, da cidade ou do jogo, faz nascer de 3 a 5 na beira da mata, também com o jogo fechado. Toque para recolher: vão para o Armazém, com 5 XP cada. No máximo 6 de cada vez, no mínimo 1 hora entre uma leva e outra, e somem depois de 1 dia. A chuva escolhida em Mais, Clima não traz cogumelos. Valores em `finds`, em `src/config.js`.
+- Tempestade: vem do serviço de clima ou do aeroporto. Nas chuvas inventadas, 1 em cada 4. É só para ver e ouvir: as plantas crescem como na chuva comum. Com movimento reduzido no aparelho, não há clarão.
+- Os vizinhos só pedem cogumelo a quem tem porco ou já tem algum guardado.
+- Em Mais, Clima: opção Tempestade. Em Ferramentas de teste: nascer cogumelos agora.
+- Regras em `src/systems/finds.js` e `src/systems/weather.js`; desenho em `src/game/afterRain.js`. Imagem nova `assets/cogumelos.webp` e som `assets/sons/trovao.mp3` (origem em `CREDITOS.txt`).
+- Testado: regras em Node (fim da chuva, espera, limite, dados estragados, raios) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: chuva, tempestade, arco-íris, noite, recolher, reabrir, visita e movimento reduzido. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Vacas que caminham e buscam abrigo (cache v281)
+- A pedido: vacas, bois e bezerros andam até 2 espaços do lugar deles, pastam e voltam. Quando chove na tela, também com a chuva escolhida em Mais, Clima, vão depressa para junto do celeiro, de outra construção pronta ou de uma árvore crescida, e voltam quando ela para. Um animal por espaço; sem abrigo livre, ficam no lugar deles.
 - Não atravessam cercas nem porteiras, então quem está no curral só usa o abrigo de dentro dele. Só passam por canteiros se não houver outro caminho, sem estragar nada.
 - O lugar salvo (`col` e `row`) não muda: gestação, venda e posição dos itens continuam valendo por ele. Onde cada um está fica em `Strolls` (`src/game/stroll.js`), fora do progresso; o desenho, o toque, o balde e o caminho do personagem perguntam em `animalPlace`.
 - Tocado ou na fila do personagem, o animal para e espera. Montando cercas, canteiros ou itens, todos voltam para o lugar. O nome mostra se ele está abrigado. Com movimento reduzido, ninguém anda.

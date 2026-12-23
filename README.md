@@ -13,16 +13,22 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Loja em oito abas (Roupas, Animais, Sementes, Árvores, Construir, Produção, Enfeites e Terreno), com todos os itens de cada uma à vista.
 - Itens para a fazenda: cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
 - Cinco estilos de cerca: a de madeira, a tela que segura as galinhas, a cerquinha branca, a cerca viva e a mureta de pedra, com porteira que combina com cada um.
-- Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, cabras, ovelhas, porcos e patos; a casa tem uma cozinha com cinco receitas.
+- Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, cabras, ovelhas, porcos e patos; a casa tem uma cozinha com sete receitas.
+- Modelos de casa: quem já tem a casa pode reformar para casa de madeira, sobrado ou casarão, no mesmo lugar e sem perder a cozinha (`houses` em `src/config.js`, regras e desenho em `src/game/houses.js`). Um modelo feito fica para sempre, e trocar é grátis.
+- Moinho que faz farinha e fubá, para receitas da fábrica e da cozinha (`at: "mill"` em `recipes`, em `src/config.js`; fila em `src/game/factory.js`).
+- Silo que guarda trigo ou milho como ração: com ela, vacas, cabras, ovelhas, porcos e patos rendem em dobro (`src/game/silo.js`).
+- Estufa com oito canteiros, onde a planta cresce duas vezes mais rápido e não murcha (`src/game/greenhouse.js`, janela em `src/ui/greenhousePanel.js`).
 - Banca de feira: até quatro produtos do Armazém à venda, que saem aos poucos, também com o jogo fechado, por 20% a mais (`stall` em `items`, em `src/config.js`; regras em `src/game/stall.js`).
-- Fábrica que transforma trigo em pão, leite em queijo e frutas em sucos, geleias e bananada (receitas em `src/config.js`).
+- Fábrica que transforma trigo em pão, leite em queijo, farinha e fubá em macarrão e broa, e frutas em sucos, geleias e bananada (receitas em `src/config.js`).
 - Plantadeira e colheitadeira: o personagem dirige por todos os canteiros, três fileiras por vez (`machine` em `items`, em `src/config.js`; caminho e desenho em `src/game/machines.js`).
 - Vacas, ovelhas que dão lã, cabras que dão leite de cabra, porcos que acham cogumelos, patos que botam ovos e um cachorro que segue o personagem.
 - Cavalo que leva as entregas: com ele, os vizinhos pagam mais nos pedidos (`orderBonus` em `animals`, em `src/config.js`).
 - Seis árvores frutíferas (maçã, banana, laranja, manga, jabuticaba e caju): a pessoa planta a muda, ela cresce e, adulta, dá frutas sem replantar (`tree` em `items`, em `src/config.js`; regras e desenho em `src/game/trees.js`).
 - Boi e bezerros: ao lado de um boi, a vaca fica prenhe, nasce um bezerro, e ele cresce e vira vaca ou boi (tempos e chance em `breeding`, em `src/config.js`; regras em `src/game/herd.js`).
-- Vacas, bois e bezerros passeiam até 2 espaços do lugar deles, pastam e voltam; na chuva, se abrigam junto do celeiro, da casa, da fábrica ou de uma árvore crescida (`src/game/stroll.js`).
+- Vacas, bois e bezerros passeiam até 2 espaços do lugar deles, pastam e voltam; na chuva, se abrigam junto do celeiro, de outra construção pronta ou de uma árvore crescida (`src/game/stroll.js`).
+- Leite só com bezerro: a vaca dá leite do nascimento do bezerro até alguns dias depois que ele cresce (`milkAfter`, em `breeding`; regras em `src/game/herd.js`). A Loja vende a vaca solteira e a vaca já com bezerro.
 - Venda de vacas, bois, bezerros, ovelhas, cabras, porcos, patos e cavalos, por menos do que custam na Loja (`sell`, em `src/config.js`).
+- Enfeites da praça: fonte com água correndo, coreto que acende à noite, caminho de pedra desenhado com o dedo (`paving` em `items`, em `src/config.js`; desenho em `src/game/plaza.js`) e uma ponte no lago (`equipment.bridge`).
 - Galinhas compradas para o galinheiro: quanto mais galinhas, mais ovos.
 - Corvos (só de dia), ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda.
 - Casinha para o cachorro e cantinho para o gato.
@@ -30,6 +36,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Vários canteiros de uma vez: segurando o dedo em um e tocando em Selecionar vários, dá para escolher outros passando o dedo e mover ou remover todos juntos, com as plantas.
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
 - Plantação que murcha: a planta pronta espera 1 dia pela colheita, também com o jogo fechado, e amarela nas últimas 6 horas. Murcha, ou a Fórmula Reviver (1.000 moedas) recupera todas de uma vez, ou a pessoa limpa os canteiros de graça (`withering` em `src/config.js`, regras em `src/systems/wither.js`).
+- Plantas douradas: raras, com mais chance para as que pegam chuva crescendo, valem cinco vezes mais e ficam no Armazém até a pessoa vender (`golden` em `src/config.js`, regras em `src/systems/golden.js`).
 - Onze plantas com desenho próprio em cinco fases, do broto à colheita, com o fruto preso ao pé.
 - Escolha entre fazendeiro e fazendeira, com troca a qualquer momento em Mais, Personagem.
 - Oito cores de pele, grátis, e chapéus, roupas e botas na aba Roupas da Loja, com provador (`skins` e `clothes` em `src/config.js`, regras em `src/systems/wardrobe.js`). Cada peça tem um modelo para cada personagem, em `assets/fazendeir*-roupas.glb`.
@@ -40,9 +47,10 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Missões do dia: três por dia, sorteadas entre o que a fazenda consegue fazer, com um prêmio a mais por cumprir todas (`missions` em `src/config.js`, regras em `src/systems/missions.js`).
 - Dezoito medalhas em bronze, prata e ouro (`medals` em `src/config.js`; o que cada uma conta está em `src/systems/medals.js`).
 - Lago com pesca, à esquerda da fazenda: seis peixes para vender no Armazém e entregar nos pedidos (`src/systems/fishing.js`, `src/game/lake.js`).
+- Álbum de peixes, no lago e no Armazém: os já descobertos, com o maior de cada um e até três estrelas pelo tamanho, e a sombra dos que faltam (`src/ui/fishAlbum.js`).
 - Níveis que liberam sementes e itens novos.
 - Dia e noite pela hora de verdade, com lampiões que acendem, e chuva que faz as plantas crescerem duas vezes mais rápido.
-- Clima da cidade de quem joga, opcional: pede a localização, envia só a região aproximada ao [Open-Meteo](https://open-meteo.com) (dados CC BY 4.0, grátis para uso não comercial). Se ele falhar, consulta a [MET Norway](https://www.met.no/en) (CC BY 4.0). O céu de agora vem do aeroporto mais próximo (METAR da NOAA, por `functions/api/sky.js`), e o nome da cidade, do [GeoNames](https://www.geonames.org) (CC BY 4.0). Sem localização, a chuva é inventada pelo jogo.
+- Clima da cidade de quem joga, opcional: a pessoa escolhe a cidade pelo nome (`findCities` em `src/systems/cities.js`) ou usa a localização, com uma troca por dia e 10 minutos para corrigir (`src/systems/localWeather.js`). Envia só a posição da cidade ou a região aproximada ao [Open-Meteo](https://open-meteo.com) (dados CC BY 4.0, grátis para uso não comercial). Se ele falhar, consulta a [MET Norway](https://www.met.no/en) (CC BY 4.0). O céu de agora vem do aeroporto mais próximo (METAR da NOAA, por `functions/api/sky.js`), e o nome da cidade, do [GeoNames](https://www.geonames.org) (CC BY 4.0). Sem cidade escolhida, a chuva é inventada pelo jogo.
 - Música, sons das ações, bichos, chuva e noite, com botão para desligar (`src/systems/sound.js`; origem e licenças em `assets/sons/CREDITOS.txt`).
 - Moedas, experiência e inventário.
 - Salvamento automático no navegador (localStorage).

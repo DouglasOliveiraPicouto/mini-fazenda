@@ -65,12 +65,19 @@ function routineFrame({ since }, index, now) {
 /** Só sai andando de cabeça erguida; senão o desenho daria um salto. */
 export const headUp = (place, index, now) => routineFrame(place, index, now) < IDLE.length;
 
-/** Tem leite, lã, cogumelo ou ovo esperando? */
-export function animalReady(animal, now = Date.now()) {
-  if (animal.type !== "cow") return itemReady(animal, now) > 0;
-  const readyAt = Number(animal.milkReadyAt) || 0;
-  return readyAt > 0 && now >= readyAt;
+/* A vaca só dá leite até cow.milkUntil, que cada bezerro renova (src/game/herd.js). */
+const milkEnd = cow => cow.milkUntil ?? Infinity;
+/** Quantos leites a vaca tem esperando. `pace`: tempo de cada um, em ms (`milkTime`). */
+export function milkWaiting(cow, pace, now = Date.now()) {
+  const readyAt = Number(cow.milkReadyAt) || Infinity, last = Math.min(now, milkEnd(cow));
+  return readyAt <= last ? Math.floor((last - readyAt) / pace) + 1 : 0;
 }
+/** Sem leite esperando nem por vir, até ter outro bezerro. */
+export const isDry = cow => (Number(cow.milkReadyAt) || 0) > milkEnd(cow);
+
+/** Tem leite, lã, cogumelo ou ovo esperando? */
+export const animalReady = (animal, now = Date.now()) =>
+  (animal.type === "cow" ? milkWaiting(animal, 1, now) : itemReady(animal, now)) > 0;
 
 /**
  * O jogador escolhe o lado ao girar o animal (animal.facing). Sem escolha, elas se

@@ -1,9 +1,11 @@
 // Boi, gestação e bezerros. Os tempos e a chance ficam em CONFIG.breeding.
 //   vaca.pregnantUntil: hora do nascimento    vaca.restUntil: até quando ela não fica prenhe de novo
 //   vaca.birthWaiting: passou da hora, mas não há espaço livre perto dela
+//   vaca.milkUntil: até quando ela dá leite; 0 é uma vaca que ainda não teve bezerro ou já secou
 //   bezerro.growsAt: hora em que ele vira vaca ou boi    raised: nasceu e cresceu na fazenda
+//   bezerro.bought: veio com a mãe da Loja, então não vale como criado na fazenda
 import { CONFIG } from "../config.js";
-import { animalCellFree, facesRight, tendingCell } from "./animals.js";
+import { animalCellFree, facesRight, findAnimalCell, isDry, milkWaiting, tendingCell } from "./animals.js";
 import { separated } from "./fences.js";
 
 const ms = seconds => seconds * 1000;
@@ -19,7 +21,7 @@ function together(state, one, other) {
 
 /** Confere o que foi salvo. */
 export function prepareHerd(state, now = Date.now()) {
-  const { gestation, growth } = CONFIG.breeding;
+  const { gestation, growth, milkAfter, oldCowsMilk } = CONFIG.breeding;
   // Um prazo maior que o máximo só acontece se o relógio do aparelho voltou no tempo.
   const limit = (animal, key, seconds) => {
     if (!(key in animal)) return;
@@ -30,7 +32,13 @@ export function prepareHerd(state, now = Date.now()) {
     limit(animal, "pregnantUntil", gestation);
     limit(animal, "restUntil", growth);
     limit(animal, "growsAt", growth);
+    limit(animal, "milkUntil", Math.max(growth + milkAfter, oldCowsMilk));
     if (animal.type === "calf") animal.growsAt ??= now + ms(growth);
+    // As vacas de antes da regra do bezerro continuam dando leite por um tempo.
+    if (animal.type === "cow" && !("milkUntil" in animal)) {
+      animal.milkUntil = now + ms(oldCowsMilk);
+      state.milkNews = true;
+    }
   }
 }
 
@@ -53,12 +61,35 @@ function birthCell(state, grid, mother) {
   return best;
 }
 
+/** Mãe e bezerro comprados juntos. Devolve false, sem mudar nada, se não houver lugar para os dois. */
+export function addCowWithCalf(state, grid, { milkTime, now = Date.now() }) {
+  const { growth, milkAfter } = CONFIG.breeding, home = findAnimalCell(state, grid);
+  if (!home) return false;
+  const growsAt = now + ms(growth);
+  const cow = { type: "cow", ...home, milkReadyAt: now + milkTime, milkUntil: growsAt + ms(milkAfter), restUntil: growsAt };
+  state.animals.push(cow);
+  const cell = birthCell(state, grid, cow) || findAnimalCell(state, grid);
+  if (!cell) { state.animals.pop(); return false; }
+  state.animals.push({ type: "calf", ...cell, growsAt, bought: true });
+  return true;
+}
+
+/** A mãe deste bezerro: ela descansa até a hora em que ele cresce. */
+export const motherOf = (state, calf) =>
+  calf.type === "calf" && state.animals.find(animal => animal.type === "cow" && animal.restUntil === calf.growsAt) || null;
+
+/** Sem o bezerro, a mãe logo para de dar leite. */
+export function weanMother(state, calf, now = Date.now()) {
+  const mother = motherOf(state, calf);
+  if (mother) mother.milkUntil = Math.min(mother.milkUntil, now + ms(CONFIG.breeding.milkAfter));
+}
+
 /**
  * Faz andar as gestações e o crescimento, também do tempo com o jogo fechado.
- * Devolve as novidades, na ordem: { kind: "born" | "waiting" | "grown" | "pregnant", type }.
+ * Devolve as novidades, na ordem: { kind: "born" | "waiting" | "grown" | "pregnant" | "dry", type }.
  */
 export function followHerd(state, grid, { milkTime, now = Date.now(), random = Math.random }) {
-  const { gestation, growth, femaleChance } = CONFIG.breeding, news = [];
+  const { gestation, growth, femaleChance, milkAfter } = CONFIG.breeding, news = [];
   for (const cow of state.animals.filter(animal => animal.type === "cow" && animal.pregnantUntil <= now)) {
     const cell = birthCell(state, grid, cow);
     if (!cell) {
@@ -71,14 +102,18 @@ export function followHerd(state, grid, { milkTime, now = Date.now(), random = M
     delete cow.birthWaiting;
     // Ela só fica prenhe de novo depois que este bezerro cresce.
     cow.restUntil = bornAt + ms(growth);
+    // Quem estava seca volta a dar leite a partir de agora, sem perder o que ainda esperava.
+    if (cow.milkUntil < bornAt) cow.milkReadyAt = bornAt - (milkWaiting(cow, milkTime, bornAt) - 1) * milkTime;
+    cow.milkUntil = Math.max(cow.milkUntil, cow.restUntil + ms(milkAfter));
     state.animals.push({ type: "calf", ...cell, growsAt: cow.restUntil });
     news.push({ kind: "born" });
   }
   for (const calf of state.animals.filter(animal => animal.type === "calf" && animal.growsAt <= now)) {
     delete calf.growsAt;
-    calf.raised = true;
+    if (calf.bought) delete calf.bought;
+    else calf.raised = true;
     calf.type = random() < femaleChance ? "cow" : "bull";
-    if (calf.type === "cow") calf.milkReadyAt = now + milkTime;
+    if (calf.type === "cow") Object.assign(calf, { milkReadyAt: now + milkTime, milkUntil: 0 });
     news.push({ kind: "grown", type: calf.type });
   }
   const bulls = state.animals.filter(animal => animal.type === "bull");
@@ -88,6 +123,12 @@ export function followHerd(state, grid, { milkTime, now = Date.now(), random = M
     if (!bulls.some(bull => together(state, bull, cow))) continue;
     cow.pregnantUntil = now + ms(gestation);
     news.push({ kind: "pregnant" });
+  }
+  // O aviso espera a pessoa recolher o último leite.
+  for (const cow of state.animals) {
+    if (cow.type !== "cow" || !cow.milkUntil || cow.milkUntil > now || !isDry(cow)) continue;
+    cow.milkUntil = 0;
+    news.push({ kind: "dry" });
   }
   return news;
 }
