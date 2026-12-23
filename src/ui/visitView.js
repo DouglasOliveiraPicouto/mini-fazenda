@@ -119,6 +119,8 @@ export function createVisitView({ notify, onClose }) {
   }
 
   function pick(plot) {
+    // O dedo também passa por canteiros vazios, crescendo ou murchos.
+    if (!plotReady(plot)) return;
     // Sem `id`, a fazenda foi guardada por uma versão do jogo anterior à colheita dos amigos.
     if (!plot.id) say(`Para você colher aqui, ${current.name} precisa abrir o jogo mais uma vez.`);
     else addTask(plot);
