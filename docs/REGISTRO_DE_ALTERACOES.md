@@ -831,3 +831,10 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - A pedido: cada vaca dá um leite a cada 3 minutos, no lugar de 1 (`milkSeconds` em `src/config.js`). É o mesmo ritmo da lã da ovelha. Com o celeiro pronto, 2 min 15 s. O preço do leite (8 moedas), o cocho em dobro e o limite de 50 do resfriador não mudaram.
 - O aviso de quanto falta mostra minutos, e não só segundos.
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+
+### 2026-12-23 — Cavalo, pato e cabra (cache na etapa seguinte)
+- A pedido: três animais novos na Loja. Pato (nível 4, 120 moedas): um ovo de pata a cada 6 min. Cabra (nível 7, 200): um leite de cabra a cada 5 min. Os dois juntam até 3. Cavalo (nível 10, 1.200): leva as entregas, e os vizinhos pagam 20% a mais nos pedidos (`orderBonus` em `src/config.js`, conta em `orderPay`, em `src/systems/orders.js`). Ter mais de um cavalo não soma.
+- Receitas novas: queijo de cabra, na fábrica, e pudim, na cozinha da casa. O leite de cabra não vai para o resfriador nem conta como leite de vaca.
+- O pedido guardado continua com o valor de sempre: o cavalo só muda o que é mostrado e pago, então vender o cavalo volta ao normal.
+- Imagens novas, em arquivos separados: `cavalo-`, `cabra-` e `pato-sprites.webp`, `loja-animais.webp` e `produtos-animais.webp`. Vozes do pacote earshot, com a origem em `assets/sons/CREDITOS.txt`.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: comprar, recolher, vender, entregar com o cavalo, fazer as duas receitas e reabrir o jogo. O lobo não ataca os patos. Teste no motor do Safari e em aparelho real ainda não executado.

@@ -16,6 +16,7 @@ const RARE_URL = new URL("../../assets/enfeites-raros.webp", import.meta.url).hr
 const HOUSE_URL = new URL("../../assets/casa.webp", import.meta.url).href;
 const BARN_URL = new URL("../../assets/celeiro.webp", import.meta.url).href;
 const FRUITS_URL = new URL("../../assets/frutas.webp", import.meta.url).href;
+const FRESH_URL = new URL("../../assets/produtos-animais.webp", import.meta.url).href;
 const PRODUCTS_URL = new URL("../../assets/produtos.webp", import.meta.url).href;
 const FRAME = 320;              // pixels de cada quadro na imagem
 const SHEET_COLS = 5;
@@ -76,7 +77,7 @@ const makesOf = ({ type }) => (CONFIG.items[type] || CONFIG.animals[type])?.make
 /** Segundos para cada produto. O celeiro apressa os animais (paceAnimals). */
 export const makeSeconds = thing => makesOf(thing).seconds * (thing.pace || 1);
 
-/** Quantos produtos estão prontos (galinheiro, colmeia, ovelha, porco e fábrica). */
+/** Quantos produtos estão prontos (galinheiro, colmeia, ovelha, cabra, porco, pato e fábrica). */
 export function itemReady(item, now = Date.now()) {
   if (isFactory(item)) return jobsDone(item, now).length;
   const makes = makesOf(item);
@@ -168,7 +169,7 @@ function itemFrame(item) {
 export const siteSign = (state, item) => isUnderWork(item) ? "🔨" : isBuilding(item) && canDeliver(state, item) ? "🧱" : null;
 
 /** Balão com um emoji e a quantidade. x, y: centro do balão. */
-export function drawBadge(c, x, y, scale, { emoji, picture, fruit }, amount, full, { products, fruits } = {}) {
+export function drawBadge(c, x, y, scale, { emoji, picture, fruit, fresh }, amount, full, { products, fruits, freshes } = {}) {
   c.save();
   c.translate(x, y);
   c.scale(scale, scale);
@@ -176,7 +177,7 @@ export function drawBadge(c, x, y, scale, { emoji, picture, fruit }, amount, ful
   c.beginPath(); c.arc(0, 0, BUBBLE.radius, 0, Math.PI * 2); c.fill(); c.stroke();
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff";
   c.font = "16px serif";
-  const [sheet, at] = fruit === undefined ? [products, picture] : [fruits, fruit], frame = sheet?.naturalHeight;
+  const [sheet, at] = fresh !== undefined ? [freshes, fresh] : fruit !== undefined ? [fruits, fruit] : [products, picture], frame = sheet?.naturalHeight;
   if (at !== undefined && frame) c.drawImage(sheet, at * frame, 0, frame, frame, -11, -11, 22, 22);
   else c.fillText(emoji, 0, 1);
   if (amount > 1) {
@@ -197,7 +198,7 @@ export class ItemSprites {
     this.machines = new MachineSprites(onReady);
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
-    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
+    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL], ["freshes", FRESH_URL]]) {
       const image = this.own[name] = new Image();
       image.onload = () => { if (this.masks) this.buildMasks(); onReady(); };
       image.onerror = () => console.warn(`Não foi possível carregar a imagem: ${url}`);
