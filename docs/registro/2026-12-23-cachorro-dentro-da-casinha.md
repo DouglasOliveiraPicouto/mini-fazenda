@@ -1,7 +1,7 @@
 # Cachorro dentro da casinha
 
 - **Quem:** Claude
-- **Situação:** pronto
+- **Situação:** pronto (v292)
 - **Objetivo:** casinha maior, para o cachorro entrar nela e dar para ver a cabeça dele lá dentro.
 - **Arquivos:** `assets/casinhas.webp`, `assets/loja.webp`, `src/game/items.js`, `src/game/dog.js`, `src/game/farm.js`, `src/config.js`
 - **O que mudou:** a casinha foi modelada de novo, mais alta e com porta grande. O cachorro é desenhado recortado no vão da porta (`traceKennelDoor`), e some aos poucos do lado de fora enquanto entra (`insideKennel`). Nenhum campo novo em `state`.

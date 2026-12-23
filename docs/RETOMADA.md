@@ -12,7 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
-| 23/12/2026 | Claude | [Casinha maior, com o cachorro dentro](registro/2026-12-23-cachorro-dentro-da-casinha.md) | `game/dog.js`, `game/items.js`, `assets/casinhas.webp` |
+| 23/12/2026 | Claude | [Casinha maior, com o cachorro dentro (v292)](registro/2026-12-23-cachorro-dentro-da-casinha.md) | `game/dog.js`, `game/items.js`, `assets/casinhas.webp` |
 | 23/12/2026 | Claude | [Organização do trabalho entre Claude e ChatGPT](registro/2026-12-23-organizacao-claude-chatgpt.md) | só documentos |
 | 23/12/2026 | Claude | [Gato solto, como o cachorro (v291)](registro/2026-12-23-gato-solto.md) | `game/pet.js`, `game/dog.js`, `game/critters.js` |
 | 23/12/2026 | Claude | [Poças pequenas na chuva comum (v290)](REGISTRO_DE_ALTERACOES.md) | `game/afterRain.js` |
