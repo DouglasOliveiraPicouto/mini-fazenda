@@ -11,6 +11,7 @@ import { edgeBetween, FenceSprites, hopLift, isLow, jumpEdges, nearFence, neighb
 import { edgeKey, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
 import { landPrice, plotReady } from "../systems/economy.js";
 import { PlantSprites, plantLook } from "./plants.js";
+import { Drive, machineLight } from "./machines.js";
 import { growthLeft, isTree } from "./trees.js";
 import { Sky } from "./sky.js";
 import { CAST, inLake, Lake, PIER, pierLift } from "./lake.js";
@@ -1203,7 +1204,7 @@ export class FarmRenderer {
 
   /** Item sob o ponto da tela, começando pelo mais à frente. */
   findItem(test) {
-    return [...(this.state?.items || [])].sort((a, b) => itemDepth(b) - itemDepth(a)).find(test) || null;
+    return (this.state?.items || []).filter(item => item !== this.drive?.item).sort((a, b) => itemDepth(b) - itemDepth(a)).find(test) || null;
   }
 
   itemAt(screenX, screenY) {
@@ -1385,7 +1386,7 @@ export class FarmRenderer {
   watchSpeed(now) {
     const gap = now - this.paintedAt;
     this.paintedAt = now;
-    if (!(this.playerMove || this.playerAction) || !(gap < 1000)) { this.pacing = null; return; }
+    if (!(this.playerMove || this.playerAction || this.drive) || !(gap < 1000)) { this.pacing = null; return; }
     const pacing = this.pacing ??= { frames: 0, time: 0 };
     pacing.frames++; pacing.time += gap;
     if (pacing.frames < SLOW_FRAMES) return;
@@ -1472,7 +1473,7 @@ export class FarmRenderer {
     // Itens da loja. O que está mudando de lugar aparece só na posição nova.
     const ghost=this.itemGhost;
     if(ghost||this.selectedItem)this.drawReach(c,ghost||this.selectedItem);
-    for(const item of [...(this.state.items||[]).filter(item=>item!==ghost?.item),...(ghost?[ghost]:[])]){
+    for(const item of [...(this.state.items||[]).filter(item=>item!==ghost?.item&&item!==this.drive?.item),...(ghost?[ghost]:[])]){
       const center=itemCenter(item),p=this.tileGround(center.col+left,center.row+top);
       addLayer(p.y,()=>{
         c.save();
@@ -1480,6 +1481,12 @@ export class FarmRenderer {
         this.items.draw(c,p.x,p.y,this.scale,item,{selected:item===this.selectedItem||item===ghost,preview:item===ghost});
         c.restore();
       },"item");
+    }
+
+    // A máquina que está trabalhando anda pela fazenda.
+    if(this.drive){
+      const {item,place}=this.drive,p=this.tileGround(place.col+left,place.row+top);
+      addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,item,{drive:this.drive}),"machine");
     }
 
     // Plantas altas escondem o que está atrás delas, então entram na mesma fila.
@@ -1522,7 +1529,7 @@ export class FarmRenderer {
     }
 
     // Fazendeiro controlado por toque: entra na mesma fila de profundidade dos objetos.
-    if(this.state.player){
+    if(this.state.player&&!this.drive){ // dirigindo, ele está na cabine
       const p=this.tileGround(this.state.player.col+left,this.state.player.row+top);
       addLayer(p.y,()=>{
         this.drawFarmer(c,p.x,p.y-pierLift(this.state.player.col+left)*this.scale,this.playerMove?hopLift(this.state,this.state.player):0);
@@ -1812,9 +1819,9 @@ export class FarmRenderer {
     if (!sky.night && !sky.grey) return;
     const lights = [], unit = this.scale * zoom;
     if (sky.night) for (const item of [...(this.state.items || []).filter(item => item !== this.itemGhost?.item), ...(this.itemGhost ? [this.itemGhost] : [])]) {
-      const light = itemLight(item);
+      const driving = item === this.drive?.item, light = driving ? machineLight(this.drive) : itemLight(item);
       if (!light) continue;
-      const center = itemCenter(item), ground = this.tileGround(center.col + left, center.row + top);
+      const center = driving ? this.drive.place : itemCenter(item), ground = this.tileGround(center.col + left, center.row + top);
       const x = ground.x * zoom + cameraX, y = ground.y * zoom + cameraY;
       lights.push({ x, y, radius: light.radius * unit, power: light.power,
         bulbs: light.bulbs.map(([dx, dy, radius]) => ({ x: x + dx * unit, y: y + dy * unit, radius: radius * unit })) });
@@ -2443,7 +2450,7 @@ export class FarmRenderer {
   }
 
   movePlayerTo(col, row) {
-    if (!this.state) return;
+    if (!this.state || this.drive) return;
     const rawPath=this.findPlayerPath({col,row});
     if(!rawPath.length){
       // Tocar no próprio fazendeiro faz ele acenar.
@@ -2519,6 +2526,25 @@ export class FarmRenderer {
     };
     this.playerActionFrame=requestAnimationFrame(animate);
   }
+
+  /**
+   * Leva a máquina pelo caminho de planRoute, com o personagem na cabine.
+   * onWork(plots): canteiros alcançados; onDone: ela voltou para a vaga.
+   */
+  startDrive(item,route,{onWork,onDone}) {
+    this.greetingStarted=null;
+    const drive=this.drive=new Drive(item,route,frameTime(),onWork);
+    const animate=now=>{
+      if(this.drive!==drive)return;
+      drive.update(now);
+      if(drive.done)this.drive=null;
+      this.draw();
+      if(drive.done)onDone();else requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
+  }
+  /** Fazenda recomeçada: a máquina some no meio do caminho. */
+  stopDrive() { this.drive=null; }
 
   /** Mostra outro personagem (veja CONFIG.characters). Ele acena assim que aparece. */
   async setCharacter(key,look) {

@@ -21,7 +21,7 @@ const PICTURES = [
   "cooler", "flowers", "hay", "bench", "lamp",
   "soil", "fence", "gate", "land", "cat",
   "hen", "doghouse", "catbed", "house", "barn",
-  "bull"
+  "bull", "planter", "harvester"
 ];
 const SEED_AMOUNTS = [1, 5, 10, 50];
 
@@ -119,7 +119,7 @@ function itemCard(state, key) {
   return card({
     art: picture(key), name: item.name, text: item.text, locked, owned,
     actions: placeButton("useStoredItem", key, stock, item.name) +
-      (locked ? lockedLabel("items", key) : priceButton(state, "buyItem", key, item.price, `Comprar ${item.name}`))
+      (locked ? lockedLabel("items", key) : item.unique && stock ? "" : priceButton(state, "buyItem", key, item.price, `Comprar ${item.name}`))
   });
 }
 /** O desenho é o da árvore carregada, em assets/arvores.webp, na ordem de CONFIG.items. */

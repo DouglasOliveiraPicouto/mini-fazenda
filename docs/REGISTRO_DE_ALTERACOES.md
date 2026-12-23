@@ -753,3 +753,13 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O andamento fica em `state.guide` (`step`, `planted`, `harvested`), continua de onde parou e vai junto para a conta. Regras e desenho em `src/ui/guide.js`; `src/main.js` avisa quando algo é plantado, colhido, vendido ou entregue.
 - Enquanto o guia está ativo, as janelas do presente e do clima da cidade não se abrem sozinhas.
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: do começo ao presente. No iPhone em pé, também: fazenda antiga, rever com tudo crescendo e sem canteiros, pular, fechar e voltar, recomeçar. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Plantadeira e colheitadeira (cache v261)
+- A pedido, a Loja, em Produção, vende a plantadeira (nível 10, 3.000 moedas) e a colheitadeira (nível 12, 5.000 moedas). Só cabe uma de cada, elas ocupam 2 × 2 espaços e podem ser movidas, giradas e guardadas.
+- Tocar na máquina mostra quantos canteiros ela tem para cuidar. O personagem vai até ela, dirige por três fileiras de cada vez e volta para a vaga. O que ele tinha na fila espera; se aparecer um bicho, tocar nele buzina e o espanta.
+- A plantadeira planta uma semente só por saída. Ela usa as guardadas e, se faltarem, pergunta antes de comprar. Sem moedas para todas, planta até onde der.
+- A colheita vale o mesmo que à mão: experiência, espantalho e poço continuam contando.
+- As máquinas desviam de itens e animais, passam por porteiras e não atravessam cercas. Canteiros sem caminho são avisados no fim.
+- Nada do trabalho fica guardado: cada canteiro muda na hora em que a máquina passa. Fechar o jogo no meio só a devolve para a vaga.
+- Regras e desenho em `src/game/machines.js`, valores em `CONFIG.items` (`machine`). Imagem nova: `maquinas.webp`; `loja.webp` ganhou dois desenhos. Sons novos: `motor.mp3` e `buzina.mp3`. `sowPlot` e `reapPlot` (`src/main.js`) servem ao personagem e às máquinas.
+- Testado: caminhos em Node (terreno aberto, cercado, com porteira, com itens, 2.024 canteiros) e, em Chromium simulando iPhone em pé, deitado e em tela de 320 pontos e no computador: comprar, colocar, colher e plantar 55 canteiros, faltar moeda, corvos no caminho, recomeçar e reabrir o jogo no meio do trabalho, guardar. Os sons foram decodificados e ligados sem erro, mas não ouvidos; na visita, só a preparação da fazenda foi conferida. Teste no motor do Safari e em aparelho real ainda não executado.

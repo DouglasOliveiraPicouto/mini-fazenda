@@ -4,6 +4,9 @@ musica, nivel, presente
   Compostos para o jogo e tocados com o banco de instrumentos FluidR3 GM, de Frank Wen
   e colaboradores (licença MIT).
 
+motor, buzina
+  Feitos para o jogo por programa, sem gravações.
+
 vaca
   "Cow - Moan 2 - 96kHz.wav", de Jarred Gibb, editado por Wuzzy para o OpenSFX (CC0 1.0).
   https://freesound.org/people/JarredGibb/sounds/233146/
