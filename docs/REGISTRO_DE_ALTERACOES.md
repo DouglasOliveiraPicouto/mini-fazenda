@@ -780,7 +780,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagem nova: `plantas-murchas.webp`; `loja.webp` ganhou a fórmula. Em Mais, Ferramentas de teste, há botões para deixar pronto, amarelar e murchar.
 - Testado: regras em Node (chuva, prazo, fazenda antiga, guia, compra, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: avisos, reviver, limpar e comprar na Loja; no iPhone em pé, também fazenda antiga, falta de moedas, colheitadeira e primeiros passos. Na visita, só a preparação da fazenda foi conferida. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-22 — Barra de baixo sempre do mesmo tamanho no iPhone
+### 2026-12-23 — Barra de baixo sempre do mesmo tamanho no iPhone
 
 **Motivo:** ao sair do jogo e voltar, sobrava uma faixa de 59 pontos embaixo da barra (Fazenda, Loja etc.), que sumia só depois de um tempo. É um defeito do iPhone (WebKit 301108): no jogo instalado, enquanto a página não passa da altura da tela, o sistema desconta a altura do relógio. A fazenda tem exatamente a altura da tela; Loja e Armazém são mais compridos.
 
