@@ -868,7 +868,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagens novas: `moinho.webp`, `moinho-pas.webp`, `silo.webp`, `estufa.webp`, `massas.webp` e `loja-obras.webp`, feitas em Blender.
 - Testado: regras em Node (receitas, etapas, plantio, colheita, ração, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: comprar, erguer as três etapas, plantar, colher, encher o silo, recolher em dobro, moer e cozinhar. Visita de amigo só conferida nas regras. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-23 — Modelos de casa e reforma (cache v276)
+### 2026-12-23 — Modelos de casa e reforma (cache v277)
 - A pedido: quem já tem a casa pode reformar para casa de madeira (nível 6), sobrado (nível 8) ou casarão (nível 11), em Loja, Construir, ou pelo botão Reformar da cozinha. O personagem leva moedas e produtos, a obra aparece no lugar da casa e, no fim, vem a experiência (`CONFIG.houses`).
 - A reforma é no mesmo lugar, 2 × 2 espaços, e a fila da cozinha não para nem se perde. Cada modelo feito fica para sempre; trocar entre eles, ou voltar para a casa caipira, é grátis.
 - Campos novos no item da casa: `model`, `models` e `reform`. Casas antigas não têm nenhum deles e seguem como a caipira. Os amigos veem o modelo na visita.
