@@ -13,6 +13,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
 | 23/12/2026 | Claude | [Organização do trabalho entre Claude e ChatGPT](registro/2026-12-23-organizacao-claude-chatgpt.md) | só documentos |
+| 23/12/2026 | Claude | [Vendedor das 18h às 20h (v285)](registro/2026-12-23-horario-do-vendedor.md) | `systems/trader.js`, `systems/clock.js`, `ui/traderPanel.js` |
 | 23/12/2026 | Claude | Patos no lago, pato macho e patinhos (v284) | `game/ducks.js`, `game/brood.js` |
 | 23/12/2026 | Claude | Telheiro para os animais do curral (v283) | `game/shed.js`, `game/stroll.js` |
 | 23/12/2026 | Claude | Vendedor viajante (v282) | `systems/trader.js`, `game/trader.js`, `ui/traderPanel.js` |
@@ -29,7 +30,6 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 ## Próximas ideias
 Pedidas pelo Douglas, para depois:
 - Cachorro solto pela fazenda, em vez de seguir a pessoa o tempo todo. Vai para a casinha para descansar e quando chove. Ao tocar nele, o personagem passa a mão na cabeça dele e aparecem coraçõezinhos.
-- Vendedor viajante: ficar só 1 ou 2 horas por visita, em vez do dia todo.
 - Estações do ano, planta gigante, aquário e bônus no nublado e na tempestade.
 - Natal de 2027, para começar no início de dezembro: pinheiro enfeitado, luzinhas na cerca, gorro nos personagens e um presente para abrir no dia 25.
 
