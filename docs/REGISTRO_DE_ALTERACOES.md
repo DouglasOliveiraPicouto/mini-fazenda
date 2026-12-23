@@ -732,3 +732,8 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - As mudas já plantadas mantêm o prazo antigo, porque a hora em que ficam adultas (`since`) já estava guardada.
 - Tocar em uma árvore durante a chuva mostra o tempo que falta sem contar com a chuva, que dura muito menos que o crescimento.
 - Testado: regras em Node e, em Chromium simulando iPhone, Loja, plantio, muda antiga e ferramenta de teste.
+
+### 2026-12-22 — Terreno mais claro à noite (cache v258)
+- A pedido, o terreno da fazenda recebe um luar à noite, para se verem bem canteiros, plantas e animais. A mata em volta, o céu e o lago continuam como antes, e os lampiões ainda se destacam.
+- O luar segue o tamanho do terreno e se apaga aos poucos na borda. Cor em `MOONLIGHT` (`src/game/sky.js`), cantos em `moonlitLand` (`src/game/farm.js`).
+- Testado em Chromium simulando iPhone e no computador: terreno pequeno e grande, com e sem lampião, noite de chuva e a passagem do dia para a noite. O tempo de desenho ficou igual (cerca de 12 ms sem placa de vídeo).

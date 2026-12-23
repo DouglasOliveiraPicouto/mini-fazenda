@@ -1,7 +1,8 @@
 // Clima na fazenda: escurecer, luz dos lampiões, lua e estrelas, terra molhada e chuva.
 //
-// A noite é uma camada só, multiplicada por cima da fazenda pronta. Onde há um lampião a
-// camada fica clara, então as cores de verdade reaparecem na luz dele. Os riscos da chuva
+// A noite é uma camada só, multiplicada por cima da fazenda pronta. O terreno recebe um luar,
+// para se ver bem o que há nele, e a mata em volta fica escura. Onde há um lampião a camada
+// fica clara, então as cores de verdade reaparecem na luz dele. Os riscos da chuva
 // são um elemento da página movido pelo CSS: não custam nenhum redesenho da fazenda.
 import { cloudiness, darkness, rainLevel } from "../systems/weather.js";
 import * as scenery from "./scenery.js";
@@ -12,6 +13,8 @@ const EASE_SECONDS = 2.5;         // a troca em Mais, Clima, também é suave
 const WET_SECONDS = 8, DRY_SECONDS = 40;
 /** Cor que multiplica a fazenda: de dia, no entardecer, à noite e na chuva. */
 const DAY = [255, 255, 255], DUSK = [255, 196, 158], NIGHT = [122, 142, 204], RAIN = [198, 208, 220];
+/** Somada à cor da noite dentro do terreno, em camadas que se apagam aos poucos na borda. */
+const MOONLIGHT = [48, 48, 36], MOON_LAYERS = 12;
 const RIPPLES = 34, RIPPLE_MS = 900, FIREFLIES = 14;
 
 const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
@@ -41,6 +44,7 @@ export class Sky {
     this.wet = this.rain ? 1 : 0;
     this.updatedAt = null;
     this.lightMap = document.createElement("canvas");
+    this.moonMap = document.createElement("canvas");
     this.stars = null;
     // Somada à cor da noite, dá o branco quente do lampião.
     this.pool = glow([[0, "rgba(134,102,40,1)"], [0.35, "rgba(134,96,26,.72)"], [0.7, "rgba(134,84,14,.24)"], [1, "rgba(134,84,0,0)"]]);
@@ -96,14 +100,15 @@ export class Sky {
 
   /**
    * Escurece tudo o que já foi desenhado, menos onde há luz.
-   * lights: [{ x, y, radius, glow, bulb: [{ x, y, radius }] }], em pontos da tela.
+   * lights: [{ x, y, radius, power, bulbs: [{ x, y, radius }] }], em pontos da tela.
+   * land(t): os quatro cantos [x, y] do luar no terreno, de t = 0 (borda de fora) a 1 (luz cheia).
    */
-  drawLight(c, width, height, lights) {
+  drawLight(c, width, height, lights, land) {
     const { night } = this;
     if (!night && !this.grey) return;
     c.save();
     c.globalCompositeOperation = "multiply";
-    if (!night || !lights.length) {
+    if (!night) {
       c.fillStyle = css(this.ambient());
       c.fillRect(0, 0, width, height);
     } else {
@@ -116,6 +121,8 @@ export class Sky {
       g.fillStyle = css(this.ambient());
       g.fillRect(0, 0, width, height);
       g.globalCompositeOperation = "lighter";
+      g.globalAlpha = night;
+      g.drawImage(this.moonlight(width, height, w, h, land), 0, 0, width, height);
       for (const { x, y, radius, power = 1 } of lights) {
         g.globalAlpha = night * power;
         // O chão está deitado: a luz se espalha mais para os lados.
@@ -134,6 +141,25 @@ export class Sky {
       }
     }
     c.restore();
+  }
+
+  /** O luar do terreno com força total. Fica à parte para acender aos poucos, sem degraus. */
+  moonlight(width, height, w, h, land) {
+    const map = this.moonMap;
+    if (map.width !== w || map.height !== h) { map.width = w; map.height = h; }
+    const g = map.getContext("2d");
+    g.setTransform(w / width, 0, 0, h / height, 0, 0);
+    g.globalCompositeOperation = "source-over";
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, width, height);
+    g.globalCompositeOperation = "lighter";
+    g.fillStyle = css(MOONLIGHT.map(value => value / MOON_LAYERS));
+    for (let i = 0; i < MOON_LAYERS; i++) {
+      g.beginPath();
+      for (const [x, y] of land(i / (MOON_LAYERS - 1))) g.lineTo(x, y);
+      g.fill();
+    }
+    return map;
   }
 
   /**
