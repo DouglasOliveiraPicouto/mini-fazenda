@@ -6,6 +6,8 @@ import { buyFormula, isWilting, prepareWithering, revivePlots, witherLeft, withe
 import { isUnlocked, prepareLevels, requiredLevel } from "./systems/levels.js";
 import { deliverOrder, dismissOrder, prepareOrders, refreshOrders } from "./systems/orders.js";
 import { giftStatus, prepareGift, takeGift } from "./systems/dailyGift.js";
+import { countMissions, prepareMissions, refreshMissions, takeMission } from "./systems/missions.js";
+import { countMedals, measureMedals, MEDALS, medalCount, prepareMedals, takeMedal, TIERS } from "./systems/medals.js";
 import { FarmRenderer } from "./game/farm.js";
 import { animalCellFree, facesRight, findAnimalCell, tendingCell } from "./game/animals.js";
 import { addStock, fenceLook, styled, styleOf, styleStock } from "./game/fences.js";
@@ -30,6 +32,7 @@ import { buyClothes, lookOf, owns, prepareWardrobe, setSkin, wear } from "./syst
 import { createAccountPanel } from "./ui/accountPanel.js";
 import { createOrdersPanel } from "./ui/ordersPanel.js";
 import { createGiftPanel } from "./ui/giftPanel.js";
+import { createGoalsPanel } from "./ui/goalsPanel.js";
 import { createSeedPicker } from "./ui/seedPicker.js";
 import { createSound } from "./systems/sound.js";
 import { createLocalWeather } from "./systems/localWeather.js";
@@ -112,6 +115,7 @@ const initial={
   lake:null,
   guide:null, // primeiros passos (src/ui/guide.js)
   dailyGift:null, // presente diário (src/systems/dailyGift.js)
+  missions:null,medals:null, // missões do dia e medalhas (src/systems/missions.js e medals.js)
   // Até quando a chuva já foi contada nas plantas (src/systems/weather.js).
   wateredAt:null,
   // Fórmulas guardadas e se a fazenda já segue a regra de murchar (src/systems/wither.js).
@@ -158,6 +162,8 @@ prepareCoops(state);
 prepareOrders(state);
 prepareLake(state);
 prepareGift(state);
+prepareMissions(state);
+prepareMedals(state);
 prepareGuide(state);
 prepareWithering(state);
 state.fenceMode=false;
@@ -174,8 +180,11 @@ window.addEventListener("farm:diagnostic",event=>recordDiagnostic(event.detail||
 window.addEventListener("error",event=>recordDiagnostic({type:"javascript-error",message:String(event.message||"Erro desconhecido"),source:event.filename||"",line:event.lineno||0,column:event.colno||0,stack:event.error?.stack||""}));
 window.addEventListener("unhandledrejection",event=>recordDiagnostic({type:"unhandled-rejection",reason:String(event.reason?.stack||event.reason||"Rejeição sem detalhe")}));
 function notify(message,duration=1900){setCoinText(toast,message);toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),duration);}
+/** Conta para as missões e as medalhas o que a pessoa fez. `key`: a planta ou o produto. */
+function did(kind,key,amount=1){countMissions(state,kind,key,amount);countMedals(state,kind,key,amount);}
 function persist(){
   refreshOrders(state);
+  followGoals();
   sound.follow(state);
   saveGame(state);
   // Uma única renderização central mantém moedas, experiência, estoques,
@@ -186,6 +195,7 @@ function persist(){
   if(factoryPanel.open)factoryPanel.update(state,selectedItem);
   updateBuildPanel();
   ordersPanel.update(state);
+  goalsPanel.update(state);
   giftPanel.update(state);
 }
 /** Avisa e devolve true quando o nível ainda não libera a compra. */
@@ -332,6 +342,7 @@ function sellCrop(key){
   const total=amount*crop.sell;
   state.inventory[key]=0;
   state.coins+=total;
+  did("sell",key,total);
   guide.did("sell");
   persist();
   notify(`${amount} ${crop.name.toLowerCase()}(s) vendido(s)! +${total} moedas. 🪙`);
@@ -342,6 +353,7 @@ function sellProduct(key){
   const total=amount*product.sell;
   state.inventory[key]=0;
   state.coins+=total;
+  did("sell",key,total);
   persist();
   notify(`${amount} ${amount===1?product.name.toLowerCase():product.plural} por ${total} moedas! 🪙`);
 }
@@ -351,6 +363,7 @@ function sellMilk(){
   const total=amount*CONFIG.milkSell;
   state.inventory.milk=0;
   state.coins+=total;
+  did("sell","milk",total);
   persist();
   notify(`${amount} leite(s) vendido(s)! +${total} moedas. 🪙`);
 }
@@ -399,7 +412,7 @@ function collectCoolerMilk(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
   transferReadyMilk();const amount=Math.max(0,Math.floor(Number(cooler.milk)||0));
   if(!amount){notify("O resfriador ainda não tem leite armazenado.");return;}
-  cooler.milk=0;state.inventory.milk=(state.inventory.milk||0)+amount;sound.play("recolher");persist();notify(`${amount} ${amount===1?"leite recolhido":"leites recolhidos"} do resfriador! 🥛`);
+  cooler.milk=0;state.inventory.milk=(state.inventory.milk||0)+amount;did("milk","milk",amount);sound.play("recolher");persist();notify(`${amount} ${amount===1?"leite recolhido":"leites recolhidos"} do resfriador! 🥛`);
 }
 /** Espaço livre mais perto do fazendeiro, ao lado de um objeto da fazenda. */
 function cellBeside(object){
@@ -663,7 +676,14 @@ const actionQueue=[];
    const amount=Math.floor((now-readyAt)/milkTime(state))+1,extra=feedCows(state,amount),total=amount+extra;
    state.inventory.milk=(state.inventory.milk||0)+total;
    cow.milkReadyAt=readyAt+amount*milkTime(state);
+   did("milk","milk",total);
    return {total,extra};
+ }
+ /** Recolhe o que um animal, uma árvore ou um item tem pronto. Devolve quanto veio. */
+ function gatherFrom(thing){
+   const amount=takeProducts(state,thing);
+   if(amount)did("collect",catalog(thing).makes.product,amount);
+   return amount;
  }
  /** Identifica um plantio, para um amigo poder colher por aqui. `plantedAt` não serve: a chuva o muda. */
  function plantId(){return Math.random().toString(36).slice(2,10);}
@@ -672,6 +692,7 @@ const actionQueue=[];
    const crop=CONFIG.crops[seed],bought=(state.seeds[seed]||0)<=0&&buySeed(state,{...crop,key:seed},1);
    state.seeds[seed]--;clearPlot(plot);plot.crop=seed;plot.plantedAt=Date.now();plot.id=plantId();
    if(reaches(state,"well",plot.col,plot.row))plot.seconds=Math.ceil(crop.seconds*CONFIG.items.well.growth);
+   did("plant",seed);
    guide.did("plant");
    return bought;
  }
@@ -680,6 +701,7 @@ const actionQueue=[];
    const amount=reaches(state,"scarecrow",plot.col,plot.row)&&Math.random()<CONFIG.items.scarecrow.bonusHarvest?2:1;
    state.inventory[plot.crop]=(state.inventory[plot.crop]||0)+amount;
    addXp(state,CONFIG.crops[plot.crop].xp);
+   did("harvest",plot.crop,amount);
    clearPlot(plot);
    guide.did("harvest");
    return amount;
@@ -695,7 +717,7 @@ const actionQueue=[];
     }else if(action.type==="collect"&&isFactory(action.item)){
       if(state.items.includes(action.item))collectFactory(action.item);
     }else if(action.type==="collect"){
-      const amount=stillOnFarm(action.item)?takeProducts(state,action.item):0;
+      const amount=stillOnFarm(action.item)?gatherFrom(action.item):0;
       if(amount){
         const {makes}=catalog(action.item),product=CONFIG.products[makes.product],xp=amount*(makes.xp||0);
         if(xp)addXp(state,xp);
@@ -1188,6 +1210,7 @@ function followAnimals(){
   if(news.some(({kind})=>kind==="born"))sound.animal("calf");
   persist();
   const {gestation,growth}=CONFIG.breeding,count=kind=>news.filter(entry=>entry.kind===kind).length;
+  if(count("born"))did("born","calf",count("born"));
   const cows=news.filter(({type})=>type==="cow").length,bulls=news.filter(({type})=>type==="bull").length;
   const born=count("born"),pregnant=count("pregnant"),lines=[];
   // Vários de uma vez, como ao voltar para o jogo, cabem em um aviso só.
@@ -1234,7 +1257,7 @@ function sellAnimal(animal,name,price){
   let kept="";
   if(animal.type==="cow"){
     if(animal.milkReadyAt<=now)kept=` +${takeMilk(animal,animal.milkReadyAt,now).total} 🥛`;
-  }else if(itemReady(animal))kept=` +${takeProducts(state,animal)} ${CONFIG.products[CONFIG.animals[animal.type].makes.product].emoji}`;
+  }else if(itemReady(animal))kept=` +${gatherFrom(animal)} ${CONFIG.products[CONFIG.animals[animal.type].makes.product].emoji}`;
   removeAnimal(animal);
   state.coins+=price;
   persist();
@@ -1627,6 +1650,7 @@ function collectFactory(item){
   const {made,xp}=takeJobs(state,item);
   const parts=Object.entries(made).map(([key,amount])=>`${amount} ${amount===1?CONFIG.products[key].name.toLowerCase():CONFIG.products[key].plural}`);
   if(!parts.length)return;
+  for(const [key,amount] of Object.entries(made))did("make",key,amount);
   sound.play("recolher");
   notify(`+${parts.join(", ")} no Armazém! +${xp} XP`);
 }
@@ -1773,6 +1797,8 @@ const ordersPanel=createOrdersPanel(state,{
   deliver(slot){
     const order=deliverOrder(state,slot);
     if(!order)return;
+    did("order");
+    if(slot==="daily")did("special");
     guide.did("sell");
     persist();
     notify(`${CONFIG.neighbors[order.who].name} agradece! +${order.coins} 🪙 +${order.xp} XP`);
@@ -1786,6 +1812,67 @@ const ordersPanel=createOrdersPanel(state,{
 document.querySelector("#levelStat").addEventListener("click",()=>{
   setMobileView("orders");
   document.querySelector("#ordersPanel").scrollIntoView({block:"nearest"});
+});
+
+/* Missões do dia e medalhas. */
+const goalsPanel=createGoalsPanel({
+  onOpen(tab){setMobileView("orders");goalsPanel.show(tab);},
+  onMission(slot){
+    const prize=takeMission(state,slot);
+    if(!prize)return;
+    sound.play("presente");
+    persist();
+    notify(`${slot==="bonus"?"As três do dia! ":"Prêmio recebido! "}+${prize.coins} 🪙 +${prize.xp} XP`);
+  },
+  onMedal(ids){
+    const prizes=ids.map(id=>({id,...takeMedal(state,id)})).filter(({tier})=>tier);
+    if(!prizes.length)return;
+    const total=name=>prizes.reduce((sum,prize)=>sum+prize[name],0),[{id,tier}]=prizes;
+    sound.play("presente");
+    persist();
+    notify(`${prizes.length===1?`${CONFIG.medals[id].name}: medalha de ${TIERS[tier-1]}!`:`${prizes.length} medalhas recebidas!`} +${total("coins")} 🪙 +${total("xp")} XP`,2600);
+  },
+  onNews(){sound.play("pronto");}
+});
+let latePrize=null; // o que as missões de ontem pagaram sozinhas e ainda não foi contado à pessoa
+/** Chegada das missões de um dia novo e medalhas que dependem de como a fazenda está. */
+function followGoals(){
+  const late=refreshMissions(state);
+  if(late)latePrize=late;
+  measureMedals(state);
+}
+/** Avisos das missões e medalhas: esperam a pessoa estar livre para ver. */
+function tellGoals(){
+  if(!opened||guide.active||lakeTrip||!document.querySelector("#levelUp").hidden||document.querySelector(WINDOW_OPEN))return;
+  if(latePrize){
+    notify(`Prêmio das missões de ontem: +${latePrize.coins} 🪙 +${latePrize.xp} XP`,4200);
+    latePrize=null;
+  }
+  // Com a tela das missões aberta, tudo já está à vista.
+  if(!document.body.classList.contains("mobile-view-orders"))goalsPanel.tellNews(state);
+}
+document.querySelector("#testMissionsBtn").addEventListener("click",()=>{
+  state.missions.list.forEach(mission=>{mission.count=mission.goal;});
+  persist();
+  notify("Missões de hoje cumpridas! Receba no botão 🎯.",2600);
+});
+document.querySelector("#testNewMissionsBtn").addEventListener("click",()=>{
+  // As de agora passam a ser as de ontem: o que estava cumprido é pago.
+  Object.assign(state.missions,{day:0,checked:true});
+  persist();
+  goalsPanel.hideNews();
+  setMobileView("orders");
+  goalsPanel.show("missions");
+});
+document.querySelector("#testMedalsBtn").addEventListener("click",()=>{
+  for(const id of MEDALS){
+    const next=CONFIG.medals[id].goals.find(goal=>goal>medalCount(state,id));
+    if(next)state.medals.counts[id]=next;
+  }
+  persist();
+  goalsPanel.hideNews();
+  setMobileView("orders");
+  goalsPanel.show("medals");
 });
 
 /* Presente diário. A janela se abre sozinha só quando a pessoa chega, nunca no meio do jogo. */
@@ -1917,7 +2004,7 @@ renderer.onDanger=(name,data)=>{
   }
   const news=DANGER_NEWS[data.kind];
   if(name==="coming")sound.animal(data.kind);
-  if(name==="scared"){if(data.by==="dog"||data.by==="cat")sound.animal(data.by);notify(news.scared[data.by],2600);return;}
+  if(name==="scared"){if(data.by==="player"){did("shoo");persist();}if(data.by==="dog"||data.by==="cat")sound.animal(data.by);notify(news.scared[data.by],2600);return;}
   // Quem já está protegido recebe só a boa notícia.
   if(name==="coming"){if(!data.guarded&&!(data.kind==="mouse"&&state.cat)&&!(data.kind==="wolf"&&state.dog))notify(news.coming(data),3400);return;}
   persist();
@@ -1968,6 +2055,7 @@ function startFishing(){
     pick:()=>chooseFish(state,fishingConditions()),
     onCatch(key,kilos){
       const result=keepFish(state,key,kilos);
+      did("fish",key);
       queueMicrotask(persist);
       return result;
     },
@@ -2092,6 +2180,7 @@ function setMobileView(view){
     else button.removeAttribute("aria-current");
   });
   moreMenu.close();
+  if(view==="orders"){goalsPanel.hideNews();goalsPanel.show("orders");}
   // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
   if(view!=="farm") renderUI(state,uiHandlers);
   window.scrollTo({top:0,behavior:"smooth"});
@@ -2239,7 +2328,7 @@ function voices(){
   if(visitView.open||lakeTrip||!document.body.classList.contains("mobile-view-farm"))return [];
   return [...state.animals.map(animal=>animal.type),...["dog","cat"].filter(pet=>state[pet]),...state.items.filter(item=>isCoop(item)&&hensIn(item)).map(()=>"hen")];
 }
-function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);ordersPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();followMachine();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
+function tick(){followWeather();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();tellGoals();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();followMachine();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
 function persistAndDraw(){saveGame(state);tick();}
 sound.follow(state); // o ponto de partida, sem som
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();setInterval(persistAndDraw,1000);
@@ -2270,6 +2359,9 @@ async function resetFarm(){
   prepareOrders(state);
   prepareLake(state);
   prepareGift(state);
+  prepareMissions(state);
+  prepareMedals(state);
+  goalsPanel.hideNews();
   // Quem já passou pelos primeiros passos não precisa deles de novo.
   if(step==="done")state.guide={step};
   prepareGuide(state);
@@ -2316,9 +2408,10 @@ function visitFriend(friend,visit){
     help:token=>cloud.friends("POST","help",{id:friend.id,token}),
     harvest:plants=>cloud.friends("POST","harvest",{id:friend.id,plants}),
     onPick(){sound.play("colher");},
-    onReward({coins,xp}){
+    onReward({coins,xp,helped}){
       state.coins+=coins;
       addXp(state,xp);
+      if(helped)did("friend");
       persist();
       cloud.changed();
     }

@@ -34,6 +34,8 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Aba Mais em lista: como jogar, conta, personagem, clima (com a opção de ver dia, noite, sol ou chuva), ferramentas de teste e recomeçar, cada parte abre ao toque.
 - Pedidos dos vizinhos, com um especial por dia, que pagam em moedas e experiência.
 - Presente diário, um por dia em voltas de sete, com um enfeite raro no sétimo (`src/systems/dailyGift.js`).
+- Missões do dia: três por dia, sorteadas entre o que a fazenda consegue fazer, com um prêmio a mais por cumprir todas (`missions` em `src/config.js`, regras em `src/systems/missions.js`).
+- Dezoito medalhas em bronze, prata e ouro (`medals` em `src/config.js`; o que cada uma conta está em `src/systems/medals.js`).
 - Lago com pesca, à esquerda da fazenda: seis peixes para vender no Armazém e entregar nos pedidos (`src/systems/fishing.js`, `src/game/lake.js`).
 - Níveis que liberam sementes e itens novos.
 - Dia e noite pela hora de verdade, com lampiões que acendem, e chuva que faz as plantas crescerem duas vezes mais rápido.
