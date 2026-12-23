@@ -945,7 +945,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagem nova `telheiro.webp`, feita no Blender. Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
 - Testado: 400 currais sorteados em Node (todas se abrigam, voltam e não saem da cerca), rota da colheitadeira e visita; em Chromium simulando iPhone em pé e computador: comprar, colocar sobre vacas, chuva, tocar em cada vaca, tirar leite, noite, mover, girar, guardar e reabrir. Teste no motor do Safari e em aparelho real ainda não executado.
 
-### 2026-12-23 — Patos e patinhos no lago
+### 2026-12-23 — Patos e patinhos no lago (cache v284)
 - A pedido: de dia os patos nadam no lago, mergulham a cabeça e passeiam na beira; à noite voltam para o ninho, que fica no lugar deles na fazenda. Passam por cima de cercas batendo as asas. O lago não precisou crescer.
 - O pato que existia virou a Pata (`duck`), com desenho próprio. Quem já tinha patos fica com patas, e os ovos continuam iguais, agora à mostra no ninho. O Pato macho (`drake`, nível 4, 150 moedas) usa as cores do pato antigo.
 - Ninhada: com um macho em qualquer lugar da fazenda, cada pata tem 3 patinhos em 12 horas, também com o jogo fechado. Eles seguem a mãe em fila e em 2 dias viram patas ou patos machos. A mãe descansa 1 dia. Com 12 patos, contando os patinhos, não começa outra ninhada. Valores em `brood`, em `src/config.js`.
