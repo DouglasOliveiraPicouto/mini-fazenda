@@ -4,6 +4,7 @@
 import { CONFIG } from "../config.js";
 import { isTree } from "../game/trees.js";
 import { plotSeconds } from "./economy.js";
+import { rainGolden } from "./golden.js";
 
 const { rainGrowth, showers, drySeasonShowers } = CONFIG.weather;
 const HOUR = 3600;
@@ -130,6 +131,7 @@ export function waterPlots(state, now = Date.now()) {
     if (!plot.crop) continue;
     const from = Math.max(last, plot.plantedAt), ripe = plot.plantedAt + plotSeconds(plot) * 1000;
     if (from >= now || ripe <= from) continue;
+    if (!plot.rained && rainBetween(from, Math.min(now, ripe)) > 0) rainGolden(state, plot);
     const gain = to => rainBetween(from, to) * (rainGrowth - 1) * 1000;
     let to = now;
     if (now + gain(now) > ripe) {

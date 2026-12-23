@@ -868,12 +868,38 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Imagens novas: `moinho.webp`, `moinho-pas.webp`, `silo.webp`, `estufa.webp`, `massas.webp` e `loja-obras.webp`, feitas em Blender.
 - Testado: regras em Node (receitas, etapas, plantio, colheita, ração, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: comprar, erguer as três etapas, plantar, colher, encher o silo, recolher em dobro, moer e cozinhar. Visita de amigo só conferida nas regras. Teste no motor do Safari e em aparelho real ainda não executado.
 
+### 2026-12-23 — Modelos de casa e reforma
+- A pedido: quem já tem a casa pode reformar para casa de madeira (nível 6), sobrado (nível 8) ou casarão (nível 11), em Loja, Construir, ou pelo botão Reformar da cozinha. O personagem leva moedas e produtos, a obra aparece no lugar da casa e, no fim, vem a experiência (`CONFIG.houses`).
+- A reforma é no mesmo lugar, 2 × 2 espaços, e a fila da cozinha não para nem se perde. Cada modelo feito fica para sempre; trocar entre eles, ou voltar para a casa caipira, é grátis.
+- Campos novos no item da casa: `model`, `models` e `reform`. Casas antigas não têm nenhum deles e seguem como a caipira. Os amigos veem o modelo na visita.
+- Regras e desenho em `src/game/houses.js`; a imagem de cada modelo (obra, pronta e com as luzes acesas) só é aberta quando uma casa dele aparece. A janela da obra (`src/ui/buildPanel.js`) serve também para a reforma.
+- Testado: regras em Node (material, nível, casa inacabada, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: reformar, abrir a cozinha durante a obra, terminar, trocar de modelo, mover, reabrir, dia e noite. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Escolher a cidade do clima pelo nome
+
 ### 2026-12-23 — Escolher a cidade do clima pelo nome (cache v275)
 - A pedido: em Clima, Escolher minha cidade abre uma busca pelo nome, com ou sem acento e estado, sem usar a localização. Usar minha localização continua ali.
 - `src/systems/cities.js` ganhou o estado de cada cidade e os municípios que faltavam (lista de https://github.com/kelvins/municipios-brasileiros, MIT); nomes repetidos no mesmo estado saíram e algumas posições erradas foram corrigidas. A busca é `findCities`.
 - Uma troca de cidade por dia, com 10 minutos para corrigir (`FIX_MS` em `src/systems/localWeather.js`), porque a chuva dobra o crescimento. Vale também para a localização. Quem para de usar pode voltar à mesma cidade enquanto o jogo estiver aberto. O horário da escolha (`chosenAt`) fica só no aparelho.
 - Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador, com o serviço de clima simulado: buscar, não achar, escolher, corrigir, limite, parar, voltar e o dia seguinte. Teste no motor do Safari, com o teclado do celular e em aparelho real ainda não executado.
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+
+### 2026-12-23 — Álbum de peixes
+- A pedido: o álbum mostra os seis peixes do lago. Os já pescados aparecem com o maior de cada um, o preço e de uma a três estrelas pelo tamanho; os que faltam, só com a sombra e a dica de quando aparecem. Abre pelo botão 📖 no lago e no Armazém (`src/ui/fishAlbum.js`).
+- Nada novo é salvo: ele usa o maior de cada tipo (`state.lake.records`), então quem já pescava abre com os peixes que tem. As estrelas saem de `stars`, em `CONFIG.fishing`.
+- O botão some enquanto a linha está na água, para ninguém perder o peixe sem querer.
+- "Novo no álbum!" aparece na primeira vez de cada peixe e passou a olhar o maior guardado, e não o Armazém.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: abrir pelo lago e pelo Armazém, fechar no ✕ e com Esc, e pescar um peixe novo. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Plantas douradas (cache na etapa seguinte)
+- A pedido: de vez em quando uma planta nasce dourada. A chance é de 2%, e chega a 6% se ela pegar chuva enquanto cresce, também com o jogo fechado. Vende por cinco vezes o preço da comum; a experiência é a mesma. Valores em `golden`, em `src/config.js`, e regras em `src/systems/golden.js`.
+- Ela se mostra a partir da terceira fase, com folhas e frutos dourados, um clarão e brilhos. As imagens douradas são feitas no aparelho, a partir das que já existiam. Perto de murchar, amarela como as outras e mantém o clarão.
+- A colheita dourada é um produto à parte (`golden-…` em `products`), que fica no Armazém até a pessoa vender, lá ou na banca. Pedidos e receitas não a usam. Conta para as missões e a medalha de colher.
+- Não nasce na estufa nem durante os primeiros passos. O espantalho dobra a colheita dela também, e os amigos que visitam a veem e podem colher para o dono.
+- Campos novos em cada canteiro: `golden` e `rained`, que saem com a planta (`clearPlot`).
+- Em Mais, Ferramentas de teste: dourar todas as plantas.
+- Testado: regras em Node (chance no seco e na chuva, chuva depois de pronta, visita, banca) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: colher, usar a colheitadeira, vender e pôr na banca. A colheita por um amigo não foi jogada de ponta a ponta. Teste no motor do Safari e em aparelho real ainda não executado.
 
 ### 2026-12-23 — Leite só com bezerro (cache na etapa seguinte)
 - A pedido: a vaca só dá leite quando tem bezerro. O leite vai do nascimento até 3 dias depois que o bezerro cresce (`milkAfter`), 5 dias ao todo. Com um boi sempre ao lado, o próximo nasce antes de acabar.

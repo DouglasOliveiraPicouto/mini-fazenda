@@ -1920,7 +1920,7 @@ export class FarmRenderer {
     this.plants.draw(c, soil.x, soil.y, this.scale, plot);
     c.restore();
     // De noite os brilhos vêm depois da camada escura, em drawWeatherLight.
-    if (plotReady(plot) && !this.sky.night) this.plants.drawSparkles(c, soil.x, soil.y, this.scale, plot);
+    if (this.plants.shines(plot) && !this.sky.night) this.plants.drawSparkles(c, soil.x, soil.y, this.scale, plot);
   }
 
   /** Chama `draw` com o canvas em unidades de cenário, na câmera atual. */
@@ -1979,7 +1979,7 @@ export class FarmRenderer {
     });
     if (lake) this.atLake(c, () => this.lake.drawNight(c, sky.night, sky.grey, this.fishing, sky.halo));
     for (const plot of this.state.plots) {
-      if (!plotReady(plot) || (this.gesture?.type === "plot-drag" && this.state.plots[this.gesture.plotIndex] === plot)) continue;
+      if (!this.plants.shines(plot) || (this.gesture?.type === "plot-drag" && this.state.plots[this.gesture.plotIndex] === plot)) continue;
       const cell = this.shownCell(plot), soil = this.plotSoil(cell.col + left, cell.row + top);
       this.plants.drawSparkles(c, soil.x, soil.y, this.scale, plot);
     }

@@ -66,6 +66,12 @@ export const CONFIG = {
    *   formulaPrice: uma fórmula revive todas as plantas murchas da fazenda
    */
   withering: { after: 24 * 60 * 60, warnBefore: 6 * 60 * 60, formulaPrice: 1000 },
+  /**
+   * Plantas douradas (src/systems/golden.js).
+   *   chance: de uma planta nascer dourada   rainChance: a mesma chance, se ela pegar chuva crescendo
+   *   worth: quantas vezes o preço da colheita comum
+   */
+  golden: { chance: 0.02, rainChance: 0.06, worth: 5 },
   // Produzidos por itens da fazenda (veja `makes`, abaixo) ou pela fábrica (veja `recipes`).
   // `picture` é a posição em assets/produtos.webp, `fruit`, em assets/frutas.webp, e `fresh`, em
   // assets/produtos-animais.webp; sem elas, aparece o emoji.
@@ -280,12 +286,13 @@ export const CONFIG = {
    * Pesca no lago (src/systems/fishing.js). Pescar é grátis; o que limita é o número de peixes.
    *   capacity/every: quantos cabem no lago e segundos para voltar um; na chuva, rainGrowth vezes mais rápido
    *   wait/rainWait: segundos até morder, e quanto disso sobra na chuva   bite: tempo para fisgar
+   *   stars: no álbum, de que tamanho em diante o peixe ganha a segunda e a terceira estrela (0 é o menor, 1 o maior)
    *   fish: cada um é um produto de `products`, que tem o preço e o nível
    *     when: quando ele mais aparece ("day", "night" ou "rain"); fora disso, a chance cai para `offTime`
    *     pull: segundos puxando até sair   strength: de 0 a 1; acima de 0,2 dá arrancadas   kilos: tamanho
    */
   fishing: {
-    capacity: 12, every: 90, rainGrowth: 2, wait: [2.6, 6.5], rainWait: 0.6, bite: 2.2, offTime: 0.12,
+    capacity: 12, every: 90, rainGrowth: 2, wait: [2.6, 6.5], rainWait: 0.6, bite: 2.2, offTime: 0.12, stars: [0.5, 0.85],
     fish: {
       lambari: { chance: 40, pull: 1.2, strength: 0.1, kilos: [0.03, 0.12], xp: 4 },
       tilapia: { chance: 32, pull: 2, strength: 0.25, kilos: [0.4, 2.5], xp: 8 },
@@ -306,6 +313,18 @@ export const CONFIG = {
     picket: { name: "Cerquinha branca", price: 8, text: "De ripas, para jardins e canteiros.", picture: 1, low: true },
     hedge: { name: "Cerca viva", price: 10, text: "Folhagem aparada, com flores.", picture: 2, low: true },
     stone: { name: "Mureta de pedra", price: 12, text: "Pedras empilhadas, como em sítio antigo.", picture: 3, low: true }
+  },
+  /**
+   * Modelos da casa (src/game/houses.js). Quem já tem a casa reforma no mesmo lugar: entrega moedas e
+   * produtos, espera `seconds`, e a cozinha continua funcionando. Um modelo feito fica para sempre, e
+   * trocar entre eles é grátis. A casa caipira é a de `items.house`.
+   *   picture: coluna em assets/loja-casas.webp
+   */
+  houses: {
+    country: { name: "Casa caipira", text: "Paredes brancas, janelas azuis e varandinha." },
+    cabin: { name: "Casa de madeira", emoji: "🏡", level: 6, picture: 0, text: "De toras, com deque, sacada e chaminé de pedra.", coins: 1200, needs: { corn: 20, egg: 8, bread: 4 }, seconds: 10 * 60, xp: 150 },
+    townhouse: { name: "Sobrado", emoji: "🏡", level: 8, picture: 1, text: "Dois andares, sacada de ferro e janelas floridas.", coins: 2500, needs: { strawberry: 12, cheese: 6, cheesebread: 3 }, seconds: 20 * 60, xp: 260 },
+    mansion: { name: "Casarão", emoji: "🏡", level: 11, picture: 2, text: "Varanda em arcos, terraço e um mirante no telhado.", coins: 6000, needs: { eggplant: 10, honey: 6, carrotcake: 4 }, seconds: 45 * 60, xp: 500 }
   },
   /**
    * Itens da loja. Cada um ocupa um espaço da fazenda; a porteira fica na borda, como as cercas.
@@ -418,3 +437,12 @@ export const CONFIG = {
     fountain: { name: "Fonte dos passarinhos", text: "Raro. Pedra branca e água fresca.", decor: true, rare: true }
   }
 };
+
+/** A colheita dourada de cada planta é um produto à parte, que nenhum pedido nem receita pede. */
+export const goldenKey = crop => `golden-${crop}`;
+for (const [key, { name, plural, emoji, sell }] of Object.entries(CONFIG.crops)) {
+  CONFIG.products[goldenKey(key)] = {
+    name: `${name} ${name.endsWith("a") ? "dourada" : "dourado"}`, plural: `${plural} ${plural.endsWith("as") ? "douradas" : "dourados"}`,
+    emoji, sell: sell * CONFIG.golden.worth, golden: true
+  };
+}
