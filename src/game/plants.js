@@ -9,7 +9,7 @@ const FRAME = 256;                  // pixels de cada quadro na imagem
 const BOX = 83.6;                   // tamanho do quadro na fazenda (uma célula tem 76)
 const FEET = { x: 0.5, y: 0.7075 }; // centro do canteiro, no chão, dentro do quadro
 /** Linha de cada cultura na imagem. As colunas são as fases, do broto à colheita. */
-const ROWS = ["wheat", "corn", "carrot", "potato", "tomato", "strawberry", "sunflower", "eggplant", "watermelon", "pineapple", "grape"];
+const ROWS = ["wheat", "corn", "carrot", "potato", "tomato", "strawberry", "sunflower", "eggplant", "watermelon", "pineapple", "grape", "pepper", "tulip", "pumpkin"];
 /** Parte do tempo de crescimento em que começa cada fase: muda, planta, flor ou fruto verde, pronta. */
 const STAGE_STARTS = [0, 0.15, 0.4, 0.7, 1];
 const RIPE = STAGE_STARTS.length - 1;

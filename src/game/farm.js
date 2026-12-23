@@ -8,6 +8,7 @@ import { Cat, CritterSprites, HenFlock, hopSpaces } from "./critters.js";
 import { Dangers, distance } from "../systems/dangers.js";
 import { Wildlife, farScale } from "../systems/wildlife.js";
 import { edgeBetween, FenceSprites, hopLift, isLow, jumpEdges, nearFence, neighborStyle, separated, styled, styleOf } from "./fences.js";
+import { TRADER_SPOT, TraderSprites } from "./trader.js";
 import { edgeKey, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
 import { landPrice, plotReady } from "../systems/economy.js";
 import { PlantSprites, plantLook } from "./plants.js";
@@ -154,6 +155,10 @@ export class FarmRenderer {
     this.plants = new PlantSprites(() => this.draw());
     this.sky = new Sky(canvas.parentElement?.querySelector(".rain"));
     this.lake = new Lake(() => this.draw());
+    // O vendedor viajante (src/systems/trader.js). `traderNews`: ele ainda não foi visto nesta visita.
+    this.trader = new TraderSprites(() => this.draw());
+    this.traderNews = false;
+    this.onTraderTap = null;
     // Pescaria em andamento (src/systems/fishing.js): enquanto dura, a tela inteira puxa a linha.
     this.fishing = null;
     this.onLakeTap = null;
@@ -703,7 +708,8 @@ export class FarmRenderer {
             }
           }else{
             this.gesture = { type: "pan", lastX: point.x, lastY: point.y, pointerId: e.pointerId };
-            if (this.lakeAt(point.x, point.y)) this.gesture.lake = true;
+            if (this.traderAt(point.x, point.y)) this.gesture.trader = true;
+            else if (this.lakeAt(point.x, point.y)) this.gesture.lake = true;
           }
           }
         }
@@ -1069,6 +1075,8 @@ export class FarmRenderer {
         this.onBuildingMove?.(finishedGesture.building, this.state.buildings[finishedGesture.building]);
       } else if (finishedGesture?.type === "building-select-pending" && !p.moved) {
         this.onBuildingTap?.(finishedGesture.building);
+      } else if (finishedGesture?.trader && !p.moved) {
+        this.onTraderTap();
       } else if (finishedGesture?.lake && !p.moved) {
         this.onLakeTap();
       } else if (!p.moved) {
@@ -1626,6 +1634,10 @@ export class FarmRenderer {
       const depth=guest.tree?Math.max(p.y,this.tileGround(guest.tree.col,guest.tree.row).y+1):p.y;
       addLayer(depth,()=>this.critters.draw(c,guest.kind,p.x,p.y,this.scale*farScale(guest),{...guest,perched}),"wildlife");
     }
+    if(this.trader.visible){
+      const spot=this.trader.spot(),p=this.tileGround(spot.col,spot.row);
+      addLayer(p.y,()=>this.trader.draw(c,p.x,p.y,this.scale),"trader");
+    }
     for(const actor of this.dangers.actors){
       if(actor.delay>0)continue;
       const p=this.tileGround(actor.col+left,actor.row+top),size=this.scale*farScale(this.dangers.toForest(actor));
@@ -1664,6 +1676,11 @@ export class FarmRenderer {
       if(item===ghost?.item||this.visiting)continue;
       const center=itemCenter(item),p=this.tileGround(center.col+left,center.row+top);
       this.items.drawBubble(c,p.x,p.y,this.scale,item,this.state);
+    }
+
+    if(this.trader.ready&&this.trader.visible&&this.traderNews){
+      const p=this.tileGround(TRADER_SPOT.col,TRADER_SPOT.row);
+      this.trader.drawBubble(c,p.x,p.y,this.scale);
     }
 
     for(const actor of this.shownThreats()){
@@ -1953,6 +1970,11 @@ export class FarmRenderer {
       const x = ground.x * zoom + cameraX, y = ground.y * zoom + cameraY;
       lights.push({ x, y, radius: light.radius * unit, power: light.power,
         bulbs: light.bulbs.map(([dx, dy, radius]) => ({ x: x + dx * unit, y: y + dy * unit, radius: radius * unit })) });
+    }
+    if (sky.night && this.trader.visible) {
+      const spot = this.trader.spot(), ground = this.tileGround(spot.col, spot.row), { radius, power, bulbs } = this.trader.light;
+      const x = ground.x * zoom + cameraX, y = ground.y * zoom + cameraY;
+      lights.push({ x, y, radius: radius * unit, power, bulbs: power ? bulbs.map(([dx, dy, size]) => ({ x: x + dx * unit, y: y + dy * unit, radius: size * unit })) : [] });
     }
     const lake = this.state.pond && this.lakeCenter();
     if (sky.night && lake) {
@@ -2731,7 +2753,7 @@ export class FarmRenderer {
       // Andar e trabalhar já redesenham a fazenda a cada quadro.
       if(this.playerMove||this.playerAction||!this.canvas.offsetParent)return;
       if(still&&!this.dangers.visit&&!this.fishing)return;
-      if(now-last<(this.dangers.visit||this.fishing||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.wildlife.guest?.moving||this.hens.shown?.some(hen=>hen.moving)?32:this.greetingStarted===null?80:32))return;
+      if(now-last<(this.trader.moving||this.dangers.visit||this.fishing||this.dog.moving||this.cat.hunting?0:this.cat.moving||this.wildlife.guest?.moving||this.hens.shown?.some(hen=>hen.moving)?32:this.greetingStarted===null?80:32))return;
       last=now;this.draw();
     };
     requestAnimationFrame(animate);

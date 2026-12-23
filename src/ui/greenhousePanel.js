@@ -17,7 +17,7 @@ export function createGreenhousePanel(root, { onSow, onHarvest, onMove, onClose 
   });
 
   function build(state, item) {
-    seeds.innerHTML = Object.entries(CONFIG.crops).filter(([key]) => isUnlocked(state, "crops", key)).map(([key, { name, emoji, sell }]) =>
+    seeds.innerHTML = Object.entries(CONFIG.crops).filter(([key, { trader }]) => isUnlocked(state, "crops", key) && (!trader || state.seeds[key] > 0)).map(([key, { name, emoji, sell }]) =>
       `<div class="recipe" data-crop="${key}"><span class="recipe-emoji" aria-hidden="true">${emoji}</span><b>${name}</b>
         <small class="recipe-needs"></small><small>${formatTime(bedSeconds(item, key))} · ${COIN} ${sell}</small>
         <span class="recipe-buttons"><button type="button" data-sow="${key}" aria-label="Plantar 1 ${name}">Plantar</button><button type="button" data-sow="${key}" data-amount="max" aria-label="Plantar ${name} em todos os canteiros livres">Máx.</button></span></div>`).join("");
@@ -46,7 +46,7 @@ export function createGreenhousePanel(root, { onSow, onHarvest, onMove, onClose 
       const free = freeBeds(item);
       for (const card of seeds.children) {
         const key = card.dataset.crop, stock = state.seeds[key] || 0, possible = canSow(state, item, key);
-        const note = stock ? `${stock} ${stock === 1 ? "semente" : "sementes"}` : `${COIN} ${CONFIG.crops[key].price} a semente`, small = card.querySelector(".recipe-needs");
+        const note = stock ? `${stock} ${stock === 1 ? "semente" : "sementes"}` : `${CONFIG.crops[key].trader ? "Acabaram as sementes" : `${COIN} ${CONFIG.crops[key].price} a semente`}`, small = card.querySelector(".recipe-needs");
         if (small.shownHtml !== note) small.innerHTML = small.shownHtml = note;
         small.classList.toggle("missing", !!free && possible < 1);
         const [one, all] = card.querySelectorAll("button");

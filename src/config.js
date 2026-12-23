@@ -58,7 +58,22 @@ export const CONFIG = {
     eggplant: { name: "Berinjela", plural: "berinjelas", level: 8, emoji: "🍆", price: 80, sell: 235, seconds: 30 * 60, xp: 60 },
     watermelon: { name: "Melancia", plural: "melancias", level: 10, emoji: "🍉", price: 120, sell: 365, seconds: 60 * 60, xp: 85 },
     pineapple: { name: "Abacaxi", plural: "abacaxis", level: 12, emoji: "🍍", price: 160, sell: 510, seconds: 2 * 60 * 60, xp: 120 },
-    grape: { name: "Uva", plural: "cachos de uva", level: 15, emoji: "🍇", price: 220, sell: 740, seconds: 4 * 60 * 60, xp: 170 }
+    grape: { name: "Uva", plural: "cachos de uva", level: 15, emoji: "🍇", price: 220, sell: 740, seconds: 4 * 60 * 60, xp: 170 },
+    // Só com o vendedor viajante (veja `visitors`). `trader`: quantas sementes ele traz por visita.
+    // Os vizinhos, as missões e os presentes não pedem nem dão estas.
+    pepper: { name: "Pimenta", plural: "pimentas", emoji: "🌶️", price: 30, sell: 100, seconds: 6 * 60, xp: 26, trader: 15 },
+    tulip: { name: "Tulipa", plural: "tulipas", emoji: "🌷", price: 60, sell: 200, seconds: 20 * 60, xp: 45, trader: 12 },
+    pumpkin: { name: "Abóbora", plural: "abóboras", emoji: "🎃", price: 120, sell: 430, seconds: 60 * 60, xp: 85, trader: 10 }
+  },
+  /**
+   * Visitantes. O vendedor viajante (src/systems/trader.js) traz o que tem `trader` em `crops` e `items`.
+   *   weekdays: dias em que ele sempre vem, o dia todo (0 é domingo)
+   *   rain: visita depois da chuva, de `stay` segundos. `within`: até quanto tempo depois dela;
+   *     `gap`: dias desde a última visita; `chance`: em quantos dos outros dias pode acontecer
+   *   decors: quantos enfeites diferentes por visita; eles se revezam
+   */
+  visitors: {
+    trader: { name: "Vendedor viajante", emoji: "🧳", level: 3, weekdays: [3, 6], rain: { within: 30 * 60, stay: 2 * 60 * 60, gap: 2, chance: 0.4 }, decors: 2 }
   },
   /**
    * Plantação que ninguém colhe (src/systems/wither.js).
@@ -316,6 +331,7 @@ export const CONFIG = {
    *   reach: alcance desse efeito, em espaços para cada lado
    *   pet: é do cachorro ou do gato, e aparece na aba Animais
    *   rare: só vem no presente do sétimo dia; não tem preço
+   *   trader: só com o vendedor viajante; quantos ele traz por visita
    *   walkable: o personagem passa por cima
    *   paving: é chão, colocado passando o dedo; `price` é o de cada espaço (src/game/plaza.js)
    *   unique: só cabe um na fazenda
@@ -410,6 +426,10 @@ export const CONFIG = {
     pinwheel: { name: "Cata-vento", text: "Raro. Colorido e com flores no pé.", decor: true, rare: true },
     flowercart: { name: "Carrinho de flores", text: "Raro. Um jardim em cima da roda.", decor: true, rare: true },
     gnome: { name: "Gnomo da sorte", text: "Raro. Vigia os cogumelos dele.", decor: true, rare: true },
-    fountain: { name: "Fonte dos passarinhos", text: "Raro. Pedra branca e água fresca.", decor: true, rare: true }
+    fountain: { name: "Fonte dos passarinhos", text: "Raro. Pedra branca e água fresca.", decor: true, rare: true },
+    hammock: { name: "Rede de descanso", price: 350, text: "Listrada e com franjas.", decor: true, trader: 1 },
+    campfire: { name: "Fogueira", price: 450, text: "Fogo aceso, que ilumina a noite.", decor: true, trader: 1 },
+    flowerarch: { name: "Arco de flores", price: 600, text: "Todo florido.", decor: true, trader: 1 },
+    lanterns: { name: "Varal de lanternas", price: 500, text: "Colorido, acende à noite.", decor: true, trader: 1 }
   }
 };

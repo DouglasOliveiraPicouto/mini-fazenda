@@ -31,7 +31,7 @@ function cropGoal(state, { seconds }) {
 function fieldOptions(state) {
   // Uma semente cara demais para as moedas de agora travaria a missão. Entre as que sobram, as mais novas.
   const crops = Object.entries(CONFIG.crops)
-    .filter(([key, { price }]) => isUnlocked(state, "crops", key) && (price <= 15 || price * 4 <= state.coins)).slice(-5);
+    .filter(([key, { price, trader }]) => !trader && isUnlocked(state, "crops", key) && (price <= 15 || price * 4 <= state.coins)).slice(-5);
   return [
     ...crops.map(([key, crop]) => ({ kind: "harvest", key, goal: cropGoal(state, crop) })),
     { kind: "plant", goal: tidy(clamp(state.plots.length * 1.5, 5, 40)) }

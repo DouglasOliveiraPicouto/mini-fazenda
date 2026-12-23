@@ -117,6 +117,9 @@ export function createSeedPicker(root, crops, { onPick, onDragStart, onDragOver,
         button.classList.toggle("active", key === active);
         button.setAttribute("aria-pressed", String(key === active));
         const unlocked = isUnlocked(state, "crops", key);
+        // As do vendedor viajante só aparecem para quem tem alguma, no começo da lista.
+        button.hidden = !!crop.trader && stock <= 0;
+        button.classList.toggle("special", !!crop.trader);
         button.disabled = !unlocked || (stock <= 0 && state.coins < crop.price);
         setCoinText(button.querySelector("small"), !unlocked ? `🔒 Nível ${requiredLevel("crops", key)}` : `${stock > 0 ? `Tem ${stock}` : `🪙 ${crop.price}`} · ${formatTime(crop.seconds)}`);
       }

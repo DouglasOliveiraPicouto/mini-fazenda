@@ -29,6 +29,7 @@ export function renderUI(state, handlers) {
   const needed=neededForOrders(state);
   Object.entries(CONFIG.crops).forEach(([key,crop])=>{
     const count=Math.max(0,Math.floor(Number(state.inventory[key])||0));
+    if(crop.trader&&!count)return; // só aparece para quem colheu
     const row=document.createElement("div");row.className="inventory-row crop-inventory-row";
     row.innerHTML=`<span>${crop.emoji} ${crop.name} <small>${crop.sell} moedas/un.</small>${orderNote(needed,key)}</span><b>${count}</b><button class="crop-sell-button" data-action="sell-crop-${key}" type="button" ${count===0?"disabled":""}>Vender · ${COIN} ${count*crop.sell}</button>`;inventory.append(row);
   });

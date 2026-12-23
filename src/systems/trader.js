@@ -1,0 +1,93 @@
+// Vendedor viajante: quando ele vem, até quando fica e o que ainda tem para vender.
+//
+// Vem em dias certos da semana e, às vezes, logo depois de uma chuva. As sementes e os enfeites
+// dele não estão na Loja: têm `trader` em src/config.js. O que sobrou de cada visita fica em
+// `state`, então fechar e abrir o jogo não enche a carroça de novo.
+import { CONFIG } from "../config.js";
+import { today } from "./clock.js";
+import { isUnlocked } from "./levels.js";
+import { isWatering, rainBetween } from "./weather.js";
+
+const { weekdays, rain: RAIN, decors: DECORS } = CONFIG.visitors.trader;
+const HOUR = 3_600_000, LONGEST = 25 * HOUR; // o dia tem 25 horas quando acaba o horário de verão
+const whole = value => Number.isSafeInteger(value) && value > 0 ? value : 0;
+const keysOf = group => Object.keys(CONFIG[group]).filter(key => CONFIG[group][key].trader);
+const SEEDS = keysOf("crops"), ORNAMENTS = keysOf("items");
+
+/**
+ * state.trader
+ *   day: dia da última visita (veja clock.js)   until: hora em que ele vai embora
+ *   left: { chave: quanto resta }               met: a pessoa já abriu a carroça nesta visita
+ */
+export function prepareTrader(state) {
+  const { day, until, left, met } = state.trader || {};
+  state.trader = {
+    day: whole(day), until: whole(until), met: met === true,
+    left: Object.fromEntries([...SEEDS, ...ORNAMENTS].filter(key => Number.isSafeInteger(left?.[key]) && left[key] >= 0).map(key => [key, left[key]]))
+  };
+}
+
+export const traderHere = (state, now = Date.now()) =>
+  state.trader.until > now && state.trader.until - now <= LONGEST && isUnlocked(state, "visitors", "trader");
+
+/** 0 é domingo. O dia 0 da contagem foi uma quinta-feira. */
+const weekday = day => (day + 4) % 7;
+/** Sorteio fixo de cada dia, de 0 a 1. */
+function luck(day) {
+  const t = Math.imul(day ^ 0x3c6ef3, 0x9e3779b1);
+  return ((t ^ (t >>> 15)) >>> 0) / 4294967296;
+}
+function midnight(now) {
+  const date = new Date(now);
+  return date.setHours(24, 0, 0, 0);
+}
+
+/** Começa uma visita. Os enfeites se revezam: quem perdeu um encontra de novo em outra. */
+export function welcomeTrader(state, day, until) {
+  const first = day % ORNAMENTS.length;
+  const decors = Array.from({ length: DECORS }, (_, i) => ORNAMENTS[(first + i) % ORNAMENTS.length]);
+  state.trader = {
+    day, until, met: false,
+    left: Object.fromEntries([...SEEDS.map(key => [key, CONFIG.crops[key].trader]), ...decors.map(key => [key, CONFIG.items[key].trader])])
+  };
+}
+
+/** Traz o vendedor quando é a hora. Devolve true se ele acabou de chegar. */
+export function followTrader(state, now = Date.now()) {
+  if (!isUnlocked(state, "visitors", "trader")) return false;
+  const { day } = today(), last = state.trader.day;
+  // Um relógio que estava adiantado não pode segurar as próximas visitas.
+  if (last > day) state.trader.day = day;
+  if (weekdays.includes(weekday(day)) && last !== day) {
+    welcomeTrader(state, day, midnight(now));
+    return true;
+  }
+  if (traderHere(state, now) || day - last < RAIN.gap || luck(day) >= RAIN.chance) return false;
+  if (isWatering(now) || !rainBetween(now - RAIN.within * 1000, now)) return false;
+  welcomeTrader(state, day, now + RAIN.stay * 1000);
+  return true;
+}
+
+/** Em quantos dias ele volta, contando só os dias certos. */
+export function daysToTrader() {
+  const { day } = today();
+  for (let ahead = 1; ahead <= 7; ahead++) if (weekdays.includes(weekday(day + ahead))) return ahead;
+  return 7;
+}
+
+/** O que há na carroça: [{ group, key, entry, left }], as sementes primeiro. */
+export const traderGoods = state => [["crops", SEEDS], ["items", ORNAMENTS]].flatMap(([group, keys]) =>
+  keys.filter(key => key in state.trader.left).map(key => ({ group, key, entry: CONFIG[group][key], left: state.trader.left[key] })));
+
+/** Compra até `wanted`. Devolve quantos vieram: menos, se falta estoque ou moeda. */
+export function buyFromTrader(state, key, wanted = 1, now = Date.now()) {
+  const good = traderHere(state, now) && traderGoods(state).find(entry => entry.key === key);
+  if (!good) return 0;
+  const amount = Math.min(wanted, good.left, Math.floor(state.coins / good.entry.price));
+  if (amount < 1) return 0;
+  state.coins -= amount * good.entry.price;
+  state.trader.left[key] -= amount;
+  const stock = good.group === "crops" ? state.seeds : state.itemStock;
+  stock[key] = (stock[key] || 0) + amount;
+  return amount;
+}
