@@ -818,3 +818,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 ### 2026-12-23 — Leva as missões a quem já instalou (cache v268)
 - Logo depois da publicação da v267, o site ainda entregou por instantes o `src/systems/orders.js` antigo junto com os arquivos novos, e o jogo só abria na segunda tentativa. Quem atualizou nesse minuto pode ter guardado a mistura. Só o número do cache mudou, para todos baixarem tudo de novo.
 - Verificado antes: os arquivos do site publicado iguais aos do repositório, e três aberturas sem erro.
+
+### 2026-12-23 — Mover ou remover vários canteiros (cache v269)
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar, para ninguém guardar uma mistura de versões.
+- A pedido: segurar o dedo em um canteiro mostra também Selecionar vários. Passar o dedo acrescenta canteiros à escolha, e um toque acrescenta ou tira. Mover leva todos juntos, com as plantas; Remover pergunta antes e diz quantos têm plantação.
+- Levando o grupo, os espaços ficam verdes onde cabem e vermelhos onde há algo no caminho. O grupo não sai do terreno, e nada muda na fazenda até tocar em Pronto. Voltar devolve à escolha.
+- As tarefas da fila (plantar, colher, limpar) contam pelo espaço, então mudam junto com os canteiros. Loja, pesca, cercas e itens encerram a escolha.
+- O grupo fica em `renderer.plotGroup`, fora de `state`: não é salvo. Gestos e desenho em `src/game/farm.js` (`dragGroup`, `shownCell`, `drawGroupMarks`), regras em `src/main.js` (`placeGroup`, `removeGroup`).
+- Testado em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e mouse no computador: escolher, tirar, espaço ocupado, borda do terreno, dois dedos no meio do arrasto, fila em andamento, remover, reabrir o jogo e mover um canteiro só. Teste no motor do Safari e em aparelho real ainda não executado.
