@@ -32,6 +32,8 @@ const WORKS = ["silo", "mill", "greenhouse"];
 const ANIMAL_PICTURES = ["horse", "goat", "duck"];
 /** Ordem dos desenhos em assets/loja-enfeites.webp. */
 const ORNAMENTS = ["plazafountain", "bandstand", "stonepath", "bridge"];
+/** A vaca com o bezerro tem imagem própria, assets/loja-vaca-bezerro.webp. */
+const animalPicture = key => key === "cowcalf" ? `<span class="shop-picture shop-cowcalf" aria-hidden="true"></span>` : picture(key);
 const SEED_AMOUNTS = [1, 5, 10, 50];
 
 const itemsWhere = test => Object.keys(CONFIG.items).filter(key => test(CONFIG.items[key]));
@@ -90,14 +92,14 @@ const itemPicture = key => CONFIG.items[key].stall ? `<span class="shop-picture 
 
 /* ---------- cartões ---------- */
 function animalCard(state, key) {
-  const animal = CONFIG.animals[key], locked = !isUnlocked(state, "animals", key);
+  const animal = CONFIG.animals[key], name = animal.shopName || animal.name, locked = !isUnlocked(state, "animals", key);
   const owned = animal.unique ? Number(!!state[key])
     : key === "hen" ? state.items.reduce((sum, item) => sum + (item.hens || 0), 0)
     : state.animals.filter(({ type }) => type === key).length;
   const done = animal.unique && owned > 0;
   return card({
-    art: picture(key), name: animal.name, text: animal.text, locked: locked && !done, owned: done ? 0 : owned,
-    actions: done ? doneLabel("Na fazenda") : locked ? lockedLabel("animals", key) : priceButton(state, "buyAnimal", key, animal.price, `Comprar ${animal.name}`)
+    art: animalPicture(key), name, text: animal.text, locked: locked && !done, owned: done ? 0 : owned,
+    actions: done ? doneLabel("Na fazenda") : locked ? lockedLabel("animals", key) : priceButton(state, "buyAnimal", key, animal.price, `Comprar ${name}`)
   });
 }
 function seedCard(state, key) {

@@ -1,5 +1,6 @@
 // Pedidos dos vizinhos: três comuns, que se renovam em minutos, e um especial por dia.
 import { CONFIG } from "../config.js";
+import { isDry } from "../game/animals.js";
 import { addXp } from "./economy.js";
 import { isUnlocked } from "./levels.js";
 
@@ -17,7 +18,7 @@ const today = () => new Date().toLocaleDateString("sv"); // AAAA-MM-DD, no fuso 
 /** Os vizinhos só pedem o que a fazenda consegue produzir. */
 export function canProduce(state, key) {
   if (CONFIG.crops[key]) return isUnlocked(state, "crops", key);
-  if (key === "milk") return stock(state, key) > 0 || state.animals.some(animal => animal.type === "cow");
+  if (key === "milk") return stock(state, key) > 0 || state.animals.some(animal => animal.type === "cow" && !isDry(animal));
   if (CONFIG.products[key]?.golden) return false; // rara demais para alguém encomendar
   // Ovo, mel e os próximos produtos: depois da primeira vez que passaram pelo Armazém.
   return Object.hasOwn(state.inventory, key);

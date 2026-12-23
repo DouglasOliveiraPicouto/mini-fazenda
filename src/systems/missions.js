@@ -8,6 +8,7 @@ import { CONFIG } from "../config.js";
 import { isFactory } from "../game/factory.js";
 import { hensIn, isCoop } from "../game/coop.js";
 import { growthLeft, isTree } from "../game/trees.js";
+import { isDry } from "../game/animals.js";
 import { isBuilt } from "../game/buildings.js";
 import { today } from "./clock.js";
 import { addXp } from "./economy.js";
@@ -39,7 +40,7 @@ function fieldOptions(state) {
 }
 function careOptions(state) {
   const options = [{ kind: "fish", goal: 4 }, { kind: "fish", key: "tilapia", goal: 2 }];
-  const cows = state.animals.filter(({ type }) => type === "cow").length;
+  const cows = state.animals.filter(animal => animal.type === "cow" && !isDry(animal)).length;
   if (cows) options.push({ kind: "milk", goal: tidy(clamp(cows * 5, 5, 30)) });
   // O que os outros animais, as colmeias, o galinheiro e as árvores adultas juntam de uma vez.
   const holds = {};

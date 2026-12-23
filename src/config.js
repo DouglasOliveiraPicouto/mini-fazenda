@@ -220,11 +220,14 @@ export const CONFIG = {
    *   unique: só cabe um na fazenda
    *   sell: quanto paga quem compra da fazenda, sempre menos que `price`; sem ele, não se vende
    *   raisedSell: quanto pagam por um criado na fazenda desde bezerro (`raised`), que levou dias
+   *   shopName: nome só na Loja, quando é diferente
+   *   brings: o que a compra põe na fazenda, no lugar de um animal deste tipo
    *   born: não se compra, nasce na fazenda (veja `breeding`)
    *   orderBonus: quanto os vizinhos pagam a mais nos pedidos; vários do mesmo não somam
    */
   animals: {
-    cow: { name: "Vaca", one: "uma vaca", emoji: "🐄", price: 80, sell: 60, raisedSell: 300, level: 1, text: "Dá um leite a cada 3 min." },
+    cowcalf: { name: "Vaca com bezerro", one: "uma vaca com bezerro", emoji: "🐄", price: 250, level: 1, text: "Já chega dando um leite a cada 3 min.", brings: ["cow", "calf"] },
+    cow: { name: "Vaca", shopName: "Vaca solteira", one: "uma vaca", emoji: "🐄", price: 80, sell: 60, raisedSell: 300, level: 1, text: "Só dá leite depois de ter um bezerro com o boi." },
     bull: { name: "Boi", one: "um boi", emoji: "🐂", price: 1000, sell: 500, raisedSell: 700, level: 8, text: "Coloque ao lado de uma vaca para nascerem bezerros." },
     calf: { name: "Bezerro", one: "um bezerro", emoji: "🐮", sell: 100, born: true },
     sheep: { name: "Ovelha", one: "uma ovelha", emoji: "🐑", price: 250, sell: 150, level: 9, text: "Dá lã a cada 3 min, até juntar 3.", waiting: "A lã cresce em", makes: { product: "wool", seconds: 180, max: 3 } },
@@ -241,8 +244,10 @@ export const CONFIG = {
    *   reach: a quantos espaços do boi a vaca fica prenhe, sem cerca entre os dois
    *   gestation/growth: segundos até nascer e, depois, até o bezerro virar vaca ou boi
    *   femaleChance: chance de virar vaca
+   *   milkAfter: por quantos segundos a vaca ainda dá leite depois que o bezerro cresce ou é vendido
+   *   oldCowsMilk: o mesmo para as vacas de antes desta regra, contados da primeira vez que o jogo abre com ela
    */
-  breeding: { reach: 1, gestation: 24 * 60 * 60, growth: 2 * 24 * 60 * 60, femaleChance: 0.75 },
+  breeding: { reach: 1, gestation: 24 * 60 * 60, growth: 2 * 24 * 60 * 60, femaleChance: 0.75, milkAfter: 3 * 24 * 60 * 60, oldCowsMilk: 7 * 24 * 60 * 60 },
   /**
    * Perigos (src/systems/dangers.js). Só aparecem com a fazenda aberta na tela.
    *   every: segundos de jogo entre uma visita e outra, de quanto a quanto
