@@ -43,7 +43,7 @@ export function giftStatus(state) {
 }
 
 function seedGift(state, rank) {
-  const best = Object.keys(CONFIG.crops).filter(key => isUnlocked(state, "crops", key))
+  const best = Object.keys(CONFIG.crops).filter(key => !CONFIG.crops[key].trader && isUnlocked(state, "crops", key))
     .sort((a, b) => CONFIG.crops[b].price - CONFIG.crops[a].price);
   const key = best[Math.min(rank, best.length) - 1];
   return { kind: "seeds", key, amount: CONFIG.crops[key].seconds >= 3600 ? 3 : 5 };

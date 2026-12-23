@@ -14,6 +14,7 @@ import { witheredPlots } from "../systems/wither.js";
 import { isWearing, owns, piecesFor, wearer } from "../systems/wardrobe.js";
 import { COIN } from "./coin.js";
 import { bindDresser, closeDresser, skinSwatches, updateDresser } from "./dresser.js";
+import { decorPicture } from "./decorPicture.js";
 import { giftPicture } from "./giftPicture.js";
 
 const SHEET_COLS = 5;
@@ -46,7 +47,7 @@ const CATEGORIES = {
     name: "Produção", picture: "coop",
     cards: state => [...itemsWhere(item => !item.decor && !item.edge && !item.pet && !item.stages && !item.stall && !item.shelter && !item.tree).map(key => itemCard(state, key)), coolerCard(state)]
   },
-  decor: { name: "Enfeites", picture: "flowers", cards: state => [...itemsWhere(item => item.decor && !item.rare).map(key => itemCard(state, key)), bridgeCard(state), ...itemsWhere(item => item.rare).map(key => itemCard(state, key))] },
+  decor: { name: "Enfeites", picture: "flowers", cards: state => [...itemsWhere(item => item.decor && !item.rare && !item.trader).map(key => itemCard(state, key)), bridgeCard(state), ...itemsWhere(item => item.trader || item.rare).map(key => itemCard(state, key))] },
   land: {
     name: "Terreno", picture: "fence",
     cards: state => [soilCard(state), landCard(state), ...Object.keys(CONFIG.fences).map(style => fenceCard(state, style)), ...itemsWhere(item => item.edge).map(key => itemCard(state, key))]
@@ -79,6 +80,7 @@ function priceButton(state, action, value, price, aria, prefix = "") {
   return button(action, value, `${prefix}${COIN} ${price}`, { disabled: state.coins < price, aria: `${aria} por ${price} moedas` });
 }
 const lockedLabel = (group, key) => `<span class="shop-status">🔒 Nível ${requiredLevel(group, key)}</span>`;
+const traderLabel = `<span class="shop-status">🧳 Vendedor</span>`;
 const doneLabel = text => `<span class="shop-status done">✓ ${text}</span>`;
 const placeButton = (action, value, stock, name) =>
   stock > 0 ? button(action, value, `Colocar (${stock})`, { kind: "use", aria: `Colocar na fazenda: ${name}. ${stock} em estoque` }) : "";
@@ -105,6 +107,11 @@ function animalCard(state, key) {
 }
 function seedCard(state, key) {
   const crop = CONFIG.crops[key], locked = !isUnlocked(state, "crops", key), stock = state.seeds[key] || 0;
+  if (crop.trader) return card({
+    art: emoji(crop.emoji), name: crop.name, locked: !stock,
+    text: `Cresce em ${formatTime(crop.seconds)}<br>Vende por ${crop.sell}`,
+    actions: stock ? button("plantSeeds", key, `Plantar (${stock})`, { kind: "use", aria: `Plantar ${crop.name}. ${stock} em estoque` }) : traderLabel
+  });
   return card({
     art: emoji(crop.emoji), name: crop.name, locked,
     text: `Cresce em ${formatTime(crop.seconds)}<br>Vende por ${crop.sell}`,
@@ -126,11 +133,11 @@ function itemCard(state, key) {
   const owned = item.edge
     ? (state.fences || []).filter(fence => fence.kind === key).length
     : (state.items || []).filter(({ type }) => type === key).length;
-  if (item.rare) {
+  if (item.rare || item.trader) {
     const stock = state.itemStock?.[key] || 0;
     return card({
-      art: `<span class="shop-rare">${giftPicture(key)}</span>`, name: item.name, text: item.text, locked: !stock && !owned, owned,
-      actions: placeButton("useStoredItem", key, stock, item.name) || (owned ? doneLabel("Na fazenda") : `<span class="shop-status">🎁 No 7º presente</span>`)
+      art: `<span class="shop-rare">${item.rare ? giftPicture(key) : decorPicture(key)}</span>`, name: item.name, text: item.text, locked: !stock && !owned, owned,
+      actions: placeButton("useStoredItem", key, stock, item.name) || (owned ? doneLabel("Na fazenda") : item.rare ? `<span class="shop-status">🎁 No 7º presente</span>` : traderLabel)
     });
   }
   if (item.unique && owned) {

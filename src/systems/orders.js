@@ -17,7 +17,7 @@ const today = () => new Date().toLocaleDateString("sv"); // AAAA-MM-DD, no fuso 
 
 /** Os vizinhos só pedem o que a fazenda consegue produzir. */
 export function canProduce(state, key) {
-  if (CONFIG.crops[key]) return isUnlocked(state, "crops", key);
+  if (CONFIG.crops[key]) return !CONFIG.crops[key].trader && isUnlocked(state, "crops", key);
   if (key === "milk") return stock(state, key) > 0 || state.animals.some(animal => animal.type === "cow" && !isDry(animal));
   if (CONFIG.products[key]?.golden) return false; // rara demais para alguém encomendar
   // Cogumelo achado depois da chuva não garante outro: sem porco, só o que já está guardado.
