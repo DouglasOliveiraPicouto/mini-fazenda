@@ -12,7 +12,7 @@ const FEET = { x: 0.5, y: 0.805 };
 const POSE_FRAMES = 8;        // cada direção tem 8 quadros correndo e 8 sentado
 const SIT_MS = 95;
 /** Dentro da casinha ele fica deitado: só a cabeça e o peito aparecem na porta. */
-const DEN = { aside: 9, down: 9 };
+const DEN = { aside: 12, down: 13 };
 
 export class Dog extends Pet {
   constructor(onReady) {
