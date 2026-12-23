@@ -23,8 +23,8 @@ const MAX_PIXELS = 3_200_000; // pontos do desenho: um pouco mais que uma tela F
 const SLOW_MS = 26, SLOW_FRAMES = 30, MIN_DETAIL = 0.7;
 const POSE_MS = 55;
 // O que o dedo leva pelo terreno. Os de HELD continuam no dedo durante uma pinça; preparar a terra, não.
-const HELD = new Set(["animal-drag", "plot-drag", "fence-armed-drag", "cooler-drag", "item-placement", "fence-placement"]);
-const CARRIED = new Set([...HELD, "plot-placement"]);
+const HELD = new Set(["animal-drag", "plot-drag", "fence-armed-drag", "cooler-drag", "item-placement", "fence-placement", "group-drag"]);
+const CARRIED = new Set([...HELD, "plot-placement", "plot-pick"]);
 // Perto da beirada, a tela anda sozinha: largura da faixa e velocidade, em pontos por segundo.
 const EDGE = 72, EDGE_SLOW = 160, EDGE_FAST = 900;
 /** Hora do quadro atual. Um movimento que começa com performance.now() perde o primeiro quadro parado. */
@@ -92,6 +92,11 @@ export class FarmRenderer {
     this.framed = false;
     // Canteiro liberado para mudar de lugar no próximo arrasto.
     this.armedPlotIndex = null;
+    // Vários canteiros escolhidos: { plots: Set, move }. `move` é quantos espaços o grupo
+    // está sendo levado, { col, row }, ou null enquanto a pessoa ainda escolhe.
+    this.plotGroup = null;
+    this.groupCellFree = null;
+    this.onGroupMove = null;
     // Canteiros na fila do fazendeiro: "coluna:linha" -> semente ou null (colheita).
     this.queuedPlots = new Map();
     // Menor que 1 deixa o fazendeiro mais rápido quando há fila.
@@ -524,7 +529,7 @@ export class FarmRenderer {
       this.gesture = { type, plotIndex, task, lastX: point.x, lastY: point.y, pointerId: e.pointerId };
     } else if (this.pointers.size === 1) {
       // Preparando a terra, uma placa no caminho do dedo não abre a compra de terreno.
-      const landSide=this.state?.plotMode||this.itemGhost?null:this.landSignAt(point.x,point.y);
+      const landSide=this.state?.plotMode||this.itemGhost||this.plotGroup?null:this.landSignAt(point.x,point.y);
       if(landSide){const worldX=(point.x-this.camera.x)/this.camera.zoom,worldY=(point.y-this.camera.y)/this.camera.zoom;const sign=this.landSignPositions()[landSide];this.gesture={type:"land-sign",side:landSide,pointerId:e.pointerId,offsetX:sign.x-worldX,offsetY:sign.y-worldY};return;}
       if (this.armedFenceIndex !== null && this.armedFenceIndex !== undefined) {
         this.gesture = { type: "fence-armed-drag", fenceIndex: this.armedFenceIndex, pointerId: e.pointerId };
@@ -539,6 +544,12 @@ export class FarmRenderer {
         this.updatePlotPreview(point.x, point.y);
       } else if (this.itemGhost) {
         this.gesture = { type: "item-placement", pointerId: e.pointerId };
+      } else if (this.plotGroup?.move) {
+        this.gesture = { type: "group-drag", pointerId: e.pointerId };
+        this.holdGroup(point);
+      } else if (this.plotGroup) {
+        const touched = this.plotAt(point.x, point.y), plotIndex = touched === -1 ? this.plantAt(point.x, point.y) : touched;
+        this.gesture = { type: "plot-select-pending", plotIndex, pointerId: e.pointerId, task: "select" };
       } else {
       this.selectedTreeIndex=null;
       // Um bicho atacando recebe o toque antes de tudo: é preciso ser rápido.
@@ -729,6 +740,7 @@ export class FarmRenderer {
     else if (gesture.type === "fence-armed-drag") this.updateFenceMovePreview(x, y);
     else if (gesture.type === "fence-placement") this.updateFencePreview(x, y);
     else if (gesture.type === "item-placement") this.moveItemGhost(x, y, true);
+    else if (gesture.type === "group-drag") this.dragGroup(point);
     else if (gesture.type === "cooler-drag") {
       const worldX = (x - this.camera.x) / this.camera.zoom + gesture.offsetX, worldY = (y - this.camera.y) / this.camera.zoom + gesture.offsetY;
       // O ponto de apoio fica no meio da célula, meia altura abaixo do canto dela.
@@ -781,7 +793,7 @@ export class FarmRenderer {
       if (gesture.type === "plot-placement") {
         this.preparePath({ x: point.x + shiftX, y: point.y + shiftY }, point);
         this.updatePlotPreview(point.x, point.y);
-      }
+      } else if (gesture.type === "plot-pick") this.sweep({ x: point.x + shiftX, y: point.y + shiftY }, point, gesture.task);
       this.carry();
       this.draw();
     };
@@ -809,10 +821,10 @@ export class FarmRenderer {
     if (this.pointers.size === 1 && distanceFromStart > 10 && ["plot-select-pending", "threat-tap"].includes(this.gesture?.type) && this.gesture.task) {
       clearTimeout(this.gesture.holdTimer);
       this.selectedPlotIndex = null;
-      this.gesture = { type: "plot-sweep", task: this.gesture.task, pointerId: e.pointerId };
+      this.gesture = { type: this.gesture.task === "select" ? "plot-pick" : "plot-sweep", task: this.gesture.task, pointerId: e.pointerId };
       this.sweep({ x: p.startX - rect.left, y: p.startY - rect.top }, p, this.gesture.task);
     }
-    if (this.gesture?.type === "plot-sweep") this.sweep(p, { x, y }, this.gesture.task);
+    if (["plot-sweep", "plot-pick"].includes(this.gesture?.type)) this.sweep(p, { x, y }, this.gesture.task);
 
     // O primeiro toque apenas seleciona. O movimento da câmera continua
     // disponível até que o jogador toque novamente no mesmo objeto.
@@ -824,6 +836,8 @@ export class FarmRenderer {
         this.gesture?.type !== "fence-armed-drag" &&
         this.gesture?.type !== "plot-drag" &&
         this.gesture?.type !== "plot-sweep" &&
+        this.gesture?.type !== "plot-pick" &&
+        this.gesture?.type !== "group-drag" &&
         this.gesture?.type !== "animal-select-pending" &&
         this.gesture?.type !== "animal-press-pending" &&
         this.gesture?.type !== "animal-drag" &&
@@ -949,6 +963,7 @@ export class FarmRenderer {
         const [id, point] = [...this.pointers.entries()][0], rect = this.canvas.getBoundingClientRect();
         Object.assign(finishedGesture, { pointerId: id, lifted: false, handed: true });
         this.pointers.set(id, { ...point, startX: point.x + rect.left, startY: point.y + rect.top });
+        if (finishedGesture.type === "group-drag") this.holdGroup(point);
       }
       if (this.pointers.size > 1) this.startPinch();
     } else if (this.pointers.size > 1) this.startPinch();
@@ -959,8 +974,8 @@ export class FarmRenderer {
       this.pointers.set(remaining[0], remaining[1]);
     } else if (this.pointers.size === 0) {
       this.gesture = null;
-      if(finishedGesture?.type==="plot-sweep"){
-        // As tarefas já foram para a fila durante o gesto.
+      if(["plot-sweep","plot-pick","group-drag"].includes(finishedGesture?.type)){
+        // Tudo já foi feito durante o gesto.
       } else if (finishedGesture?.type === "item-placement") {
         if (!p.moved) this.moveItemGhost(p.x, p.y);
       } else if (finishedGesture?.type === "cooler-collect") {
@@ -1106,6 +1121,36 @@ export class FarmRenderer {
   }
 
   updatePlotMovePreview(screenX,screenY){const tile=this.findTile(screenX,screenY);this.plotMovePreview=tile?{col:tile.col,row:tile.row}:null;this.draw();}
+
+  /** Espaço em que o canteiro aparece: o do grupo que está sendo levado acompanha o dedo. */
+  shownCell(plot) {
+    const { plots, move } = this.plotGroup || {};
+    return move && plots.has(plot) ? { col: plot.col + move.col, row: plot.row + move.row } : plot;
+  }
+
+  /** Ponto da grade, com frações, sob o ponto da tela. */
+  gridPoint({ x, y }) {
+    return this.screenToGrid((x - this.camera.x) / this.camera.zoom, (y - this.camera.y) / this.camera.zoom);
+  }
+
+  /** Marca onde o dedo pegou o grupo: ele anda junto, sem pular para baixo do dedo. */
+  holdGroup(point) {
+    const { col, row } = this.gridPoint(point), { move } = this.plotGroup;
+    this.gesture.hold = { col: col - move.col, row: row - move.row };
+  }
+
+  /** Leva o grupo com o dedo, sem deixar nenhum canteiro sair do terreno. */
+  dragGroup(point) {
+    const { hold } = this.gesture, at = this.gridPoint(point), { plots, move } = this.plotGroup, { cols, rows, left, top } = this.gridSize();
+    const inside = (key, wanted, before, size) => {
+      const places = [...plots].map(plot => plot[key]);
+      return Math.max(-before - Math.min(...places), Math.min(size - before - 1 - Math.max(...places), wanted));
+    };
+    const col = inside("col", Math.round(at.col - hold.col), left, cols), row = inside("row", Math.round(at.row - hold.row), top, rows);
+    if (col === move.col && row === move.row) return;
+    this.plotGroup.move = { col, row };
+    this.onGroupMove?.();
+  }
 
   updatePlotPreview(screenX,screenY) {
     if(!this.state?.plotMode)return;
@@ -1423,8 +1468,9 @@ export class FarmRenderer {
     this.state.plots
       .map((plot, index) => ({ plot, index }))
       .filter(({ index }) => !(this.gesture?.type === "plot-drag" && this.gesture.plotIndex === index))
-      .sort((a, b) => (a.plot.col + a.plot.row) - (b.plot.col + b.plot.row))
-      .forEach(({ plot }) => this.drawPlot(c, isoToScreen(plot.col + left, plot.row + top, this.origin.x, this.origin.y, this.tileW, this.tileH), plot));
+      .map(({ plot }) => ({ plot, cell: this.shownCell(plot) }))
+      .sort((a, b) => (a.cell.col + a.cell.row) - (b.cell.col + b.cell.row))
+      .forEach(({ plot, cell }) => this.drawPlot(c, isoToScreen(cell.col + left, cell.row + top, this.origin.x, this.origin.y, this.tileW, this.tileH), plot));
 
     this.inScenery(c, view => this.sky.drawRipples(c, view));
 
@@ -1494,7 +1540,7 @@ export class FarmRenderer {
     // Plantas altas escondem o que está atrás delas, então entram na mesma fila.
     this.state.plots.forEach((plot,index)=>{
       if(!plot.crop||(this.gesture?.type==="plot-drag"&&this.gesture.plotIndex===index))return;
-      const col=plot.col+left,row=plot.row+top;
+      const cell=this.shownCell(plot),col=cell.col+left,row=cell.row+top;
       // A pequena sobra deixa o personagem entre as folhas quando ele está neste canteiro.
       addLayer(this.tileGround(col,row).y+0.01,()=>this.drawPlant(c,this.plotSoil(col,row),plot),"plant");
     });
@@ -1573,7 +1619,7 @@ export class FarmRenderer {
     // A noite e a chuva escurecem tudo até aqui. Avisos, balões e realces vêm depois e
     // continuam claros.
     this.drawWeatherLight(c);
-    this.drawQueueMarks(c);
+    if (this.plotGroup) this.drawGroupMarks(c); else this.drawQueueMarks(c);
 
     if(this.fishing?.phase==="bite")this.atLake(c,()=>this.lake.drawBite(c,this.fishing.bobber));
 
@@ -1755,20 +1801,37 @@ export class FarmRenderer {
    */
   drawQueueMarks(c) {
     if (!this.queuedPlots.size) return;
+    this.markPlots(c, this.state.plots.filter(plot => this.queuedPlots.has(`${plot.col}:${plot.row}`)), { line: "rgba(255, 246, 200, 0.75)", width: 1.6 });
+  }
+
+  /** Os canteiros escolhidos; sendo levados, verde onde cabem e vermelho onde o espaço está ocupado. */
+  drawGroupMarks(c) {
+    const { plots, move } = this.plotGroup;
+    if (!move) { this.markPlots(c, [...plots], { line: "#fff6a8", width: 2.6, fill: "rgba(255, 246, 168, 0.3)" }); return; }
+    const fits = [], blocked = [];
+    for (const plot of plots) {
+      const { col, row } = this.shownCell(plot);
+      (this.groupCellFree?.(col, row) === false ? blocked : fits).push(plot);
+    }
+    this.markPlots(c, fits, { line: "#c9f58f", width: 2.6, fill: "rgba(160, 230, 90, 0.22)", check: false });
+    this.markPlots(c, blocked, { line: "#ff6b57", width: 3, fill: "rgba(235, 60, 40, 0.45)", check: false });
+  }
+
+  markPlots(c, plots, { line, width, fill = null, check = true }) {
     const { left, top } = this.gridSize(), s = this.scale, w = this.tileW * 0.43, h = this.tileH * 0.41;
-    const marked = this.state.plots.filter(plot => this.queuedPlots.has(`${plot.col}:${plot.row}`))
-      .map(plot => this.plotSoil(plot.col + left, plot.row + top));
+    const marked = plots.map(plot => this.shownCell(plot)).map(cell => this.plotSoil(cell.col + left, cell.row + top));
     c.save();
     c.lineJoin = c.lineCap = "round";
-    c.strokeStyle = "rgba(255, 246, 200, 0.75)";
-    c.lineWidth = 1.6 * s;
+    c.strokeStyle = line;
+    c.lineWidth = width * s;
     c.beginPath();
     for (const { x, y } of marked) {
       c.moveTo(x, y - h); c.lineTo(x + w, y); c.lineTo(x, y + h); c.lineTo(x - w, y); c.closePath();
     }
+    if (fill) { c.fillStyle = fill; c.fill(); }
     c.stroke();
     // O sinal fica no canto da frente do canteiro, longe do fruto.
-    for (const { x, y } of marked) {
+    if (check) for (const { x, y } of marked) {
       const cy = y + h * 0.62;
       c.beginPath();
       c.arc(x, cy, 6.2 * s, 0, Math.PI * 2);
@@ -1806,7 +1869,7 @@ export class FarmRenderer {
   /** A árvore também, quando esconde o personagem ou enquanto a pessoa escolhe um lugar no terreno. */
   treeAlpha(foot, tree) {
     let target = 1;
-    if (this.itemGhost || this.state.plotMode || this.state.fenceMode) target = 0.45;
+    if (this.itemGhost || this.plotGroup || this.state.plotMode || this.state.fenceMode) target = 0.45;
     else if (this.state.player && growthLeft(tree) < CONFIG.items[tree.type].tree.growth * 0.75) {
       const { left, top } = this.gridSize(), { player } = this.state, s = this.scale;
       const feet = this.tileGround(player.col + left, player.row + top), ahead = foot.y - feet.y;
@@ -1892,7 +1955,7 @@ export class FarmRenderer {
     if (lake) this.atLake(c, () => this.lake.drawNight(c, sky.night, sky.grey, this.fishing, sky.halo));
     for (const plot of this.state.plots) {
       if (!plotReady(plot) || (this.gesture?.type === "plot-drag" && this.state.plots[this.gesture.plotIndex] === plot)) continue;
-      const soil = this.plotSoil(plot.col + left, plot.row + top);
+      const cell = this.shownCell(plot), soil = this.plotSoil(cell.col + left, cell.row + top);
       this.plants.drawSparkles(c, soil.x, soil.y, this.scale, plot);
     }
   }

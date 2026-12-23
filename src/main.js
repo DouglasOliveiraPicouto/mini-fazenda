@@ -255,6 +255,7 @@ function setPlotMode(on){
   showPlotBar();
 }
 function togglePlotMode(){
+  finishGroup();
   cancelItemPlacement();
   hideItemActions();
   closeSeedPicker();
@@ -293,10 +294,10 @@ function insideFarm(col,row){
   const {cols,rows,left,top}=renderer.gridSize();
   return col>=-left&&row>=-top&&col<cols-left&&row<rows-top;
 }
-/** Por que o espaço não está livre; `self` é o item que está mudando de lugar. */
-function plotCellBlocker(col,row,self=null){
+/** Por que o espaço não está livre; `self` é o item e `moving`, os canteiros que estão mudando de lugar. */
+function plotCellBlocker(col,row,self=null,moving=null){
   if(!insideFarm(col,row))return "Escolha um espaço dentro da fazenda.";
-  if(state.plots.some(plot=>plot.col===col&&plot.row===row))return "Já existe um canteiro nesse espaço.";
+  if(state.plots.some(plot=>plot.col===col&&plot.row===row&&!moving?.has(plot)))return "Já existe um canteiro nesse espaço.";
   const animal=animalAt(col,row);
   if(animal)return `Tem ${CONFIG.animals[animal.type].one} nesse espaço. Mude de lugar primeiro.`;
   const cooler=state.dairyCooler;
@@ -528,6 +529,7 @@ function showFenceBar(){
 function startFences(kind){
   if(kind!=="gate"&&!styleStock(state,kind)){notify("Compre cercas primeiro.");return;}
   finishPlotMode();
+  finishGroup();
   cancelItemPlacement();
   closeSeedPicker();
   hideAnimalActions();
@@ -1014,6 +1016,7 @@ document.addEventListener("pointerdown",event=>{
   }
 });
 function showPlotActions(col,row,gesture="hold"){
+  if(renderer.plotGroup){togglePicked(state.plots.find(item=>item.col===col&&item.row===row));return;}
   if(gesture==="tap"){
     plotActions.hidden=true;
     selectedPlotPosition=null;
@@ -1053,6 +1056,100 @@ document.querySelector("#plotRemoveBtn").addEventListener("click",async()=>{
   persist();notify("Canteiro removido. O espaço voltou a ser gramado.");
 });
 document.querySelector("#plotCloseBtn").addEventListener("click",()=>{plotActions.hidden=true;selectedPlotPosition=null;renderer.selectedPlotIndex=null;renderer.setState(state);});
+
+/* Vários canteiros de uma vez: a pessoa escolhe com toques ou passando o dedo e depois leva ou
+   remove todos juntos. O grupo fica em renderer.plotGroup e não é guardado na fazenda. */
+const groupBar=document.querySelector("#groupBar");
+const plotCount=amount=>amount===1?"1 canteiro":`${amount} canteiros`;
+const groupBlocker=()=>{
+  const {plots}=renderer.plotGroup;
+  for(const plot of plots){const {col,row}=renderer.shownCell(plot),blocker=plotCellBlocker(col,row,null,plots);if(blocker)return blocker;}
+  return null;
+};
+function showGroupBar(){
+  const group=renderer.plotGroup;
+  groupBar.hidden=!group;
+  hint.hidden=!!group;
+  if(!group)return;
+  const {plots:{size},move}=group,moved=!!move&&!!(move.col||move.row),blocker=moved?groupBlocker():null;
+  document.querySelector("#groupLabel").textContent=!move
+    ? size?`${plotCount(size)} ${size===1?"escolhido":"escolhidos"}. Passe o dedo para escolher mais.`:"Toque ou passe o dedo nos canteiros."
+    : blocker?`Não cabe aqui. ${blocker}`
+    : moved?"Cabe aqui! Toque em Pronto.":`Arraste ${size===1?"o canteiro":`os ${size} canteiros`} para o novo lugar.`;
+  for(const id of ["groupMoveBtn","groupRemoveBtn","groupCloseBtn"])document.getElementById(id).hidden=!!move;
+  for(const id of ["groupPlaceBtn","groupBackBtn"])document.getElementById(id).hidden=!move;
+  document.querySelector("#groupMoveBtn").disabled=document.querySelector("#groupRemoveBtn").disabled=!size;
+  document.querySelector("#groupPlaceBtn").disabled=!moved||!!blocker;
+}
+function startGroup(plot){
+  closeSeedPicker();hideAnimalActions();hideItemActions();hideFenceActions();hideWitherBar();
+  renderer.selectedPlotIndex=renderer.armedPlotIndex=null;
+  renderer.plotGroup={plots:new Set([plot]),move:null};
+  showGroupBar();renderer.draw();
+}
+function finishGroup(){
+  if(!renderer.plotGroup)return;
+  renderer.plotGroup=null;
+  showGroupBar();renderer.draw();
+}
+/** Um toque escolhe ou tira da escolha; o dedo que passa só acrescenta. */
+function togglePicked(plot){
+  const {plots}=renderer.plotGroup;
+  if(!plot)return;
+  if(!plots.delete(plot))plots.add(plot);
+  showGroupBar();renderer.draw();
+}
+function pickPlot(plot){
+  const {plots}=renderer.plotGroup;
+  if(plots.has(plot))return;
+  plots.add(plot);
+  showGroupBar();
+}
+/** false: de volta à escolha, com os canteiros onde estavam. */
+function carryGroup(on){
+  if(!renderer.plotGroup)return;
+  renderer.plotGroup.move=on?{col:0,row:0}:null;
+  showGroupBar();renderer.draw();
+}
+function placeGroup(){
+  const {plots,move}=renderer.plotGroup||{};
+  if(!move)return;
+  // Um animal pode ter chegado ali enquanto o lugar era escolhido.
+  if(groupBlocker()){showGroupBar();return;}
+  // As tarefas da fila contam pelo espaço: vão junto com os canteiros.
+  const tasks=[activeFarmAction,...actionQueue].filter(Boolean),spots=new Set([...plots].map(plot=>`${plot.col}:${plot.row}`));
+  for(const task of tasks)if(isPlotAction(task)&&spots.has(farmActionKey(task))){task.col+=move.col;task.row+=move.row;}
+  queuedFarmKeys.clear();
+  for(const task of tasks)queuedFarmKeys.add(farmActionKey(task));
+  for(const plot of plots){plot.col+=move.col;plot.row+=move.row;}
+  finishGroup();showQueuedPlots();
+  sound.play("colocar");
+  persist();
+  notify(plots.size===1?"Canteiro no lugar novo!":`${plots.size} canteiros no lugar novo!`);
+}
+async function removeGroup(){
+  const group=renderer.plotGroup;
+  if(!group?.plots.size)return;
+  const {size}=group.plots,planted=[...group.plots].filter(plot=>plot.crop).length;
+  const loss=!planted?"":size===1?" A plantação dele também será apagada.":planted===size?" As plantações deles também serão apagadas.":` ${planted===1?"1 tem plantação, que também será apagada":`${planted} têm plantação, que também será apagada`}.`;
+  if(!await ask(`Remover ${plotCount(size)}?${loss}`,"Remover"))return;
+  // A pergunta não para o jogo: a escolha pode ter acabado enquanto isso.
+  if(renderer.plotGroup!==group)return;
+  state.plots=state.plots.filter(plot=>!group.plots.has(plot));
+  finishGroup();
+  persist();
+  notify(size===1?"Canteiro removido. O espaço voltou a ser gramado.":`${size} canteiros removidos. O espaço voltou a ser gramado.`);
+}
+document.querySelector("#plotGroupBtn").addEventListener("click",()=>{
+  const plot=selectedPlotPosition&&state.plots.find(({col,row})=>col===selectedPlotPosition.col&&row===selectedPlotPosition.row);
+  plotActions.hidden=true;selectedPlotPosition=null;
+  if(plot)startGroup(plot);
+});
+document.querySelector("#groupMoveBtn").addEventListener("click",()=>carryGroup(true));
+document.querySelector("#groupBackBtn").addEventListener("click",()=>carryGroup(false));
+document.querySelector("#groupPlaceBtn").addEventListener("click",placeGroup);
+document.querySelector("#groupRemoveBtn").addEventListener("click",removeGroup);
+document.querySelector("#groupCloseBtn").addEventListener("click",finishGroup);
 
 document.querySelector("#plotDoneBtn").addEventListener("click",finishPlotMode);
 document.querySelector("#plotUndoBtn").addEventListener("click",undoPlotStroke);
@@ -1222,6 +1319,7 @@ function freeItemCell(type){
  */
 function startItemPlacement({type,flip,item=null,stay=false}){
   finishPlotMode();
+  finishGroup();
   closeSeedPicker();
   hideAnimalActions();
   hideItemActions();
@@ -1759,7 +1857,7 @@ const WINDOW_OPEN="dialog[open],.character-choice:not([hidden]),.opening:not([hi
 function offerGift(){
   if(!giftOffer||guide.active||document.querySelector(WINDOW_OPEN))return;
   giftOffer=false;
-  const busy=lakeTrip||activeFarmAction||seedPicker.open||state.plotMode||state.fenceMode||renderer.itemGhost||selectedItem||selectedAnimal;
+  const busy=lakeTrip||activeFarmAction||seedPicker.open||state.plotMode||state.fenceMode||renderer.itemGhost||renderer.plotGroup||selectedItem||selectedAnimal;
   if(!busy&&document.body.classList.contains("mobile-view-farm")&&giftStatus(state)==="ready")giftPanel.open();
 }
 /** Depois que a conta respondeu, para não oferecer o que já foi aberto em outro aparelho. */
@@ -1768,10 +1866,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout
 
 renderer.sweepTask=plot=>plotReady(plot)?"harvest":!plot.crop&&armedSeed?"plant":null;
 renderer.onPlotSweep=(plot,task)=>{
-  if(task==="plant")plantSeed(plot);
+  if(task==="select")pickPlot(plot);
+  else if(task==="plant")plantSeed(plot);
   else if(plotReady(plot))queueFarmAction({type:"harvest",col:plot.col,row:plot.row});
 };
 renderer.plotCellFree=(col,row)=>!plotCellBlocker(col,row);
+renderer.groupCellFree=(col,row)=>!plotCellBlocker(col,row,null,renderer.plotGroup.plots);
+renderer.onGroupMove=showGroupBar;
 renderer.itemCellFree=(col,row)=>!itemSpotBlocker(renderer.itemGhost.type,col,row,renderer.itemGhost.item);
 renderer.itemCellEmpty=(col,row)=>!plotCellBlocker(col,row,renderer.itemGhost.item);
 renderer.onItemTap=showItemActions;
@@ -1843,7 +1944,7 @@ function lakeWindow(){
 function goFishing(){
   if(lakeTrip)return;
   if(renderer.dangers.visit){notify("Primeiro cuide do bicho que está na fazenda!");return;}
-  finishPlotMode();cancelItemPlacement();finishFences();closeSeedPicker();hideAnimalActions();hideItemActions();hideFenceActions();
+  finishPlotMode();finishGroup();cancelItemPlacement();finishFences();closeSeedPicker();hideAnimalActions();hideItemActions();hideFenceActions();
   lakeTrip=true;
   const spot=renderer.pierTip();
   hint.hidden=true;
@@ -1906,7 +2007,7 @@ document.querySelector("#fillLakeBtn").addEventListener("click",()=>{
 renderer.onPlotStrokeEnd=finishPlotStroke;
 renderer.measureBar=()=>{
   const canvas=renderer.canvas.getBoundingClientRect();
-  const bar=[plotBar,fenceBar,itemPlaceBar].find(bar=>!bar.hidden)?.getBoundingClientRect();
+  const bar=[plotBar,fenceBar,itemPlaceBar,groupBar].find(bar=>!bar.hidden)?.getBoundingClientRect();
   return bar?.height&&bar.top>canvas.top+canvas.height/2?bar.top-canvas.top:Infinity;
 };
 renderer.onGroundTap=()=>{if(seedPicker.open)closeSeedPicker();};
@@ -1976,6 +2077,7 @@ function setMobileView(view){
   if(view!=="farm"){
     if(seedPicker.open)closeSeedPicker();
     finishPlotMode();
+    finishGroup();
     cancelItemPlacement();
     hideAnimalActions();
     hideItemActions();
@@ -2032,6 +2134,7 @@ function closeFront(){
   else if(renderer.itemGhost)cancelItemPlacement();
   else if(state.fenceMode)finishFences();
   else if(state.plotMode)finishPlotMode();
+  else if(renderer.plotGroup)renderer.plotGroup.move?carryGroup(false):finishGroup();
   else if(seedPicker.open)closeSeedPicker();
   else if(!witherBar.hidden)hideWitherBar();
   else if(plotActions.hidden&&fenceActions.hidden&&!selectedAnimal&&!selectedItem)leaveFullscreen();
@@ -2052,7 +2155,7 @@ const guide=createGuide({
   getState:()=>state,renderer,
   armedSeed:()=>armedSeed,
   queued:plot=>queuedFarmKeys.has(`${plot.col}:${plot.row}`),
-  paused:()=>!state.character||visitView.open||lakeTrip||!!renderer.drive||state.plotMode||state.fenceMode||!!renderer.itemGhost||!landConfirm.hidden||!!document.querySelector(WINDOW_OPEN),
+  paused:()=>!state.character||visitView.open||lakeTrip||!!renderer.drive||state.plotMode||state.fenceMode||!!renderer.itemGhost||!!renderer.plotGroup||!landConfirm.hidden||!!document.querySelector(WINDOW_OPEN),
   save:()=>saveGame(state),
   gift:()=>giftStatus(state)==="ready",
   onEnd(openGift){
