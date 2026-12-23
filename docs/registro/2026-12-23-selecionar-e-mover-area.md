@@ -1,10 +1,21 @@
 # Selecionar uma área e mover tudo junto
 
 - **Quem:** Claude
-- **Situação:** em andamento
+- **Situação:** pronto
 - **Objetivo:** o Douglas quer marcar um curral pronto (cercas, porteira, vacas, boi, cocho e telheiro) e arrastar tudo de uma vez para outro lugar, do jeito que está.
-- **Arquivos:** `src/game/area.js` (novo), `src/ui/areaBar.js` (novo), `src/main.js` (ligação dos botões), `src/game/farm.js` (toque e desenho da área), `index.html`, `styles/game.css`
-- **O que mudou:** ainda nada
-- **Decisões:** a seleção de canteiros que já existe (`renderer.plotGroup`) fica como está, porque a plantadeira por partes (PR 105) mexe ali perto.
-- **Testado:** ainda nada
-- **O que falta:** fazer, testar e entregar
+- **Arquivos:** `src/game/area.js` e `src/ui/areaBar.js` (novos), `src/main.js`, `src/game/farm.js`, `index.html`, `styles/game.css`
+- **O que mudou:**
+  - Botão novo na coluna da direita da fazenda, e **Selecionar** na barra da cerca. Passar o dedo marca uma área, e um toque põe ou tira uma coisa só. Dois dedos continuam dando zoom.
+  - Vão juntos: cercas, porteiras, animais, itens, construções, resfriador e canteiros, com a plantação e as tarefas da fila.
+  - Arrastar a partir da escolha, ou tocar em Mover, leva tudo. Fica verde onde cabe e vermelho onde o espaço está ocupado. Só muda de verdade em Pronto; Voltar e Esc desfazem.
+  - Com o celular deitado, os botões da direita que não cabem formam uma segunda coluna. Antes, os últimos saíam da tela.
+  - Nenhum campo novo em `state`: a escolha fica em `renderer.area` e não é salva.
+- **Decisões:**
+  - As cercas em volta da área marcada também vêm, mesmo que o dedo passe só por dentro do curral.
+  - Conta o lugar do animal (`animal.col` e `animal.row`), e não onde ele está passeando. Durante a seleção, todos voltam para o lugar deles.
+  - Se já existe uma cerca na mesma borda do lugar novo, ela volta para a Loja, como ao mudar uma cerca só.
+  - Enquanto a pessoa escolhe, nenhum bicho ataca, como ao posicionar um item.
+  - O desenho troca as posições só durante o quadro (`shownMoved`), para o jogo nunca salvar no meio do arrasto.
+  - "Selecionar vários" do canteiro (`renderer.plotGroup`) continua como estava, porque também remove canteiros e a plantadeira por partes (PR 105) mexe ali perto.
+- **Testado:** em Chromium simulando celular em pé e deitado, e no computador com o mouse: marcar e mover um curral 4 × 4 com porteira, duas vacas, boi, cocho, telheiro e canteiro plantado; vaca prenhe e boi continuam ao lado; lugar ocupado; Voltar e Esc; beirada do terreno; cerca repetida; colheita na fila de um canteiro que mudou; pinça no meio da marcação; reabrir o jogo; plantar, colher e abrir a Loja. Não foi testado no Safari nem em um celular de verdade.
+- **O que falta:** nada

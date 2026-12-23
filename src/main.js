@@ -10,6 +10,8 @@ import { giftStatus, prepareGift, takeGift } from "./systems/dailyGift.js";
 import { countMissions, prepareMissions, refreshMissions, takeMission } from "./systems/missions.js";
 import { countMedals, measureMedals, MEDALS, medalCount, prepareMedals, takeMedal, TIERS } from "./systems/medals.js";
 import { FarmRenderer } from "./game/farm.js";
+import { cellsOf, moveArea } from "./game/area.js";
+import { createAreaMode } from "./ui/areaBar.js";
 import { animalCellFree, animalReady, facesRight, findAnimalCell, isDry, milkWaiting, tendingCell } from "./game/animals.js";
 import { addStock, fenceLook, styled, styleOf, styleStock } from "./game/fences.js";
 import { ducklingsOf, followBroods, prepareBroods } from "./game/brood.js";
@@ -1244,6 +1246,7 @@ function startGroup(plot){
   showGroupBar();renderer.draw();
 }
 function finishGroup(){
+  areaMode.finish();
   if(!renderer.plotGroup)return;
   renderer.plotGroup=null;
   showGroupBar();renderer.draw();
@@ -2432,7 +2435,7 @@ let giftOffer=false;
 /** Janela que espera uma resposta, ou a abertura do jogo. */
 const WINDOW_OPEN="dialog[open],.character-choice:not([hidden]),.opening:not([hidden])";
 /** No meio de alguma coisa que uma janela atrapalharia. */
-const isBusy=()=>lakeTrip||activeFarmAction||seedPicker.open||state.plotMode||state.fenceMode||renderer.itemGhost||renderer.plotGroup||selectedItem||selectedAnimal;
+const isBusy=()=>lakeTrip||activeFarmAction||seedPicker.open||state.plotMode||state.fenceMode||renderer.itemGhost||renderer.plotGroup||renderer.area||selectedItem||selectedAnimal;
 function offerGift(){
   if(!giftOffer||guide.active||document.querySelector(WINDOW_OPEN))return;
   giftOffer=false;
@@ -2451,6 +2454,44 @@ renderer.onPlotSweep=(plot,task)=>{
 renderer.plotCellFree=(col,row)=>!plotCellBlocker(col,row);
 renderer.groupCellFree=(col,row)=>!plotCellBlocker(col,row,null,renderer.plotGroup.plots);
 renderer.onGroupMove=showGroupBar;
+/* Selecionar: marcar uma área, como um curral, e levar tudo o que está nela de uma vez.
+   As contas estão em src/game/area.js e os botões, em src/ui/areaBar.js. */
+const areaMode=createAreaMode({
+  renderer,getState:()=>state,
+  prepare(){
+    if(lakeTrip)stopFishing();
+    finishPlotMode();finishGroup();cancelItemPlacement();finishFences();closeSeedPicker();hideAnimalActions();hideItemActions();closeTrader();hideFenceActions();hideWitherBar();
+    renderer.selectedPlotIndex=renderer.armedPlotIndex=renderer.selectedAnimalIndex=null;renderer.selectedCooler=false;
+    setMobileView("farm");
+    hint.hidden=true;
+  },
+  onEnd(){hint.hidden=false;},
+  onPlace(area){
+    const {things,move}=area,tasks=[activeFarmAction,...actionQueue].filter(Boolean);
+    // As tarefas da fila vão junto: as dos canteiros contam pelo espaço.
+    const spots=new Set([...things].filter(thing=>state.plots.includes(thing)).map(({col,row})=>`${col}:${row}`));
+    for(const task of tasks)if(isPlotAction(task)?spots.has(farmActionKey(task)):things.has(task.item)||task.type==="cooler"&&things.has(state.dairyCooler)){task.col+=move.col;task.row+=move.row;}
+    const replaced=moveArea(state,area,renderer.gridSize());
+    queuedFarmKeys.clear();
+    for(const task of tasks)queuedFarmKeys.add(farmActionKey(task));
+    replaced.forEach(restock);
+    for(const thing of things)if(state.animals.includes(thing))renderer.strolls.settle(thing);
+    makeRoomForPlayer(things);
+    showQueuedPlots();
+    sound.play("colocar");
+    persist();
+    notify(replaced.length?`Tudo no lugar novo! ${replaced.length===1?"A cerca que estava ali voltou":`${replaced.length} cercas que estavam ali voltaram`} para a Loja.`:"Tudo no lugar novo!",replaced.length?3400:undefined);
+  }
+});
+/** Quem estava bem onde alguma coisa foi posta passa para o lado dela. */
+function makeRoomForPlayer(things){
+  if(renderer.playerMove)return;
+  const {left,top}=renderer.gridSize(),here={col:Math.round(state.player.col),row:Math.round(state.player.row)};
+  const covered=[...things].some(thing=>!("side" in thing)&&cellsOf(state,thing).some(({col,row})=>col===here.col&&row===here.row));
+  const free=covered&&renderer.playerCellBlocked(here.col,here.row,left,top)?renderer.nearestFreeCell(here):null;
+  if(free)state.player={...state.player,...free};
+}
+document.querySelectorAll("[data-start-area]").forEach(button=>button.addEventListener("click",areaMode.start));
 renderer.itemCellFree=(col,row)=>!itemSpotBlocker(renderer.itemGhost.type,col,row,renderer.itemGhost.item);
 renderer.itemCellEmpty=(col,row)=>!plotCellBlocker(col,row,renderer.itemGhost.item);
 renderer.isTending=animal=>[activeFarmAction,...actionQueue].some(task=>task&&(task.item===animal||task.type==="milk"&&state.animals[task.animalIndex]===animal));
@@ -2611,7 +2652,7 @@ document.querySelector("#fillLakeBtn").addEventListener("click",()=>{
 renderer.onPlotStrokeEnd=finishPlotStroke;
 renderer.measureBar=()=>{
   const canvas=renderer.canvas.getBoundingClientRect();
-  const bar=[plotBar,fenceBar,itemPlaceBar,groupBar].find(bar=>!bar.hidden)?.getBoundingClientRect();
+  const bar=[plotBar,fenceBar,itemPlaceBar,groupBar,areaMode.bar].find(bar=>!bar.hidden)?.getBoundingClientRect();
   return bar?.height&&bar.top>canvas.top+canvas.height/2?bar.top-canvas.top:Infinity;
 };
 renderer.onGroundTap=()=>{if(seedPicker.open)closeSeedPicker();};
@@ -2740,6 +2781,7 @@ function closeFront(){
   else if(renderer.itemGhost)cancelItemPlacement();
   else if(state.fenceMode)finishFences();
   else if(state.plotMode)finishPlotMode();
+  else if(areaMode.open)areaMode.back();
   else if(renderer.plotGroup)renderer.plotGroup.move?carryGroup(false):finishGroup();
   else if(seedPicker.open)closeSeedPicker();
   else if(!witherBar.hidden)hideWitherBar();
@@ -2761,7 +2803,7 @@ const guide=createGuide({
   getState:()=>state,renderer,
   armedSeed:()=>armedSeed,
   queued:plot=>queuedFarmKeys.has(`${plot.col}:${plot.row}`),
-  paused:()=>!state.character||visitView.open||lakeTrip||!!renderer.drive||state.plotMode||state.fenceMode||!!renderer.itemGhost||!!renderer.plotGroup||!landConfirm.hidden||!!document.querySelector(WINDOW_OPEN),
+  paused:()=>!state.character||visitView.open||lakeTrip||!!renderer.drive||state.plotMode||state.fenceMode||!!renderer.itemGhost||!!renderer.plotGroup||!!renderer.area||!landConfirm.hidden||!!document.querySelector(WINDOW_OPEN),
   save:()=>saveGame(state),
   gift:()=>giftStatus(state)==="ready",
   onEnd(openGift){
