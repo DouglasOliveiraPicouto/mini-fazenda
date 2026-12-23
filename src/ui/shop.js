@@ -212,7 +212,7 @@ function coolerCard(state) {
   const locked = !cooler && !isUnlocked(state, "equipment", "cooler");
   return card({
     art: picture("cooler"), name, text: "Guarda sozinho o leite das vacas, até 50.", locked,
-    actions: cooler ? doneLabel(cooler.installed ? "Na fazenda" : "Falta instalar")
+    actions: cooler ? doneLabel("Na fazenda")
       : locked ? lockedLabel("equipment", "cooler") : priceButton(state, "buyDairyCooler", "", price, `Comprar ${name}`)
   });
 }

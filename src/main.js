@@ -457,7 +457,12 @@ function queueCowMilk(index){
     notify(animal.pregnantUntil?"Ela vai dar leite quando o bezerro nascer. 🍼":"Esta vaca só dá leite depois de ter um bezerro. Coloque um boi ao lado dela. 🐂",3400);
     return;
   }
-  if(state.dairyCooler?.installed){transferReadyMilk();notify("O leite está sendo armazenado automaticamente no resfriador. 🥛");return;}
+  if(state.dairyCooler?.installed){
+    transferReadyMilk();
+    const kept=Math.floor(state.dairyCooler.milk);
+    notify(kept>=50?"O resfriador está cheio, com 50 leites. Toque nele para recolher. 🥛":`O leite vai sozinho para o resfriador, que tem ${kept} de 50. O próximo sai em ${formatTime(Math.max(1,(animal.milkReadyAt-Date.now())/1000))}. 🥛`,3400);
+    return;
+  }
   const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now+milkTime(state);
   if(now<readyAt){notify(`O leite ficará pronto em ${formatTime((readyAt-now)/1000)}. 🥛`);return;}
   queueFarmAction({type:"milk",animalIndex:index,...tendingSpot(animal,index)});
@@ -477,12 +482,31 @@ function buyDairyCooler(){
   if(state.dairyCooler){notify("Você já possui um resfriador de leite.");return;}
   if(lockedByLevel("equipment","cooler"))return;
   if(state.coins<cost){notify("Moedas insuficientes para comprar o resfriador.");return;}
+  const cell=freeItemCell("cooler");
+  if(!cell){notify("Não há espaço livre para o resfriador. Compre mais terreno.",2600);return;}
   state.coins-=cost;
-  state.dairyCooler={col:0,row:5,installed:false,milk:0};
+  state.dairyCooler={...cell,installed:true,milk:0};
+  makeRoomForPlayer([state.dairyCooler]);
   renderer.selectCooler(false);
-  notify("Resfriador comprado! Toque nele e arraste.");
+  sound.play("colocar");
+  notify("Resfriador na fazenda! O leite das vacas já vai sozinho para ele. Para mudar de lugar, toque nele e arraste. 🥛",3400);
   persist();
   setMobileView("farm");
+}
+/** Antes, o resfriador só funcionava depois de arrastado, sem avisar. Os que ficaram esperando passam a funcionar. */
+function settleCooler(){
+  const cooler=state.dairyCooler;
+  if(!cooler||cooler.installed)return;
+  state.dairyCooler=null;
+  const cell=plotCellBlocker(Math.round(cooler.col),Math.round(cooler.row))&&freeItemCell("cooler");
+  state.dairyCooler=Object.assign(cooler,cell||{},{installed:true});
+  makeRoomForPlayer([cooler]);
+}
+/** Por que não há leite para recolher no resfriador. */
+function emptyCoolerNote(){
+  const next=Math.min(...state.animals.filter(animal=>animal.type==="cow"&&!isDry(animal)).map(cow=>cow.milkReadyAt));
+  return Number.isFinite(next)?`O resfriador está vazio. O próximo leite chega em ${formatTime(Math.max(1,(next-Date.now())/1000))}. 🥛`
+    :"O resfriador está vazio, porque nenhuma vaca está dando leite. A vaca dá leite quando tem bezerro. 🐂";
 }
 /** A ponte já tem lugar certo: a tela vai até o lago para mostrar como ficou. */
 function buyBridge(){
@@ -512,7 +536,7 @@ function transferReadyMilk(){
 function collectCoolerMilk(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
   transferReadyMilk();const amount=Math.max(0,Math.floor(Number(cooler.milk)||0));
-  if(!amount){notify("O resfriador ainda não tem leite armazenado.");return;}
+  if(!amount){notify(emptyCoolerNote(),3400);return;}
   cooler.milk=0;state.inventory.milk=(state.inventory.milk||0)+amount;did("milk","milk",amount);sound.play("recolher");persist();notify(`${amount} ${amount===1?"leite recolhido":"leites recolhidos"} do resfriador! 🥛`);
 }
 /** Espaço livre mais perto do fazendeiro, ao lado de um objeto da fazenda. */
@@ -534,7 +558,7 @@ function cellBeside(object){
 function queueCoolerCollection(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
   transferReadyMilk();
-  if(Math.max(0,Math.floor(Number(cooler.milk)||0))<=0){notify("O resfriador ainda não tem leite armazenado.");return;}
+  if(Math.max(0,Math.floor(Number(cooler.milk)||0))<=0){notify(emptyCoolerNote(),3400);return;}
   const destination=cellBeside(cooler);
   if(!destination){notify("Não foi possível chegar até o resfriador.");return;}
   queueFarmAction({type:"cooler",col:destination.col,row:destination.row});
@@ -544,7 +568,7 @@ function moveCooler(position){
   const {cols,rows,left,top}=renderer.gridSize();const gridCol=Math.round(position.col),gridRow=Math.round(position.row),col=gridCol-left,row=gridRow-top;
   const blocked=gridCol<0||gridRow<0||gridCol>=cols||gridRow>=rows||state.plots.some(p=>p.col===col&&p.row===row)||itemOnCell(state,col,row)||renderer.playerCellBlocked(gridCol,gridRow,left,top);
   if(blocked){notify("Esse espaço está ocupado. Escolha um local livre.");return;}
-  cooler.col=col;cooler.row=row;cooler.installed=true;sound.play("colocar");renderer.selectCooler(false);persist();notify("Resfriador instalado! O leite será armazenado automaticamente. 🥛");
+  cooler.col=col;cooler.row=row;cooler.installed=true;sound.play("colocar");renderer.selectCooler(false);persist();notify("Resfriador no lugar novo! 🥛");
 }
 async function buyAnimal(type){
   if(lockedByLevel("animals",type))return;
@@ -2972,7 +2996,7 @@ function followThunder(){
 function tick(){followWeather();followThunder();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followDucks();followWithering();offerGift();tellMilkRule();tellStall();tellGoals();followVisitor();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(stallPanel.open)stallPanel.update(state,selectedItem);if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);followMachine();followSilo();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
 function persistAndDraw(){saveGame(state);tick();}
 sound.follow(state); // o ponto de partida, sem som
-followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();showVisitor(false);setInterval(persistAndDraw,1000);
+followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleCooler();settleAnimals();settlePlayer();showVisitor(false);setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 async function resetFarm(){
   if(!await ask(`Tem certeza de que deseja recomeçar? Todo o progresso salvo ${cloud.view.phase==="in"?"neste aparelho e na sua conta ":""}será perdido, mas suas árvores e coqueiros permanecerão na fazenda.`,"Recomeçar"))return;
