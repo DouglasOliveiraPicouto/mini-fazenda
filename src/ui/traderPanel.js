@@ -17,11 +17,12 @@ export function createTraderPanel(root, { onBuy, onClose }) {
 
   function card(state, { group, key, entry, left }) {
     const { name, price, emoji, seconds, sell, text } = entry, seed = group === "crops", own = seed && state.seeds[key] || 0;
+    const many = left > 1 ? Math.min(MANY, left) : MANY;
     const buy = (amount, label) => `<button type="button" data-buy="${key}" data-amount="${amount}" aria-label="Comprar ${seed ? `${amount} de ` : ""}${name} por ${price * amount} moedas"${left < amount || state.coins < price * amount ? " disabled" : ""}>${label}</button>`;
     return `<div class="recipe"><span class="${seed ? "recipe-emoji" : "trader-art"}" aria-hidden="true">${seed ? emoji : decorPicture(key)}</span><b>${name}</b>
       <small>${seed ? `Cresce em ${formatTime(seconds).replace(" ", "\u00a0")}<br>Vende por ${sell}` : text}</small>
       <small class="stall-note">${left ? seed ? `Restam ${left}${own ? ` · tem\u00a0${own}` : ""}` : "Só 1 nesta visita" : "Acabou"}</small>
-      <span class="recipe-buttons${seed ? "" : " one"}">${buy(1, `${COIN} ${price}`)}${seed ? buy(MANY, `+${MANY}`) : ""}</span></div>`;
+      <span class="recipe-buttons${seed ? "" : " one"}">${buy(1, `${COIN} ${price}`)}${seed ? buy(many, `+${many}`) : ""}</span></div>`;
   }
 
   return {

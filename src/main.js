@@ -1944,11 +1944,21 @@ function tellMilkRule(){
    As regras estão em src/systems/trader.js. */
 const traderPanelElement=document.querySelector("#traderPanel"),traderBtn=document.querySelector("#traderBtn");
 let traderClock=false; // o site já disse que dia é hoje, ou não respondeu
+let lastBought=null; // enfeite comprado por último: escolhe o lugar depois da despedida
 let traderArrived=false; // falta contar que ele chegou
 const traderPanel=createTraderPanel(traderPanelElement,{
   onBuy(key,wanted){
     const bought=buyFromTrader(state,key,wanted),crop=CONFIG.crops[key];
     if(!bought)return;
+    if(state.trader.sold){
+      closeTrader();
+      persist();
+      if(!crop)lastBought=key;
+      renderer.showTrader();
+      const {when,from,to}=nextTrader(state);
+      notify(`Obrigado, você levou tudo! Volto ${when}, das ${from}h às ${to}h. Tchau! 👋`,6000);
+      return;
+    }
     if(crop){
       persist();
       notify(`${bought===1?"1 semente":`${bought} sementes`} de ${crop.name.toLowerCase()}! Plante como as outras. 🌱`,2600);
@@ -1961,7 +1971,7 @@ const traderPanel=createTraderPanel(traderPanelElement,{
   onClose:closeTrader
 });
 function openTrader(){
-  if(!traderHere(state)||lakeTrip)return;
+  if(!traderHere(state)||state.trader.sold||lakeTrip)return;
   finishPlotMode();finishGroup();cancelItemPlacement();finishFences();closeSeedPicker();hideAnimalActions();hideItemActions();hideFenceActions();hideWitherBar();
   state.trader.met=true;
   renderer.traderNews=traderArrived=false;
@@ -1978,11 +1988,18 @@ function closeTrader(){
 }
 /** moving: mostra a carroça chegando ou indo embora. */
 function showVisitor(moving){
-  const here=traderHere(state),left=moving&&!here&&renderer.trader.here;
+  const here=traderHere(state),{sold,met}=state.trader,left=moving&&!here&&!sold&&renderer.trader.here;
   renderer.trader.set(here,moving);
-  renderer.traderNews=here&&!state.trader.met;
-  traderBtn.hidden=!here;
+  if(here&&sold)renderer.trader.wave();
+  renderer.traderNews=here&&(sold||!met);
+  traderBtn.hidden=!here||sold;
   if(!here){traderArrived=false;closeTrader();}
+  if(!here&&lastBought){
+    const key=lastBought;
+    lastBought=null;
+    // Se a pessoa já foi fazer outra coisa, ele espera na Loja.
+    if(!isBusy()&&personIsFree()&&document.body.classList.contains("mobile-view-farm"))useStoredItem(key);
+  }
   if(left&&personIsFree()){
     const {when,from,to}=nextTrader(state);
     notify(`O vendedor viajante foi embora. Ele volta ${when}, das ${from}h às ${to}h. 🧳`,5000);
@@ -2377,11 +2394,12 @@ document.querySelector("#testGiftBtn").addEventListener("click",()=>{
 let giftOffer=false;
 /** Janela que espera uma resposta, ou a abertura do jogo. */
 const WINDOW_OPEN="dialog[open],.character-choice:not([hidden]),.opening:not([hidden])";
+/** No meio de alguma coisa que uma janela atrapalharia. */
+const isBusy=()=>lakeTrip||activeFarmAction||seedPicker.open||state.plotMode||state.fenceMode||renderer.itemGhost||renderer.plotGroup||selectedItem||selectedAnimal;
 function offerGift(){
   if(!giftOffer||guide.active||document.querySelector(WINDOW_OPEN))return;
   giftOffer=false;
-  const busy=lakeTrip||activeFarmAction||seedPicker.open||state.plotMode||state.fenceMode||renderer.itemGhost||renderer.plotGroup||selectedItem||selectedAnimal;
-  if(!busy&&document.body.classList.contains("mobile-view-farm")&&giftStatus(state)==="ready")giftPanel.open();
+  if(!isBusy()&&document.body.classList.contains("mobile-view-farm")&&giftStatus(state)==="ready")giftPanel.open();
 }
 /** Depois que a conta respondeu, para não oferecer o que já foi aberto em outro aparelho. */
 async function arrive(){await cloud.settled();giftOffer=traderClock=true;}
