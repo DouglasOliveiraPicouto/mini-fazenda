@@ -445,7 +445,7 @@ export const CONFIG = {
     scarecrow: { name: "Espantalho", level: 5, price: 150, text: "Afasta os corvos a até 3 espaços, e 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25, reach: 3 },
     coop: { name: "Galinheiro", level: 3, price: 150, text: "Vem vazio e abriga até 6 galinhas. Guarda até 10 ovos.", hens: 6, makes: { product: "egg", seconds: 240, max: 10 } },
     beehive: { name: "Colmeia", level: 7, price: 300, text: "Um pote de mel a cada 5 min. Guarda até 6.", makes: { product: "honey", seconds: 300, max: 6 } },
-    planter: { name: "Plantadeira", emoji: "🚜", level: 10, price: 3000, size: 2, unique: true, machine: "plant", text: "Planta em todos os canteiros vazios, 3 fileiras por vez. Ocupa 2 × 2 espaços." },
+    planter: { name: "Plantadeira", emoji: "🚜", level: 10, price: 3000, size: 2, unique: true, machine: "plant", text: "Planta o terreno todo ou só as partes que você marcar, 3 fileiras por vez. Ocupa 2 × 2 espaços." },
     harvester: { name: "Colheitadeira", emoji: "🚜", level: 12, price: 5000, size: 2, unique: true, machine: "harvest", text: "Colhe tudo o que está pronto, 3 fileiras por vez. Ocupa 2 × 2 espaços." },
     appletree: { name: "Pé de maçã", emoji: "🍎", level: 2, price: 120, tree: { growth: 24 * 60 * 60 }, makes: { product: "apple", seconds: 3 * 60, max: 5, xp: 3 } },
     bananatree: { name: "Bananeira", emoji: "🍌", level: 3, price: 180, tree: { growth: 30 * 60 * 60 }, makes: { product: "banana", seconds: 3 * 60, max: 8, xp: 3 } },
