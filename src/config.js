@@ -67,7 +67,8 @@ export const CONFIG = {
    */
   withering: { after: 24 * 60 * 60, warnBefore: 6 * 60 * 60, formulaPrice: 1000 },
   // Produzidos por itens da fazenda (veja `makes`, abaixo) ou pela fábrica (veja `recipes`).
-  // `picture` é a posição em assets/produtos.webp e `fruit`, em assets/frutas.webp; sem elas, aparece o emoji.
+  // `picture` é a posição em assets/produtos.webp, `fruit`, em assets/frutas.webp, e `fresh`, em
+  // assets/produtos-animais.webp; sem elas, aparece o emoji.
   products: {
     egg: { name: "Ovo", plural: "ovos", emoji: "🥚", sell: 20 },
     honey: { name: "Mel", plural: "potes de mel", emoji: "🍯", sell: 60 },
@@ -78,8 +79,20 @@ export const CONFIG = {
     cheesebread: { name: "Pão de queijo", plural: "pães de queijo", emoji: "🧆", sell: 105, picture: 3 },
     carrotcake: { name: "Bolo de cenoura", plural: "bolos de cenoura", emoji: "🍰", sell: 250, picture: 4 },
     fishstew: { name: "Peixada", plural: "peixadas", emoji: "🍲", sell: 310, picture: 5 },
+    // Do moinho, e o que se faz com a farinha e o fubá. `flour` é a posição em assets/massas.webp.
+    flour: { name: "Farinha", plural: "sacos de farinha", emoji: "🥣", sell: 50, flour: 0 },
+    cornmeal: { name: "Fubá", plural: "sacos de fubá", emoji: "🌽", sell: 90, flour: 1 },
+    pasta: { name: "Macarrão", plural: "pratos de macarrão", emoji: "🍝", sell: 225, flour: 2 },
+    cornbread: { name: "Broa de milho", plural: "broas de milho", emoji: "🥯", sell: 315, flour: 3 },
+    cornmealcake: { name: "Bolo de fubá", plural: "bolos de fubá", emoji: "🎂", sell: 365, flour: 4 },
+    pizza: { name: "Pizza", plural: "pizzas", emoji: "🍕", sell: 460, flour: 5 },
     wool: { name: "Lã", plural: "novelos de lã", emoji: "🧶", sell: 35 },
     mushroom: { name: "Cogumelo", plural: "cogumelos", emoji: "🍄", sell: 50 },
+    // Da cabra e do pato, e o que se faz com eles.
+    goatmilk: { name: "Leite de cabra", plural: "leites de cabra", emoji: "🥛", sell: 45, fresh: 0 },
+    goatcheese: { name: "Queijo de cabra", plural: "queijos de cabra", emoji: "🧀", sell: 190, fresh: 1 },
+    duckegg: { name: "Ovo de pata", plural: "ovos de pata", emoji: "🥚", sell: 30, fresh: 2 },
+    pudding: { name: "Pudim", plural: "pudins", emoji: "🍮", sell: 170, fresh: 3 },
     // Frutas das árvores (veja `tree` em `items`) e o que se faz com elas.
     apple: { name: "Maçã", plural: "maçãs", emoji: "🍎", sell: 20, fruit: 0 },
     banana: { name: "Banana", plural: "bananas", emoji: "🍌", sell: 18, fruit: 1 },
@@ -102,7 +115,7 @@ export const CONFIG = {
     pirarucu: { name: "Pirarucu", plural: "pirarucus", level: 12, emoji: "🐟", sell: 400, fish: 5 }
   },
   /**
-   * Receitas da fábrica e da cozinha da casa. Para criar outra, basta uma linha aqui e o produto em `products`.
+   * Receitas da fábrica, do moinho e da cozinha da casa. Para criar outra, basta uma linha aqui e o produto em `products`.
    *   at: item da loja que faz a receita
    *   needs: ingredientes tirados do Armazém (plantas, "milk" ou qualquer produto)
    *   makes: produto que sai, um por vez
@@ -110,6 +123,7 @@ export const CONFIG = {
   recipes: {
     bread: { at: "factory", needs: { wheat: 3 }, makes: "bread", seconds: 60, xp: 6 },
     cheese: { at: "factory", needs: { milk: 3 }, makes: "cheese", seconds: 2 * 60, xp: 8 },
+    goatcheese: { at: "factory", needs: { goatmilk: 3 }, makes: "goatcheese", seconds: 3 * 60, xp: 15 },
     jam: { at: "factory", needs: { strawberry: 2 }, makes: "jam", seconds: 5 * 60, xp: 25 },
     bananada: { at: "factory", needs: { banana: 4 }, makes: "bananada", seconds: 2 * 60, xp: 9 },
     orangejuice: { at: "factory", needs: { orange: 3 }, makes: "orangejuice", seconds: 2 * 60, xp: 11 },
@@ -119,10 +133,19 @@ export const CONFIG = {
     cheesebread: { at: "house", needs: { cheese: 1, egg: 1 }, makes: "cheesebread", seconds: 2 * 60, xp: 10 },
     carrotcake: { at: "house", needs: { carrot: 3, egg: 2, milk: 2 }, makes: "carrotcake", seconds: 4 * 60, xp: 22 },
     fishstew: { at: "house", needs: { tilapia: 2, tomato: 2 }, makes: "fishstew", seconds: 6 * 60, xp: 28 },
-    applepie: { at: "house", needs: { apple: 4, wheat: 2, egg: 1 }, makes: "applepie", seconds: 4 * 60, xp: 17 }
+    pudding: { at: "house", needs: { duckegg: 2, milk: 3 }, makes: "pudding", seconds: 3 * 60, xp: 14 },
+    applepie: { at: "house", needs: { apple: 4, wheat: 2, egg: 1 }, makes: "applepie", seconds: 4 * 60, xp: 17 },
+    flour: { at: "mill", needs: { wheat: 3 }, makes: "flour", seconds: 45, xp: 5 },
+    cornmeal: { at: "mill", needs: { corn: 3 }, makes: "cornmeal", seconds: 60, xp: 8 },
+    pasta: { at: "factory", needs: { flour: 2, egg: 2 }, makes: "pasta", seconds: 3 * 60, xp: 18 },
+    cornbread: { at: "factory", needs: { cornmeal: 1, flour: 1, honey: 1 }, makes: "cornbread", seconds: 4 * 60, xp: 25 },
+    cornmealcake: { at: "house", needs: { cornmeal: 2, egg: 2, milk: 2 }, makes: "cornmealcake", seconds: 4 * 60, xp: 28 },
+    pizza: { at: "house", needs: { flour: 2, tomato: 2, cheese: 1 }, makes: "pizza", seconds: 5 * 60, xp: 34 }
   },
   equipment: {
-    cooler: { name: "Resfriador de leite", level: 4, emoji: "🥛", price: 150 }
+    cooler: { name: "Resfriador de leite", level: 4, emoji: "🥛", price: 150 },
+    // A ponte já tem lugar certo no lago (src/game/lake.js).
+    bridge: { name: "Ponte do lago", level: 7, price: 1200, text: "Uma pontezinha em arco, no cantinho do lago." }
   },
   /**
    * Pedidos dos vizinhos (src/systems/orders.js). Plantas e produtos novos entram sozinhos.
@@ -167,10 +190,10 @@ export const CONFIG = {
     animals: { name: "Casa cheia", emoji: "🐮", text: "Tenha # animais na fazenda", goals: [3, 10, 25] },
     calf: { name: "Berçário", emoji: "🍼", one: "Veja nascer um bezerro", text: "Veja nascer # bezerros", goals: [1, 5, 20] },
     fruit: { name: "Pomar", emoji: "🍎", text: "Colha # frutas das árvores", goals: [20, 200, 1000] },
-    make: { name: "Mestre-cuca", emoji: "🍞", text: "Faça # produtos na fábrica ou na cozinha", goals: [10, 100, 500] },
-    build: { name: "Mão na massa", emoji: "🔨", one: "Termine uma etapa da casa ou do celeiro", text: "Termine # etapas da casa e do celeiro", goals: [1, 3, 6] },
+    make: { name: "Mestre-cuca", emoji: "🍞", text: "Faça # produtos na fábrica, no moinho ou na cozinha", goals: [10, 100, 500] },
+    build: { name: "Mão na massa", emoji: "🔨", one: "Termine uma etapa de uma obra", text: "Termine # etapas de obras", goals: [1, 3, 6] },
     land: { name: "Terra à vista", emoji: "🗺️", one: "Compre um terreno", text: "Compre # terrenos", goals: [1, 5, 12] },
-    sell: { name: "Bom negócio", emoji: "💰", text: "Ganhe # moedas vendendo no Armazém", goals: [1000, 20000, 200000] },
+    sell: { name: "Bom negócio", emoji: "💰", text: "Ganhe # moedas vendendo no Armazém ou na banca", goals: [1000, 20000, 200000] },
     shoo: { name: "Xô, bicho!", emoji: "🐺", text: "Espante os bichos # vezes", goals: [3, 25, 100] },
     friend: { name: "Bom vizinho", emoji: "🤝", one: "Ajude na fazenda de um amigo", text: "Ajude nas fazendas dos amigos # vezes", goals: [1, 10, 50] },
     level: { name: "Fazenda famosa", emoji: "⭐", text: "Chegue ao nível #", goals: [5, 10, 20] }
@@ -192,14 +215,18 @@ export const CONFIG = {
    *   sell: quanto paga quem compra da fazenda, sempre menos que `price`; sem ele, não se vende
    *   raisedSell: quanto pagam por um criado na fazenda desde bezerro (`raised`), que levou dias
    *   born: não se compra, nasce na fazenda (veja `breeding`)
+   *   orderBonus: quanto os vizinhos pagam a mais nos pedidos; vários do mesmo não somam
    */
   animals: {
     cow: { name: "Vaca", one: "uma vaca", emoji: "🐄", price: 80, sell: 60, raisedSell: 300, level: 1, text: "Dá um leite a cada 3 min." },
     bull: { name: "Boi", one: "um boi", emoji: "🐂", price: 1000, sell: 500, raisedSell: 700, level: 8, text: "Coloque ao lado de uma vaca para nascerem bezerros." },
     calf: { name: "Bezerro", one: "um bezerro", emoji: "🐮", sell: 100, born: true },
     sheep: { name: "Ovelha", one: "uma ovelha", emoji: "🐑", price: 250, sell: 150, level: 9, text: "Dá lã a cada 3 min, até juntar 3.", waiting: "A lã cresce em", makes: { product: "wool", seconds: 180, max: 3 } },
+    goat: { name: "Cabra", one: "uma cabra", emoji: "🐐", price: 200, sell: 120, level: 7, text: "Dá leite de cabra a cada 5 min, até juntar 3.", waiting: "O leite de cabra fica pronto em", makes: { product: "goatmilk", seconds: 300, max: 3 } },
     pig: { name: "Porco", one: "um porco", emoji: "🐖", price: 400, sell: 240, level: 11, text: "Acha um cogumelo a cada 4 min, até juntar 3.", waiting: "O porco acha um cogumelo em", makes: { product: "mushroom", seconds: 240, max: 3 } },
     hen: { name: "Galinha", one: "uma galinha", emoji: "🐔", price: 50, level: 3, text: "Bota ovos no galinheiro. Quanto mais galinhas, mais ovos." },
+    duck: { name: "Pato", one: "um pato", emoji: "🦆", price: 120, sell: 70, level: 4, text: "Um ovo de pata a cada 6 min, até juntar 3.", waiting: "O próximo ovo de pata vem em", makes: { product: "duckegg", seconds: 360, max: 3 } },
+    horse: { name: "Cavalo", one: "um cavalo", emoji: "🐴", price: 1200, sell: 700, level: 10, text: "Leva as entregas: os vizinhos pagam 20% a mais nos pedidos.", orderBonus: 0.2 },
     dog: { name: "Cachorro", one: "um cachorro", emoji: "🐶", price: 300, level: 5, text: "Segue você, adora carinho e põe o lobo para correr.", unique: true },
     cat: { name: "Gato", one: "um gato", emoji: "🐱", price: 350, level: 6, text: "Passeia pela fazenda e não deixa o ratinho em paz.", unique: true }
   },
@@ -294,12 +321,19 @@ export const CONFIG = {
    *   hens: quantas galinhas cabem; no galinheiro, `seconds` é o tempo de uma galinha sozinha
    *   size: espaços de cada lado; `col` e `row` do item são os do canto de trás
    *   slots: quantas receitas cabem na fila da fábrica, contando as prontas
+   *   beds: canteiros dentro da estufa (src/game/greenhouse.js); nela, `growth` vale para eles
+   *   rations/step: no silo (src/game/silo.js), rações que cada produto extra gasta e quantas
+   *     plantas entram por toque
    *   growth/bonusHarvest: efeito nos canteiros dentro do alcance
    *   reach: alcance desse efeito, em espaços para cada lado
    *   pet: é do cachorro ou do gato, e aparece na aba Animais
    *   rare: só vem no presente do sétimo dia; não tem preço
    *   walkable: o personagem passa por cima
+   *   paving: é chão, colocado passando o dedo; `price` é o de cada espaço (src/game/plaza.js)
    *   unique: só cabe um na fazenda
+   *   stall: banca de feira (src/game/stall.js). `slots`: caixotes, um produto em cada; `lot`: quantos
+   *     cabem em cada um; `reward`: quanto paga em relação ao Armazém (os pedidos pagam mais);
+   *     `seconds` e `perCoin`: tempo para sair uma unidade, mais um tanto por moeda que ela vale no Armazém
    *   stages: construção erguida por etapas (src/game/buildings.js). `price` compra o terreno da
    *     obra; cada etapa pede moedas e produtos do Armazém e leva `seconds` para subir. O que a
    *     construção faz só vale depois da última
@@ -307,12 +341,12 @@ export const CONFIG = {
    *     então `makes` começa a contar. `makes.xp` é a experiência de cada fruta
    *   machine: máquina que o personagem dirige pelos canteiros (src/game/machines.js): "plant" planta
    *     nos vazios e "harvest" colhe o que está pronto
-   *   animalPace: com o celeiro pronto, o tempo de produção das vacas, ovelhas e porcos
+   *   animalPace: com o celeiro pronto, o tempo de produção das vacas, cabras, ovelhas, porcos e patos
    */
   items: {
     barn: {
       name: "Celeiro", level: 4, price: 200, size: 2, unique: true, animalPace: 0.75,
-      text: "Vacas, ovelhas e porcos produzem 25% mais rápido.",
+      text: "Vacas, cabras, ovelhas, porcos e patos produzem 25% mais rápido.",
       stages: [
         { name: "Alicerce", coins: 150, needs: { wheat: 15 }, seconds: 60, xp: 30 },
         { name: "Estrutura", coins: 250, needs: { corn: 12, milk: 10 }, seconds: 3 * 60, xp: 50 },
@@ -321,14 +355,47 @@ export const CONFIG = {
     },
     house: {
       name: "Casa", level: 5, price: 300, size: 2, unique: true, slots: 8,
-      text: "A cozinha faz pão de queijo, bolo de cenoura, torta de maçã e peixada.",
+      text: "A cozinha faz pão de queijo, bolos, torta de maçã, pudim, pizza e peixada.",
       stages: [
         { name: "Alicerce", coins: 200, needs: { carrot: 15 }, seconds: 2 * 60, xp: 40 },
         { name: "Paredes", coins: 400, needs: { tomato: 10, bread: 4 }, seconds: 5 * 60, xp: 70 },
         { name: "Telhado", coins: 700, needs: { strawberry: 8, egg: 6 }, seconds: 12 * 60, xp: 130 }
       ]
     },
-    factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo, geleias, sucos e bananada, que valem mais na venda. Ocupa 2 × 2 espaços.", slots: 8, size: 2 },
+    silo: {
+      name: "Silo", level: 6, price: 250, size: 1, unique: true, feed: { wheat: 3, corn: 5 }, capacity: 200, step: 10,
+      rations: { milk: 1, wool: 2, mushroom: 2, goatmilk: 2, duckegg: 1 },
+      text: "Guarda 200 rações de trigo ou milho. Com ração, vacas, cabras, ovelhas, porcos e patos rendem em dobro.",
+      stages: [
+        { name: "Alicerce", coins: 200, needs: { wheat: 20 }, seconds: 2 * 60, xp: 40 },
+        { name: "Paredes", coins: 350, needs: { corn: 15, potato: 8 }, seconds: 5 * 60, xp: 70 },
+        { name: "Telhado", coins: 500, needs: { tomato: 8, cheese: 3 }, seconds: 10 * 60, xp: 110 }
+      ]
+    },
+    mill: {
+      name: "Moinho", level: 7, price: 400, size: 2, unique: true, slots: 8,
+      text: "Mói trigo e milho. Com a farinha e o fubá, a fábrica faz macarrão e broa, e a cozinha faz pizza e bolo de fubá.",
+      stages: [
+        { name: "Alicerce", coins: 300, needs: { wheat: 25 }, seconds: 3 * 60, xp: 50 },
+        { name: "Torre", coins: 600, needs: { potato: 12, bread: 5 }, seconds: 8 * 60, xp: 90 },
+        { name: "Pás", coins: 900, needs: { strawberry: 8, cheese: 4 }, seconds: 15 * 60, xp: 160 }
+      ]
+    },
+    greenhouse: {
+      name: "Estufa", level: 9, price: 600, size: 2, unique: true, beds: 8, growth: 0.5,
+      text: "Tem 8 canteiros. Lá dentro a planta cresce 2 vezes mais rápido, não murcha e fica longe dos bichos.",
+      stages: [
+        { name: "Alicerce", coins: 500, needs: { corn: 25 }, seconds: 5 * 60, xp: 80 },
+        { name: "Armação", coins: 900, needs: { tomato: 15, egg: 8 }, seconds: 12 * 60, xp: 140 },
+        { name: "Vidros", coins: 1400, needs: { sunflower: 10, honey: 4 }, seconds: 20 * 60, xp: 240 }
+      ]
+    },
+    stall: {
+      name: "Banca de feira", emoji: "🧺", level: 3, price: 400, unique: true,
+      text: "Vende seus produtos aos poucos, até com o jogo fechado, por 20% a mais que no Armazém.",
+      stall: { slots: 4, lot: 20, reward: 1.2, seconds: 60, perCoin: 1.5 }
+    },
+    factory: { name: "Fábrica", level: 3, price: 500, text: "Faz pão, queijo, macarrão, broa, geleias, sucos e bananada, que valem mais na venda. Ocupa 2 × 2 espaços.", slots: 8, size: 2 },
     trough: { name: "Cocho", level: 2, price: 60, text: "Encha com trigo ou milho: as vacas dão leite em dobro.", feed: { wheat: 3, corn: 5 }, capacity: 30 },
     well: { name: "Poço", level: 6, price: 200, text: "Plantas a até 2 espaços crescem 20% mais rápido.", growth: 0.8, reach: 2 },
     scarecrow: { name: "Espantalho", level: 5, price: 150, text: "Afasta os corvos a até 3 espaços, e 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25, reach: 3 },
@@ -349,6 +416,9 @@ export const CONFIG = {
     hay: { name: "Feno", price: 35, text: "Fardos empilhados.", decor: true },
     bench: { name: "Banco", level: 2, price: 45, text: "Um descanso com almofada.", decor: true },
     lamp: { name: "Lampião", level: 4, price: 70, text: "Acende sozinho e ilumina a fazenda à noite.", decor: true },
+    stonepath: { name: "Caminho de pedra", level: 2, price: 5, text: "Passe o dedo no gramado para desenhar o caminho.", decor: true, walkable: true, paving: true },
+    plazafountain: { name: "Fonte da praça", level: 6, price: 800, size: 2, text: "Água correndo em três andares. Ocupa 2 × 2 espaços.", decor: true },
+    bandstand: { name: "Coreto", level: 9, price: 1500, size: 2, text: "Acende as luzes à noite. Ocupa 2 × 2 espaços.", decor: true },
     pinwheel: { name: "Cata-vento", text: "Raro. Colorido e com flores no pé.", decor: true, rare: true },
     flowercart: { name: "Carrinho de flores", text: "Raro. Um jardim em cima da roda.", decor: true, rare: true },
     gnome: { name: "Gnomo da sorte", text: "Raro. Vigia os cogumelos dele.", decor: true, rare: true },

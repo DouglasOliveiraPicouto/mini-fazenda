@@ -28,12 +28,12 @@ function describe({ kind, key, goal }) {
     case "milk": return { text: `Recolha ${goal} leites`, art: "🥛", where: "Das suas vacas" };
     case "collect": return { text: `${product.fruit === undefined ? "Recolha" : "Colha"} ${amountOf(product, goal)}`, art: productPicture(key), where: product.fruit === undefined ? "Na sua fazenda" : "Nas suas árvores" };
     case "make": {
-      const kitchen = Object.values(CONFIG.recipes).some(({ at, makes }) => makes === key && at === "house");
-      return { text: `Faça ${amountOf(product, goal)}`, art: productPicture(key), where: kitchen ? "Na cozinha da casa" : "Na fábrica" };
+      const { at } = Object.values(CONFIG.recipes).find(({ makes }) => makes === key);
+      return { text: `Faça ${amountOf(product, goal)}`, art: productPicture(key), where: { house: "Na cozinha da casa", mill: "No moinho" }[at] || "Na fábrica" };
     }
     case "order": return { text: `Entregue ${goal} pedidos`, art: "📋", where: "Aos vizinhos" };
     case "special": return { text: "Entregue o pedido especial", art: "⭐", where: "O do dia, em Pedidos" };
-    default: return { text: `Ganhe ${goal} moedas vendendo`, art: COIN, where: "No Armazém" };
+    default: return { text: `Ganhe ${goal} moedas vendendo`, art: COIN, where: "No Armazém ou na banca" };
   }
 }
 const medalText = (id, goal) => {

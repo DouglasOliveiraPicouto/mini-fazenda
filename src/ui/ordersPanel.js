@@ -1,7 +1,7 @@
 import { CONFIG } from "../config.js";
 import { formatTime, LEVEL_COINS, xpToNext } from "../systems/economy.js";
 import { unlockedAt, unlockLevels } from "../systems/levels.js";
-import { GOODS, orderReady, orderWants, readyCount } from "../systems/orders.js";
+import { GOODS, orderPay, orderReady, orderWants, readyCount } from "../systems/orders.js";
 import { COIN } from "./coin.js";
 import { productPicture } from "./productPicture.js";
 
@@ -16,13 +16,13 @@ function orderCard(state, slot, order) {
       : `<div class="order-card waiting"><span class="order-face" aria-hidden="true">⏳</span>Próximo pedido em ${formatTime((order.nextAt - Date.now()) / 1000)}</div>`;
   }
   const { name, emoji, text } = CONFIG.neighbors[order.who];
-  const ready = orderReady(state, order);
+  const ready = orderReady(state, order), pay = orderPay(state, order);
   const wants = orderWants(state, order).map(({ key, amount, have }) =>
     `<span class="order-want ${have >= amount ? "ok" : ""}">${CONFIG.products[key] ? productPicture(key) : GOODS[key].emoji} ${GOODS[key].name} ${have}/${amount}${have >= amount ? " ✓" : ""}</span>`).join("");
   return `<div class="order-card ${daily ? "daily" : ""} ${ready ? "ready" : ""}">
     <div class="order-head"><span class="order-face" aria-hidden="true">${emoji}</span><div><b>${name}${daily ? `<span class="order-tag">Especial do dia</span>` : ""}</b><small>${text}</small></div>${daily ? "" : `<button type="button" class="order-dismiss" data-dismiss="${slot}" aria-label="Dispensar o pedido de ${name}">✕</button>`}</div>
     <div class="order-wants">${wants}</div>
-    <div class="order-foot"><span class="order-pay">${COIN} ${order.coins} · ⭐ ${order.xp} XP</span><button type="button" class="primary" data-deliver="${slot}" ${ready ? "" : "disabled"}>Entregar</button></div>
+    <div class="order-foot"><span class="order-pay">${COIN} ${pay}${pay > order.coins ? ` <span role="img" aria-label="com o cavalo">🐴</span>` : ""} · ⭐ ${order.xp} XP</span><button type="button" class="primary" data-deliver="${slot}" ${ready ? "" : "disabled"}>Entregar</button></div>
   </div>`;
 }
 
