@@ -28,6 +28,8 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 ## Próximas ideias
 Pedidas pelo Douglas, para depois:
+- Cachorro solto pela fazenda, em vez de seguir a pessoa o tempo todo. Vai para a casinha para descansar e quando chove. Ao tocar nele, o personagem passa a mão na cabeça dele e aparecem coraçõezinhos.
+- Vendedor viajante: ficar só 1 ou 2 horas por visita, em vez do dia todo.
 - Estações do ano, planta gigante, aquário e bônus no nublado e na tempestade.
 - Natal de 2027, para começar no início de dezembro: pinheiro enfeitado, luzinhas na cerca, gorro nos personagens e um presente para abrir no dia 25.
 
