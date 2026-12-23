@@ -876,6 +876,8 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Testado: regras em Node (material, nível, casa inacabada, dados estragados, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: reformar, abrir a cozinha durante a obra, terminar, trocar de modelo, mover, reabrir, dia e noite. Teste no motor do Safari e em aparelho real ainda não executado.
 
 ### 2026-12-23 — Escolher a cidade do clima pelo nome
+
+### 2026-12-23 — Escolher a cidade do clima pelo nome (cache v275)
 - A pedido: em Clima, Escolher minha cidade abre uma busca pelo nome, com ou sem acento e estado, sem usar a localização. Usar minha localização continua ali.
 - `src/systems/cities.js` ganhou o estado de cada cidade e os municípios que faltavam (lista de https://github.com/kelvins/municipios-brasileiros, MIT); nomes repetidos no mesmo estado saíram e algumas posições erradas foram corrigidas. A busca é `findCities`.
 - Uma troca de cidade por dia, com 10 minutos para corrigir (`FIX_MS` em `src/systems/localWeather.js`), porque a chuva dobra o crescimento. Vale também para a localização. Quem para de usar pode voltar à mesma cidade enquanto o jogo estiver aberto. O horário da escolha (`chosenAt`) fica só no aparelho.
