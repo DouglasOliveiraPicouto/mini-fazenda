@@ -21,6 +21,14 @@ const TABLES = [
   `CREATE TABLE IF NOT EXISTS helps (helper_id INTEGER NOT NULL, owner_id INTEGER NOT NULL, day INTEGER NOT NULL, at INTEGER NOT NULL,
     token TEXT NOT NULL, rewarded INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (helper_id, owner_id, day))`,
   "CREATE INDEX IF NOT EXISTS helps_owner ON helps (owner_id, seen)",
+  // visits: quem passou pela fazenda de quem em cada dia.
+  `CREATE TABLE IF NOT EXISTS visits (visitor_id INTEGER NOT NULL, owner_id INTEGER NOT NULL, day INTEGER NOT NULL, at INTEGER NOT NULL,
+    seen INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (visitor_id, owner_id, day))`,
+  "CREATE INDEX IF NOT EXISTS visits_owner ON visits (owner_id, seen)",
+  // harvests: plantas colhidas por um amigo. plant: o `id` do plantio. done: já está no Armazém do dono.
+  `CREATE TABLE IF NOT EXISTS harvests (owner_id INTEGER NOT NULL, plant TEXT NOT NULL, helper_id INTEGER NOT NULL, day INTEGER NOT NULL,
+    at INTEGER NOT NULL, rewarded INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (owner_id, plant))`,
+  "CREATE INDEX IF NOT EXISTS harvests_helper ON harvests (helper_id, day)",
   "CREATE TABLE IF NOT EXISTS tries (user_id INTEGER NOT NULL, at INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS tries_user ON tries (user_id)"
 ];

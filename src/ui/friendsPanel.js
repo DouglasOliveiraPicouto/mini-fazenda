@@ -4,9 +4,11 @@
  *
  * Os nomes são escritos por outras pessoas: entram sempre com textContent, nunca como HTML.
  */
+import { CONFIG } from "../config.js";
 import { ask } from "./ask.js";
 
 const EVERY = 5 * 60_000; // de quanto em quanto tempo procurar novidades, ao voltar ao jogo
+const TOLD_FOR = 6000;
 const ERRORS = {
   name: "Use de 2 a 20 letras, sem e-mail nem telefone.",
   "friend-code": "Não achei esse código. Confira com seu amigo.",
@@ -23,12 +25,17 @@ const errorText = result => ERRORS[result.error] || "Não deu certo agora. Tente
 const showCode = code => `${code.slice(0, 4)}-${code.slice(4)}`;
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-/** visit(friend, visita): abre a fazenda. onHelped(): alguém espantou os bichos daqui. */
-export function createFriendsPanel({ notify, openLogin, visit, onHelped }) {
+const joined = list => list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} e ${list.at(-1)}`;
+
+/**
+ * visit(friend, visita): abre a fazenda. onHelped(): alguém espantou os bichos daqui.
+ * onHarvests(colheitas): leva para o Armazém o que os amigos colheram e devolve o que chegou.
+ */
+export function createFriendsPanel({ notify, openLogin, visit, onHelped, onHarvests }) {
   const panel = document.querySelector("#friendsPanel"), badge = document.querySelector("#friendsBadge");
   const part = name => panel.querySelector(`[data-friends="${name}"]`);
   const nameForm = part("name"), addForm = part("add"), message = part("message");
-  let cloud, email = null, data = null, failed = false, renaming = false, busy = false, announcing = false, checkedAt = 0;
+  let cloud, email = null, data = null, failed = false, checked = false, renaming = false, busy = false, announcing = false, checkedAt = 0, toldAt = 0;
 
   function make(tag, text, more = {}) {
     const element = Object.assign(document.createElement(tag), more);
@@ -59,7 +66,7 @@ export function createFriendsPanel({ notify, openLogin, visit, onHelped }) {
       button("Aceitar", () => change("POST", "accept", { id }, `${name} agora pode visitar você!`), "primary"),
       button("Recusar", () => change("DELETE", "", { id })))));
     part("list").replaceChildren(...data.friends.map(friend => {
-      const notes = [friend.level && `⭐ Nível ${friend.level}`, friend.helped && "você já ajudou hoje", friend.helpedMe && "ajudou você hoje 💚"];
+      const notes = [friend.level && `⭐ Nível ${friend.level}`, friend.helped && "você já ajudou hoje", friend.helpedMe ? "ajudou você hoje 💚" : friend.visitedMe && "visitou você hoje"];
       return row(friend.name, notes.filter(Boolean).join(" · "),
         button("Visitar", () => open(friend), "primary"),
         Object.assign(button("✕", async () => {
@@ -71,25 +78,46 @@ export function createFriendsPanel({ notify, openLogin, visit, onHelped }) {
       button("Cancelar", () => change("DELETE", "", { id })))));
   }
 
-  /** Conta quem ajudou enquanto a pessoa estava fora, depois que as janelas da chegada se fecham. */
+  /** Conta quem visitou e o que fez, depois que as janelas da chegada se fecham. */
   function announce() {
-    if (document.hidden || document.querySelector("dialog[open],.character-choice:not([hidden]),.visit:not([hidden])")) { setTimeout(announce, 1000); return; }
-    announcing = false;
-    if (!data?.news.length) return;
-    const { news } = data, names = [...new Set(news.map(({ name }) => name))];
-    const who = names.length > 2 ? `${names[0]} e mais ${names.length - 1} amigos` : names.join(" e ");
-    notify(`${who} ${names.length > 1 ? "espantaram" : "espantou"} os bichos da sua fazenda! Por um tempo, eles não voltam. 💚`, 5200);
-    data.news = [];
-    onHelped();
-    cloud.friends("POST", "seen", { at: news.at(-1).at });
+    // Um aparelho esquecido ligado espera: receber a colheita nele disputaria com o que está em uso.
+    if (document.hidden || cloud.idle() || document.querySelector("dialog[open],.character-choice:not([hidden]),.opening:not([hidden]),.visit:not([hidden])")) { setTimeout(announce, 1000); return; }
+    // Outros avisos esperam este sair da tela.
+    tellNews().catch(() => false).then(told => setTimeout(() => { announcing = false; }, told ? TOLD_FOR : 0));
   }
+  async function tellNews() {
+    if (!hasNews()) return false;
+    const { news, visits, harvests } = data;
+    const received = harvests.length ? await cloud.apply(() => onHarvests(harvests)) : { result: [], saved: true };
+    // Sem conexão, ou com a fazenda dando lugar a outra: fica para a próxima.
+    if (!received) return false;
+    const picked = received.result, names = [...new Set([...visits, ...news, ...picked].map(({ name }) => name))];
+    toldAt = Math.max(toldAt, ...news.map(({ at }) => at), ...visits.map(({ at }) => at));
+    if (names.length) {
+      const verb = (one, many) => names.length > 1 ? many : one, crops = {};
+      for (const { crop, amount } of picked) crops[crop] = (crops[crop] || 0) + amount;
+      const deeds = [
+        visits.length && `${verb("visitou", "visitaram")} sua fazenda`,
+        news.length && `${verb("espantou", "espantaram")} os bichos${visits.length ? "" : " da sua fazenda"}`,
+        picked.length && `${verb("colheu", "colheram")} ${plural(picked.length, "planta", "plantas")} para você`
+      ].filter(Boolean);
+      const stored = picked.length ? ` No Armazém: ${Object.entries(crops).map(([key, amount]) => `${amount} ${CONFIG.crops[key].emoji}`).join(" ")}` : " 💚";
+      notify(`${names.length > 2 ? `${names[0]} e mais ${names.length - 1} amigos` : joined(names)} ${joined(deeds)}!${stored}`, TOLD_FOR);
+    }
+    if (news.length) onHelped();
+    cloud.friends("POST", "seen", { at: toldAt, plants: received.saved ? harvests.map(({ plant }) => plant) : [] });
+    return !!names.length;
+  }
+  const hasNews = () => !!(data?.news.length || data?.visits.length || data?.harvests.length);
 
   /** Guarda a resposta da conta. */
   function receive({ status, ...next }) {
     failed = status !== 200;
+    checked = true;
     if (!failed) {
       data = next;
-      if (data.news.length && !announcing) { announcing = true; setTimeout(announce, 2500); }
+      for (const kind of ["news", "visits"]) data[kind] = data[kind].filter(({ at }) => at > toldAt);
+      if (hasNews() && !announcing) { announcing = true; setTimeout(announce, 2500); }
     }
     draw();
   }
@@ -160,15 +188,20 @@ export function createFriendsPanel({ notify, openLogin, visit, onHelped }) {
   panel.addEventListener("toggle", () => { if (panel.open) refresh(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - checkedAt > EVERY) refresh(); });
 
+  // Com o jogo aberto, a visita também é contada.
+  setInterval(() => { if (!document.hidden && cloud && !cloud.idle()) refresh(); }, EVERY);
+
   return {
     start(nextCloud) { cloud = nextCloud; },
     refresh,
+    /** Ainda não se sabe o que os amigos colheram, ou falta contar: nada deve murchar até lá. */
+    get waiting() { return cloud.view.phase === "in" && cloud.view.sync !== "expired" && !checked || announcing; },
     /** A conta mudou (src/systems/cloud.js). */
     update({ phase, email: nextEmail, sync }) {
       panel.hidden = phase === "off";
       const next = phase === "in" && sync !== "expired" ? nextEmail : null;
       if (next === email && email) return;
-      if (next !== email) { data = null; failed = renaming = false; message.textContent = ""; }
+      if (next !== email) { data = null; toldAt = 0; checked = failed = renaming = false; message.textContent = ""; }
       email = next;
       draw();
       refresh();

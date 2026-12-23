@@ -178,6 +178,23 @@ export function createCloud({ getState, startingCoins, onChange }) {
       await alone(check);
       return !replaced && !["conflict", "update"].includes(view.sync);
     },
+    /** Ninguém mexe neste aparelho há um tempo: ele não deve disputar com o que está em uso. */
+    idle: () => Date.now() - lastTouch > IDLE,
+    /**
+     * Muda a fazenda por conta de algo que veio da conta, como a colheita de um amigo. Antes,
+     * confere se esta é a fazenda mais nova; se não der para saber, devolve null sem mudar nada.
+     * Devolve { result, saved }: o que `work` devolveu e se a conta já guardou a mudança.
+     */
+    async apply(work) {
+      if (!meta || paused()) return null;
+      await alone(check);
+      if (replaced || view.sync !== "saved") return null;
+      const result = work();
+      touches++;
+      setMeta({ ...meta, dirty: true });
+      await alone(() => push());
+      return { result, saved: !replaced && view.sync === "saved" };
+    },
     /** Algo mudou fora de um toque comum: envia já, sem esperar os 20 segundos. */
     changed() {
       if (!meta) return;

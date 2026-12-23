@@ -4,7 +4,7 @@ import { openDb } from "../_lib/db.js";
 import { sendMail } from "../_lib/mail.js";
 import { CLEAR_GOOGLE, finishGoogle, startGoogle } from "../_lib/google.js";
 import { CLEAR_COOKIE, cleanEmail, createCode, findSession, forgetSend, openSession, redeemCode } from "../_lib/auth.js";
-import { acceptFriend, askFriend, changeCode, cleanName, forgetFriends, helpFriend, listFriends, removeFriend, saveProfile, seeNews, visitFriend } from "../_lib/friends.js";
+import { acceptFriend, askFriend, changeCode, cleanName, forgetFriends, harvestFriend, helpFriend, listFriends, removeFriend, saveProfile, seeNews, visitFriend } from "../_lib/friends.js";
 
 const MAX_STATE = 900_000; // o D1 aceita até 2 MB por linha, e ela guarda duas fazendas
 const reply = (data, status = 200, setCookie = null) => new Response(JSON.stringify(data), {
@@ -166,8 +166,12 @@ const routes = {
     const help = await helpFriend(db, session.userId, text(body.id), token);
     return typeof help === "string" ? fail(help) : reply(help);
   },
+  async "POST friends/harvest"({ session, db, body }) {
+    const harvest = await harvestFriend(db, session.userId, text(body.id), body.plants);
+    return typeof harvest === "string" ? fail(harvest) : reply(harvest);
+  },
   async "POST friends/seen"({ session, db, body }) {
-    await seeNews(db, session.userId, whole(body.at));
+    await seeNews(db, session.userId, whole(body.at), body.plants);
     return reply({});
   },
 

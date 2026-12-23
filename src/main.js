@@ -129,6 +129,7 @@ if(!state.landExpansionsBySide || typeof state.landExpansionsBySide!=="object"){
 }
 for(const side of ["left","right","top","bottom"]) state.landExpansionsBySide[side]=Math.max(0,Number(state.landExpansionsBySide[side])||0);
 state.landExpansions=Object.values(state.landExpansionsBySide).reduce((sum,value)=>sum+value,0);
+for(const plot of state.plots)if(plot.crop&&!plot.id)plot.id=plantId(); // plantios de antes da colheita dos amigos
 state.fenceInventory=Math.max(0,Number(state.fenceInventory)||0);
 state.fences=Array.isArray(state.fences)?state.fences:[];
 state.animals=(Array.isArray(state.animals)?state.animals:[]).filter(animal=>CONFIG.animals[animal?.type]);
@@ -662,10 +663,12 @@ const actionQueue=[];
    cow.milkReadyAt=readyAt+amount*milkTime(state);
    return {total,extra};
  }
+ /** Identifica um plantio, para um amigo poder colher por aqui. `plantedAt` não serve: a chuva o muda. */
+ function plantId(){return Math.random().toString(36).slice(2,10);}
  /** Planta uma semente. Sem estoque, ela é comprada na hora: devolve se foi o caso. */
  function sowPlot(plot,seed){
    const crop=CONFIG.crops[seed],bought=(state.seeds[seed]||0)<=0&&buySeed(state,{...crop,key:seed},1);
-   state.seeds[seed]--;clearPlot(plot);plot.crop=seed;plot.plantedAt=Date.now();
+   state.seeds[seed]--;clearPlot(plot);plot.crop=seed;plot.plantedAt=Date.now();plot.id=plantId();
    if(reaches(state,"well",plot.col,plot.row))plot.seconds=Math.ceil(crop.seconds*CONFIG.items.well.growth);
    guide.did("plant");
    return bought;
@@ -947,7 +950,7 @@ let witherNews=null;           // quantas murcharam desde o último aviso (null:
 const wiltWarned=new WeakSet(); // plantas amareladas que já tiveram o aviso
 /** Murcha o que passou do prazo e avisa, também do que está perto dele. */
 function followWithering(){
-  if(!weatherSettled)return;
+  if(!weatherSettled||friendsPanel.waiting)return;
   const amount=witherPlots(state,guide.active);
   if(amount)persist();
   witherNews=(witherNews??witheredPlots(state).length-amount)+amount;
@@ -1947,7 +1950,7 @@ new MutationObserver(showHint).observe(hint,{childList:true});
 if(state.xp>0||state.level>1)hint.classList.add("faded");else showHint();
 
 window.addEventListener("farm:player-moved",event=>{if(event.detail!==renderer)return;if(activeFarmAction)animateFarmAction(activeFarmAction);else processFarmQueue();saveGame(state);});
- window.addEventListener("farm:planting-finished",finishFarmAction);
+ window.addEventListener("farm:planting-finished",({detail})=>{if(detail===renderer)finishFarmAction();});
 
 const pondActions=document.querySelector("#pondActions");
 document.querySelector("#pondRemoveBtn").addEventListener("click",()=>{
@@ -2180,7 +2183,10 @@ async function resetFarm(){
   requestAnimationFrame(()=>renderer.resetCamera());
 }
 
-/* Amigos: visitar a fazenda deles e espantar os bichos. A visita nunca mexe no `state` do dono. */
+/*
+ * Amigos: visitar a fazenda deles, espantar os bichos e colher para o dono. A visita nunca mexe
+ * no `state` do dono: o que foi colhido lá chega aqui, no jogo dele, por onHarvests.
+ */
 const friendsPanel=createFriendsPanel({
   notify,
   openLogin:()=>accountPanel.openLogin(),
@@ -2189,14 +2195,25 @@ const friendsPanel=createFriendsPanel({
   onHelped(){
     state.dangerWait=Math.max(Number(state.dangerWait)||0,CONFIG.visits.calmSeconds);
     saveGame(state);
+  },
+  /** Leva para o Armazém o que os amigos colheram. Devolve as que ainda estavam no pé. */
+  onHarvests(harvests){
+    const growing=new Map(state.plots.filter(plot=>plot.crop).map(plot=>[plot.id,plot]));
+    const picked=harvests.filter(({plant})=>growing.has(plant)).map(({name,plant})=>{
+      const plot=growing.get(plant),crop=plot.crop;
+      return {name,crop,amount:reapPlot(plot)};
+    });
+    if(picked.length)persist();
+    return picked;
   }
 });
 function visitFriend(friend,visit){
   visitView.show({
     ...visit,scenery:{trees:state.trees,pond:state.pond},character:state.character||"man",farmer:renderer,
     help:token=>cloud.friends("POST","help",{id:friend.id,token}),
-    onReward(){
-      const {coins,xp}=CONFIG.visits;
+    harvest:plants=>cloud.friends("POST","harvest",{id:friend.id,plants}),
+    onPick(){sound.play("colher");},
+    onReward({coins,xp}){
       state.coins+=coins;
       addXp(state,xp);
       persist();

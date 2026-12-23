@@ -779,3 +779,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Campos novos: `plot.withered`, `state.formulas` e `state.withering`. Regras em `src/systems/wither.js`, valores em `CONFIG.withering`. `clearPlot` (`src/systems/economy.js`) é o único lugar que esvazia um canteiro.
 - Imagem nova: `plantas-murchas.webp`; `loja.webp` ganhou a fórmula. Em Mais, Ferramentas de teste, há botões para deixar pronto, amarelar e murchar.
 - Testado: regras em Node (chuva, prazo, fazenda antiga, guia, compra, visita) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: avisos, reviver, limpar e comprar na Loja; no iPhone em pé, também fazenda antiga, falta de moedas, colheitadeira e primeiros passos. Na visita, só a preparação da fazenda foi conferida. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Colher para o amigo e aviso de visita (cache v264)
+- A pedido: na visita, tocar ou passar o dedo nas plantas prontas colhe para o dono. A colheita e a experiência dela vão para ele; quem colhe ganha 3 moedas e 1 XP por planta, nas primeiras 40 do dia (`CONFIG.visits.harvest`, contado no servidor).
+- O dono recebe, dentro do jogo, um aviso com quem visitou, se espantou os bichos e o que colheu. Uma visita sem ajuda também é contada, uma vez por amigo por dia. Com o jogo aberto, as novidades são procuradas a cada 5 minutos. Não há notificação no celular com o jogo fechado.
+- Cada plantio ganhou `plot.id`, porque a chuva muda `plantedAt`. O visitante não grava na fazenda do dono: o servidor confere amizade, planta pronta e prazo, e anota em `harvests` (uma linha por planta, seja quem for que colheu). O jogo do dono aplica pelo `id` e só depois de guardar a fazenda na conta avisa que recebeu. Repetir não dobra, e perder a resposta não perde a colheita.
+- Se o dono colher a mesma planta antes de receber o aviso, vale a colheita dele, uma vez só. Quem ajudou fica com o agrado.
+- Colhida antes do prazo de murchar, a planta conta mesmo que o dono só abra o jogo depois. Nada murcha enquanto o jogo não sabe o que os amigos colheram (`friendsPanel.waiting`). Na visita, o que passou do prazo já aparece murcho.
+- Um aparelho parado há mais de 1 minuto espera um toque para receber a colheita, para não disputar com o que está em uso.
+- Corrigido na visita: arrastar o dedo podia ser entendido pelo navegador como rolar a página (`touch-action` no desenho).
+- Tabelas novas, criadas sozinhas: `visits` e `harvests`. Apagadas em até 30 dias e junto com a conta. Privacidade atualizada.
+- Testado com servidor local e duas contas em Chromium simulando iPhone em pé: colher passando o dedo e tocando, dono colhendo na mesma hora, dois amigos na mesma planta, limite do dia, resposta perdida dos dois lados, gravação sem internet, sair no meio, plantas vencidas. Teste no motor do Safari e em aparelho real ainda não executado.

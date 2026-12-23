@@ -41,7 +41,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Moedas, experiência e inventário.
 - Salvamento automático no navegador (localStorage).
 - Conta opcional: Google ou código por e-mail, sem senha, para abrir a mesma fazenda em outros aparelhos.
-- Amigos, para quem tem conta: troca de códigos, visita à fazenda um do outro e ajuda para espantar os bichos, com um agrado por amigo por dia.
+- Amigos, para quem tem conta: troca de códigos, visita à fazenda um do outro e ajuda para espantar os bichos, com um agrado por amigo por dia, e colheita para o dono, que é avisado de quem passou por lá.
 - A mesma tela no celular e no computador: a fazenda ocupa tudo, com o menu embaixo. No computador, Pedidos, Loja, Armazém e Mais abrem em janelas, uma de cada vez, que fecham no ✕, clicando fora ou com Esc.
 - Abertura com JOGAR, tela cheia e instalação como aplicativo.
 - Manifesto PWA e ícone próprio.
@@ -57,7 +57,7 @@ O navegador só deixa entrar em tela cheia durante um toque. Por isso o jogo com
 O jogo funciona sem conta. Quem entra tem uma cópia da fazenda guardada na internet.
 - `functions/`: serviço no Cloudflare Pages Functions, com o banco D1. As tabelas são criadas sozinhas.
 - `src/systems/cloud.js`: quando enviar, receber ou perguntar entre duas fazendas. `src/ui/accountPanel.js`: as telas.
-- `functions/_lib/friends.js`: amigos, visitas e ajudas. O amigo recebe só os campos da lista `VISIBLE`; algo novo que apareça na fazenda e fique em outro campo de `state` precisa entrar nela e em `src/systems/visit.js`.
+- `functions/_lib/friends.js`: amigos, visitas, ajudas e colheitas. O visitante nunca grava na fazenda do dono: a colheita fica na tabela `harvests`, pelo `id` do plantio, e o jogo do dono a aplica (`apply`, em `src/systems/cloud.js`). O amigo recebe só os campos da lista `VISIBLE`; algo novo que apareça na fazenda e fique em outro campo de `state` precisa entrar nela e em `src/systems/visit.js`.
 - A fazenda é guardada inteira, sem lista de campos: o que for novo em `state` já vai junto.
 
 No projeto do Cloudflare Pages, em cada ambiente (Preview e Production):

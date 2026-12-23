@@ -516,10 +516,12 @@ export class FarmRenderer {
     this.gliding = null;
     if (this.fishing) { this.gesture = { type: "fishing", pointerId: e.pointerId }; this.fishing.press(); return; }
     if (this.visiting && this.pointers.size === 1) {
+      const touched = this.plotAt(point.x, point.y), plotIndex = touched === -1 ? this.plantAt(point.x, point.y) : touched;
+      const task = plotIndex === -1 ? null : this.sweepTask?.(this.state.plots[plotIndex]);
       const type = this.threatAt(point.x, point.y) ? "threat-tap"
         : this.dogAt(point.x, point.y, this.itemAt(point.x, point.y)) ? "dog-tap"
-        : this.petAt("cat", point.x, point.y, this.itemAt(point.x, point.y)) ? "cat-tap" : "pan";
-      this.gesture = { type, lastX: point.x, lastY: point.y, pointerId: e.pointerId };
+        : this.petAt("cat", point.x, point.y, this.itemAt(point.x, point.y)) ? "cat-tap" : task ? "plot-select-pending" : "pan";
+      this.gesture = { type, plotIndex, task, lastX: point.x, lastY: point.y, pointerId: e.pointerId };
     } else if (this.pointers.size === 1) {
       // Preparando a terra, uma placa no caminho do dedo não abre a compra de terreno.
       const landSide=this.state?.plotMode||this.itemGhost?null:this.landSignAt(point.x,point.y);
@@ -804,7 +806,7 @@ export class FarmRenderer {
 
     // Arrastar a partir de um canteiro pronto (ou vazio, com semente escolhida)
     // colhe ou planta em todos os canteiros por onde o dedo passa.
-    if (this.pointers.size === 1 && distanceFromStart > 10 && this.gesture?.type === "plot-select-pending" && this.gesture.task) {
+    if (this.pointers.size === 1 && distanceFromStart > 10 && ["plot-select-pending", "threat-tap"].includes(this.gesture?.type) && this.gesture.task) {
       clearTimeout(this.gesture.holdTimer);
       this.selectedPlotIndex = null;
       this.gesture = { type: "plot-sweep", task: this.gesture.task, pointerId: e.pointerId };
@@ -2522,7 +2524,7 @@ export class FarmRenderer {
       this.playerActionProgress=Math.min(1,Math.max(0,(now-started)/duration));this.draw();
       if(now-started<duration){this.playerActionFrame=requestAnimationFrame(animate);return;}
       this.playerAction=null;this.playerActionFrame=null;this.draw();
-      window.dispatchEvent(new Event("farm:planting-finished"));
+      window.dispatchEvent(new CustomEvent("farm:planting-finished",{detail:this}));
     };
     this.playerActionFrame=requestAnimationFrame(animate);
   }
