@@ -1,11 +1,17 @@
 import { CONFIG } from "../config.js";
 
 export function buySeed(state, crop, quantity = 1) {
+  if (crop.trader) return false; // só o vendedor viajante vende (src/systems/trader.js)
   const cost = crop.price * quantity;
   if (state.coins < cost) return false;
   state.coins -= cost;
   state.seeds[crop.key] = (state.seeds[crop.key] || 0) + quantity;
   return true;
+}
+/** Quantas sementes dá para plantar agora: as guardadas e as que as moedas compram na Loja. */
+export function seedSupply(state, key) {
+  const { price, trader } = CONFIG.crops[key];
+  return (state.seeds[key] || 0) + (trader ? 0 : Math.floor(state.coins / price));
 }
 /** Experiência para passar do nível atual para o próximo. */
 export const xpToNext = level => level * 50;

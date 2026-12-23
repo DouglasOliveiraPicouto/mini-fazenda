@@ -2,7 +2,7 @@
 // longe dos bichos. Cada canteiro guarda só a planta e a hora em que ela fica pronta, então tudo
 // cresce também com o jogo fechado. Valores em CONFIG.items.greenhouse.
 import { CONFIG } from "../config.js";
-import { addXp, buySeed } from "../systems/economy.js";
+import { addXp, buySeed, seedSupply } from "../systems/economy.js";
 
 export const isGreenhouse = item => !!CONFIG.items[item?.type]?.beds;
 /** Segundos que a planta leva na estufa. */
@@ -20,7 +20,7 @@ export const isPlanted = item => !!item.beds?.length;
 export const freeBeds = item => CONFIG.items[item.type].beds - item.beds.length;
 /** Quantas sementes dá para plantar agora, com as guardadas e as que as moedas compram. */
 export const canSow = (state, item, crop) =>
-  Math.min(freeBeds(item), (state.seeds[crop] || 0) + Math.floor(state.coins / CONFIG.crops[crop].price));
+  Math.min(freeBeds(item), seedSupply(state, crop));
 
 /** Planta até `wanted` sementes; as que faltam são compradas na hora. Devolve quantas entraram. */
 export function sowBeds(state, item, crop, wanted = 1, now = Date.now()) {

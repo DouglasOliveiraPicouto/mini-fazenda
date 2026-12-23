@@ -114,6 +114,8 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 .canvas-wrap{touch-action:none}
 .zoom-controls{position:absolute;top:12px;right:12px;z-index:3;display:flex;flex-direction:column;gap:6px}
 .zoom-controls button{width:38px;height:38px;border:1px solid #dce8d5;border-radius:11px;background:#ffffffed;color:#496d3d;font:900 21px Nunito,sans-serif;box-shadow:0 3px 10px #304d261c;cursor:pointer;touch-action:manipulation}
+.zoom-controls button[hidden],.seed-pick[hidden]{display:none!important}
+.seed-pick.special{order:-1}
 .zoom-controls button:active{background:#edf6e7}
 .zoom-controls [data-zoom="reset"]{font-size:18px}
 @media(max-width:520px){.zoom-controls{top:9px;right:9px}.zoom-controls button{width:35px;height:35px}}
@@ -379,6 +381,10 @@ html.wide .character-choice .character-portrait{max-width:130px}
 .stall-panel .stall-art .product-picture{width:42px;height:42px;vertical-align:top}
 .recipe .stall-note{color:#a8620a}
 .stall-panel .recipe-buttons{align-self:end}
+.trader-panel .factory-recipes{max-height:min(330px,40vh)}
+.trader-panel p{margin:0;padding:0 6px;color:#6f8067;font-size:12px;font-weight:700;line-height:1.35}
+.trader-art{width:76px;height:76px;margin:-6px 0 -8px}
+.recipe-buttons.one{grid-template-columns:1fr}
 /* Obra da casa e do celeiro (src/ui/buildPanel.js) */
 .build-steps,.build-needs{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .build-steps{grid-template-columns:repeat(3,1fr)}
@@ -418,6 +424,8 @@ html.wide .stall-panel .stall-lot{min-height:58px;padding:2px}
 html.wide .stall-lot span{height:22px;font-size:18px;line-height:22px}
 html.wide .stall-lot .product-picture{width:22px;height:22px}
 html.wide .stall-panel .factory-recipes{max-height:210px}
+html.wide .trader-panel p{align-self:start}
+html.wide .trader-art{width:62px;height:62px}
 html.wide body.mobile-view-farm .build-panel{grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto 1fr auto;grid-template-areas:"head steps" "gain needs" "foot needs"}
 html.wide .build-panel .factory-head{grid-area:head}
 html.wide .build-panel .build-steps{grid-area:steps;align-self:center}
@@ -799,6 +807,7 @@ body:has(.visit:not([hidden])) .toast{z-index:1150;top:calc(68px + var(--safe-to
 #giftBtn .gift-picture{width:72%}
 #giftBtn.ready::after{content:"";position:absolute;top:0;right:0;width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:#d9622b}
 #giftBtn.ready .gift-picture{animation:gift-wobble 3s ease-in-out infinite}
+.decor-picture{display:block;width:100%;aspect-ratio:1;background:url("../assets/enfeites-vendedor.webp") calc(var(--at)*100%/6) 0/700% 100% no-repeat}
 .shop-rare{display:block;width:96px;height:96px;padding:4px}
 .gift-card{max-height:100%;overflow:auto}
 .character-choice-card.gift-card h2{margin-bottom:0;font-size:21px}

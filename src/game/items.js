@@ -27,6 +27,7 @@ const SILO_URL = new URL("../../assets/silo.webp", import.meta.url).href;
 const GREENHOUSE_URL = new URL("../../assets/estufa.webp", import.meta.url).href;
 const FLOUR_URL = new URL("../../assets/massas.webp", import.meta.url).href;
 const STALL_URL = new URL("../../assets/banca.webp", import.meta.url).href;
+const TRADER_URL = new URL("../../assets/enfeites-vendedor.webp", import.meta.url).href;
 const COIN_URL = new URL("../../assets/moeda.svg", import.meta.url).href;
 const FISH_URL = new URL("../../assets/peixes.webp", import.meta.url).href;
 const FRUITS_URL = new URL("../../assets/frutas.webp", import.meta.url).href;
@@ -38,7 +39,8 @@ const SHEET_ROWS = 3;
 const BOX = 104.5;              // tamanho do quadro na fazenda (uma célula tem 76)
 const FEET = { x: 0.5, y: 0.7706 }; // centro da célula, no chão, dentro do quadro
 const BUBBLE = { y: -74, radius: 15 };
-const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers: 7, hay: 8, bench: 9, lamp: 10, gate: 11, cooler: 13, factory: 15, doghouse: 17, catbed: 18, pinwheel: 20, flowercart: 21, gnome: 22, fountain: 23, house: 25, barn: 30, mill: 35, silo: 40, greenhouse: 45, stall: 51 };
+const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers: 7, hay: 8, bench: 9, lamp: 10, gate: 11, cooler: 13, factory: 15, doghouse: 17, catbed: 18, pinwheel: 20, flowercart: 21, gnome: 22, fountain: 23, house: 25, barn: 30, mill: 35, silo: 40, greenhouse: 45, stall: 51, hammock: 100, flowerarch: 101, lanterns: 102, campfire: 103 };
+const FLAMES = 4, FLAME_MS = 130; // quadros da fogueira, a partir do de FRAMES
 const GATE_OPEN = 12;
 const FACTORY_ON = 16;          // luzes acesas, enquanto produz
 const HOUSE_ON = 29;            // as construções têm um quadro para cada etapa, a partir do de FRAMES
@@ -51,11 +53,12 @@ for (let i = 0; i < 5; i++) OWN_IMAGE[FRAMES.mill + i] = ["mill", i];
 for (let i = 0; i < 4; i++) OWN_IMAGE[FRAMES.silo + i] = ["silo", i];
 for (let i = 0; i < 6; i++) OWN_IMAGE[FRAMES.greenhouse + i] = ["greenhouse", i]; // depois da obra: vazia, plantada e pronta
 OWN_IMAGE[FRAMES.stall] = ["stall", 0];
+for (let i = 0; i < 3 + FLAMES; i++) OWN_IMAGE[FRAMES.hammock + i] = ["trader", i];
 const MASK_ROWS = Math.ceil((Math.max(...Object.keys(OWN_IMAGE)) + 1) / SHEET_COLS);
 /** Pás do moinho girando: quadros de um quarto de volta, em uma grade, e o lugar deles no quadro do moinho. */
 const SAILS = { cols: 6, count: 18, width: 392, height: 363, left: 154, top: 190, side: 700, turn: 6000 };
 /** Tamanho da sombra dos itens que ocupam menos chão. */
-const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25, planter: 2, harvester: 2, plazafountain: 2.1, bandstand: 2.2 };
+const SHADOW = { lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25, planter: 2, harvester: 2, plazafountain: 2.1, bandstand: 2.2, campfire: 1.15 };
 /** Itens desenhados maiores que o quadro. O resfriador ocupa a célula de ponta a ponta; os prédios, 2 × 2 células. */
 const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, harvester: 2.4, mill: 2.4, greenhouse: 2.4, silo: 1.2, stall: 1.3, plazafountain: 2.1, bandstand: 2.1 };
 const BUBBLE_LIFT = { cooler: 22, factory: 74, stall: 34 }; // o balão acompanha a altura do item
@@ -121,6 +124,8 @@ export function itemLight(item) {
   if (item.type === "lamp") return { radius: 150, power: 1, bulbs: [[0, -45, 34]] };
   if (houseLook(item)) return houseLight(item);
   if (item.type === "bandstand") return BANDSTAND_LIGHT;
+  if (item.type === "campfire") return { radius: 160, power: 1, bulbs: [[0, -16, 44]] };
+  if (item.type === "lanterns") return { radius: 120, power: 0.75, bulbs: [[-22, -38, 15], [-7, -35, 16], [8, -35, 15], [23, -38, 14], [-15, -19, 12], [0, -18, 13], [15, -19, 12]] };
   if (item.type === "house" && isBuilt(item)) {
     const side = item.flip ? -1 : 1;
     return { radius: 135, power: 0.7, bulbs: [[6 * side, -13, 20], [39 * side, -18, 22], [39 * side, -43, 10]] };
@@ -192,12 +197,14 @@ export function gateOpen(gate, player) {
 }
 
 /* ---------- desenho ---------- */
+const STILL = !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 function itemFrame(item) {
   if (item.type === "house" && isBuilt(item) && isWorking(item)) return HOUSE_ON;
   if (item.type === "mill" && isBuilt(item) && isWorking(item)) return MILL_ON;
   if (isGreenhouse(item) && isBuilt(item) && isPlanted(item)) return FRAMES.greenhouse + stagesDone(item) + (itemReady(item) ? 2 : 1);
   if (isBuilding(item)) return FRAMES[item.type] + stagesDone(item);
   if (item.type === "factory" && isWorking(item)) return FACTORY_ON;
+  if (item.type === "campfire" && !STILL) return FRAMES.campfire + Math.floor(performance.now() / FLAME_MS) % FLAMES;
   if (item.type !== "trough" || !item.feed) return FRAMES[item.type];
   return item.feed > CONFIG.items.trough.capacity / 2 ? 2 : 1;
 }
@@ -239,7 +246,7 @@ export class ItemSprites {
     this.plaza = new PlazaSprites(onReady);
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
-    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["mill", MILL_URL], ["sails", SAILS_URL], ["silo", SILO_URL], ["greenhouse", GREENHOUSE_URL], ["stall", STALL_URL], ["coin", COIN_URL], ["fish", FISH_URL], ["freshes", FRESH_URL], ["flours", FLOUR_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
+    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["mill", MILL_URL], ["sails", SAILS_URL], ["silo", SILO_URL], ["greenhouse", GREENHOUSE_URL], ["stall", STALL_URL], ["trader", TRADER_URL], ["coin", COIN_URL], ["fish", FISH_URL], ["freshes", FRESH_URL], ["flours", FLOUR_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
       const image = this.own[name] = new Image();
       image.onload = () => { if (this.masks) this.buildMasks(); onReady(); };
       image.onerror = () => console.warn(`Não foi possível carregar a imagem: ${url}`);

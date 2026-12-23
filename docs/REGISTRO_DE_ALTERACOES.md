@@ -925,3 +925,14 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Tocado ou na fila do personagem, o animal para e espera. Montando cercas, canteiros ou itens, todos voltam para o lugar. O nome mostra se ele está abrigado. Com movimento reduzido, ninguém anda.
 - Imagens novas: `vaca-`, `vaca-prenhe-`, `boi-` e `bezerro-andando.webp`, baixadas quando o animal anda pela primeira vez. Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
 - Testado: 20 minutos simulados em Node em dez fazendas (curral, corredor, 10 vacas, cerca ou canteiro no caminho) e, em Chromium simulando iPhone em pé e deitado e computador: passeio, abrigo, volta, tirar leite, girar e arrastar com a vaca fora do lugar. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Vendedor viajante (cache v282)
+- A pedido: uma carroça para na beira do terreno às quartas e aos sábados, até meia-noite, e às vezes depois da chuva, por 2 horas. Vende só por moedas do jogo o que não há na Loja. A partir do nível 3. Dias, chance e prazos em `visitors.trader`, em `src/config.js`; regras em `src/systems/trader.js`.
+- Sementes só dele: pimenta, tulipa e abóbora, em quantidade limitada por visita (`trader` em `crops`). Nascem, murcham, ficam douradas e são vendidas como as outras. Pedidos, missões e presentes não as usam, e nada as compra sozinho quando acabam. Só aparecem no seletor, na estufa e no Armazém de quem tem alguma.
+- Enfeites só dele: rede, fogueira, arco de flores e varal de lanternas (`trader` em `items`), dois por visita, em rodízio. A fogueira e as lanternas iluminam a noite. Na Loja aparecem com a etiqueta do vendedor.
+- Desenho em `src/game/trader.js`, janela em `src/ui/traderPanel.js`. Toque na carroça ou no botão 🧳, que só existe enquanto ele está aqui.
+- Campo novo `state.trader`: dia da última visita, hora da partida e o que sobrou. Reabrir o jogo não enche a carroça. O dia vem da hora do site (`src/systems/clock.js`), como no presente diário.
+- Imagens novas `vendedor.webp`, `vendedor-carroca.webp` e `enfeites-vendedor.webp`; `plantas-sprites.webp` e `plantas-murchas.webp` ganharam três linhas. Modelos feitos no Blender.
+- Em Mais, Ferramentas de teste: chamar o vendedor agora.
+- Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado: regras em Node (dias, chuva, limites, relógio adiantado, dados estragados, pedidos e missões) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos, noite e computador: chegada, compra, plantar, colher, colocar enfeites, partida e reabrir. A visita a um amigo não foi jogada. Teste no motor do Safari e em aparelho real ainda não executado.

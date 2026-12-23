@@ -1,7 +1,8 @@
 import { CONFIG } from "./config.js";
 import { loadGame, saveGame } from "./systems/save.js";
+import { today } from "./systems/clock.js";
 import { createCloud } from "./systems/cloud.js";
-import { addXp, buySeed, clearPlot, formatTime, landPrice, plotAge, plotReady, plotSeconds, plotWithered, xpToNext } from "./systems/economy.js";
+import { addXp, buySeed, clearPlot, formatTime, landPrice, plotAge, plotReady, plotSeconds, plotWithered, seedSupply as supplyOf, xpToNext } from "./systems/economy.js";
 import { buyFormula, isWilting, prepareWithering, revivePlots, witherLeft, witherPlots, witheredPlots, witheredWorth } from "./systems/wither.js";
 import { isUnlocked, prepareLevels, requiredLevel } from "./systems/levels.js";
 import { deliverOrder, dismissOrder, GOODS, prepareOrders, refreshOrders } from "./systems/orders.js";
@@ -29,6 +30,8 @@ import { chooseCategory } from "./ui/shop.js";
 import { createBuildPanel } from "./ui/buildPanel.js";
 import { cleanStall, clearLot, isStall, stallCoins, stallEmpty, stallWaiting, stockStall, takeSales } from "./game/stall.js";
 import { createStallPanel } from "./ui/stallPanel.js";
+import { buyFromTrader, followTrader, prepareTrader, traderHere, welcomeTrader } from "./systems/trader.js";
+import { createTraderPanel } from "./ui/traderPanel.js";
 import { createFactoryPanel } from "./ui/factoryPanel.js";
 import { createGreenhousePanel } from "./ui/greenhousePanel.js";
 import { createFishingPanel } from "./ui/fishingPanel.js";
@@ -128,6 +131,7 @@ const initial={
   finds:null, // cogumelos depois da chuva (src/systems/finds.js)
   guide:null, // primeiros passos (src/ui/guide.js)
   dailyGift:null, // presente diário (src/systems/dailyGift.js)
+  trader:null, // visita do vendedor viajante (src/systems/trader.js)
   missions:null,medals:null, // missões do dia e medalhas (src/systems/missions.js e medals.js)
   // Até quando a chuva já foi contada nas plantas (src/systems/weather.js).
   wateredAt:null,
@@ -179,6 +183,7 @@ prepareCoops(state);
 prepareOrders(state);
 prepareLake(state);
 prepareFinds(state);
+prepareTrader(state);
 prepareGift(state);
 prepareMissions(state);
 prepareMedals(state);
@@ -244,6 +249,7 @@ function plantSeeds(key){
 function buySeeds(key,quantity){
   if(lockedByLevel("crops",key))return;
   const crop={...CONFIG.crops[key],key};
+  if(crop.trader)return;
   const amount=Math.max(1,Math.min(50,Math.floor(Number(quantity)||1)));
   if(!buySeed(state,crop,amount)){
     notify(`Moedas insuficientes para comprar ${amount} sementes de ${crop.name}.`);
@@ -872,7 +878,7 @@ const actionQueue=[];
     showQueuedPlots();
  }
  /** Quantas sementes dá para plantar agora, somando o estoque e o que as moedas compram. */
- function seedSupply(key){return (state.seeds[key]||0)+Math.floor(state.coins/CONFIG.crops[key].price);}
+ function seedSupply(key){return supplyOf(state,key);}
  function pendingPlants(key){return [activeFarmAction,...actionQueue].filter(action=>action?.type==="plant"&&action.seed===key).length;}
  function showQueuedPlots(){
    renderer.queuedPlots=new Map([activeFarmAction,...actionQueue]
@@ -1009,7 +1015,8 @@ function plantSeed(plot){
   if(plot.crop||!armedSeed||queuedFarmKeys.has(`${plot.col}:${plot.row}`))return;
   if(seedSupply(armedSeed)<=pendingPlants(armedSeed)){
     // Passar o dedo por vários canteiros não repete o aviso.
-    if(Date.now()-lastSupplyWarning>1500)notify(`Faltam moedas para mais ${CONFIG.crops[armedSeed].name.toLowerCase()}. Venda no Armazém.`);
+    const {name,trader}=CONFIG.crops[armedSeed];
+    if(Date.now()-lastSupplyWarning>1500)notify(trader?`Acabaram as sementes de ${name.toLowerCase()}. O vendedor viajante traz mais.`:`Faltam moedas para mais ${name.toLowerCase()}. Venda no Armazém.`);
     lastSupplyWarning=Date.now();
     return;
   }
@@ -1407,7 +1414,7 @@ const itemPlaceBar=document.querySelector("#itemPlaceBar"),itemActions=document.
 let selectedItem=null;
 function buyItem(type){
   const item=CONFIG.items[type];
-  if(!item||item.rare||lockedByLevel("items",type))return;
+  if(!item||item.rare||item.trader||lockedByLevel("items",type))return;
   if(item.unique&&(state.itemStock[type]>0||state.items.some(own=>own.type===type)))return;
   if(state.coins<item.price){notify(`Faltam ${item.price-state.coins} moedas para comprar: ${item.name}.`);return;}
   state.coins-=item.price;
@@ -1735,7 +1742,7 @@ function collectItem(item){
   if(!cell){notify(`Não foi possível chegar até ${CONFIG.items[item.type].name}.`);return;}
   queueFarmAction({type:"collect",key:`item:${item.col}:${item.row}`,item,...cell});
 }
-document.addEventListener("pointerdown",event=>{if(!event.target.closest?.("dialog")&&!itemActions.contains(event.target)&&!factoryPanelElement.contains(event.target)&&!greenhousePanelElement.contains(event.target)&&!buildPanelElement.contains(event.target)&&!stallPanelElement.contains(event.target))hideItemActions();});
+document.addEventListener("pointerdown",event=>{if(!event.target.closest?.("dialog")&&!itemActions.contains(event.target)&&!factoryPanelElement.contains(event.target)&&!greenhousePanelElement.contains(event.target)&&!buildPanelElement.contains(event.target)&&!stallPanelElement.contains(event.target))hideItemActions();if(!event.target.closest?.("dialog,#traderPanel,#traderBtn"))closeTrader();});
 document.querySelector("#itemPlaceBtn").addEventListener("click",confirmItemPlacement);
 document.querySelector("#itemPlaceCancelBtn").addEventListener("click",cancelItemPlacement);
 document.querySelector("#itemFlipBtn").addEventListener("click",()=>{
@@ -1912,6 +1919,66 @@ function tellMilkRule(){
   delete state.milkNews;
   notify(`Novidade: agora a vaca dá leite quando tem bezerro. As suas continuam dando por mais ${formatTime(CONFIG.breeding.oldCowsMilk)}. Depois, coloque um boi ao lado delas. 🐂`,9000);
 }
+/* Vendedor viajante: chega na beira do terreno, vende o que não há na Loja e vai embora.
+   As regras estão em src/systems/trader.js. */
+const traderPanelElement=document.querySelector("#traderPanel"),traderBtn=document.querySelector("#traderBtn");
+let traderClock=false; // o site já disse que dia é hoje, ou não respondeu
+let traderArrived=false; // falta contar que ele chegou
+const traderPanel=createTraderPanel(traderPanelElement,{
+  onBuy(key,wanted){
+    const bought=buyFromTrader(state,key,wanted),crop=CONFIG.crops[key];
+    if(!bought)return;
+    if(crop){
+      persist();
+      notify(`${bought===1?"1 semente":`${bought} sementes`} de ${crop.name.toLowerCase()}! Plante como as outras. 🌱`,2600);
+      return;
+    }
+    closeTrader();
+    persist();
+    useStoredItem(key);
+  },
+  onClose:closeTrader
+});
+function openTrader(){
+  if(!traderHere(state)||lakeTrip)return;
+  finishPlotMode();finishGroup();cancelItemPlacement();finishFences();closeSeedPicker();hideAnimalActions();hideItemActions();hideFenceActions();hideWitherBar();
+  state.trader.met=true;
+  renderer.traderNews=traderArrived=false;
+  hint.hidden=true;
+  traderPanel.show();
+  traderPanel.update(state);
+  renderer.showTrader(traderPanelElement.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-8);
+  saveGame(state);
+}
+function closeTrader(){
+  if(!traderPanel.open)return;
+  traderPanel.hide();
+  hint.hidden=false;
+}
+/** moving: mostra a carroça chegando ou indo embora. */
+function showVisitor(moving){
+  const here=traderHere(state);
+  renderer.trader.set(here,moving);
+  renderer.traderNews=here&&!state.trader.met;
+  traderBtn.hidden=!here;
+  if(!here){traderArrived=false;closeTrader();}
+}
+function followVisitor(){
+  // Espera os primeiros passos, para não chegar junto com tudo o que é novo.
+  if(traderClock&&opened&&!guide.active&&followTrader(state)){traderArrived=true;saveGame(state);}
+  showVisitor(opened);
+  if(traderPanel.open)traderPanel.update(state);
+  if(!traderArrived||!personIsFree()||!document.body.classList.contains("mobile-view-farm"))return;
+  traderArrived=false;
+  notify("O vendedor viajante chegou! Toque na carroça dele. 🧳",5000);
+}
+traderBtn.addEventListener("click",()=>traderPanel.open?closeTrader():openTrader());
+document.querySelector("#testTraderBtn").addEventListener("click",()=>{
+  welcomeTrader(state,today().day,Date.now()+2*60*60*1000);
+  traderArrived=true;
+  setMobileView("farm");
+  persist();
+});
 document.querySelector("#testStallBtn").addEventListener("click",()=>{
   const stall=state.items.find(item=>isStall(item)&&stallWaiting(item));
   if(!stall){notify("Ponha algum produto à venda na banca primeiro.");return;}
@@ -2284,7 +2351,7 @@ function offerGift(){
   if(!busy&&document.body.classList.contains("mobile-view-farm")&&giftStatus(state)==="ready")giftPanel.open();
 }
 /** Depois que a conta respondeu, para não oferecer o que já foi aberto em outro aparelho. */
-async function arrive(){await cloud.settled();giftOffer=true;}
+async function arrive(){await cloud.settled();giftOffer=traderClock=true;}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(arrive);});
 
 renderer.sweepTask=plot=>plotReady(plot)?"harvest":!plot.crop&&armedSeed?"plant":null;
@@ -2379,7 +2446,7 @@ function lakeWindow(){
 function goFishing(){
   if(lakeTrip)return;
   if(renderer.dangers.visit){notify("Primeiro cuide do bicho que está na fazenda!");return;}
-  finishPlotMode();finishGroup();cancelItemPlacement();finishFences();closeSeedPicker();hideAnimalActions();hideItemActions();hideFenceActions();
+  finishPlotMode();finishGroup();cancelItemPlacement();finishFences();closeSeedPicker();hideAnimalActions();hideItemActions();closeTrader();hideFenceActions();
   lakeTrip=true;
   const spot=renderer.pierTip();
   hint.hidden=true;
@@ -2434,6 +2501,7 @@ function stopFishing(){
   }
 }
 renderer.onLakeTap=goFishing;
+renderer.onTraderTap=openTrader;
 document.querySelector("#fishBtn").addEventListener("click",()=>lakeTrip?stopFishing():goFishing());
 document.querySelector("#fillLakeBtn").addEventListener("click",()=>{
   Object.assign(state.lake,{fish:CONFIG.fishing.capacity,since:Date.now()});
@@ -2517,6 +2585,7 @@ function setMobileView(view){
     cancelItemPlacement();
     hideAnimalActions();
     hideItemActions();
+    closeTrader();
     hideWitherBar();
     stopFishing();
     finishFences();
@@ -2694,10 +2763,10 @@ function followThunder(){
   const far=strike.id%3;
   setTimeout(()=>sound.play("trovao",{volume:1-far*.25}),400+far*700);
 }
-function tick(){followWeather();followThunder();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();tellMilkRule();tellStall();tellGoals();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(stallPanel.open)stallPanel.update(state,selectedItem);if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);followMachine();followSilo();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
+function tick(){followWeather();followThunder();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followWithering();offerGift();tellMilkRule();tellStall();tellGoals();followVisitor();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(stallPanel.open)stallPanel.update(state,selectedItem);if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);followMachine();followSilo();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
 function persistAndDraw(){saveGame(state);tick();}
 sound.follow(state); // o ponto de partida, sem som
-followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();setInterval(persistAndDraw,1000);
+followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleAnimals();settlePlayer();showVisitor(false);setInterval(persistAndDraw,1000);
 document.querySelector("#resetBtn").addEventListener("click",resetFarm);
 async function resetFarm(){
   if(!await ask(`Tem certeza de que deseja recomeçar? Todo o progresso salvo ${cloud.view.phase==="in"?"neste aparelho e na sua conta ":""}será perdido, mas suas árvores e coqueiros permanecerão na fazenda.`,"Recomeçar"))return;
@@ -2725,6 +2794,8 @@ async function resetFarm(){
   prepareOrders(state);
   prepareLake(state);
   prepareFinds(state);
+  prepareTrader(state);
+  showVisitor(false);
   prepareGift(state);
   prepareMissions(state);
   prepareMedals(state);
