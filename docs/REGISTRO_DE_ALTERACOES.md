@@ -917,3 +917,11 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Em Mais, Clima: opção Tempestade. Em Ferramentas de teste: nascer cogumelos agora.
 - Regras em `src/systems/finds.js` e `src/systems/weather.js`; desenho em `src/game/afterRain.js`. Imagem nova `assets/cogumelos.webp` e som `assets/sons/trovao.mp3` (origem em `CREDITOS.txt`).
 - Testado: regras em Node (fim da chuva, espera, limite, dados estragados, raios) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: chuva, tempestade, arco-íris, noite, recolher, reabrir, visita e movimento reduzido. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Vacas que caminham e buscam abrigo (cache v281)
+- A pedido: vacas, bois e bezerros andam até 2 espaços do lugar deles, pastam e voltam. Quando chove na tela, também com a chuva escolhida em Mais, Clima, vão depressa para junto do celeiro, de outra construção pronta ou de uma árvore crescida, e voltam quando ela para. Um animal por espaço; sem abrigo livre, ficam no lugar deles.
+- Não atravessam cercas nem porteiras, então quem está no curral só usa o abrigo de dentro dele. Só passam por canteiros se não houver outro caminho, sem estragar nada.
+- O lugar salvo (`col` e `row`) não muda: gestação, venda e posição dos itens continuam valendo por ele. Onde cada um está fica em `Strolls` (`src/game/stroll.js`), fora do progresso; o desenho, o toque, o balde e o caminho do personagem perguntam em `animalPlace`.
+- Tocado ou na fila do personagem, o animal para e espera. Montando cercas, canteiros ou itens, todos voltam para o lugar. O nome mostra se ele está abrigado. Com movimento reduzido, ninguém anda.
+- Imagens novas: `vaca-`, `vaca-prenhe-`, `boi-` e `bezerro-andando.webp`, baixadas quando o animal anda pela primeira vez. Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
+- Testado: 20 minutos simulados em Node em dez fazendas (curral, corredor, 10 vacas, cerca ou canteiro no caminho) e, em Chromium simulando iPhone em pé e deitado e computador: passeio, abrigo, volta, tirar leite, girar e arrastar com a vaca fora do lugar. Teste no motor do Safari e em aparelho real ainda não executado.
