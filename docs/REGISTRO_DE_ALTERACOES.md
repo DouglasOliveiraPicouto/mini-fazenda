@@ -805,3 +805,12 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Corrigido na visita: arrastar o dedo podia ser entendido pelo navegador como rolar a página (`touch-action` no desenho).
 - Tabelas novas, criadas sozinhas: `visits` e `harvests`. Apagadas em até 30 dias e junto com a conta. Privacidade atualizada.
 - Testado com servidor local e duas contas em Chromium simulando iPhone em pé: colher passando o dedo e tocando, dono colhendo na mesma hora, dois amigos na mesma planta, limite do dia, resposta perdida dos dois lados, gravação sem internet, sair no meio, plantas vencidas. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Missões do dia e medalhas (cache v267)
+- A pedido: três missões por dia (uma da plantação, uma de animais, lago ou fábrica e uma de pedidos ou vendas), sorteadas entre o que a fazenda consegue fazer. Cada uma paga 30 moedas mais 15 por nível e 10 XP mais 5 por nível; cumprir as três paga um prêmio extra, em dobro. O que ficou sem receber é pago quando chegam as do outro dia.
+- 18 medalhas em bronze, prata e ouro (50, 250 e 1.000 moedas). Fazendas que já existiam ganham pelo que se vê nelas (nível, terrenos, animais, obras, peixes, presentes); o que só se conta fazendo começa do zero.
+- Onde fica: botão 🎯 na fazenda e abas Missões e Medalhas na tela de Pedidos. Um aviso aparece quando algo é cumprido, fora dos primeiros passos, da pesca e das visitas.
+- O dia segue a hora do site, como no presente diário. Sem internet valem as missões de um dia, e as próximas esperam a conexão.
+- Campos novos: `state.missions` e `state.medals`, que não aparecem para os amigos. `did` (`src/main.js`) é o ponto único que conta o que a pessoa fez. As plantas ganharam `plural` em `src/config.js`.
+- Em Mais, Ferramentas de teste: cumprir as missões, trocar as missões e avançar as medalhas.
+- Testado: regras em Node (sorteio nos níveis 1 e 15, contagem, prêmios, virada do dia, sem internet, relógio adiantado, dados estragados) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: colher, recolher ovos e leite, vender, entregar o pedido especial, receber prêmios, trocar as missões, recomeçar e fazenda nova. Pesca, fábrica, espantar bichos e ajuda a amigos não foram jogados de ponta a ponta. Teste no motor do Safari e em aparelho real ainda não executado.

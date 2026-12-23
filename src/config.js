@@ -46,17 +46,17 @@ export const CONFIG = {
   // nível 1. A lista do que cada nível libera é montada a partir daqui (src/systems/levels.js).
   // Quanto mais demorada a planta, mais ela rende por canteiro.
   crops: {
-    wheat: { name: "Trigo", emoji: "🌾", price: 5, sell: 12, seconds: 18, xp: 5 },
-    corn: { name: "Milho", emoji: "🌽", price: 9, sell: 22, seconds: 35, xp: 8 },
-    carrot: { name: "Cenoura", emoji: "🥕", price: 14, sell: 34, seconds: 55, xp: 12 },
-    potato: { name: "Batata", level: 2, emoji: "🥔", price: 20, sell: 50, seconds: 2 * 60, xp: 16 },
-    tomato: { name: "Tomate", level: 3, emoji: "🍅", price: 28, sell: 75, seconds: 4 * 60, xp: 22 },
-    strawberry: { name: "Morango", level: 4, emoji: "🍓", price: 40, sell: 110, seconds: 8 * 60, xp: 30 },
-    sunflower: { name: "Girassol", level: 6, emoji: "🌻", price: 55, sell: 155, seconds: 15 * 60, xp: 40 },
-    eggplant: { name: "Berinjela", level: 8, emoji: "🍆", price: 80, sell: 235, seconds: 30 * 60, xp: 60 },
-    watermelon: { name: "Melancia", level: 10, emoji: "🍉", price: 120, sell: 365, seconds: 60 * 60, xp: 85 },
-    pineapple: { name: "Abacaxi", level: 12, emoji: "🍍", price: 160, sell: 510, seconds: 2 * 60 * 60, xp: 120 },
-    grape: { name: "Uva", level: 15, emoji: "🍇", price: 220, sell: 740, seconds: 4 * 60 * 60, xp: 170 }
+    wheat: { name: "Trigo", plural: "pés de trigo", emoji: "🌾", price: 5, sell: 12, seconds: 18, xp: 5 },
+    corn: { name: "Milho", plural: "milhos", emoji: "🌽", price: 9, sell: 22, seconds: 35, xp: 8 },
+    carrot: { name: "Cenoura", plural: "cenouras", emoji: "🥕", price: 14, sell: 34, seconds: 55, xp: 12 },
+    potato: { name: "Batata", plural: "batatas", level: 2, emoji: "🥔", price: 20, sell: 50, seconds: 2 * 60, xp: 16 },
+    tomato: { name: "Tomate", plural: "tomates", level: 3, emoji: "🍅", price: 28, sell: 75, seconds: 4 * 60, xp: 22 },
+    strawberry: { name: "Morango", plural: "morangos", level: 4, emoji: "🍓", price: 40, sell: 110, seconds: 8 * 60, xp: 30 },
+    sunflower: { name: "Girassol", plural: "girassóis", level: 6, emoji: "🌻", price: 55, sell: 155, seconds: 15 * 60, xp: 40 },
+    eggplant: { name: "Berinjela", plural: "berinjelas", level: 8, emoji: "🍆", price: 80, sell: 235, seconds: 30 * 60, xp: 60 },
+    watermelon: { name: "Melancia", plural: "melancias", level: 10, emoji: "🍉", price: 120, sell: 365, seconds: 60 * 60, xp: 85 },
+    pineapple: { name: "Abacaxi", plural: "abacaxis", level: 12, emoji: "🍍", price: 160, sell: 510, seconds: 2 * 60 * 60, xp: 120 },
+    grape: { name: "Uva", plural: "cachos de uva", level: 15, emoji: "🍇", price: 220, sell: 740, seconds: 4 * 60 * 60, xp: 170 }
   },
   /**
    * Plantação que ninguém colhe (src/systems/wither.js).
@@ -138,6 +138,40 @@ export const CONFIG = {
     coins: { base: 20, perLevel: 10 },
     days: [{ coins: 1 }, { seeds: 3 }, { coins: 1.5 }, { seeds: 2 }, { coins: 2 }, { seeds: 1 }, { rare: true }],
     rares: ["pinwheel", "flowercart", "gnome", "fountain"]
+  },
+  /**
+   * Missões do dia (src/systems/missions.js): três, uma de cada grupo, sorteadas entre o que a
+   * fazenda consegue fazer hoje.
+   *   coins/xp: prêmio de cada uma (base + perLevel por nível)   bonus: prêmio de cumprir as três,
+   *     em relação ao de uma
+   */
+  missions: { coins: { base: 30, perLevel: 15 }, xp: { base: 10, perLevel: 5 }, bonus: 2 },
+  /** Prêmio de cada medalha: bronze, prata e ouro. */
+  medalPrizes: [{ coins: 50, xp: 20 }, { coins: 250, xp: 80 }, { coins: 1000, xp: 250 }],
+  /**
+   * Medalhas, na ordem da tela. `goals`: quanto pede cada uma, do bronze ao ouro. No texto, # é
+   * esse número; `one` é o texto quando ele é 1. O que cada medalha conta está em
+   * src/systems/medals.js, com o mesmo nome.
+   */
+  medals: {
+    harvest: { name: "Mãos na terra", emoji: "🌱", text: "Colha # plantas", goals: [50, 500, 3000] },
+    order: { name: "Bom de entrega", emoji: "📋", text: "Entregue # pedidos", goals: [10, 75, 300] },
+    mission: { name: "Missão cumprida", emoji: "🎯", text: "Cumpra # missões do dia", goals: [5, 50, 200] },
+    gift: { name: "Todo dia aqui", emoji: "🎁", text: "Abra # presentes diários", goals: [7, 30, 100] },
+    fish: { name: "Pescador", emoji: "🎣", text: "Pesque # peixes", goals: [10, 100, 500] },
+    fishKinds: { name: "Amigo do lago", emoji: "🐠", text: "Pesque # tipos de peixe", goals: [2, 4, 6] },
+    pirarucu: { name: "Rei do lago", emoji: "👑", one: "Pesque o primeiro pirarucu", text: "Pesque # pirarucus", goals: [1, 5, 20] },
+    milk: { name: "Balde cheio", emoji: "🥛", text: "Recolha # leites", goals: [50, 500, 2500] },
+    animals: { name: "Casa cheia", emoji: "🐮", text: "Tenha # animais na fazenda", goals: [3, 10, 25] },
+    calf: { name: "Berçário", emoji: "🍼", one: "Veja nascer um bezerro", text: "Veja nascer # bezerros", goals: [1, 5, 20] },
+    fruit: { name: "Pomar", emoji: "🍎", text: "Colha # frutas das árvores", goals: [20, 200, 1000] },
+    make: { name: "Mestre-cuca", emoji: "🍞", text: "Faça # produtos na fábrica ou na cozinha", goals: [10, 100, 500] },
+    build: { name: "Mão na massa", emoji: "🔨", one: "Termine uma etapa da casa ou do celeiro", text: "Termine # etapas da casa e do celeiro", goals: [1, 3, 6] },
+    land: { name: "Terra à vista", emoji: "🗺️", one: "Compre um terreno", text: "Compre # terrenos", goals: [1, 5, 12] },
+    sell: { name: "Bom negócio", emoji: "💰", text: "Ganhe # moedas vendendo no Armazém", goals: [1000, 20000, 200000] },
+    shoo: { name: "Xô, bicho!", emoji: "🐺", text: "Espante os bichos # vezes", goals: [3, 25, 100] },
+    friend: { name: "Bom vizinho", emoji: "🤝", one: "Ajude na fazenda de um amigo", text: "Ajude nas fazendas dos amigos # vezes", goals: [1, 10, 50] },
+    level: { name: "Fazenda famosa", emoji: "⭐", text: "Chegue ao nível #", goals: [5, 10, 20] }
   },
   neighbors: {
     rosa: { name: "Dona Rosa", emoji: "👵🏽", text: "O almoço de domingo é lá em casa." },

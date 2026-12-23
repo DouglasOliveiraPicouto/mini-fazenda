@@ -15,7 +15,7 @@ const stock = (state, key) => Math.max(0, Math.floor(Number(state.inventory[key]
 const today = () => new Date().toLocaleDateString("sv"); // AAAA-MM-DD, no fuso do aparelho
 
 /** Os vizinhos só pedem o que a fazenda consegue produzir. */
-function canProduce(state, key) {
+export function canProduce(state, key) {
   if (CONFIG.crops[key]) return isUnlocked(state, "crops", key);
   if (key === "milk") return stock(state, key) > 0 || state.animals.some(animal => animal.type === "cow");
   // Ovo, mel e os próximos produtos: depois da primeira vez que passaram pelo Armazém.
@@ -30,7 +30,7 @@ function mostWanted(key) {
   return seconds <= 120 ? 10 : seconds <= 900 ? 6 : 3;
 }
 
-const isOrder = slot => !!slot?.wants;
+export const isOrder = slot => !!slot?.wants;
 const activeOrders = state => [...state.orders, state.dailyOrder].filter(isOrder);
 
 function createOrder(state, daily = false) {
