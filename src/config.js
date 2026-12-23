@@ -81,6 +81,12 @@ export const CONFIG = {
    *   formulaPrice: uma fórmula revive todas as plantas murchas da fazenda
    */
   withering: { after: 24 * 60 * 60, warnBefore: 6 * 60 * 60, formulaPrice: 1000 },
+  /**
+   * Plantas douradas (src/systems/golden.js).
+   *   chance: de uma planta nascer dourada   rainChance: a mesma chance, se ela pegar chuva crescendo
+   *   worth: quantas vezes o preço da colheita comum
+   */
+  golden: { chance: 0.02, rainChance: 0.06, worth: 5 },
   // Produzidos por itens da fazenda (veja `makes`, abaixo) ou pela fábrica (veja `recipes`).
   // `picture` é a posição em assets/produtos.webp, `fruit`, em assets/frutas.webp, e `fresh`, em
   // assets/produtos-animais.webp; sem elas, aparece o emoji.
@@ -229,11 +235,14 @@ export const CONFIG = {
    *   unique: só cabe um na fazenda
    *   sell: quanto paga quem compra da fazenda, sempre menos que `price`; sem ele, não se vende
    *   raisedSell: quanto pagam por um criado na fazenda desde bezerro (`raised`), que levou dias
+   *   shopName: nome só na Loja, quando é diferente
+   *   brings: o que a compra põe na fazenda, no lugar de um animal deste tipo
    *   born: não se compra, nasce na fazenda (veja `breeding`)
    *   orderBonus: quanto os vizinhos pagam a mais nos pedidos; vários do mesmo não somam
    */
   animals: {
-    cow: { name: "Vaca", one: "uma vaca", emoji: "🐄", price: 80, sell: 60, raisedSell: 300, level: 1, text: "Dá um leite a cada 3 min." },
+    cowcalf: { name: "Vaca com bezerro", one: "uma vaca com bezerro", emoji: "🐄", price: 250, level: 1, text: "Já chega dando um leite a cada 3 min.", brings: ["cow", "calf"] },
+    cow: { name: "Vaca", shopName: "Vaca solteira", one: "uma vaca", emoji: "🐄", price: 80, sell: 60, raisedSell: 300, level: 1, text: "Só dá leite depois de ter um bezerro com o boi." },
     bull: { name: "Boi", one: "um boi", emoji: "🐂", price: 1000, sell: 500, raisedSell: 700, level: 8, text: "Coloque ao lado de uma vaca para nascerem bezerros." },
     calf: { name: "Bezerro", one: "um bezerro", emoji: "🐮", sell: 100, born: true },
     sheep: { name: "Ovelha", one: "uma ovelha", emoji: "🐑", price: 250, sell: 150, level: 9, text: "Dá lã a cada 3 min, até juntar 3.", waiting: "A lã cresce em", makes: { product: "wool", seconds: 180, max: 3 } },
@@ -250,8 +259,10 @@ export const CONFIG = {
    *   reach: a quantos espaços do boi a vaca fica prenhe, sem cerca entre os dois
    *   gestation/growth: segundos até nascer e, depois, até o bezerro virar vaca ou boi
    *   femaleChance: chance de virar vaca
+   *   milkAfter: por quantos segundos a vaca ainda dá leite depois que o bezerro cresce ou é vendido
+   *   oldCowsMilk: o mesmo para as vacas de antes desta regra, contados da primeira vez que o jogo abre com ela
    */
-  breeding: { reach: 1, gestation: 24 * 60 * 60, growth: 2 * 24 * 60 * 60, femaleChance: 0.75 },
+  breeding: { reach: 1, gestation: 24 * 60 * 60, growth: 2 * 24 * 60 * 60, femaleChance: 0.75, milkAfter: 3 * 24 * 60 * 60, oldCowsMilk: 7 * 24 * 60 * 60 },
   /**
    * Perigos (src/systems/dangers.js). Só aparecem com a fazenda aberta na tela.
    *   every: segundos de jogo entre uma visita e outra, de quanto a quanto
@@ -280,22 +291,31 @@ export const CONFIG = {
    *   showers: pancadas inventadas para quem não usa o clima da própria cidade. A cada `every`
    *     segundos há esta chance de uma chuva de `seconds`
    *   drySeasonShowers: o mesmo, para cidades sem nenhuma chuva nos últimos três dias
+   *   stormChance: parte das pancadas inventadas que vêm com raios, só para ver e ouvir
    */
   weather: {
     rainGrowth: 2,
     showers: { every: 15 * 60, chance: 0.6, seconds: 120 },
-    drySeasonShowers: { every: 3 * 60 * 60, chance: 1, seconds: 180 }
+    drySeasonShowers: { every: 3 * 60 * 60, chance: 1, seconds: 180 },
+    stormChance: 0.25
   },
+  /**
+   * Cogumelos que nascem na beira da mata depois da chuva (src/systems/finds.js).
+   *   amount: quantos por chuva, de quanto a quanto   most: quantos cabem
+   *   rest: segundos até outra chuva trazer mais   last: segundos até sumirem
+   */
+  finds: { product: "mushroom", amount: [3, 5], most: 6, rest: 60 * 60, last: 24 * 60 * 60, xp: 5 },
   /**
    * Pesca no lago (src/systems/fishing.js). Pescar é grátis; o que limita é o número de peixes.
    *   capacity/every: quantos cabem no lago e segundos para voltar um; na chuva, rainGrowth vezes mais rápido
    *   wait/rainWait: segundos até morder, e quanto disso sobra na chuva   bite: tempo para fisgar
+   *   stars: no álbum, de que tamanho em diante o peixe ganha a segunda e a terceira estrela (0 é o menor, 1 o maior)
    *   fish: cada um é um produto de `products`, que tem o preço e o nível
    *     when: quando ele mais aparece ("day", "night" ou "rain"); fora disso, a chance cai para `offTime`
    *     pull: segundos puxando até sair   strength: de 0 a 1; acima de 0,2 dá arrancadas   kilos: tamanho
    */
   fishing: {
-    capacity: 12, every: 90, rainGrowth: 2, wait: [2.6, 6.5], rainWait: 0.6, bite: 2.2, offTime: 0.12,
+    capacity: 12, every: 90, rainGrowth: 2, wait: [2.6, 6.5], rainWait: 0.6, bite: 2.2, offTime: 0.12, stars: [0.5, 0.85],
     fish: {
       lambari: { chance: 40, pull: 1.2, strength: 0.1, kilos: [0.03, 0.12], xp: 4 },
       tilapia: { chance: 32, pull: 2, strength: 0.25, kilos: [0.4, 2.5], xp: 8 },
@@ -316,6 +336,18 @@ export const CONFIG = {
     picket: { name: "Cerquinha branca", price: 8, text: "De ripas, para jardins e canteiros.", picture: 1, low: true },
     hedge: { name: "Cerca viva", price: 10, text: "Folhagem aparada, com flores.", picture: 2, low: true },
     stone: { name: "Mureta de pedra", price: 12, text: "Pedras empilhadas, como em sítio antigo.", picture: 3, low: true }
+  },
+  /**
+   * Modelos da casa (src/game/houses.js). Quem já tem a casa reforma no mesmo lugar: entrega moedas e
+   * produtos, espera `seconds`, e a cozinha continua funcionando. Um modelo feito fica para sempre, e
+   * trocar entre eles é grátis. A casa caipira é a de `items.house`.
+   *   picture: coluna em assets/loja-casas.webp
+   */
+  houses: {
+    country: { name: "Casa caipira", text: "Paredes brancas, janelas azuis e varandinha." },
+    cabin: { name: "Casa de madeira", emoji: "🏡", level: 6, picture: 0, text: "De toras, com deque, sacada e chaminé de pedra.", coins: 1200, needs: { corn: 20, egg: 8, bread: 4 }, seconds: 10 * 60, xp: 150 },
+    townhouse: { name: "Sobrado", emoji: "🏡", level: 8, picture: 1, text: "Dois andares, sacada de ferro e janelas floridas.", coins: 2500, needs: { strawberry: 12, cheese: 6, cheesebread: 3 }, seconds: 20 * 60, xp: 260 },
+    mansion: { name: "Casarão", emoji: "🏡", level: 11, picture: 2, text: "Varanda em arcos, terraço e um mirante no telhado.", coins: 6000, needs: { eggplant: 10, honey: 6, carrotcake: 4 }, seconds: 45 * 60, xp: 500 }
   },
   /**
    * Itens da loja. Cada um ocupa um espaço da fazenda; a porteira fica na borda, como as cercas.
@@ -433,3 +465,12 @@ export const CONFIG = {
     lanterns: { name: "Varal de lanternas", price: 500, text: "Colorido, acende à noite.", decor: true, trader: 1 }
   }
 };
+
+/** A colheita dourada de cada planta é um produto à parte, que nenhum pedido nem receita pede. */
+export const goldenKey = crop => `golden-${crop}`;
+for (const [key, { name, plural, emoji, sell }] of Object.entries(CONFIG.crops)) {
+  CONFIG.products[goldenKey(key)] = {
+    name: `${name} ${name.endsWith("a") ? "dourada" : "dourado"}`, plural: `${plural} ${plural.endsWith("as") ? "douradas" : "dourados"}`,
+    emoji, sell: sell * CONFIG.golden.worth, golden: true
+  };
+}

@@ -35,7 +35,7 @@ export const plotReady = plot => !!plot.crop && !plot.withered && plotAge(plot) 
 /** Deixa o canteiro vazio. Tudo o que é da planta, e não da terra, sai aqui. */
 export function clearPlot(plot) {
   plot.crop = null; plot.plantedAt = null;
-  delete plot.seconds; delete plot.withered; delete plot.id;
+  delete plot.seconds; delete plot.withered; delete plot.id; delete plot.golden; delete plot.rained;
 }
 
 /** 45 → "45s", 240 → "4 min", 5400 → "1h 30min" */
