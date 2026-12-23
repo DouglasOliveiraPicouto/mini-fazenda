@@ -239,12 +239,23 @@
   </dialog>
   <div class="character-choice" id="weatherChoice" hidden role="dialog" aria-modal="true" aria-labelledby="weatherChoiceTitle" tabindex="-1">
     <div class="character-choice-card weather-card">
+      <div data-weather-part="main">
       <h2 id="weatherChoiceTitle">O tempo da sua cidade na fazenda</h2>
       <div class="weather-now"><span data-weather-part="icon" aria-hidden="true">☀️</span><div><b data-weather-part="now"></b><small data-weather-part="source"></small></div></div>
       <p>Se chover aí, chove aqui também, e as plantas crescem duas vezes mais rápido. Quando anoitece aí, anoitece na fazenda.</p>
       <p class="weather-problem" data-weather-part="problem" role="alert" hidden></p>
+      <p data-weather-part="limit" hidden>Dá para trocar de cidade uma vez por dia. Amanhã você pode trocar de novo.</p>
       <div class="weather-buttons"><button type="button" class="primary" data-weather-part="use"></button><button type="button" data-weather-part="stop" hidden>Parar de usar</button><button type="button" data-weather-part="close"></button></div>
-      <small class="weather-privacy">O aparelho vai pedir sua localização. Só a região aproximada vai para os serviços de clima, e ela fica guardada apenas neste aparelho. Dados de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a>, NOAA e <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>.</small>
+      <small class="weather-privacy">Só a cidade escolhida ou a região aproximada vai para os serviços de clima, e ela fica guardada apenas neste aparelho. Dados de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a>, NOAA e <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>.</small>
+      </div>
+      <form data-weather-part="picker" hidden>
+        <h2 id="weatherPickerTitle">Qual é a sua cidade?</h2>
+        <input data-weather-part="search" type="text" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="Digite o nome" aria-labelledby="weatherPickerTitle">
+        <ul class="city-results" data-weather-part="results" aria-label="Cidades encontradas" hidden></ul>
+        <p class="city-empty" data-weather-part="empty" role="status"></p>
+        <div class="weather-buttons"><button type="button" data-weather-part="locate">📍 Usar minha localização</button><button type="button" data-weather-part="back">Voltar</button></div>
+        <small class="weather-privacy">Dá para trocar de cidade uma vez por dia. Se errar, corrija em até 10 minutos.</small>
+      </form>
     </div>
   </div>
   <section class="visit" id="visitView" hidden aria-labelledby="visitName">
