@@ -1,12 +1,13 @@
 // O que a chuva traz: poças, arco-íris, raios, borboletas e cogumelos. Só o desenho.
 // Tudo aqui é em unidades de cenário, as mesmas de src/game/scenery.js.
-import { lightning, sinceRain } from "../systems/weather.js";
+import { isStormy, lightning, sinceRain } from "../systems/weather.js";
 import { HORIZON } from "./scenery.js";
 
 const TAU = Math.PI * 2;
 const MUSHROOMS_URL = new URL("../../assets/cogumelos.webp", import.meta.url).href;
 const MUSHROOM = { frame: 192, box: 46, feet: 0.7706 };
 const FILL_SECONDS = 25, DRY_SECONDS = 240;         // as poças enchem e secam
+const LIGHT = { share: 0.45, size: 0.45 };          // na chuva comum: parte das poças e tamanho delas
 const RAINBOW = { wait: 3, rise: 5, stay: 300, fade: 30, x: 62, y: -HORIZON + 4, radius: 112, width: 21 };
 const RAINBOW_COLORS = ["255,92,92", "255,160,72", "255,226,96", "120,214,120", "96,176,255", "160,124,236"];
 const BUTTERFLIES = ["#ff9f43", "#5aa9f0", "#fff3b0", "#f07fae", "#b48ae8"];
@@ -46,6 +47,8 @@ export class AfterRain {
     this.sheet.src = MUSHROOMS_URL;
     const dry = sinceRain();
     this.water = clamp(1 - dry / DRY_SECONDS);      // quanto há de água nas poças
+    // Só a tempestade enche o terreno de poças grandes. A que caiu com o jogo fechado também conta.
+    this.flood = isStormy() || (dry < DRY_SECONDS && isStormy(Date.now() - dry * 1000 - 1000)) ? this.water : 0;
     this.updatedAt = null;
   }
 
@@ -53,6 +56,7 @@ export class AfterRain {
     const seconds = this.updatedAt === null ? 0 : Math.min(1, (now - this.updatedAt) / 1000);
     this.updatedAt = now;
     this.water = clamp(this.water + (raining ? seconds / FILL_SECONDS : -seconds / DRY_SECONDS));
+    this.flood = clamp(this.flood + (raining && isStormy() ? seconds / FILL_SECONDS : -seconds / DRY_SECONDS));
     const strike = this.still ? null : lightning();
     this.strike = strike && strike.age < FLASH_SECONDS ? strike : null;
   }
@@ -68,7 +72,8 @@ export class AfterRain {
     for (const { col, row } of cells) {
       const seed = col * 17.3 + row * 5.9, { x, y } = center(col, row);
       // As menores secam antes.
-      const size = (0.8 + noise(seed + 2) * 0.5) * clamp((water - noise(seed + 4) * 0.3) / 0.5);
+      const light = noise(seed + 9) < LIGHT.share ? LIGHT.size : 0, full = light + (1 - light) * this.flood;
+      const size = full * (0.8 + noise(seed + 2) * 0.5) * clamp((water - noise(seed + 4) * 0.3) / 0.5);
       if (size < 0.08) continue;
       const px = x + (noise(seed + 5) - 0.5) * 20, py = y + (noise(seed + 6) - 0.5) * 9, side = noise(seed + 7) < 0.5 ? -1 : 1;
       const shape = grow => {
