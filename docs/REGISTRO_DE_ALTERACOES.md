@@ -814,3 +814,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - Campos novos: `state.missions` e `state.medals`, que não aparecem para os amigos. `did` (`src/main.js`) é o ponto único que conta o que a pessoa fez. As plantas ganharam `plural` em `src/config.js`.
 - Em Mais, Ferramentas de teste: cumprir as missões, trocar as missões e avançar as medalhas.
 - Testado: regras em Node (sorteio nos níveis 1 e 15, contagem, prêmios, virada do dia, sem internet, relógio adiantado, dados estragados) e, em Chromium simulando iPhone em pé e deitado, tela de 320 pontos e computador: colher, recolher ovos e leite, vender, entregar o pedido especial, receber prêmios, trocar as missões, recomeçar e fazenda nova. Pesca, fábrica, espantar bichos e ajuda a amigos não foram jogados de ponta a ponta. Teste no motor do Safari e em aparelho real ainda não executado.
+
+### 2026-12-23 — Leva as missões a quem já instalou (cache v268)
+- Logo depois da publicação da v267, o site ainda entregou por instantes o `src/systems/orders.js` antigo junto com os arquivos novos, e o jogo só abria na segunda tentativa. Quem atualizou nesse minuto pode ter guardado a mistura. Só o número do cache mudou, para todos baixarem tudo de novo.
+- Verificado antes: os arquivos do site publicado iguais aos do repositório, e três aberturas sem erro.
