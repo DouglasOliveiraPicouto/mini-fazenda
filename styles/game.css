@@ -354,10 +354,12 @@ html.wide .character-choice .character-portrait{max-width:130px}
 .recipe b{font-size:14px;line-height:1.2}
 .recipe small{color:#6f8067;font-size:12px;font-weight:700}
 .recipe .recipe-needs b{font-size:inherit}
+.recipe .recipe-needs .product-picture.product-picture{width:1.7em;height:1.7em}
 .recipe-needs .missing{color:#b4472f}
 .recipe-buttons{display:grid;grid-template-columns:1fr auto;gap:4px;width:100%;margin-top:5px}
 .recipe-buttons button{min-width:0;padding:4px 6px;font-size:12px}
 .recipe-buttons button:first-child{border-color:#6fa14e;background:#5f9140;color:#fff}
+@media(max-width:350px){.recipe-buttons{grid-template-columns:1fr}}
 /* Obra da casa e do celeiro (src/ui/buildPanel.js) */
 .build-steps,.build-needs{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .build-steps{grid-template-columns:repeat(3,1fr)}

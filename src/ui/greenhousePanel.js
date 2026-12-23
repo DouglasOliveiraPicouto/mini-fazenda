@@ -20,7 +20,7 @@ export function createGreenhousePanel(root, { onSow, onHarvest, onMove, onClose 
     seeds.innerHTML = Object.entries(CONFIG.crops).filter(([key]) => isUnlocked(state, "crops", key)).map(([key, { name, emoji, sell }]) =>
       `<div class="recipe" data-crop="${key}"><span class="recipe-emoji" aria-hidden="true">${emoji}</span><b>${name}</b>
         <small class="recipe-needs"></small><small>${formatTime(bedSeconds(item, key))} · ${COIN} ${sell}</small>
-        <span class="recipe-buttons"><button type="button" data-sow="${key}" aria-label="Plantar 1 ${name}">Plantar</button><button type="button" data-sow="${key}" data-amount="max" aria-label="Plantar ${name} em todos os canteiros livres">Todos</button></span></div>`).join("");
+        <span class="recipe-buttons"><button type="button" data-sow="${key}" aria-label="Plantar 1 ${name}">Plantar</button><button type="button" data-sow="${key}" data-amount="max" aria-label="Plantar ${name} em todos os canteiros livres">Máx.</button></span></div>`).join("");
   }
   function bed(planted, item, now) {
     if (!planted) return `<li class="job" aria-label="Canteiro livre"></li>`;
@@ -52,7 +52,7 @@ export function createGreenhousePanel(root, { onSow, onHarvest, onMove, onClose 
         const [one, all] = card.querySelectorAll("button");
         one.disabled = possible < 1;
         all.disabled = possible < 2;
-        all.textContent = possible > 1 ? `+${possible}` : "Todos";
+        all.textContent = possible > 1 ? `+${possible}` : "Máx.";
       }
     }
   };

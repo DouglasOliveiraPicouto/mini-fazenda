@@ -1614,7 +1614,7 @@ function collectItem(item){
   if(!cell){notify(`Não foi possível chegar até ${CONFIG.items[item.type].name}.`);return;}
   queueFarmAction({type:"collect",key:`item:${item.col}:${item.row}`,item,...cell});
 }
-document.addEventListener("pointerdown",event=>{if(!itemActions.contains(event.target)&&!factoryPanelElement.contains(event.target)&&!greenhousePanelElement.contains(event.target)&&!buildPanelElement.contains(event.target))hideItemActions();});
+document.addEventListener("pointerdown",event=>{if(!event.target.closest?.("dialog")&&!itemActions.contains(event.target)&&!factoryPanelElement.contains(event.target)&&!greenhousePanelElement.contains(event.target)&&!buildPanelElement.contains(event.target))hideItemActions();});
 document.querySelector("#itemPlaceBtn").addEventListener("click",confirmItemPlacement);
 document.querySelector("#itemPlaceCancelBtn").addEventListener("click",cancelItemPlacement);
 document.querySelector("#itemFlipBtn").addEventListener("click",()=>{
