@@ -832,7 +832,7 @@ Este arquivo registra mudanças técnicas feitas no repositório. O objetivo é 
 - O aviso de quanto falta mostra minutos, e não só segundos.
 - Publicado em duas etapas: o número do cache só muda depois que os arquivos novos estão no ar.
 
-### 2026-12-23 — Banca de feira
+### 2026-12-23 — Banca de feira (cache v271)
 - A pedido: em Loja, Construir, a Banca de feira (nível 3, 400 moedas, uma por fazenda, ocupa 1 espaço). Tem quatro caixotes, com até 20 unidades de um produto em cada, e vende também com o jogo fechado.
 - Paga 20% a mais que o Armazém e menos que os pedidos, que pagam 50% a mais. Cada unidade leva 1 minuto mais 1,5 segundo por moeda que vale no Armazém: 20 trigos saem em 26 minutos e 20 uvas, em 6 horas e meia. Valores em `stall`, em `CONFIG.items`.
 - Tocar na banca recebe pelo que já saiu e abre a janela para pôr mais. Tocar em um caixote devolve o resto ao Armazém. Ao abrir o jogo, um aviso conta o que foi vendido. As vendas contam para a missão e a medalha de vender.
