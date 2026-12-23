@@ -1,6 +1,6 @@
 # Registro de alterações — Mini Fazenda
 
-**Registro encerrado em 23/12/2026: não acrescente nada aqui.** Ele continua valendo como histórico, até os patos no lago (v284). Cada trabalho novo tem um arquivo próprio em [`registro/`](registro/), para o Claude e o ChatGPT não escreverem no mesmo lugar. As regras estão em [`../AGENTS.md`](../AGENTS.md), e o ponto de partida é [`RETOMADA.md`](RETOMADA.md).
+**Registro encerrado em 23/12/2026: não acrescente nada aqui.** Ele continua valendo como histórico, até a v290. Cada trabalho novo tem um arquivo próprio em [`registro/`](registro/), para o Claude e o ChatGPT não escreverem no mesmo lugar. As regras estão em [`../AGENTS.md`](../AGENTS.md), e o ponto de partida é [`RETOMADA.md`](RETOMADA.md).
 
 ## Histórico conhecido
 

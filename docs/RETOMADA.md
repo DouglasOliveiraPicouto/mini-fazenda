@@ -8,11 +8,17 @@ Ponto de partida para quem vai continuar o jogo, Claude ou ChatGPT. As regras de
 - **O que o jogo já tem:** [`README.md`](../README.md).
 
 ## Últimas mudanças
-A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`registro/`](registro/) e, até a v284, no [registro antigo](REGISTRO_DE_ALTERACOES.md).
+A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`registro/`](registro/) e, até a v290, no [registro antigo](REGISTRO_DE_ALTERACOES.md).
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
 | 23/12/2026 | Claude | [Organização do trabalho entre Claude e ChatGPT](registro/2026-12-23-organizacao-claude-chatgpt.md) | só documentos |
+| 23/12/2026 | Claude | [Gato solto, como o cachorro](registro/2026-12-23-gato-solto.md) | `game/pet.js`, `game/dog.js`, `game/critters.js` |
+| 23/12/2026 | Claude | [Poças pequenas na chuva comum (v290)](REGISTRO_DE_ALTERACOES.md) | `game/afterRain.js` |
+| 23/12/2026 | Claude | [Chuva da cidade conferida por satélite (v289)](REGISTRO_DE_ALTERACOES.md) | `systems/rainSatellite.js`, `systems/localWeather.js` |
+| 23/12/2026 | Claude | [Cachorro solto pela fazenda (v288)](registro/2026-12-23-cachorro-solto.md) | `game/dog.js`, `game/farmer3d.js` |
+| 23/12/2026 | Claude | [Vendedor se despede quando vende tudo (v287)](registro/2026-12-23-despedida-do-vendedor.md) | `systems/trader.js`, `game/trader.js` |
+| 23/12/2026 | Claude | [Coletar tocando no balde (v286)](registro/2026-12-23-coletar-pelo-balde.md) | `main.js`, `game/farm.js` |
 | 23/12/2026 | Claude | [Vendedor das 18h às 20h (v285)](registro/2026-12-23-horario-do-vendedor.md) | `systems/trader.js`, `systems/clock.js`, `ui/traderPanel.js` |
 | 23/12/2026 | Claude | Patos no lago, pato macho e patinhos (v284) | `game/ducks.js`, `game/brood.js` |
 | 23/12/2026 | Claude | Telheiro para os animais do curral (v283) | `game/shed.js`, `game/stroll.js` |
@@ -21,15 +27,13 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | 23/12/2026 | Claude | Arco-íris, cogumelos, poças e raios depois da chuva (v280) | `systems/finds.js`, `game/afterRain.js` |
 | 23/12/2026 | Claude | Vaca só dá leite com bezerro (v278) | `game/herd.js` |
 | 23/12/2026 | Claude | Plantas douradas e modelos de casa (v277) | `systems/golden.js`, `game/houses.js` |
-| 23/12/2026 | Claude | Álbum de peixes (v276) | `ui/fishAlbum.js` |
 
 ## O que falta terminar
-- Nada do que foi pedido ficou pela metade.
+- Gato solto: o código está no ar, mas falta a segunda etapa da publicação (`service-worker.js`), para chegar a quem já instalou.
 - As novidades foram testadas em Chromium simulando celular. Falta testar no Safari e em um iPhone de verdade.
 
 ## Próximas ideias
 Pedidas pelo Douglas, para depois:
-- Cachorro solto pela fazenda, em vez de seguir a pessoa o tempo todo. Vai para a casinha para descansar e quando chove. Ao tocar nele, o personagem passa a mão na cabeça dele e aparecem coraçõezinhos.
 - Estações do ano, planta gigante, aquário e bônus no nublado e na tempestade.
 - Natal de 2027, para começar no início de dezembro: pinheiro enfeitado, luzinhas na cerca, gorro nos personagens e um presente para abrir no dia 25.
 
