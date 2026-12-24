@@ -12,7 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
-| 24/12/2026 | Claude | [Cachorro e gato saem da frente da plantadeira e da colheitadeira](registro/2026-12-24-sair-da-frente-das-maquinas.md) | `game/dodge.js`, `game/pet.js`, `game/machines.js`, `game/farm.js` |
+| 24/12/2026 | Claude | [Cachorro e gato saem da frente da plantadeira e da colheitadeira (v310)](registro/2026-12-24-sair-da-frente-das-maquinas.md) | `game/dodge.js`, `game/pet.js`, `game/machines.js`, `game/farm.js` |
 | 24/12/2026 | Claude | [Galpão dos tratores, com vaga para as duas máquinas (v309)](registro/2026-12-24-galpao-dos-tratores.md) | `game/garage.js`, `game/items.js`, `game/farm.js`, `game/machines.js`, `main.js`, `config.js`, `ui/shop.js` |
 | 24/12/2026 | Claude | [Vaca mais fina e barriga de prenhe (v308)](registro/2026-12-24-vaca-fina-e-prenhe.md) | só imagens: `assets/vaca-*.webp`, `assets/loja.webp`, `assets/loja-vaca-bezerro.webp` |
 | 24/12/2026 | ChatGPT | [Abrigo automático da plantadeira](registro/2026-12-24-abrigo-plantadeira.md) | `game/farm.js` |
