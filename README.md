@@ -15,7 +15,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Onze sementes, de 18 segundos a 4 horas para crescer.
 - Loja em oito abas (Roupas, Animais, Sementes, Árvores, Construir, Produção, Enfeites e Terreno), com todos os itens de cada uma à vista.
 - Itens para a fazenda: cocho, poço, espantalho, galinheiro, colmeia, porteira e enfeites.
-- Cinco estilos de cerca: a de madeira, a tela que segura as galinhas, a cerquinha branca, a cerca viva e a mureta de pedra, com porteira que combina com cada um.
+- Cinco estilos de cerca: a de madeira, a tela que segura as galinhas, a cerquinha branca, a cerca viva e a mureta de pedra, com porteira que combina com cada um, e o portão de tela do galinheiro.
 - Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, cabras, ovelhas, porcos e patas; a casa tem uma cozinha com sete receitas.
 - Modelos de casa: quem já tem a casa pode reformar para casa de madeira, sobrado ou casarão, no mesmo lugar e sem perder a cozinha (`houses` em `src/config.js`, regras e desenho em `src/game/houses.js`). Um modelo feito fica para sempre, e trocar é grátis.
 - Moinho que faz farinha e fubá, para receitas da fábrica e da cozinha (`at: "mill"` em `recipes`, em `src/config.js`; fila em `src/game/factory.js`).

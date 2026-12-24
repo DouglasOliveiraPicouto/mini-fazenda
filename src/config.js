@@ -490,6 +490,8 @@ export const CONFIG = {
     jabuticabatree: { name: "Jabuticabeira", level: 9, price: 650, tree: { growth: 60 * 60 * 60 }, makes: { product: "jabuticaba", seconds: 5 * 60, max: 8, xp: 7 } },
     cashewtree: { name: "Cajueiro", level: 11, price: 900, tree: { growth: 3 * 24 * 60 * 60 }, makes: { product: "cashew", seconds: 10 * 60, max: 6, xp: 15 } },
     gate: { name: "Porteira", price: 25, text: "Combina com qualquer cerca e abre quando você chega perto.", edge: true },
+    // `gate`: estilo fixo, em vez de combinar com a cerca do lado.
+    meshgate: { name: "Portão de tela", price: 25, text: "Para o cercado das galinhas: abre para você, e elas não saem.", edge: true, gate: "mesh" },
     doghouse: { name: "Casinha do cachorro", level: 5, price: 180, text: "Ele entra para descansar e se abrigar da chuva.", pet: "dog" },
     catbed: { name: "Cantinho do gato", level: 6, price: 160, text: "Ele tira sonecas no cesto e corre para lá quando chove.", pet: "cat" },
     flowers: { name: "Flores", price: 25, text: "Um jardim colorido.", decor: true, walkable: true },
