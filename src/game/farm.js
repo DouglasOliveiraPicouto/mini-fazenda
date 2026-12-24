@@ -2529,7 +2529,7 @@ export class FarmRenderer {
     const {state}=this,places={dog:"doghouse",cat:"catbed"};
     for(const kind of ["dog","cat"]){
       this[kind].update(state[kind],state.player,{
-        raining:this.sky.rain>.15,called:!!this.isCallingPet?.(kind),homes:petSpots(state,places[kind]),land:this.gridSize(),
+        raining:this.sky.rain>.15,called:!!this.isCallingPet?.(kind),homes:petSpots(state,places[kind]),land:this.gridSize(),drive:this.drive,
         shelters:()=>[...shelterCells(state)].map(([key,cost])=>{const [col,row]=key.split(",").map(Number);return {col,row,cost};}),
         spotCost:(col,row)=>this.petSpotCost(kind,col,row),
         route:(from,to)=>{
@@ -3188,7 +3188,9 @@ export class FarmRenderer {
    */
   startDrive(item,route,{onWork,onDone}) {
     this.greetingStarted=null;
-    const drive=this.drive=new Drive(item,route,frameTime(),onWork);
+    // Com o cachorro ou o gato ao lado, o motor liga um pouco antes, e ele tem tempo de sair.
+    const center=itemCenter(item),beside=["dog","cat"].some(kind=>this.state[kind]&&!this[kind].home&&distance(this.state[kind],center)<3.5);
+    const drive=this.drive=new Drive(item,route,frameTime(),onWork,beside?700:0);
     const animate=now=>{
       if(this.drive!==drive)return;
       drive.update(now);

@@ -111,14 +111,20 @@ export function planRoute(state, machine, targets, { cols, rows, left, top }) {
 
 /** Uma saída da máquina, do começo ao fim. A hora vem de quem desenha. */
 export class Drive {
-  /** onWork(plots): canteiros que ela alcançou agora. */
-  constructor(item, { points, jobs }, now, onWork) {
+  /** onWork(plots): canteiros que ela alcançou agora. wait: por quanto tempo só liga o motor antes de sair, em ms. */
+  constructor(item, { points, jobs }, now, onWork, wait = 0) {
     const trail = CONFIG.items[item.type].machine === "plant" ? TRAIL : 0;
-    Object.assign(this, { item, points, onWork, started: now, now, done: false });
+    Object.assign(this, { item, points, onWork, started: now + wait, now, done: false });
     this.jobs = jobs.map(({ at, plot }) => ({ at: Math.min(at + trail, points.length - 1), plot }));
     // Começa com o lado em que estava parada.
     this.place = { ...points[0] };
     this.look = { back: false, flip: !!item.flip };
+  }
+  /** Onde ela vai estar daqui a `seconds`. */
+  ahead(seconds) {
+    const { points } = this, last = points.length - 1, progress = Math.min(last, Math.max(0, (this.now + seconds * 1000 - this.started) / STEP_MS));
+    const step = Math.floor(progress), from = points[step], to = points[Math.min(last, step + 1)], part = progress - step;
+    return { col: from.col + (to.col - from.col) * part, row: from.row + (to.row - from.row) * part };
   }
   update(now) {
     const { points } = this, last = points.length - 1, progress = Math.max(0, (now - this.started) / STEP_MS);

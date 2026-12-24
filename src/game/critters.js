@@ -113,7 +113,7 @@ export class CritterSprites {
 
 /** O gato: o passeio, o descanso no cantinho e o carinho estão em src/game/pet.js. Ele corre atrás do ratinho. */
 export class Cat extends Pet {
-  constructor() { super({ stroll: 1.25, hurry: 3, chase: 6, stopShort: 0.6, stride: 1, chaseStride: 6, outings: [2, 5], beside: 0.37 }); }
+  constructor() { super({ stroll: 1.25, hurry: 3, flee: 4.8, chase: 6, stopShort: 0.6, stride: 1, chaseStride: 6, outings: [2, 5], beside: 0.37 }); }
 
   /** Altura da almofada, quando está nela. */
   get lift() { return this.home ? CUSHION : 0; }
