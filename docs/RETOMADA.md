@@ -12,7 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
-| 24/12/2026 | Claude | [Pernas do cachorro e dos bichos pequenos ao andar](registro/2026-12-24-pernas-do-cachorro.md) | `game/dog.js`, `game/critters.js` |
+| 24/12/2026 | Claude | [Pernas do cachorro e dos bichos pequenos ao andar (v304)](registro/2026-12-24-pernas-do-cachorro.md) | `game/dog.js`, `game/critters.js` |
 | 24/12/2026 | Claude | [Espaço do resfriador e das máquinas aumenta com missões, sem moedas (v303)](registro/2026-12-24-espaco-por-missoes.md) | `systems/storage.js`, `config.js`, `ui/goalsPanel.js`, `ui/shop.js`, `main.js` |
 | 24/12/2026 | Claude | [Lobo, cachorro e gato desviam de casas e pulam as cercas (v302)](registro/2026-12-24-bichos-respeitam-cercas.md) | `game/paths.js`, `game/fences.js`, `game/pet.js`, `game/farm.js`, `systems/dangers.js` |
 | 24/12/2026 | Claude | [Patos dão a volta no lago e passeiam em terra (v301)](registro/2026-12-24-passeio-dos-patos.md) | `game/ducks.js` |
