@@ -7,6 +7,7 @@ import { CONFIG } from "../config.js";
 import { sheetOf } from "./sheet.js";
 import { edgeBetween } from "./fences.js";
 import { edgeKey, isGate, itemCells, itemCenter } from "./items.js";
+import { garageOf, wallOf } from "./garage.js";
 import { isShed } from "./shed.js";
 
 const SHEET_URL = new URL("../../assets/maquinas.webp", import.meta.url).href;
@@ -27,9 +28,12 @@ export const isMachine = item => !!CONFIG.items[item?.type]?.machine;
 function obstacles(state, machine) {
   const cells = new Set(), add = (col, row) => cells.add(`${col}:${row}`);
   for (const item of state.items) if (item !== machine && (!CONFIG.items[item.type].walkable || isShed(item))) itemCells(item).forEach(({ col, row }) => add(col, row));
+  // Do galpão em que ela está, a vaga dela é livre e só a parede do fundo não deixa passar.
+  const garage = garageOf(state, machine);
+  if (garage) itemCells(machine).forEach(({ col, row }) => cells.delete(`${col}:${row}`));
   for (const { col, row } of state.animals) add(Math.round(col), Math.round(row));
   if (state.dairyCooler) add(Math.round(state.dairyCooler.col), Math.round(state.dairyCooler.row));
-  return { cells, edges: new Set(state.fences.filter(fence => !isGate(fence)).map(edgeKey)) };
+  return { cells, edges: new Set([...state.fences.filter(fence => !isGate(fence)), ...(garage ? wallOf(garage) : [])].map(edgeKey)) };
 }
 
 /**

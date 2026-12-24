@@ -10,6 +10,7 @@ import { isFactory, isWorking, jobsDone } from "./factory.js";
 import { houseLight, houseLook, HouseSprites, reforming } from "./houses.js";
 import { bedsReady, freeBeds, isGreenhouse, isPlanted } from "./greenhouse.js";
 import { eatFromSilo } from "./silo.js";
+import { garageLight, GarageSprites, isGarage } from "./garage.js";
 import { isMachine, MachineSprites } from "./machines.js";
 import { BANDSTAND_LIGHT, isPath, isPlaza, PlazaSprites } from "./plaza.js";
 import { isShed, ShedSprites } from "./shed.js";
@@ -80,15 +81,22 @@ const CHIMNEY = { factory: { x: -2.2, y: -57 }, house: { x: 0.5, y: -47 } };
 const CRATES = [[-14.8, -25.1], [-7.4, -21.4], [-0.1, -17.8], [6.1, -14]], GOODS_SIZE = 6.4;
 
 /* ---------- regras ---------- */
-/** Quantos espaços o item ocupa de cada lado. */
+/** Quantos espaços o item ocupa de cada lado; se não é quadrado, do lado maior. */
 export const itemSize = item => CONFIG.items[item.type]?.size || 1;
+/** Quantos espaços ele ocupa em cada direção. O que não é quadrado troca de lado ao girar. */
+export function itemSpan(item) {
+  const size = itemSize(item), depth = CONFIG.items[item.type]?.depth || size;
+  return item.flip ? { cols: size, rows: depth } : { cols: depth, rows: size };
+}
 /** Centro do item, em células: é onde ele encosta no chão e o que decide quem fica na frente. */
 export function itemCenter(item) {
-  const half = (itemSize(item) - 1) / 2;
-  return { col: item.col + half, row: item.row + half };
+  const { cols, rows } = itemSpan(item);
+  return { col: item.col + (cols - 1) / 2, row: item.row + (rows - 1) / 2 };
 }
-export const itemCells = item => Array.from({ length: itemSize(item) ** 2 }, (_, i) =>
-  ({ col: item.col + i % itemSize(item), row: item.row + Math.floor(i / itemSize(item)) }));
+export function itemCells(item) {
+  const { cols, rows } = itemSpan(item);
+  return Array.from({ length: cols * rows }, (_, i) => ({ col: item.col + i % cols, row: item.row + Math.floor(i / cols) }));
+}
 export const itemOnCell = (state, col, row, self = null) =>
   (state.items || []).find(item => item !== self && itemCells(item).some(cell => cell.col === col && cell.row === row));
 
@@ -149,6 +157,7 @@ export function itemLight(item) {
   if (item.type === "lamp") return { radius: 150, power: 1, bulbs: [[0, -45, 34]] };
   if (houseLook(item)) return houseLight(item);
   if (item.type === "bandstand") return BANDSTAND_LIGHT;
+  if (isGarage(item)) return garageLight(item);
   if (item.type === "campfire") return { radius: 160, power: 1, bulbs: [[0, -16, 44]] };
   if (item.type === "lanterns") return { radius: 120, power: 0.75, bulbs: [[-22, -38, 15], [-7, -35, 16], [8, -35, 15], [23, -38, 14], [-15, -19, 12], [0, -18, 13], [15, -19, 12]] };
   if (item.type === "house" && isBuilt(item)) {
@@ -269,6 +278,7 @@ export class ItemSprites {
     this.houses = new HouseSprites(onReady);
     this.plaza = new PlazaSprites(onReady);
     this.sheds = new ShedSprites(onReady);
+    this.garages = new GarageSprites(onReady);
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
     for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["mill", MILL_URL], ["sails", SAILS_URL], ["silo", SILO_URL], ["greenhouse", GREENHOUSE_URL], ["stall", STALL_URL], ["gatherers", GATHERERS_URL], ["trader", TRADER_URL], ["fish", FISH_URL], ["freshes", FRESH_URL], ["flours", FLOUR_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
@@ -451,6 +461,7 @@ export class ItemSprites {
     if (house) return this.houses.hit(dx, dy, item, house);
     if (isPath(item) || isPlaza(item)) return this.plaza.hit(dx, dy, item);
     if (isShed(item)) return this.sheds.hit(dx, dy, item);
+    if (isGarage(item)) return this.garages.hit(dx, dy, item);
     const drawn = SIZE[item.type] || 1;
     dx /= drawn; dy /= drawn;
     if (!this.masks) return Math.abs(dx) < 25 && dy > -50 && dy < 12;

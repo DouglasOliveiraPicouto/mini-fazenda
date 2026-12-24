@@ -13,12 +13,13 @@ import { Wildlife, farScale, toScene } from "../systems/wildlife.js";
 import { isDuck } from "./brood.js";
 import { edgeBetween, FenceSprites, flutterLift, hopLift, isLow, jumpEdges, leapLift, nearFence, neighborStyle, separated, styled, styleOf, walls } from "./fences.js";
 import { TRADER_SPOT, TraderSprites } from "./trader.js";
-import { edgeKey, gateItem, insideKennel, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
+import { edgeKey, gateItem, insideKennel, isGate, itemCenter, itemLight, itemReady, itemSize, itemSpan, itemCells, ItemSprites, petSpots, siteSign } from "./items.js";
 import { landPrice, plotReady } from "../systems/economy.js";
 import { PlantSprites, plantLook } from "./plants.js";
-import { Drive, machineLight } from "./machines.js";
+import { Drive, isMachine, machineLight } from "./machines.js";
 import { isPath } from "./plaza.js";
 import { isShed, underShed } from "./shed.js";
+import { garageAt, garageOf, inStall, isGarage, parkedIn, stallCenter, stallsOf } from "./garage.js";
 import { growthLeft, isTree } from "./trees.js";
 import { Sky } from "./sky.js";
 import { dropSheets, sweepSheets } from "./sheet.js";
@@ -535,7 +536,7 @@ export class FarmRenderer {
 
   /** Traz o item inteiro para a tela, acima de `limit` e abaixo das moedas. */
   revealItem(item, limit) {
-    const { left, top } = this.gridSize(), { zoom } = this.camera, size = itemSize(item), center = itemCenter(item);
+    const { left, top } = this.gridSize(), { zoom } = this.camera, span = itemSpan(item), size = (span.cols + span.rows) / 2, center = itemCenter(item);
     const ground = this.tileGround(center.col + left, center.row + top), half = this.tileW * 0.55 * size * zoom;
     const x = ground.x * zoom + this.camera.x, bottom = (ground.y + this.tileH * size / 2) * zoom + this.camera.y;
     const shift = Math.max(this.insets.left + half - x, 0) || Math.min(this.width - half - x, 0);
@@ -1385,18 +1386,26 @@ export class FarmRenderer {
 
   /** `dragged`: com o dedo fora do terreno, o item acompanha pela borda. */
   moveItemGhost(screenX, screenY, dragged = false) {
-    const touched = this.cellAt(screenX, screenY), size = itemSize(this.itemGhost);
+    const touched = this.cellAt(screenX, screenY), { cols, rows } = itemSpan(this.itemGhost);
     if (dragged) {
       const { left, top } = this.gridSize(), edge = this.insideLand(touched.col + left, touched.row + top);
       Object.assign(touched, { col: edge.col - left, row: edge.row - top });
     }
     // Um item grande vale por qualquer uma das células dele, começando pela que o deixa mais perto de onde está.
     const spots = [];
-    for (let row = 0; row < size; row++) for (let col = 0; col < size; col++) spots.push({ col: touched.col - col, row: touched.row - row });
+    for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) spots.push({ col: touched.col - col, row: touched.row - row });
     const away = ({ col, row }) => Math.hypot(col - this.itemGhost.col, row - this.itemGhost.row);
     const spot = spots.sort((a, b) => away(a) - away(b)).find(({ col, row }) => this.itemCellFree?.(col, row));
     if (spot) Object.assign(this.itemGhost, spot);
+    this.faceExit();
     this.draw();
+  }
+
+  /** Em uma vaga do galpão, a máquina fica virada para a saída. Devolve se é o caso. */
+  faceExit() {
+    const garage = this.itemGhost && garageOf(this.state, this.itemGhost);
+    if (garage) this.itemGhost.flip = !!garage.flip;
+    return !!garage;
   }
 
   /** Distância do ponto da tela até o centro da célula do item, em unidades da fazenda. */
@@ -1421,10 +1430,16 @@ export class FarmRenderer {
   }
 
   itemAt(screenX, screenY) {
-    return this.findItem(item => {
+    const touches = item => {
       const { dx, dy } = this.itemOffset(item, screenX, screenY);
       return this.items.hit(dx, dy, item);
-    });
+    };
+    const found = this.findItem(touches), garage = found && (isGarage(found) ? found : garageOf(this.state, found));
+    if (!garage) return found;
+    // No telhado, o toque é do galpão; embaixo dele, da máquina que está ali.
+    const { dx, dy } = this.itemOffset(garage, screenX, screenY);
+    if (this.items.garages.hit(dx, dy, garage, true)) return garage;
+    return parkedIn(this.state, garage).filter(item => item && item !== this.drive?.item).reverse().find(touches) || found;
   }
 
   itemBubbleAt(screenX, screenY) {
@@ -1707,10 +1722,31 @@ export class FarmRenderer {
     const ghost=this.itemGhost;
     if(ghost||this.selectedItem)this.drawReach(c,ghost||this.selectedItem);
     const sheds=[];
-    for(const item of [...(this.state.items||[]).filter(item=>!isPath(item)&&item!==ghost?.item&&item!==this.drive?.item),...(ghost?[ghost]:[])]){
+    // Com o galpão mudando de lugar, as máquinas dele vão junto.
+    const guests=new Map(isGarage(ghost)?(ghost.guests||[]).map((item,at)=>[item,{...stallsOf(ghost)[at],flip:ghost.flip}]):[]);
+    for(let item of [...(this.state.items||[]).filter(item=>!isPath(item)&&item!==ghost?.item&&item!==this.drive?.item),...(ghost?[ghost]:[])]){
+      const chosen=item===this.selectedItem||item===ghost,guest=guests.get(item);
+      if(guest)item={...item,...guest};
       const center=itemCenter(item),p=this.tileGround(center.col+left,center.row+top);
+      if(isGarage(item)){
+        stallsOf(item).forEach((stall,at)=>{
+          const spot=stallCenter(stall),{y}=this.tileGround(spot.col+left,spot.row+top);
+          const part=(name,alpha)=>()=>{
+            c.save();
+            c.globalAlpha*=alpha()*(item===ghost?.85:1);
+            this.items.garages.draw(c,p.x,p.y,this.scale,item,at,name);
+            if(chosen&&!at&&name==="back")this.items.garages.drawMark(c,p.x,p.y,this.scale,item);
+            c.restore();
+          };
+          addLayer(y,part("back",()=>1),"item");
+          // O telhado fica meio transparente enquanto uma máquina é posta embaixo dele.
+          addLayer(y+SHED_FRONT,part("front",()=>this.fade(item,isMachine(ghost)?.45:1)),"item");
+          sheds.push({covers:place=>inStall(stall,place),y});
+        });
+        continue;
+      }
       // O abrigo acompanha a vaga da plantadeira, não a máquina em movimento.
-      if(item.type==="planter"){
+      if(item.type==="planter"&&!guest&&!garageAt(this.state,item)){
         const roof={type:"shed",flip:item.flip};
         addLayer(p.y-.1,()=>this.items.sheds.draw(c,p.x,p.y,this.scale,roof,"back"),"item");
         addLayer(p.y+.1,()=>this.items.sheds.draw(c,p.x,p.y,this.scale,roof,"front"),"item");
@@ -1724,27 +1760,27 @@ export class FarmRenderer {
           this.items.draw(c,p.x,p.y,this.scale,item,{part:"front"});
           c.restore();
         },"item");
-        sheds.push({item,y:p.y});
+        sheds.push({covers:place=>underShed(item,place),y:p.y});
         continue;
       }
       addLayer(p.y,()=>{
         c.save();
         if(isTree(item)&&item!==ghost)c.globalAlpha*=this.treeAlpha(p,item);
-        this.items.draw(c,p.x,p.y,this.scale,item,{selected:item===this.selectedItem||item===ghost,preview:item===ghost});
+        this.items.draw(c,p.x,p.y,this.scale,item,{selected:chosen,preview:item===ghost});
         c.restore();
-      },"item");
+      },"item",isMachine(item)?center:null);
     }
 
     // A máquina que está trabalhando anda pela fazenda.
     if(this.drive){
       const {item,place}=this.drive,p=this.tileGround(place.col+left,place.row+top);
       // A vaga continua coberta enquanto a plantadeira trabalha.
-      if(item.type==="planter"){
+      if(item.type==="planter"&&!garageOf(this.state,item)){
         const home=itemCenter(item),at=this.tileGround(home.col+left,home.row+top),roof={type:"shed",flip:item.flip};
         addLayer(at.y-.1,()=>this.items.sheds.draw(c,at.x,at.y,this.scale,roof,"back"),"item");
         addLayer(at.y+.1,()=>this.items.sheds.draw(c,at.x,at.y,this.scale,roof,"front"),"item");
       }
-      addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,item,{drive:this.drive}),"machine");
+      addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,item,{drive:this.drive}),"machine",place);
     }
 
     // Plantas altas escondem o que está atrás delas, então entram na mesma fila.
@@ -1832,7 +1868,7 @@ export class FarmRenderer {
 
     // Quem está embaixo de um telheiro fica entre as duas partes dele, na ordem de sempre entre si.
     if(sheds.length)for(const layer of renderQueue){
-      const shed=layer.at&&sheds.find(({item})=>underShed(item,layer.at));
+      const shed=layer.at&&sheds.find(({covers})=>covers(layer.at));
       if(shed)layer.depth=shed.y+SHED_FRONT*(0.5+Math.max(-0.45,Math.min(0.45,(layer.depth-shed.y)/(this.tileH*4))));
     }
 
@@ -2374,7 +2410,7 @@ export class FarmRenderer {
     if(this.puddleMap&&now-this.puddleMap.at<1000&&this.puddleMap.state===this.state)return this.puddleMap.cells;
     const {cols,rows,left,top}=this.gridSize(),{state}=this,taken=new Set(),mark=(col,row)=>taken.add(`${Math.round(col)+left}:${Math.round(row)+top}`);
     for(const {col,row} of [...state.plots,...(state.dairyCooler?[state.dairyCooler]:[])])mark(col,row);
-    for(const item of state.items||[]){const size=itemSize(item);for(let i=0;i<size;i++)for(let j=0;j<size;j++)mark(item.col+i,item.row+j);}
+    for(const item of state.items||[])for(const cell of itemCells(item))mark(cell.col,cell.row);
     this.puddleMap={at:now,state,cells:puddleCells(cols,rows,(col,row)=>taken.has(`${col}:${row}`))};
     return this.puddleMap.cells;
   }
@@ -2918,8 +2954,8 @@ export class FarmRenderer {
       if(Math.abs(animal.col-col)<0.62&&Math.abs(animal.row-row)<0.62)return true;
     }
     for(const item of this.state.items||[]){
-      const center=itemCenter(item),reach=0.62+(itemSize(item)-1)/2;
-      if(!CONFIG.items[item.type].walkable&&Math.abs(center.col-col)<reach&&Math.abs(center.row-row)<reach)return true;
+      const center=itemCenter(item),{cols,rows}=itemSpan(item),reach=side=>0.62+(side-1)/2;
+      if(!CONFIG.items[item.type].walkable&&Math.abs(center.col-col)<reach(cols)&&Math.abs(center.row-row)<reach(rows))return true;
     }
     // As cercas ocupam só a borda: quem impede de atravessar é findLandPath.
     return false;
