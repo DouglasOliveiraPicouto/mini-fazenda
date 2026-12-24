@@ -1,7 +1,7 @@
 # Menos memória para o jogo abrir no iPhone
 
 - **Quem:** Claude
-- **Situação:** publicado (v299); o Douglas confirmou em 24/12/2026 que o jogo abre no iPhone dele
+- **Situação:** publicado (v299) e confirmado no iPhone do Douglas em 24/12/2026
 - **Objetivo:** no iPhone do Douglas, o Safari mostrou "Um problema ocorreu repetidamente" e, na tentativa seguinte, o jogo abriu com o chão cortado e a noite preta.
 - **Arquivos:** `src/game/sheet.js` (novo), os desenhos em `src/game/` que usam imagens, `src/game/farm.js`, `src/game/sky.js` e `src/game/farmer3d.js`
 - **Causa provável:** falta de memória. Ao abrir, o jogo carregava as imagens de tudo, até do que a fazenda não tem. Abertas, elas passavam de 400 MB. O travamento não foi repetido em um iPhone; a conclusão vem das duas telas do Douglas e das medidas abaixo.

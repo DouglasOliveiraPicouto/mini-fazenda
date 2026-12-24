@@ -29,7 +29,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | 23/12/2026 | Claude | [Vendedor se despede quando vende tudo (v287)](registro/2026-12-23-despedida-do-vendedor.md) | `systems/trader.js`, `game/trader.js` |
 
 ## O que falta terminar
-- As novidades são testadas em Chromium simulando celular. Falta testar no Safari e em um iPhone de verdade. O Douglas confirmou em 24/12/2026 que o jogo voltou a abrir no iPhone dele (v299).
+- As novidades foram testadas em Chromium simulando celular. O Douglas confirmou em 24/12/2026 que a v299 abre bem no iPhone dele. As outras novidades ainda não foram conferidas uma a uma no Safari.
 
 ## Próximas ideias
 Pedidas pelo Douglas, para depois:
