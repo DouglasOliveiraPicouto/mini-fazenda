@@ -1709,6 +1709,12 @@ export class FarmRenderer {
     const sheds=[];
     for(const item of [...(this.state.items||[]).filter(item=>!isPath(item)&&item!==ghost?.item&&item!==this.drive?.item),...(ghost?[ghost]:[])]){
       const center=itemCenter(item),p=this.tileGround(center.col+left,center.row+top);
+      // O abrigo acompanha a vaga da plantadeira, não a máquina em movimento.
+      if(item.type==="planter"){
+        const roof={type:"shed",flip:item.flip};
+        addLayer(p.y-.1,()=>this.items.sheds.draw(c,p.x,p.y,this.scale,roof,"back"),"item");
+        addLayer(p.y+.1,()=>this.items.sheds.draw(c,p.x,p.y,this.scale,roof,"front"),"item");
+      }
       if(isShed(item)){
         const marks={selected:item===this.selectedItem||item===ghost,preview:item===ghost};
         addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,item,{...marks,part:"back"}),"item");
@@ -1732,6 +1738,12 @@ export class FarmRenderer {
     // A máquina que está trabalhando anda pela fazenda.
     if(this.drive){
       const {item,place}=this.drive,p=this.tileGround(place.col+left,place.row+top);
+      // A vaga continua coberta enquanto a plantadeira trabalha.
+      if(item.type==="planter"){
+        const home=itemCenter(item),at=this.tileGround(home.col+left,home.row+top),roof={type:"shed",flip:item.flip};
+        addLayer(at.y-.1,()=>this.items.sheds.draw(c,at.x,at.y,this.scale,roof,"back"),"item");
+        addLayer(at.y+.1,()=>this.items.sheds.draw(c,at.x,at.y,this.scale,roof,"front"),"item");
+      }
       addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,item,{drive:this.drive}),"machine");
     }
 
