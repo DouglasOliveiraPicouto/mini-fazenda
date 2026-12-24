@@ -24,9 +24,16 @@ const LOOKS = {
   bull: { file: "boi-sprites.webp", frame: 320, cols: 6, box: 96, feet: { x: 0.5615, y: 0.769 }, shadow: [33, 12], bubble: { x: 14, y: -70 } },
   calf: { file: "bezerro-sprites.webp", frame: 256, cols: 6, box: 62, feet: { x: 0.5615, y: 0.769 }, shadow: [19, 7], bubble: { x: 10, y: -46 } }
 };
-// A vaca prenhe só muda de desenho: o resto é igual ao da vaca.
-LOOKS.pregnant = { ...LOOKS.cow, file: "vaca-prenhe-sprites.webp" };
-const lookOf = animal => animal.type === "cow" && animal.pregnantUntil ? "pregnant" : animal.type;
+// A vaca prenhe só muda de desenho: o resto é igual ao da vaca. A barriga cresce em quatro fases
+// iguais ao longo da gestação, da menor para a maior.
+const BELLIES = ["pregnant1", "pregnant2", "pregnant3", "pregnant"];
+["vaca-prenhe-1", "vaca-prenhe-2", "vaca-prenhe-3", "vaca-prenhe"].forEach((name, i) => { LOOKS[BELLIES[i]] = { ...LOOKS.cow, file: `${name}-sprites.webp` }; });
+/** Se falta espaço para nascer, o prazo já passou e a barriga continua na maior. */
+function bellyOf({ pregnantUntil }, now = Date.now()) {
+  const grown = 1 - (pregnantUntil - now) / (CONFIG.breeding.gestation * 1000);
+  return BELLIES[Math.max(0, Math.min(BELLIES.length - 1, Math.floor(grown * BELLIES.length)))];
+}
+const lookOf = animal => animal.type === "cow" && animal.pregnantUntil ? bellyOf(animal) : animal.type;
 /** Os ovos esperam no ninho. */
 const NEST_BUBBLE = { x: 0, y: -46 };
 const bubbleOf = animal => isDuck(animal) ? NEST_BUBBLE : LOOKS[lookOf(animal)].bubble;
@@ -54,6 +61,9 @@ const FRAME_MS = 100;
 const WALK = { cols: 5, count: 10, turning: 20, scale: 2.3 / 2.02 };
 const WALKS = {
   cow: { file: "vaca-andando.webp", frame: 360, steps: 24 },
+  pregnant1: { file: "vaca-prenhe-1-andando.webp", frame: 360, steps: 24 },
+  pregnant2: { file: "vaca-prenhe-2-andando.webp", frame: 360, steps: 24 },
+  pregnant3: { file: "vaca-prenhe-3-andando.webp", frame: 360, steps: 24 },
   pregnant: { file: "vaca-prenhe-andando.webp", frame: 360, steps: 24 },
   bull: { file: "boi-andando.webp", frame: 360, steps: 22 },
   calf: { file: "bezerro-andando.webp", frame: 288, steps: 34 }
