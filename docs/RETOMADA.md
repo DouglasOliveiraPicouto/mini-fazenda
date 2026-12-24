@@ -12,7 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
-| 24/12/2026 | Claude | [Itens que não apareciam na visita a um amigo](registro/2026-12-24-desenhos-na-visita.md) | `game/sheet.js` |
+| 24/12/2026 | Claude | [Itens que não apareciam na visita a um amigo (v306)](registro/2026-12-24-desenhos-na-visita.md) | `game/sheet.js` |
 | 24/12/2026 | Claude | [Portão de tela para as galinhas (v305)](registro/2026-12-24-portao-de-tela.md) | `config.js`, `game/items.js`, `game/farm.js`, `main.js`, `ui/shop.js` |
 | 24/12/2026 | Claude | [Pernas do cachorro e dos bichos pequenos ao andar (v304)](registro/2026-12-24-pernas-do-cachorro.md) | `game/dog.js`, `game/critters.js` |
 | 24/12/2026 | Claude | [Espaço do resfriador e das máquinas aumenta com missões, sem moedas (v303)](registro/2026-12-24-espaco-por-missoes.md) | `systems/storage.js`, `config.js`, `ui/goalsPanel.js`, `ui/shop.js`, `main.js` |
