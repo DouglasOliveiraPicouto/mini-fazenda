@@ -31,7 +31,7 @@ import { canDeliver, cleanBuilding, finishStages, isBuilding, isBuilt, isUnderWo
 import { canReform, cleanHouse, finishReforms, ownsModel, reforming, startReform, useModel } from "./game/houses.js";
 import { chooseCategory } from "./ui/shop.js";
 import { createBuildPanel } from "./ui/buildPanel.js";
-import { cleanTier, growRoom, nextRoom, roomOf } from "./systems/storage.js";
+import { cleanTier, countStorage, growingStores, growRoom, nextRoom, prepareStorage, roomOf, storageReady, tasksDone } from "./systems/storage.js";
 import { cleanGatherer, emptyGatherer, gathererFor, gathererFull, isGatherer, nextGathered, retimeAnimals, runGatherers } from "./game/gatherers.js";
 import { cleanStall, clearLot, isStall, stallCoins, stallEmpty, stallWaiting, stockStall, takeSales } from "./game/stall.js";
 import { createStallPanel } from "./ui/stallPanel.js";
@@ -113,13 +113,14 @@ const SHARED_SCENERY={
   buildings:{}
 };
 
-const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,growStorage,buyBridge,startPaving,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem,buyFormula:buyFormulaInShop,useFormula,openReform,useHouse,buyClothes:buyPiece,wearClothes,setSkin:pickSkin,farmer:()=>renderer};
+const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,openStorage,buyBridge,startPaving,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem,buyFormula:buyFormulaInShop,useFormula,openReform,useHouse,buyClothes:buyPiece,wearClothes,setSkin:pickSkin,farmer:()=>renderer};
 
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0,milk:0},
   storedTiers:{}, // nível do espaço das máquinas de coleta guardadas na Loja
+  storageTasks:null, // missões que aumentam o espaço das máquinas (src/systems/storage.js)
   makeTimes:null, // tempo de produção de cada animal, quando salvo (src/game/gatherers.js)
   dairyCooler:null,bridge:false, // bridge: a ponte do lago
   fenceInventory:0,fenceMode:false,fences:[],animals:[],dog:null,cat:null,plotMode:false,paving:null, // paving: o caminho que está sendo desenhado, no modo de preparar a terra
@@ -171,6 +172,7 @@ state.items.filter(item=>item.type==="house").forEach(cleanHouse);
 state.items.filter(isGreenhouse).forEach(cleanBeds);
 state.items.filter(isSilo).forEach(cleanSilo);
 state.items.filter(isStall).forEach(item=>cleanStall(item));
+prepareStorage(state);
 state.items.filter(isGatherer).forEach(cleanGatherer);
 retimeAnimals(state);
 state.itemStock=state.itemStock&&typeof state.itemStock==="object"?state.itemStock:{};
@@ -218,7 +220,7 @@ window.addEventListener("error",event=>recordDiagnostic({type:"javascript-error"
 window.addEventListener("unhandledrejection",event=>recordDiagnostic({type:"unhandled-rejection",reason:String(event.reason?.stack||event.reason||"Rejeição sem detalhe")}));
 function notify(message,duration=1900){setCoinText(toast,message);toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),duration);}
 /** Conta para as missões e as medalhas o que a pessoa fez. `key`: a planta ou o produto. */
-function did(kind,key,amount=1){countMissions(state,kind,key,amount);countMedals(state,kind,key,amount);}
+function did(kind,key,amount=1){countMissions(state,kind,key,amount);countMedals(state,kind,key,amount);countStorage(state,kind,key,amount);}
 function persist(){
   refreshOrders(state);
   followGoals();
@@ -1794,14 +1796,13 @@ function followGathererLabel(){
 const itemRoomBtn=document.querySelector("#itemRoomBtn");
 const coolerBar=document.querySelector("#coolerBar"),coolerLabel=document.querySelector("#coolerLabel"),coolerRoomBtn=document.querySelector("#coolerRoomBtn");
 function showRoomButton(button,store){
-  const next=store&&nextRoom(store);
-  button.hidden=!next;
-  if(!next)return;
+  button.hidden=!store||!nextRoom(store);
+  if(button.hidden)return;
+  const key=store===state.dairyCooler?"cooler":store.type,ready=storageReady(state,key);
   // O texto só muda quando precisa, para não atrapalhar o toque.
-  const label=`Aumentar para ${next.size} · 🪙 ${next.price}`;
-  if(button.dataset.label!==label){button.dataset.label=label;setCoinText(button,label);}
-  button.disabled=state.coins<next.price;
-  button.setAttribute("aria-label",`Aumentar o espaço para ${next.size} por ${next.price} moedas`);
+  const label=ready?`🎯 Aumentar para ${nextRoom(store)}!`:`🎯 Mais espaço ${tasksDone(state,key)}/${CONFIG.storageTasks[key].length}`;
+  if(button.textContent!==label)button.textContent=label;
+  button.setAttribute("aria-label",ready?`Aumentar o espaço para ${nextRoom(store)}`:`Ver as missões para caber ${nextRoom(store)}`);
 }
 function showCoolerBar(){
   closeSeedPicker();
@@ -1821,18 +1822,27 @@ function hideCoolerBar(){
   coolerBar.hidden=true;
   hint.hidden=false;
 }
-/** `key`: "cooler" ou o tipo da máquina de coleta. */
+/** Aumenta o espaço com as missões cumpridas. `key`: "cooler" ou o tipo da máquina de coleta. */
 function growStorage(key){
-  const store=key==="cooler"?state.dairyCooler:state.items.find(item=>item.type===key),size=store&&growRoom(state,store);
+  const size=growRoom(state,key);
   if(!size)return;
-  sound.play("colocar");
+  sound.play("nivel");
   persist();
   followCoolerBar();
   followGathererLabel();
   notify(`${key==="cooler"?CONFIG.equipment.cooler.name:CONFIG.items[key].name}: agora cabem ${size}! 🎉`,2600);
 }
-itemRoomBtn.addEventListener("click",()=>{if(selectedItem&&isGatherer(selectedItem))growStorage(selectedItem.type);});
-coolerRoomBtn.addEventListener("click",()=>growStorage("cooler"));
+/** Mostra as missões da máquina. */
+function openStorage(key){
+  hideCoolerBar();
+  setMobileView("orders");
+  goalsPanel.update(state);
+  goalsPanel.showStore(key);
+}
+/** Com as missões cumpridas, o botão da máquina já aumenta; antes disso, mostra o que falta. */
+function useRoomButton(key){if(storageReady(state,key))growStorage(key);else openStorage(key);}
+itemRoomBtn.addEventListener("click",()=>{if(selectedItem&&isGatherer(selectedItem))useRoomButton(selectedItem.type);});
+coolerRoomBtn.addEventListener("click",()=>{if(state.dairyCooler)useRoomButton("cooler");});
 document.querySelector("#coolerCloseBtn").addEventListener("click",hideCoolerBar);
 document.addEventListener("pointerdown",event=>{if(!event.target.closest?.("dialog,#coolerBar"))hideCoolerBar();});
 /* Plantadeira e colheitadeira: o personagem dirige por todos os canteiros. O caminho e o desenho
@@ -2451,6 +2461,7 @@ document.querySelector("#levelStat").addEventListener("click",()=>{
 /* Missões do dia e medalhas. */
 const goalsPanel=createGoalsPanel({
   onOpen(tab){setMobileView("orders");goalsPanel.show(tab);},
+  onGrow:growStorage,
   onMission(slot){
     const prize=takeMission(state,slot);
     if(!prize)return;
@@ -2489,6 +2500,7 @@ function tellGoals(){
 }
 document.querySelector("#testMissionsBtn").addEventListener("click",()=>{
   state.missions.list.forEach(mission=>{mission.count=mission.goal;});
+  for(const key of growingStores(state))state.storageTasks[key].counts=state.storageTasks[key].counts.map(()=>1e6);
   persist();
   notify("Missões de hoje cumpridas! Receba no botão 🎯.",2600);
 });
@@ -3112,6 +3124,7 @@ async function resetFarm(){
   const {step}=state.guide;
   state=structuredClone(initial);
   retimeAnimals(state);
+  prepareStorage(state);
   prepareWardrobe(state);
   state.trees=structuredClone(SHARED_SCENERY.trees);
   state.pond=structuredClone(SHARED_SCENERY.pond);
