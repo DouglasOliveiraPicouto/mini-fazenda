@@ -16,7 +16,7 @@ import { animalCellFree, animalReady, facesRight, findAnimalCell, isDry, milkWai
 import { addStock, fenceLook, separated, styled, styleOf, styleStock, walls } from "./game/fences.js";
 import { ducklingsOf, followBroods, prepareBroods } from "./game/brood.js";
 import { addCowWithCalf, followHerd, motherOf, prepareHerd, salePrice, weanMother } from "./game/herd.js";
-import { edgeKey, feedCows, fillTrough, gateItem, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, makeSeconds, reaches, takeProducts } from "./game/items.js";
+import { edgeKey, feedCows, fillTrough, gateItem, isGate, itemCells, itemCenter, itemOnCell, itemReady, itemSize, itemSpan, makeSeconds, reaches, takeProducts } from "./game/items.js";
 import { growthLeft, isTree } from "./game/trees.js";
 import { looksGolden } from "./game/plants.js";
 import { harvestGood, harvestKey, harvestList, sowGolden } from "./systems/golden.js";
@@ -45,6 +45,7 @@ import { createFishAlbum } from "./ui/fishAlbum.js";
 import { chooseFish, FishingSession, keepFish, prepareLake, refreshLake } from "./systems/fishing.js";
 import { CAST, LAKE_SPOT } from "./game/lake.js";
 import { isPath } from "./game/plaza.js";
+import { garageAt, garageOf, guestsFor, isGarage, parkedIn, stallsOf } from "./game/garage.js";
 import { isShed } from "./game/shed.js";
 import { COIN, setCoinText } from "./ui/coin.js";
 import { createCharacterPicker } from "./ui/characterPicker.js";
@@ -392,15 +393,15 @@ function insideFarm(col,row){
   const {cols,rows,left,top}=renderer.gridSize();
   return col>=-left&&row>=-top&&col<cols-left&&row<rows-top;
 }
-/** Por que o espaço não está livre; `self` é o item e `moving`, os canteiros que estão mudando de lugar. `roof`: é para o telheiro, que cobre os animais. */
-function plotCellBlocker(col,row,self=null,moving=null,roof=false){
+/** Por que o espaço não está livre; `self` é o item e `moving`, os canteiros que estão mudando de lugar. `roof`: é para o telheiro, que cobre os animais; `skip`: itens que não atrapalham. */
+function plotCellBlocker(col,row,self=null,moving=null,roof=false,skip=[]){
   if(!insideFarm(col,row))return "Escolha um espaço dentro da fazenda.";
   if(state.plots.some(plot=>plot.col===col&&plot.row===row&&!moving?.has(plot)))return "Já existe um canteiro nesse espaço.";
   const animal=!roof&&animalAt(col,row);
   if(animal)return `Tem ${CONFIG.animals[animal.type].one} nesse espaço. Mude de lugar primeiro.`;
   const cooler=state.dairyCooler;
   if(cooler&&Math.round(cooler.col)===col&&Math.round(cooler.row)===row)return "O resfriador está nesse espaço.";
-  const item=itemOnCell(state,col,row,self);
+  const item=itemOnCell(skip.length?{items:state.items.filter(item=>!skip.includes(item))}:state,col,row,self);
   if(item)return `${CONFIG.items[item.type].name} já está nesse espaço.`;
   return null;
 }
@@ -653,7 +654,7 @@ function buyHen(coop=null){
 /** Uma fábrica salva quando ocupava um espaço só muda de lugar se não couber mais. */
 function settleFactories(){
   for(const item of state.items.filter(item=>isFactory(item)&&!isBuilding(item))){
-    if(!itemSpotBlocker(item.type,item.col,item.row,item))continue;
+    if(!itemSpotBlocker(item.type,item.col,item.row,{item}))continue;
     const cell=freeItemCell(item.type);
     if(cell){Object.assign(item,cell);continue;}
     state.items.splice(state.items.indexOf(item),1);
@@ -1573,11 +1574,18 @@ function useStoredItem(type){
   else if(CONFIG.items[type].paving)startPaving(type);
   else startItemPlacement({type,flip:false});
 }
-/** Por que o item não cabe com o canto de trás neste espaço. */
-function itemSpotBlocker(type,col,row,self=null){
-  for(const cell of itemCells({type,col,row})){
-    const blocker=plotCellBlocker(cell.col,cell.row,self,null,isShed({type}));
-    if(blocker)return itemSize({type})>1?`${CONFIG.items[type].name}: precisa de 2 × 2 espaços livres.`:blocker;
+/** "2 × 2", os espaços que um item grande ocupa. */
+const footprint=type=>{const {size,depth=size}=CONFIG.items[type];return `${depth} × ${size}`;};
+/**
+ * Por que o item não cabe com o canto de trás neste espaço. `ghost`: { item, flip, guests } do que está
+ * sendo posto: o já instalado, o lado e, no galpão, as máquinas que vão com ele.
+ */
+function itemSpotBlocker(type,col,row,{item:self=null,flip=false,guests=[]}={}){
+  // A máquina cabe na vaga do galpão, e só bem no lugar dela.
+  const garage=isMachine({type})&&garageAt(state,{col,row}),skip=garage?[garage]:guests;
+  for(const cell of itemCells({type,col,row,flip})){
+    const blocker=plotCellBlocker(cell.col,cell.row,self,null,isShed({type}),skip);
+    if(blocker)return itemSize({type})>1?`${CONFIG.items[type].name}: precisa de ${footprint(type)} espaços livres.`:blocker;
   }
   return null;
 }
@@ -1586,8 +1594,8 @@ function stepOutOf(item){
   const inside=itemCells(item).some(cell=>cell.col===Math.round(state.player.col)&&cell.row===Math.round(state.player.row));
   if(itemSize(item)<2||isShed(item)||!inside||renderer.playerMove)return;
   // Pela frente, para não sumir atrás dele.
-  const {left,top}=renderer.gridSize(),size=itemSize(item);
-  for(const [dx,dy] of [[size,size-1],[size-1,size],[size,0],[0,size],[size,-1],[-1,size],[-1,0],[0,-1]]){
+  const {left,top}=renderer.gridSize(),{cols,rows}=itemSpan(item);
+  for(const [dx,dy] of [[cols,rows-1],[cols-1,rows],[cols,0],[0,rows],[cols,-1],[-1,rows],[-1,0],[0,-1]]){
     const cell={col:item.col+dx,row:item.row+dy};
     if(insideFarm(cell.col,cell.row)&&!renderer.playerCellBlocked(cell.col,cell.row,left,top)){state.player=cell;return;}
   }
@@ -1602,12 +1610,15 @@ function hiddenBehind(type,col,row){
   }).length;
 }
 /** Espaço livre mais perto do meio da tela; um prédio prefere um lugar que não esconda nada. */
-function freeItemCell(type){
+function freeItemCell(type,guests){
+  // A máquina nova já vai para a vaga dela no galpão.
+  const garage=isMachine({type})&&state.items.find(isGarage),stall=garage&&stallsOf(garage).filter(({col,row})=>!itemSpotBlocker(type,col,row));
+  if(stall?.length)return CONFIG.items[type].machine==="plant"?stall.at(-1):stall[0];
   const {cols,rows}=renderer.gridSize(),middle=renderer.cellAt((renderer.width+renderer.insets.left)/2,renderer.height*.45);
   let best=null,bestDistance=Infinity;
   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
     const distance=Math.hypot(col-middle.col,row-middle.row)+hiddenBehind(type,col,row)*100;
-    if(distance<bestDistance&&!itemSpotBlocker(type,col,row)){best={col,row};bestDistance=distance;}
+    if(distance<bestDistance&&!itemSpotBlocker(type,col,row,{guests})){best={col,row};bestDistance=distance;}
   }
   return best;
 }
@@ -1616,6 +1627,10 @@ function freeItemCell(type){
  * `stay`: a tela fica na parte do terreno que já está à mostra.
  */
 function startItemPlacement({type,flip,item=null,stay=false}){
+  // O galpão leva as máquinas que estão nele; o novo recebe as que já estão na fazenda.
+  const away=machine=>machine&&(machine===renderer.drive?.item||queuedFarmKeys.has(driveKey(machine)));
+  const guests=!isGarage({type})?[]:item?parkedIn(state,item):guestsFor(state.items.filter(own=>isMachine(own)&&!away(own)));
+  if(item&&guests.some(away)){notify("Espere a máquina terminar o trabalho para mudar o galpão de lugar.");return;}
   finishPlotMode();
   finishGroup();
   closeSeedPicker();
@@ -1629,13 +1644,14 @@ function startItemPlacement({type,flip,item=null,stay=false}){
   renderer.resize();
   const limit=itemPlaceBar.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-6;
   if(!stay)renderer.frameLand(limit);
-  const cell=item?{col:item.col,row:item.row}:freeItemCell(type);
+  const cell=item?{col:item.col,row:item.row}:freeItemCell(type,guests);
   if(!cell){
     endItemPlacement();
-    notify(itemSize({type})>1?`${CONFIG.items[type].name}: faltam 2 × 2 espaços livres. Ficou na Loja.`:"Não há espaço livre. O item ficou guardado na Loja.");
+    notify(itemSize({type})>1?`${CONFIG.items[type].name}: faltam ${footprint(type)} espaços livres. Ficou na Loja.`:"Não há espaço livre. O item ficou guardado na Loja.");
     return;
   }
-  renderer.itemGhost={...item,type,flip,item,...cell};
+  renderer.itemGhost={...item,type,flip,item,guests,...cell};
+  renderer.faceExit();
   // Em um terreno grande, o item pode estar fora da parte que aparece.
   renderer.revealItem(renderer.itemGhost,limit);
   renderer.draw();
@@ -1657,8 +1673,9 @@ function confirmItemPlacement(){
   if(!ghost)return;
   const {type,col,row,flip}=ghost;
   // Um animal ou um canteiro pode ter chegado ali enquanto o lugar era escolhido.
-  const blocker=itemSpotBlocker(type,col,row,ghost.item);
+  const blocker=itemSpotBlocker(type,col,row,ghost);
   if(blocker){notify(blocker);return;}
+  ghost.guests.forEach((machine,at)=>{if(machine)Object.assign(machine,stallsOf(ghost)[at],{flip});});
   if(ghost.item)Object.assign(ghost.item,{col,row,flip});
   else{
     const item={type,col,row,flip};
@@ -1677,7 +1694,7 @@ function confirmItemPlacement(){
   // A câmera continua mostrando o terreno inteiro, com o item novo à vista.
   endItemPlacement();
   sound.play(isTree({type})?"plantar":"colocar");
-  stepOutOf({type,col,row});
+  stepOutOf({type,col,row,flip});
   persist();
   if(isBuilding({type})&&!ghost.item){
     notify(`Lugar da obra marcado! Veja o que falta para o ${nextStage(state.items.at(-1)).name.toLowerCase()}. 🧱`,2600);
@@ -1695,6 +1712,11 @@ function confirmItemPlacement(){
     showItemActions(state.items.at(-1));
     return;
   }
+  if(isGarage({type})&&!ghost.item){
+    const {length}=ghost.guests.filter(Boolean);
+    notify(length?`Galpão no lugar, com ${length===1?"a máquina guardada":"as máquinas guardadas"}! 🚜`:"Galpão no lugar! Quando você comprar uma máquina, ela já vai para a vaga. 🚜",3400);
+    return;
+  }
   const emptyCoop=type==="coop"&&!ghost.item&&!hensIn(state.items.at(-1));
   notify(emptyCoop?"Galinheiro no lugar! Toque nele para comprar galinhas. 🐔":`${CONFIG.items[type].name} no lugar!`,emptyCoop?3200:undefined);
   // Com mais do mesmo guardado, segue colocando.
@@ -1706,6 +1728,10 @@ function describeItem(item){
     const amount=machinePlots(item).length;
     if(machine==="plant")return `${name} · ${amount?amount===1?"1 canteiro vazio":`${amount} canteiros vazios`:"nenhum canteiro vazio"}`;
     return `${name} · ${amount?amount===1?"1 pé pronto":`${amount} pés prontos`:"nada pronto para colher"}`;
+  }
+  if(isGarage(item)){
+    const parked=parkedIn(state,item).filter(Boolean).map(({type})=>CONFIG.items[type].name.toLowerCase());
+    return `${name} · ${parked.length?`com a ${parked.join(" e a ")}`:"vazio"}`;
   }
   if(CONFIG.items[item.type].feed)return `${name} · ração ${item.feed} de ${capacity}`;
   if(isCoop(item)){
@@ -2002,8 +2028,19 @@ document.addEventListener("pointerdown",event=>{if(!event.target.closest?.("dial
 document.querySelector("#itemPlaceBtn").addEventListener("click",confirmItemPlacement);
 document.querySelector("#itemPlaceCancelBtn").addEventListener("click",cancelItemPlacement);
 document.querySelector("#itemFlipBtn").addEventListener("click",()=>{
-  if(!renderer.itemGhost)return;
-  renderer.itemGhost.flip=!renderer.itemGhost.flip;
+  const ghost=renderer.itemGhost;
+  if(!ghost)return;
+  if(garageOf(state,ghost)){notify("No galpão, a máquina fica virada para a saída.");return;}
+  const flip=!ghost.flip;
+  // O que não é quadrado ocupa outros espaços depois de girar: vai para o lugar livre mais perto.
+  if(CONFIG.items[ghost.type].depth){
+    const {cols,rows,left,top}=renderer.gridSize(),spots=[];
+    for(let row=-top;row<rows-top;row++)for(let col=-left;col<cols-left;col++)spots.push({col,row,away:Math.hypot(col-ghost.col,row-ghost.row)});
+    const spot=spots.sort((a,b)=>a.away-b.away).find(({col,row})=>!itemSpotBlocker(ghost.type,col,row,{...ghost,flip}));
+    if(!spot){notify(`Para girar, faltam ${CONFIG.items[ghost.type].size} × ${CONFIG.items[ghost.type].depth} espaços livres.`);return;}
+    ghost.col=spot.col;ghost.row=spot.row;
+  }
+  ghost.flip=flip;
   renderer.draw();
 });
 function moveSelectedItem(){
@@ -2692,8 +2729,11 @@ function makeRoomForPlayer(things){
 }
 document.querySelectorAll("[data-start-area]").forEach(button=>button.addEventListener("click",areaMode.start));
 renderer.canSow=plotSowable;
-renderer.itemCellFree=(col,row)=>!itemSpotBlocker(renderer.itemGhost.type,col,row,renderer.itemGhost.item);
-renderer.itemCellEmpty=(col,row)=>!plotCellBlocker(col,row,renderer.itemGhost.item);
+renderer.itemCellFree=(col,row)=>!itemSpotBlocker(renderer.itemGhost.type,col,row,renderer.itemGhost);
+renderer.itemCellEmpty=(col,row)=>{
+  const {type,item,guests}=renderer.itemGhost;
+  return !plotCellBlocker(col,row,item,null,false,isMachine({type})?state.items.filter(isGarage):guests);
+};
 renderer.isTending=animal=>[activeFarmAction,...actionQueue].some(task=>task&&(task.item===animal||task.type==="milk"&&state.animals[task.animalIndex]===animal));
 renderer.onItemTap=item=>{
   // No caminho dá para andar, como no gramado.

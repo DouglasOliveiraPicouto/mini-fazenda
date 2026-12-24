@@ -41,6 +41,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Corvos (só de dia), ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. O lobo, o cachorro e o gato dão a volta em casas e objetos e pulam as cercas (`src/game/paths.js`). De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda; com a mata fora da tela, os pássaros passam por cima da plantação.
 - Casinha para o cachorro e cantinho para o gato, onde eles descansam e se abrigam da chuva. O gato também passeia sozinho e ganha carinho ao ser tocado (`src/game/pet.js`).
 - Ao mover ou colocar algo, a tela acompanha o dedo perto da beirada até o terreno escondido, e dá para usar o zoom sem soltar o objeto.
+- Galpão dos tratores: telhado de 2 × 4 espaços com uma vaga para a plantadeira e outra para a colheitadeira. As máquinas entram sozinhas quando ele é colocado, saem para trabalhar e voltam, e vão junto quando ele muda de lugar (`garage` em `items`, em `src/config.js`; regras e desenho em `src/game/garage.js`).
 - Selecionar: o botão na fazenda marca uma área com o dedo e leva tudo o que está nela, como um curral com cercas, porteira, animais, cocho, telheiro e canteiros (`src/game/area.js` e `src/ui/areaBar.js`).
 - Vários canteiros de uma vez: segurando o dedo em um e tocando em Selecionar vários, dá para escolher outros passando o dedo e mover ou remover todos juntos, com as plantas.
 - Plantio e colheita direto nos canteiros, com toque ou passando o dedo, e crescimento em tempo real.
