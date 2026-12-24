@@ -1,6 +1,8 @@
 // O jeito dos bichos de estimação, o cachorro (src/game/dog.js) e o gato (src/game/critters.js):
 // passeiam sozinhos, sentam onde querem, descansam no lugar deles e se abrigam nele quando chove.
 // Chamados para um carinho, esperam o personagem chegar e sentam ao lado dele.
+import { inTheWay, wayAside } from "./dodge.js";
+
 export const PET_MS = 1500;
 export const LONG_PET_MS = 2600;     // com a mão do personagem na cabeça dele
 
@@ -39,6 +41,7 @@ export function drawHearts(c, progress, height = 44) {
 export class Pet {
   /**
    * stroll, hurry, chase: células por segundo passeando, com pressa e atrás de quem ataca
+   * flee: o mesmo, saindo da frente de uma máquina
    * stopShort: a que distância para dele   stride, chaseStride: passos por célula e, na perseguição, por segundo
    * outings: [de, até] passeios entre um descanso e outro
    * beside: a que distância do personagem senta para o carinho, em cada eixo
@@ -56,6 +59,8 @@ export class Pet {
     this.path = [];             // os pontos que faltam até onde ele vai
     this.leg = null;            // o trecho em que está: { from, to, leap }, leap: passa por cima de uma cerca
     this.hurry = false;
+    this.dodging = false;        // saindo da frente de uma máquina
+    this.dodgedAt = -Infinity;
     this.until = 0;             // até quando fica parado
     this.checkAt = 0;
     this.home = null;           // a casinha onde ele está
@@ -79,8 +84,9 @@ export class Pet {
    * shelters(): sem casinha, onde se abrigar: [{col, row, cost}].
    * land: { cols, rows, left, top }.   spotCost(col, row): quanto o lugar é ruim para sentar; Infinity se não der.
    * route(from, to): os espaços do caminho, ou null se não houver.
+   * drive: a máquina que está trabalhando (src/game/machines.js), ou null.
    */
-  update(animal, player, { raining, called, homes, shelters, land, spotCost, route }, now = performance.now()) {
+  update(animal, player, { raining, called, homes, shelters, land, spotCost, route, drive }, now = performance.now()) {
     const opening = animal !== this.animal;
     if (opening) this.reset(animal);
     if (!animal || !player) return;
@@ -123,9 +129,32 @@ export class Pet {
       if (spotCost(animal.col, animal.row) === Infinity) this.until = Math.min(this.until, now);
     }
     if (!this.path.length && !called && now >= this.until) this.decide({ homes, shelters, land, spotCost, route }, player, now);
+    if (drive && !this.coming) this.makeWay(drive, spotCost, now);
     // Com movimento reduzido, ele aparece direto no lugar.
     if (this.still && this.path.length) this.arrive();
-    this.walk((this.hurry ? this.style.hurry : this.style.stroll) * seconds, player, now);
+    this.walk(this.pace * seconds, player, now);
+    // Fora do caminho, ele fica olhando a máquina passar.
+    if (this.dodging && !this.path.length) {
+      if (drive) this.heading = headingTo(animal, drive.place); else this.dodging = false;
+      if (raining) this.until = Math.min(this.until, now + 1500);
+    }
+  }
+
+  get pace() { return this.path.length && this.dodging ? this.style.flee : this.hurry ? this.style.hurry : this.style.stroll; }
+
+  /** Sai da frente da máquina que vem vindo. No lugar dele, na casinha, espera ela passar. */
+  makeWay(drive, spotCost, now) {
+    if (this.home && !this.path.length || !inTheWay(drive, this.animal, this.path, this.pace)) return;
+    if (this.home) { this.stop(); this.until = now + 1000; return; }
+    // Já está correndo: dá um tempo antes de mudar de ideia.
+    if (this.dodging && this.path.length && now - this.dodgedAt < 300) return;
+    // No meio de um pulo, primeiro chega ao chão.
+    const landing = this.leaping ? this.path[0] : null;
+    const way = wayAside(drive, landing || this.animal, this.style.flee, { paths: this.paths, spotCost });
+    if (!way?.length) return;
+    this.go(landing ? [landing, ...way] : way);
+    this.dodging = true;
+    this.dodgedAt = now;
   }
 
   /** Anda pelo caminho. Ao chegar, decide quanto tempo fica. */
@@ -186,7 +215,7 @@ export class Pet {
   /** Para onde está ou, no meio de um pulo, assim que chega ao chão. */
   stop() { this.path = this.leaping ? this.path.slice(0, 1) : []; this.moving = false; }
   get leaping() { return this.path.length > 0 && this.leg?.to === this.path[0] && this.leg.leap; }
-  go(path, hurry = false) { this.path = path; this.goal = path.at(-1); this.hurry = hurry; }
+  go(path, hurry = false) { this.path = path; this.goal = path.at(-1); this.hurry = hurry; this.dodging = false; }
 
   /** O espaço na frente de uma casinha: o tapete fica um pouco para o lado dele. */
   static doorOf(home) { return { col: Math.ceil(home.col), row: Math.ceil(home.row) }; }

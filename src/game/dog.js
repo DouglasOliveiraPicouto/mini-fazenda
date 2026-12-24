@@ -17,7 +17,7 @@ const DEN = { aside: 12, down: 13 };
 
 export class Dog extends Pet {
   constructor(onReady) {
-    super({ stroll: 1.3, hurry: 3.2, chase: 7, stopShort: 0.9, stride: 8, chaseStride: 24, outings: [3, 6], beside: 0.37 });
+    super({ stroll: 1.3, hurry: 3.2, flee: 4.8, chase: 7, stopShort: 0.9, stride: 8, chaseStride: 24, outings: [3, 6], beside: 0.37 });
     this.sheet = sheetOf(SHEET_URL, onReady, { cell: FRAME });
   }
 
