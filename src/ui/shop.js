@@ -11,6 +11,7 @@ import { isGate } from "../game/items.js";
 import { formatTime, landPrice } from "../systems/economy.js";
 import { isUnlocked, requiredLevel } from "../systems/levels.js";
 import { nextTrader, traderHere } from "../systems/trader.js";
+import { nextRoom, roomOf } from "../systems/storage.js";
 import { witheredPlots } from "../systems/wither.js";
 import { isWearing, owns, piecesFor, wearer } from "../systems/wardrobe.js";
 import { COIN } from "./coin.js";
@@ -32,6 +33,8 @@ const PICTURES = [
 const WORKS = ["silo", "mill", "greenhouse"];
 /** Os que vieram depois têm imagem própria, assets/loja-animais.webp, em uma linha só. */
 const ANIMAL_PICTURES = ["horse", "goat", "duck", "drake"];
+/** Máquinas de coleta, em assets/loja-coletores.webp. */
+const GATHERERS = ["goatmilker", "shearer", "mushroomer"];
 /** Ordem dos desenhos em assets/loja-enfeites.webp. */
 const ORNAMENTS = ["plazafountain", "bandstand", "stonepath", "bridge"];
 /** A vaca com o bezerro tem imagem própria, assets/loja-vaca-bezerro.webp. */
@@ -67,6 +70,8 @@ function picture(name) {
   if (work >= 0) return `<span class="shop-picture shop-work" style="--col:${work}" aria-hidden="true"></span>`;
   const own = ANIMAL_PICTURES.indexOf(name);
   if (own >= 0) return `<span class="shop-picture shop-animal" style="--col:${own}" aria-hidden="true"></span>`;
+  const gatherer = GATHERERS.indexOf(name);
+  if (gatherer >= 0) return `<span class="shop-picture shop-gatherer" style="--col:${gatherer}" aria-hidden="true"></span>`;
   const ornament = ORNAMENTS.indexOf(name);
   if (ornament >= 0) return `<span class="shop-picture shop-ornament" style="--col:${ornament}" aria-hidden="true"></span>`;
   const at = PICTURES.indexOf(name);
@@ -149,6 +154,7 @@ function itemCard(state, key) {
   }
   if (item.unique && owned) {
     const own = state.items.find(({ type }) => type === key);
+    if (item.gathers) return card({ art: picture(key), name: item.name, text: roomText(own), actions: roomActions(state, key, own, item.name) });
     return card({
       art: itemPicture(key), name: item.name, text: item.text,
       actions: isBuilt(own) ? doneLabel("Na fazenda") : `<span class="shop-status">🔨 Obra: ${stagesDone(own)} de ${item.stages.length}</span>`
@@ -207,12 +213,21 @@ function treeCard(state, key) {
       (locked ? lockedLabel("items", key) : priceButton(state, "buyItem", key, price, `Comprar uma muda: ${name},`, "Muda · "))
   });
 }
+/** Quem já tem o resfriador ou a máquina de coleta aumenta o espaço no mesmo cartão. */
+function roomText(store) {
+  const next = nextRoom(store);
+  return `Na sua fazenda, com espaço para ${roomOf(store)}.${next ? `<br>Aumente para ${next.size}.` : ""}`;
+}
+function roomActions(state, key, store, name) {
+  const next = nextRoom(store);
+  return next ? priceButton(state, "growStorage", key, next.price, `Aumentar o espaço para ${next.size}: ${name},`, "Aumentar · ") : doneLabel("Espaço máximo");
+}
 function coolerCard(state) {
   const { name, price } = CONFIG.equipment.cooler, cooler = state.dairyCooler;
   const locked = !cooler && !isUnlocked(state, "equipment", "cooler");
   return card({
-    art: picture("cooler"), name, text: "Guarda sozinho o leite das vacas, até 50.", locked,
-    actions: cooler ? doneLabel("Na fazenda")
+    art: picture("cooler"), name, text: cooler ? roomText(cooler) : "Guarda sozinho o leite das vacas. Começa com espaço para 50.", locked,
+    actions: cooler ? roomActions(state, "cooler", cooler, name)
       : locked ? lockedLabel("equipment", "cooler") : priceButton(state, "buyDairyCooler", "", price, `Comprar ${name}`)
   });
 }

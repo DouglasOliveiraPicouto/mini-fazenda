@@ -23,6 +23,7 @@ import { growthLeft, isTree } from "./trees.js";
 import { Sky } from "./sky.js";
 import { dropSheets, sweepSheets } from "./sheet.js";
 import { FIND_SPOTS } from "../systems/finds.js";
+import { roomOf } from "../systems/storage.js";
 import { AfterRain, puddleCells } from "./afterRain.js";
 import { CAST, inLake, LAKE, LAKE_SPOT, Lake, PIER, pierLift } from "./lake.js";
 
@@ -1851,7 +1852,7 @@ export class FarmRenderer {
 
     if(this.coolerMilk()&&!this.coolerMovePreview&&!this.visiting){
       const p=this.coolerScreenPosition(),milk=this.coolerMilk();
-      this.items.drawCoolerBubble(c,p.x,p.y,this.scale,milk,milk>=50);
+      this.items.drawCoolerBubble(c,p.x,p.y,this.scale,milk,milk>=roomOf(this.state.dairyCooler));
     }
     for(const item of this.state.items||[]){
       if(item===ghost?.item||this.visiting)continue;
