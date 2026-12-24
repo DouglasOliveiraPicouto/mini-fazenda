@@ -1,7 +1,7 @@
 # Coleta automática, produção mais lenta e níveis de espaço
 
 - **Quem:** Claude
-- **Situação:** pronto
+- **Situação:** publicado (v300)
 - **Objetivo:** o Douglas pediu máquinas que coletem sozinhas da ovelha, da cabra e do porco, para quem tem muitos não tocar em um por um; um tempo de produção maior para os três; e níveis de espaço, de 50 até 500, no resfriador da vaca e nas máquinas novas.
 - **Arquivos:** `src/config.js`, `src/game/gatherers.js` e `src/systems/storage.js` (novos), `src/game/items.js`, `src/game/farm.js`, `src/main.js`, `src/ui/shop.js`, `src/systems/visit.js`, `styles/game.css`, `index.html`, `README.md`, `assets/coletores.webp` e `assets/loja-coletores.webp` (novos)
 - **O que mudou:**
