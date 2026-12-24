@@ -6,11 +6,12 @@ import { herdSign } from "./herd.js";
 import { animalCellFree, animalReady, BUCKET_RADIUS, AnimalSprites, bubbleOffset } from "./animals.js";
 import { shelterCells, Strolls } from "./stroll.js";
 import { Dog } from "./dog.js";
+import { Paths } from "./paths.js";
 import { Cat, CritterSprites, HenFlock, hopSpaces } from "./critters.js";
 import { Dangers, distance } from "../systems/dangers.js";
-import { Wildlife, farScale } from "../systems/wildlife.js";
+import { Wildlife, farScale, toScene } from "../systems/wildlife.js";
 import { isDuck } from "./brood.js";
-import { edgeBetween, FenceSprites, flutterLift, hopLift, isLow, jumpEdges, nearFence, neighborStyle, separated, styled, styleOf, walls } from "./fences.js";
+import { edgeBetween, FenceSprites, flutterLift, hopLift, isLow, jumpEdges, leapLift, nearFence, neighborStyle, separated, styled, styleOf, walls } from "./fences.js";
 import { TRADER_SPOT, TraderSprites } from "./trader.js";
 import { edgeKey, insideKennel, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
 import { landPrice, plotReady } from "../systems/economy.js";
@@ -24,7 +25,7 @@ import { dropSheets, sweepSheets } from "./sheet.js";
 import { FIND_SPOTS } from "../systems/finds.js";
 import { roomOf } from "../systems/storage.js";
 import { AfterRain, puddleCells } from "./afterRain.js";
-import { CAST, inLake, LAKE, Lake, PIER, pierLift } from "./lake.js";
+import { CAST, inLake, LAKE, LAKE_SPOT, Lake, PIER, pierLift } from "./lake.js";
 
 const COOLER = { type: "cooler" };
 const MIN_ZOOM = 0.65;
@@ -163,9 +164,16 @@ export class FarmRenderer {
     this.critters = new CritterSprites(() => this.draw());
     this.cat = new Cat();
     this.hens = new HenFlock();
+    // Os caminhos do lobo, do ratinho e de quem corre atrás deles.
+    this.paths = this.dog.paths = this.cat.paths = new Paths({
+      state: () => this.state, grid: () => this.gridSize(),
+      blocked: (col, row) => this.critterBlocked(col, row),
+      rough: (col, row) => this.state.plots.some(plot => Math.abs(plot.col - col) < .5 && Math.abs(plot.row - row) < .5)
+    });
     this.wildlife = new Wildlife({ still: this.critters.still });
     this.dangers = new Dangers({
       wildlife: this.wildlife,
+      paths: this.paths,
       grid: () => this.gridSize(),
       blocked: (col, row) => this.dogSpotCost(col, row) > 0,
       onEvent: (name, data) => this.onDanger?.(name, data)
@@ -1777,11 +1785,11 @@ export class FarmRenderer {
 
     if(this.state.dog){
       const p=this.petPosition("dog");
-      addLayer(p.y,()=>this.dog.draw(c,p.x,p.y,this.scale,this.dog.moving?hopLift(this.state,this.state.dog):0,this.kennelOf(this.state.dog)),"dog",this.state.dog);
+      addLayer(p.y,()=>this.dog.draw(c,p.x,p.y,this.scale,this.petLift("dog"),this.kennelOf(this.state.dog)),"dog",this.state.dog);
     }
     if(this.state.cat){
       const p=this.petPosition("cat");
-      addLayer(p.y,()=>this.cat.draw(c,this.critters,p.x,p.y,this.scale,this.cat.moving?hopLift(this.state,this.state.cat):0),"cat",this.state.cat);
+      addLayer(p.y,()=>this.cat.draw(c,this.critters,p.x,p.y,this.scale,this.petLift("cat")),"cat",this.state.cat);
     }
     for(const hen of this.hens.shown||[]){
       const p=this.tileGround(hen.col+left,hen.row+top);
@@ -1806,7 +1814,7 @@ export class FarmRenderer {
     for(const actor of this.dangers.actors){
       if(actor.delay>0)continue;
       const p=this.tileGround(actor.col+left,actor.row+top),size=this.scale*farScale(this.dangers.toForest(actor));
-      const z=actor.z+(actor.kind==="crow"||actor.mode==="busy"?0:hopSpaces(hopLift(this.state,actor)));
+      const z=actor.z+(actor.kind==="crow"||actor.mode==="busy"?0:hopSpaces(this.paths.lift(actor,actor.kind==="mouse")));
       addLayer(p.y,()=>actor.carrying?this.critters.drawThief(c,p.x,p.y,size,{...actor,z}):this.critters.draw(c,actor.kind,p.x,p.y,size,{...actor,z,moving:actor.mode!=="busy",phase:actor.index*3}),actor.kind,actor);
     }
 
@@ -2449,6 +2457,25 @@ export class FarmRenderer {
     return kind==="dog"?this.dog.hit(dx,dy):this.critters.hit(kind,dx,dy+this.cat.lift);
   }
 
+  /** Altura do pulo do cachorro ou do gato por cima de uma cerca, em unidades da fazenda. */
+  petLift(kind) {
+    const pet=this[kind],animal=this.state[kind];
+    return pet.leaping?leapLift(this.state,pet.leg.from,pet.leg.to,animal):pet.quarry?this.paths.lift(animal):0;
+  }
+  onCooler(col,row) {
+    const cooler=this.state.dairyCooler;
+    return !!cooler&&Math.abs(cooler.col-col)<.62&&Math.abs(cooler.row-row)<.62;
+  }
+  /** Há algo que um bicho precisa contornar ali? Vale também para a mata, fora do terreno. */
+  critterBlocked(col,row) {
+    const {cols,rows,left,top}=this.gridSize(),x=col+left,y=row+top;
+    if(this.onCooler(col,row)||this.playerCellBlocked(col,row,left,top))return true;
+    // Na frente do terreno não há por onde passar.
+    if(x>-.5&&y>-.5)return x>cols-.5||y>rows-.5;
+    const spot=toScene({col:x,row:y}),lake=toScene(LAKE_SPOT);
+    return inLake(spot.x-lake.x,spot.y-lake.y,1.1);
+  }
+
   /** Os passeios do cachorro e do gato. */
   updatePets() {
     const {state}=this,places={dog:"doghouse",cat:"catbed"};
@@ -2458,8 +2485,11 @@ export class FarmRenderer {
         shelters:()=>[...shelterCells(state)].map(([key,cost])=>{const [col,row]=key.split(",").map(Number);return {col,row,cost};}),
         spotCost:(col,row)=>this.petSpotCost(kind,col,row),
         route:(from,to)=>{
-          const path=this.findLandPath(to,from),end=path.at(-1)||{col:Math.round(from.col),row:Math.round(from.row)};
-          return end.col===to.col&&end.row===to.row?path:null;
+          const path=this.landRoute(to,from,cell=>this.onCooler(cell.col,cell.row))||[],end=path.at(-1)||{col:Math.round(from.col),row:Math.round(from.row)};
+          if(end.col!==to.col||end.row!==to.row)return null;
+          // Parado fora do centro do espaço, ele não corta por cima do que está ao lado.
+          const aside=Math.hypot(Math.round(from.col)-from.col,Math.round(from.row)-from.row)>.02;
+          return path.length&&aside&&!this.paths.clear(from,path[0],true)?[...this.paths.plan(from,path[0],true).points,...path.slice(1)]:path;
         }
       });
     }
@@ -2492,7 +2522,7 @@ export class FarmRenderer {
   /** Quanto um lugar é ruim para o cachorro ou o gato sentar. */
   dogSpotCost(col,row) {
     const {cols,rows,left,top}=this.gridSize();
-    if(col<-left-.4||row<-top-.4||col>cols-left-.6||row>rows-top-.6||this.playerCellBlocked(col,row,left,top))return Infinity;
+    if(col<-left-.4||row<-top-.4||col>cols-left-.6||row>rows-top-.6||this.onCooler(col,row)||this.playerCellBlocked(col,row,left,top))return Infinity;
     if(nearFence(this.state,col,row))return 4;
     return this.state.plots.some(plot=>Math.abs(plot.col-col)<.6&&Math.abs(plot.row-row)<.6)?3:0;
   }
@@ -2947,9 +2977,9 @@ export class FarmRenderer {
   /**
    * Os espaços até o destino: vazio se já está lá, null se não há caminho. Com o destino ocupado,
    * vai até um livre perto dele, de preferência do mesmo lado da cerca. Com ele fechado por uma
-   * cerca sem porteira, vai até o lado de fora dela.
+   * cerca sem porteira, vai até o lado de fora dela. avoid(espaço): lugares a mais para evitar.
    */
-  landRoute(destination,start=this.state.player||{col:0,row:4}) {
+  landRoute(destination,start=this.state.player||{col:0,row:4},avoid=null) {
     const {cols,rows,left,top}=this.gridSize();
     const to={col:Math.max(-left,Math.min(cols-left-1,Math.round(destination.col))),
       row:Math.max(-top,Math.min(rows-top-1,Math.round(destination.row)))};
@@ -2960,7 +2990,7 @@ export class FarmRenderer {
     const known=new Map();
     const blocked=p=>{
       const k=key(p);
-      if(!known.has(k))known.set(k,this.playerCellBlocked(p.col,p.row,left,top));
+      if(!known.has(k))known.set(k,this.playerCellBlocked(p.col,p.row,left,top)||!!avoid?.(p));
       return known.get(k);
     };
     const high=walls(this.state),closedEdges=new Set(high.map(edgeKey)),free=!blocked(to),spots=[];

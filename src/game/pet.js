@@ -45,6 +45,7 @@ export class Pet {
    */
   constructor(style) {
     this.style = style;
+    this.paths = null;           // src/game/paths.js, posto por src/game/farm.js
     this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     this.reset(null);
   }
@@ -53,6 +54,7 @@ export class Pet {
     this.animal = animal;       // {col, row} dentro do progresso salvo
     this.goal = null;
     this.path = [];             // os pontos que faltam até onde ele vai
+    this.leg = null;            // o trecho em que está: { from, to, leap }, leap: passa por cima de uma cerca
     this.hurry = false;
     this.until = 0;             // até quando fica parado
     this.checkAt = 0;
@@ -86,10 +88,11 @@ export class Pet {
     this.lastUpdate = now;
 
     if (this.quarry) {
-      const left = distance(animal, this.quarry), step = Math.min(Math.max(0, left - this.style.stopShort), this.style.chase * seconds);
-      if (left > 0.02) this.heading = headingTo(animal, this.quarry);
-      animal.col += (this.quarry.col - animal.col) * step / (left || 1);
-      animal.row += (this.quarry.row - animal.row) * step / (left || 1);
+      // Primeiro termina o pulo que já tinha começado.
+      if (this.path.length) this.walk(this.style.hurry * seconds, player, now);
+      else if (this.paths.leapOf(animal) || distance(animal, this.quarry) > this.style.stopShort) {
+        this.heading = this.paths.follow(animal, this.quarry, this.style.chase, seconds).heading ?? this.heading;
+      } else this.heading = headingTo(animal, this.quarry);
       this.stride += seconds * this.style.chaseStride;
       this.moving = true;
       return;
@@ -131,7 +134,9 @@ export class Pet {
     const going = this.moving || this.coming;
     this.moving = this.path.length > 0;
     while (this.path.length && budget > 0) {
-      const [target] = this.path, left = distance(animal, target), step = Math.min(left, budget);
+      const [target] = this.path;
+      if (this.leg?.to !== target) this.leg = { from: { col: animal.col, row: animal.row }, to: target, leap: this.paths.crosses(animal, target) };
+      const left = distance(animal, target), step = Math.min(left, budget);
       if (left > 0.02) this.heading = headingTo(animal, target);
       if (left > 0) {
         animal.col += (target.col - animal.col) * step / left;
@@ -178,7 +183,9 @@ export class Pet {
     if (way) { this.trips++; this.go(way); } else this.until = now + 3000;
   }
 
-  stop() { this.path = []; this.moving = false; }
+  /** Para onde está ou, no meio de um pulo, assim que chega ao chão. */
+  stop() { this.path = this.leaping ? this.path.slice(0, 1) : []; this.moving = false; }
+  get leaping() { return this.path.length > 0 && this.leg?.to === this.path[0] && this.leg.leap; }
   go(path, hurry = false) { this.path = path; this.goal = path.at(-1); this.hurry = hurry; }
 
   /** O espaço na frente de uma casinha: o tapete fica um pouco para o lado dele. */
@@ -240,7 +247,8 @@ export class Pet {
     const [spot] = [1, -1].map(way => ({ col: player.col + way * beside - 0.02, row: player.row - way * beside - 0.02 }))
       .map(spot => ({ spot, cost: Math.min(9, spotCost(spot.col, spot.row)) + distance(spot, this.animal) }))
       .sort((a, b) => a.cost - b.cost).map(({ spot }) => spot);
-    this.go([spot], true);
+    const { points, short } = this.paths.plan(this.animal, spot, true);
+    this.go(short ? [spot] : points, true);
     this.coming = true;
     return spot;
   }
@@ -254,8 +262,10 @@ export class Pet {
   /** Corre atrás de quem ataca a fazenda; com null, volta a passear. */
   chase(quarry) {
     if (quarry === this.quarry) return;
+    const leap = this.quarry && this.animal && this.paths.leapOf(this.animal);
     this.quarry = quarry;
     this.stop();
+    if (leap) { this.path = [leap.to]; this.goal = leap.to; this.leg = { ...leap, leap: true }; }
     this.home = null;
     this.coming = false;
     this.until = 0;
