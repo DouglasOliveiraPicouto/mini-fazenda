@@ -4,6 +4,7 @@
 // máquina, ela percorre a fazenda cuidando de três fileiras por vez e volta para onde estava.
 // Nada do trabalho fica guardado: cada canteiro muda na hora em que ela passa.
 import { CONFIG } from "../config.js";
+import { sheetOf } from "./sheet.js";
 import { edgeBetween } from "./fences.js";
 import { edgeKey, isGate, itemCells, itemCenter } from "./items.js";
 import { isShed } from "./shed.js";
@@ -135,10 +136,7 @@ export class Drive {
 export class MachineSprites {
   constructor(onReady) {
     this.mask = null;
-    this.sheet = new Image();
-    this.sheet.onload = () => { this.buildMask(); onReady(); };
-    this.sheet.onerror = () => console.warn("Não foi possível carregar a imagem das máquinas.");
-    this.sheet.src = SHEET_URL;
+    this.sheet = sheetOf(SHEET_URL, sheet => { if (sheet.ready) this.buildMask(); onReady(); }, { cell: FRAME });
   }
 
   // Silhuetas reduzidas da máquina parada, para o toque valer só em cima do desenho.
@@ -146,13 +144,13 @@ export class MachineSprites {
     const size = 56, canvas = document.createElement("canvas");
     canvas.width = size; canvas.height = size * ROWS.length;
     const g = canvas.getContext("2d", { willReadFrequently: true });
-    g.drawImage(this.sheet, 0, 0, FRAME, FRAME * ROWS.length, 0, 0, canvas.width, canvas.height);
+    this.sheet.draw(g, 0, 0, FRAME, FRAME * ROWS.length, 0, 0, canvas.width, canvas.height);
     this.mask = { size, alpha: g.getImageData(0, 0, canvas.width, canvas.height).data };
   }
 
   /** x, y: meio da máquina, no chão. `drive`: a saída dela, ou nada quando está parada. */
   draw(c, x, y, scale, item, drive = null) {
-    if (!this.mask) return;
+    if (!this.sheet.want()) return;
     const { back, flip } = drive ? drive.look : { back: false, flip: item.flip };
     const frame = drive ? (back ? BACK : FRONT) + Math.floor(drive.now / FRAME_MS) % TURN : 0;
     const box = BOX * scale;
@@ -162,7 +160,7 @@ export class MachineSprites {
     // O motor ligado treme um pouquinho.
     if (drive) c.translate(0, Math.sin(drive.now / 38) * 0.5 * scale);
     if (flip) c.scale(-1, 1);
-    c.drawImage(this.sheet, frame * FRAME, ROWS.indexOf(item.type) * FRAME, FRAME, FRAME, -box * FEET.x, -box * FEET.y, box, box);
+    this.sheet.draw(c, frame * FRAME, ROWS.indexOf(item.type) * FRAME, FRAME, FRAME, -box * FEET.x, -box * FEET.y, box, box);
     c.restore();
   }
 

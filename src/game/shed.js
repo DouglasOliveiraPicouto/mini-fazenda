@@ -3,6 +3,7 @@
 // Ele não ocupa o chão (`shelter`, em CONFIG.items): os animais moram e passeiam embaixo dele, e o
 // personagem passa. Por isso é desenhado em duas partes, com quem está embaixo entre elas.
 import { CONFIG } from "../config.js";
+import { sheetOf } from "./sheet.js";
 
 const SHED_URL = new URL("../../assets/telheiro.webp", import.meta.url).href;
 const FRAMES = 3;                    // na imagem: o chão com o esteio de trás, o resto e o desenho da Loja
@@ -21,10 +22,7 @@ export function underShed(shed, { col, row }) {
 export class ShedSprites {
   constructor(onReady) {
     this.mask = null;
-    this.sheet = new Image();
-    this.sheet.onload = () => { this.buildMask(); onReady(); };
-    this.sheet.onerror = () => console.warn(`Não foi possível carregar a imagem: ${SHED_URL}`);
-    this.sheet.src = SHED_URL;
+    this.sheet = sheetOf(SHED_URL, sheet => { if (sheet.ready) this.buildMask(); onReady(); }, { cell: true });
   }
 
   // Silhuetas reduzidas, para o toque valer só em cima do desenho.
@@ -32,19 +30,19 @@ export class ShedSprites {
     const size = 64, canvas = document.createElement("canvas");
     canvas.width = size * FRAMES; canvas.height = size;
     const g = canvas.getContext("2d", { willReadFrequently: true });
-    g.drawImage(this.sheet, 0, 0, canvas.width, size);
+    this.sheet.draw(g, 0, 0, canvas.width, size);
     this.mask = { size, width: canvas.width, alpha: g.getImageData(0, 0, canvas.width, size).data };
   }
 
   /** x, y: centro do telheiro, no chão. `part`: "back", "front" ou, sem ela, inteiro. */
   draw(c, x, y, scale, item, part) {
-    const { sheet } = this, frame = sheet.naturalHeight;
-    if (!frame) return;
+    const { sheet } = this, frame = sheet.height;
+    if (!sheet.want()) return;
     c.save();
     c.translate(x, y);
     c.scale(item.flip ? -scale : scale, scale);
     for (const [at, name] of ["back", "front"].entries()) {
-      if (!part || part === name) c.drawImage(sheet, at * frame, 0, frame, frame, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
+      if (!part || part === name) sheet.draw(c, at * frame, 0, frame, frame, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
     }
     c.restore();
   }

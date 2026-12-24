@@ -8,8 +8,11 @@ import { animalReady, facesRight } from "./animals.js";
 import { CONFIG } from "../config.js";
 import { itemCells } from "./items.js";
 import { CAST, inLake, LAKE, LAKE_SPOT } from "./lake.js";
+import { sheetOf } from "./sheet.js";
 
 const TAU = Math.PI * 2;
+/** Lado de cada quadro na imagem. O ninho tem só dois, com pouca sobra. */
+const CELLS = { duck: 208, drake: 208, duckling: 144 };
 const SHEETS = { duck: "pata.webp", drake: "pato.webp", duckling: "patinho.webp", nest: "ninho.webp" };
 /** Quadros: 5 ângulos por linha, da frente às costas; o lado direito é o esquerdo espelhado. */
 const COLS = 5;
@@ -324,12 +327,9 @@ export class Ducks {
   sheet(kind) {
     let sheet = this.sheets[kind];
     if (!sheet) {
-      sheet = this.sheets[kind] = new Image();
-      sheet.onload = this.onReady;
-      sheet.onerror = () => console.warn(`Não foi possível carregar a imagem ${SHEETS[kind]}.`);
-      sheet.src = new URL(`../../assets/${SHEETS[kind]}`, import.meta.url).href;
+      sheet = this.sheets[kind] = sheetOf(new URL(`../../assets/${SHEETS[kind]}`, import.meta.url).href, this.onReady, { cell: CELLS[kind] });
     }
-    return sheet.naturalWidth ? sheet : null;
+    return sheet.want() ? sheet : null;
   }
 
   /** Parado: olha em volta, pisca e, de vez em quando, come ou mergulha a cabeça. */
@@ -346,11 +346,11 @@ export class Ducks {
   drawSprite(c, kind, x, y, face, pose, box, anchor) {
     const sheet = this.sheet(kind);
     if (!sheet) return;
-    const frame = sheet.naturalWidth / COLS, turned = face > 4 ? 8 - face : face;
+    const frame = sheet.width / COLS, turned = face > 4 ? 8 - face : face;
     c.save();
     c.translate(x, y);
     if (face > 4) c.scale(-1, 1);
-    c.drawImage(sheet, turned * frame, pose * frame, frame, frame, -box / 2, -box * anchor, box, box);
+    sheet.draw(c, turned * frame, pose * frame, frame, frame, -box / 2, -box * anchor, box, box);
     c.restore();
   }
 
@@ -423,10 +423,10 @@ export class Ducks {
   drawNest(c, x, y, animal, { alpha = 1 } = {}) {
     const sheet = this.sheet("nest");
     if (!sheet) return;
-    const frame = sheet.naturalHeight, eggs = animalReady(animal);
+    const frame = sheet.height, eggs = animalReady(animal);
     c.save();
     c.globalAlpha *= alpha;
-    c.drawImage(sheet, eggs ? frame : 0, 0, frame, frame, x - NEST_BOX / 2, y - NEST_BOX * NEST_FEET, NEST_BOX, NEST_BOX);
+    sheet.draw(c, eggs ? frame : 0, 0, frame, frame, x - NEST_BOX / 2, y - NEST_BOX * NEST_FEET, NEST_BOX, NEST_BOX);
     c.restore();
   }
   /** Como aparece ao ser arrastado para outro lugar. */

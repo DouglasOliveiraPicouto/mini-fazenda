@@ -2,6 +2,7 @@
 // de modelos 3D: um canteiro cheio custa um único drawImage, mesmo com a fazenda toda plantada.
 import { plotAge, plotReady, plotSeconds, plotWithered } from "../systems/economy.js";
 import { isWilting } from "../systems/wither.js";
+import { sheetOf } from "./sheet.js";
 
 const SHEET_URL = new URL("../../assets/plantas-sprites.webp", import.meta.url).href;
 const DEAD_URL = new URL("../../assets/plantas-murchas.webp", import.meta.url).href; // uma coluna só
@@ -47,31 +48,29 @@ export class PlantSprites {
   constructor(onReady) {
     this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     this.masks = null;
-    this.sheet = new Image();
-    this.dead = new Image();
     this.wilting = null;
     this.golden = new Map(); // quadros dourados, feitos na primeira vez que aparecem
-    for (const [image, url] of [[this.sheet, SHEET_URL], [this.dead, DEAD_URL]]) {
-      image.onload = () => { this.buildMasks(); onReady(); };
-      image.onerror = () => console.warn("Não foi possível carregar a imagem das plantas.");
-      image.src = url;
-    }
+    this.sheet = sheetOf(SHEET_URL, () => { this.buildMasks(); onReady(); });
+    this.dead = sheetOf(DEAD_URL, () => { this.buildMasks(); onReady(); });
   }
+
+  /** Refaz os quadros amarelados e dourados na próxima vez. */
+  forget() { this.wilting = null; this.golden.clear(); }
 
   // Silhuetas reduzidas, para o toque valer só em cima da planta.
   buildMasks() {
-    if (!this.sheet.complete || !this.sheet.naturalWidth) return;
+    if (!this.sheet.ready) return;
     const size = 32, canvas = document.createElement("canvas");
     canvas.width = size * (DEAD + 1); canvas.height = size * ROWS.length;
     const g = canvas.getContext("2d", { willReadFrequently: true });
-    g.drawImage(this.sheet, 0, 0, size * DEAD, canvas.height);
+    this.sheet.draw(g, 0, 0, size * DEAD, canvas.height);
     // Sem a imagem das murchas, elas aparecem como prontas e amareladas.
-    if (this.hasDead) g.drawImage(this.dead, size * DEAD, 0, size, canvas.height);
-    else g.drawImage(this.sheet, RIPE * FRAME, 0, FRAME, FRAME * ROWS.length, size * DEAD, 0, size, canvas.height);
+    if (this.dead.ready) this.dead.draw(g, size * DEAD, 0, size, canvas.height);
+    else this.sheet.draw(g, RIPE * FRAME, 0, FRAME, FRAME * ROWS.length, size * DEAD, 0, size, canvas.height);
     this.masks = { size, width: canvas.width, alpha: g.getImageData(0, 0, canvas.width, canvas.height).data };
   }
 
-  get hasDead() { return this.dead.complete && this.dead.naturalWidth > 0; }
+  get hasDead() { return this.dead.want(); }
 
   /** As plantas prontas, amareladas. Feitas na primeira vez que alguma precisa. */
   get wiltingSheet() {
@@ -79,7 +78,7 @@ export class PlantSprites {
     const canvas = this.wilting = document.createElement("canvas");
     canvas.width = FRAME; canvas.height = FRAME * ROWS.length;
     const g = canvas.getContext("2d");
-    g.drawImage(this.sheet, -RIPE * FRAME, 0);
+    this.sheet.draw(g, RIPE * FRAME, 0, FRAME, canvas.height, 0, 0, FRAME, canvas.height);
     g.globalCompositeOperation = "source-atop";
     g.fillStyle = WILTING;
     g.fillRect(0, 0, canvas.width, canvas.height);
@@ -92,7 +91,7 @@ export class PlantSprites {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = FRAME;
     const g = canvas.getContext("2d", { willReadFrequently: true });
-    g.drawImage(this.sheet, -stage * FRAME, -row * FRAME);
+    this.sheet.draw(g, stage * FRAME, row * FRAME, FRAME, FRAME, 0, 0, FRAME, FRAME);
     const image = g.getImageData(0, 0, FRAME, FRAME), { data } = image;
     // A sombra no chão é meio transparente e continua sombra.
     const solid = i => data[i + 3] >= 150, lightOf = i => data[i] * 0.35 + data[i + 1] * 0.5 + data[i + 2] * 0.15;
@@ -126,14 +125,16 @@ export class PlantSprites {
   /** x, y: centro do canteiro, na superfície da terra. */
   drawFrame(c, crop, stage, x, y, scale, wilting = false, golden = false) {
     const row = ROWS.indexOf(crop);
-    if (!this.masks || row === -1) return;
+    if (row === -1 || !this.sheet.want()) return;
     const box = BOX * scale;
     if (golden) {
       c.drawImage(this.goldenFrame(row, stage), x - box * FEET.x, y - box * FEET.y, box, box);
       return;
     }
     const single = stage === DEAD && this.hasDead ? this.dead : stage === DEAD || wilting ? this.wiltingSheet : null;
-    c.drawImage(single || this.sheet, single ? 0 : stage * FRAME, row * FRAME, FRAME, FRAME, x - box * FEET.x, y - box * FEET.y, box, box);
+    const to = [x - box * FEET.x, y - box * FEET.y, box, box];
+    if (single && single !== this.dead) c.drawImage(single, 0, row * FRAME, FRAME, FRAME, ...to);
+    else (single || this.sheet).draw(c, single ? 0 : stage * FRAME, row * FRAME, FRAME, FRAME, ...to);
   }
 
   draw(c, x, y, scale, plot) {

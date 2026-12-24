@@ -6,6 +6,7 @@
 // sem outro caminho, ele pula. As galinhas não passam por elas.
 import { CONFIG } from "../config.js";
 import { edgeKey, gateOpen, isGate } from "./items.js";
+import { sheetOf } from "./sheet.js";
 
 const SHEET_URL = new URL("../../assets/cercas.webp", import.meta.url).href;
 /** Uma linha para cada estilo (campo `picture`): cerca, porteira fechada e porteira aberta. */
@@ -103,10 +104,8 @@ export function neighborStyle(state, edge) {
 /* ---------- desenho ---------- */
 export class FenceSprites {
   constructor(onReady) {
-    this.sheet = new Image();
-    this.sheet.onload = onReady;
-    this.sheet.onerror = () => console.warn("Não foi possível carregar a imagem das cercas.");
-    this.sheet.src = SHEET_URL;
+    // Inteira: a cerca é desenhada em fatias, e a emenda apareceria.
+    this.sheet = sheetOf(SHEET_URL, onReady, { full: true });
   }
 
   /**
@@ -128,13 +127,13 @@ export class FenceSprites {
   }
 
   drawPart(c, x, y, scale, row, column, from, to, flip) {
-    if (!this.sheet.naturalWidth) return;
+    if (!this.sheet.want()) return;
     const { width, height } = FRAME, over = to < 1 ? 1 : 0;       // um ponto a mais esconde a emenda
     const left = Math.round(from * width), size = Math.round(to * width) - left + over;
     c.save();
     c.translate(x, y);
     c.scale(flip ? -scale : scale, scale);
-    c.drawImage(this.sheet, column * width + left, row * height, size, height,
+    this.sheet.draw(c, column * width + left, row * height, size, height,
       BOX.width * (left / width - FEET.x), -BOX.height * FEET.y, BOX.width * size / width, BOX.height);
     c.restore();
   }

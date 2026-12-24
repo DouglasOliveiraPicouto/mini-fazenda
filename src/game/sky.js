@@ -45,6 +45,11 @@ export class Sky {
     this.updatedAt = null;
     this.lightMap = document.createElement("canvas");
     this.moonMap = document.createElement("canvas");
+    this.paintGlows();
+  }
+
+  /** As manchas de luz prontas. De novo, se o navegador perdeu os desenhos guardados. */
+  paintGlows() {
     this.stars = null;
     // Somada à cor da noite, dá o branco quente do lampião.
     this.pool = glow([[0, "rgba(134,102,40,1)"], [0.35, "rgba(134,96,26,.72)"], [0.7, "rgba(134,84,14,.24)"], [1, "rgba(134,84,0,0)"]]);

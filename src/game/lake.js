@@ -5,6 +5,7 @@
 // cima, com o que fica sobre ela (píer, barco, taboas e vitórias-régias). Entre as duas passam
 // as sombras dos peixes e o brilho da água.
 import { CONFIG } from "../config.js";
+import { sheetOf } from "./sheet.js";
 
 const TAU = Math.PI * 2;
 const LAKE_URL = new URL("../../assets/lago.webp", import.meta.url).href;
@@ -43,30 +44,22 @@ export function inLake(x, y, grow = 1.12) {
 export const pierLift = col => DECK * Math.max(0, Math.min(1, (PIER.shore + 0.25 - col) / 0.35));
 
 const noise = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
-const load = (url, onReady) => {
-  const image = new Image();
-  image.onload = onReady;
-  image.onerror = () => console.warn(`Não foi possível carregar a imagem ${url.split("/").pop()}.`);
-  image.src = url;
-  return image;
-};
-const loaded = image => image.complete && image.naturalWidth > 0;
 
 export class Lake {
   constructor(onReady) {
     this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     this.onReady = onReady;
-    this.image = load(LAKE_URL, onReady);
+    this.image = sheetOf(LAKE_URL, onReady);
     this.bridged = null;         // o mesmo lago com a ponte, carregado quando a fazenda tem uma
-    this.shine = load(SHINE_URL, onReady);
-    this.fish = load(FISH_URL, onReady);
+    this.shine = sheetOf(SHINE_URL, onReady);
+    this.fish = sheetOf(FISH_URL, onReady);
     this.jump = null;            // um peixe que salta de vez em quando
     this.nextJump = 0;
   }
 
   layer(c, index, image) {
-    const height = image.naturalHeight / 2;
-    c.drawImage(image, 0, index * height, image.naturalWidth, height, LAKE.left, LAKE.top, LAKE.width, LAKE.height);
+    const height = image.height / 2;
+    image.draw(c, 0, index * height, image.width, height, LAKE.left, LAKE.top, LAKE.width, LAKE.height);
   }
 
   /**
@@ -78,9 +71,9 @@ export class Lake {
    */
   draw(c, { bridge = false, stock = null, rain = 0, night = 0, session = null, swimmers = null, now = performance.now() } = {}) {
     const time = this.still ? 0 : now / 1000;
-    if (bridge) this.bridged ||= load(BRIDGE_URL, this.onReady);
-    const image = bridge && loaded(this.bridged) ? this.bridged : this.image;
-    if (!loaded(image)) {
+    if (bridge) this.bridged ||= sheetOf(BRIDGE_URL, this.onReady);
+    const image = bridge && this.bridged.want() ? this.bridged : this.image;
+    if (!image.want()) {
       // Até a imagem chegar, só a água.
       waterPath(c); c.fillStyle = "#3f9fb2"; c.fill();
       swimmers?.(false); swimmers?.(true);
@@ -140,9 +133,10 @@ export class Lake {
 
   /** Dois véus de luz que deslizam em sentidos diferentes: onde se cruzam, a água cintila. */
   drawShine(c, time, night) {
-    if (!loaded(this.shine)) return;
-    this.pattern ||= c.createPattern(this.shine, "repeat");
-    const unit = 150 / this.shine.naturalWidth;
+    if (!this.shine.want()) return;
+    const { picture } = this.shine;
+    if (this.patternOf !== picture) { this.pattern = c.createPattern(picture, "repeat"); this.patternOf = picture; }
+    const unit = 150 / picture.width;
     c.save();
     c.globalCompositeOperation = "lighter";
     for (const [size, dx, dy, alpha] of [[1, 3.1, 1.1, 0.25], [1.55, -2.2, 0.7, 0.2]]) {
@@ -172,13 +166,13 @@ export class Lake {
 
   /** Quadro de um peixe, virado para a esquerda, com o centro em x, y. */
   drawFish(c, key, x, y, size, angle = 0, mirror = false) {
-    if (!loaded(this.fish)) return;
-    const frame = this.fish.naturalHeight, index = CONFIG.products[key].fish;
+    if (!this.fish.want()) return;
+    const frame = this.fish.height, index = CONFIG.products[key].fish;
     c.save();
     c.translate(x, y);
     if (mirror) c.scale(-1, 1);
     c.rotate(angle);
-    c.drawImage(this.fish, index * frame, 0, frame, frame, -size / 2, -size / 2, size, size);
+    this.fish.draw(c, index * frame, 0, frame, frame, -size / 2, -size / 2, size, size);
     c.restore();
   }
 

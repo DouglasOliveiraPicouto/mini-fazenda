@@ -1,6 +1,7 @@
 // O cachorro da fazenda. O passeio, o descanso e o carinho estão em src/game/pet.js.
 // Os quadros são gravados de um modelo 3D, em cinco direções; as outras três são espelhadas.
 import { traceKennelDoor } from "./items.js";
+import { sheetOf } from "./sheet.js";
 import { drawHearts, drawShout, LONG_PET_MS, Pet } from "./pet.js";
 
 const SHEET_URL = new URL("../../assets/cachorro-sprites.webp", import.meta.url).href;
@@ -17,13 +18,10 @@ const DEN = { aside: 12, down: 13 };
 export class Dog extends Pet {
   constructor(onReady) {
     super({ stroll: 1.3, hurry: 3.2, chase: 7, stopShort: 0.9, stride: 8, chaseStride: 24, outings: [3, 6], beside: 0.37 });
-    this.sheet = new Image();
-    this.sheet.onload = onReady;
-    this.sheet.onerror = () => console.warn("Não foi possível carregar a imagem do cachorro.");
-    this.sheet.src = SHEET_URL;
+    this.sheet = sheetOf(SHEET_URL, onReady, { cell: FRAME });
   }
 
-  get ready() { return this.sheet.complete && this.sheet.naturalWidth > 0; }
+  get ready() { return this.sheet.want(); }
 
   /**
    * x, y: ponto de apoio no chão. scale: escala da fazenda. lift: altura do pulo sobre uma cerca baixa.
@@ -44,7 +42,7 @@ export class Dog extends Pet {
       if (!this.ready) return;
       c.save();
       if (turn > 0) c.scale(-1, 1);
-      c.drawImage(this.sheet, (frame % SHEET_COLS) * FRAME, Math.floor(frame / SHEET_COLS) * FRAME, FRAME, FRAME, -BOX * FEET.x, -BOX * FEET.y - hop, BOX, BOX);
+      this.sheet.draw(c, (frame % SHEET_COLS) * FRAME, Math.floor(frame / SHEET_COLS) * FRAME, FRAME, FRAME, -BOX * FEET.x, -BOX * FEET.y - hop, BOX, BOX);
       c.restore();
     };
     const inside = kennel?.inside || 0;
