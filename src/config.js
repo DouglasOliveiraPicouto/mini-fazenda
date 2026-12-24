@@ -169,13 +169,36 @@ export const CONFIG = {
     bridge: { name: "Ponte do lago", level: 7, price: 1200, text: "Uma pontezinha em arco, no cantinho do lago." }
   },
   /**
-   * Níveis de espaço do resfriador e de cada máquina de coleta (src/systems/storage.js), do que vem
-   * na compra até o maior.   size: quantos produtos cabem   price: para chegar a este nível
+   * Níveis de espaço do resfriador e de cada máquina de coleta (src/systems/storage.js): quantos
+   * produtos cabem, do que vem na compra até o maior. Subir de nível custa missões, não moedas.
    */
-  storage: [
-    { size: 50 }, { size: 100, price: 200 }, { size: 150, price: 400 }, { size: 200, price: 700 },
-    { size: 300, price: 1000 }, { size: 400, price: 1600 }, { size: 500, price: 2500 }
-  ],
+  storage: [50, 100, 150, 200, 250, 300, 400, 500],
+  /**
+   * As missões de cada máquina: cumpridas todas, ela sobe um nível.
+   *   kind/key: o que conta, como nas missões do dia   goals: quanto pede cada nível, na ordem de `storage`
+   */
+  storageTasks: {
+    cooler: [
+      { kind: "milk", goals: [30, 60, 100, 150, 200, 300, 450] },
+      { kind: "sell", key: "milk", goals: [150, 300, 500, 800, 1100, 1600, 2400] },
+      { kind: "order", goals: [3, 5, 8, 12, 16, 22, 30] }
+    ],
+    goatmilker: [
+      { kind: "collect", key: "goatmilk", goals: [20, 40, 70, 100, 140, 200, 300] },
+      { kind: "make", key: "goatcheese", goals: [3, 6, 10, 15, 20, 30, 45] },
+      { kind: "order", goals: [3, 5, 8, 12, 16, 22, 30] }
+    ],
+    shearer: [
+      { kind: "collect", key: "wool", goals: [20, 40, 70, 100, 140, 200, 300] },
+      { kind: "sell", key: "wool", goals: [400, 800, 1400, 2200, 3200, 4500, 7000] },
+      { kind: "harvest", goals: [30, 60, 100, 150, 200, 300, 450] }
+    ],
+    mushroomer: [
+      { kind: "collect", key: "mushroom", goals: [20, 40, 70, 100, 140, 200, 300] },
+      { kind: "sell", key: "mushroom", goals: [600, 1200, 2000, 3000, 4500, 6500, 10000] },
+      { kind: "fish", goals: [4, 8, 12, 18, 25, 35, 50] }
+    ]
+  },
   /**
    * Pedidos dos vizinhos (src/systems/orders.js). Plantas e produtos novos entram sozinhos.
    *   reward: quanto o vizinho paga em relação à venda no Armazém; xpRate: experiência por moeda

@@ -11,7 +11,7 @@ import { isGate } from "../game/items.js";
 import { formatTime, landPrice } from "../systems/economy.js";
 import { isUnlocked, requiredLevel } from "../systems/levels.js";
 import { nextTrader, traderHere } from "../systems/trader.js";
-import { nextRoom, roomOf } from "../systems/storage.js";
+import { nextRoom, roomOf, storageReady, tasksDone } from "../systems/storage.js";
 import { witheredPlots } from "../systems/wither.js";
 import { isWearing, owns, piecesFor, wearer } from "../systems/wardrobe.js";
 import { COIN } from "./coin.js";
@@ -65,7 +65,7 @@ let category = "animals", seedAmount = 10;
 let slot = "hat", trying = {};
 
 /* ---------- peças dos cartões ---------- */
-function picture(name) {
+export function picture(name) {
   const work = WORKS.indexOf(name);
   if (work >= 0) return `<span class="shop-picture shop-work" style="--col:${work}" aria-hidden="true"></span>`;
   const own = ANIMAL_PICTURES.indexOf(name);
@@ -216,11 +216,12 @@ function treeCard(state, key) {
 /** Quem já tem o resfriador ou a máquina de coleta aumenta o espaço no mesmo cartão. */
 function roomText(store) {
   const next = nextRoom(store);
-  return `Na sua fazenda, com espaço para ${roomOf(store)}.${next ? `<br>Aumente para ${next.size}.` : ""}`;
+  return `Na sua fazenda, com espaço para ${roomOf(store)}.${next ? `<br>Cumpra as missões para caber ${next}.` : ""}`;
 }
 function roomActions(state, key, store, name) {
-  const next = nextRoom(store);
-  return next ? priceButton(state, "growStorage", key, next.price, `Aumentar o espaço para ${next.size}: ${name},`, "Aumentar · ") : doneLabel("Espaço máximo");
+  if (!nextRoom(store)) return doneLabel("Espaço máximo");
+  const ready = storageReady(state, key), total = CONFIG.storageTasks[key].length;
+  return button("openStorage", key, ready ? "🎯 Aumentar!" : `🎯 Missões ${tasksDone(state, key)}/${total}`, { kind: ready ? "buy" : "use", aria: `Ver as missões para aumentar o espaço: ${name}` });
 }
 function coolerCard(state) {
   const { name, price } = CONFIG.equipment.cooler, cooler = state.dairyCooler;

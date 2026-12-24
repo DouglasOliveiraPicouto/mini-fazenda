@@ -6,8 +6,10 @@ import { CONFIG } from "../config.js";
 import { formatTime } from "../systems/economy.js";
 import { medalCount, medalNews, medalPrize, medalReady, medalTaken, medalTier, MEDALS, readyMedals, tellMedals, TIERS } from "../systems/medals.js";
 import { bonusPrize, bonusReady, missionDone, missionNews, missionsDone, missionsWaiting, readyMissions } from "../systems/missions.js";
+import { growingStores, nextRoom, readyStores, roomOf, storageNews, storageReady, storageTasks, storeOf } from "../systems/storage.js";
 import { COIN, setCoinText } from "./coin.js";
 import { productPicture } from "./productPicture.js";
+import { picture } from "./shop.js";
 
 const NEWS_TIME = 5500;
 const TITLES = {
@@ -22,7 +24,7 @@ const amountOf = ({ name, plural }, amount) => `${amount} ${amount === 1 ? name.
 function describe({ kind, key, goal }) {
   const crop = CONFIG.crops[key], product = CONFIG.products[key];
   switch (kind) {
-    case "harvest": return { text: `Colha ${amountOf(crop, goal)}`, art: crop.emoji, where: "Nos seus canteiros" };
+    case "harvest": return { text: `Colha ${crop ? amountOf(crop, goal) : `${goal} plantas`}`, art: crop ? crop.emoji : "🌾", where: "Nos seus canteiros" };
     case "plant": return { text: `Plante ${goal} sementes`, art: "🌱", where: "A que você quiser" };
     case "fish": return { text: product ? `Pesque ${amountOf(product, goal)}` : `Pesque ${goal} peixes`, art: product ? productPicture(key) : "🎣", where: product ? "No lago" : "No lago, de qualquer tipo" };
     case "milk": return { text: `Recolha ${goal} leites`, art: "🥛", where: "Das suas vacas" };
@@ -33,7 +35,7 @@ function describe({ kind, key, goal }) {
     }
     case "order": return { text: `Entregue ${goal} pedidos`, art: "📋", where: "Aos vizinhos" };
     case "special": return { text: "Entregue o pedido especial", art: "⭐", where: "O do dia, em Pedidos" };
-    default: return { text: `Ganhe ${goal} moedas vendendo`, art: COIN, where: "No Armazém ou na banca" };
+    default: return { text: `Ganhe ${number(goal)} moedas vendendo${key ? ` ${(key === "milk" ? "leite" : product.plural)}` : ""}`, art: COIN, where: "No Armazém ou na banca" };
   }
 }
 const medalText = (id, goal) => {
@@ -57,6 +59,20 @@ function bonusCard(state) {
     <div class="order-head"><span class="order-face" aria-hidden="true">🎁</span><div><b>Cumpra as três</b><small>Um prêmio a mais, em dobro</small></div><span class="goal-count">${done}/${goal}</span></div>
     ${bar(done, goal, "Cumpra as três missões")}
     <div class="order-foot"><span class="order-pay">${pay(bonusPrize(state))}</span>${paid ? `<span class="goal-paid">✓ Recebido</span>` : `<button type="button" class="primary" data-mission="bonus" ${ready ? "" : "disabled"}>Receber</button>`}</div>
+  </div>`;
+}
+const storeName = key => key === "cooler" ? CONFIG.equipment.cooler.name : CONFIG.items[key].name;
+/** As missões que aumentam o espaço de uma máquina. */
+function storageCard(state, key) {
+  const store = storeOf(state, key), next = nextRoom(store), ready = storageReady(state, key);
+  const tasks = storageTasks(state, key).map(task => {
+    const { text } = describe(task), done = task.count >= task.goal;
+    return `<li class="${done ? "done" : ""}"><span>${done ? "✓ " : ""}${text}</span><span class="goal-count">${number(task.count)}/${number(task.goal)}</span>${bar(task.count, task.goal, text)}</li>`;
+  }).join("");
+  return `<div class="order-card storage-card ${ready ? "ready" : ""}" data-store="${key}">
+    <div class="order-head">${picture(key)}<div><b>${storeName(key)}</b><small>Cabem ${roomOf(store)}. Cumpra as três para caber ${next}.</small></div></div>
+    <ul>${tasks}</ul>
+    <div class="order-foot"><button type="button" class="primary" data-grow="${key}" ${ready ? "" : "disabled"}>Aumentar para ${next}</button></div>
   </div>`;
 }
 /** Quanto falta para a meia-noite do aparelho. */
@@ -84,16 +100,17 @@ function setHtml(element, html) {
 }
 
 /**
- * onOpen(tab): abre a tela de Pedidos nesta aba. onMission(slots) e onMedal(ids): recebem os prêmios.
+ * onGrow(key): aumenta o espaço de uma máquina. onOpen(tab): abre a tela de Pedidos nesta aba. onMission(slots) e onMedal(ids): recebem os prêmios.
  * onNews(): apareceu um aviso.
  */
-export function createGoalsPanel({ onOpen, onMission, onMedal, onNews }) {
+export function createGoalsPanel({ onOpen, onMission, onMedal, onGrow, onNews }) {
   const panel = document.querySelector("#ordersPanel"), tabs = document.querySelector("#goalTabs");
   const missionList = document.querySelector("#missionList"), missionNote = document.querySelector("#missionNote");
+  const storageTitle = document.querySelector("#storageTitle"), storageList = document.querySelector("#storageList"), storageCards = new Map();
   const medalList = document.querySelector("#medalList"), medalNote = document.querySelector("#medalNote"), takeAll = document.querySelector("#medalTakeAll");
   const button = document.querySelector("#missionBtn"), buttonBadge = button.querySelector(".nav-badge"), news = document.querySelector("#goalNews");
   const cards = Array.from({ length: 4 }, () => missionList.appendChild(document.createElement("div")));
-  let farm = null, tab = "orders", newsTab = "missions", newsTimer;
+  let farm = null, tab = "orders", newsTab = "missions", newsStore = null, newsTimer;
 
   function show(next) {
     tab = next;
@@ -118,23 +135,42 @@ export function createGoalsPanel({ onOpen, onMission, onMedal, onNews }) {
     const slot = event.target.closest("button[data-mission]")?.dataset.mission;
     if (slot) onMission(slot === "bonus" ? slot : Number(slot));
   });
+  storageList.addEventListener("click", event => {
+    const key = event.target.closest("button[data-grow]")?.dataset.grow;
+    if (key) onGrow(key);
+  });
   medalList.addEventListener("click", event => {
     const id = event.target.closest("button[data-medal]")?.dataset.medal;
     if (id) onMedal([id]);
   });
   takeAll.addEventListener("click", () => onMedal(readyMedals(farm)));
   // Sem missão a receber, mas com medalha nova, vai direto para ela.
-  button.addEventListener("click", () => onOpen(!readyMissions(farm).length && readyMedals(farm).length ? "medals" : "missions"));
-  news.addEventListener("click", () => { hideNews(); onOpen(newsTab); });
+  button.addEventListener("click", () => onOpen(!readyMissions(farm).length && !readyStores(farm).length && readyMedals(farm).length ? "medals" : "missions"));
+  news.addEventListener("click", () => {
+    hideNews();
+    onOpen(newsTab);
+    if (newsStore) storageCards.get(newsStore)?.scrollIntoView({ block: "center" });
+  });
 
   return {
     show,
     hideNews,
+    /** Leva até as missões de uma máquina. */
+    showStore(key) {
+      show("missions");
+      storageCards.get(key)?.scrollIntoView({ block: "center" });
+    },
     update(state) {
       farm = state;
-      const { list } = state.missions, missions = readyMissions(state).length, medals = readyMedals(state);
+      const { list } = state.missions, missions = readyMissions(state).length + readyStores(state).length, medals = readyMedals(state);
       cards.forEach((card, i) => setHtml(card, i < list.length ? missionCard(list[i], i) : i === 3 && list.length ? bonusCard(state) : ""));
       setHtml(missionNote, missionsWaiting(state) ? "Conecte à internet para receber as missões de hoje." : `Novas missões em ${untilTomorrow()}. O que você cumprir e não receber é pago sozinho.`);
+      const stores = growingStores(state);
+      storageTitle.hidden = !stores.length;
+      for (const key of Object.keys(CONFIG.storageTasks)) {
+        if (!storageCards.has(key)) storageCards.set(key, storageList.appendChild(document.createElement("div")));
+        setHtml(storageCards.get(key), stores.includes(key) ? storageCard(state, key) : "");
+      }
       // As que têm prêmio esperando vêm primeiro.
       setHtml(medalList, [...medals, ...MEDALS.filter(id => !medals.includes(id))].map(id => medalCard(state, id)).join(""));
       const won = MEDALS.reduce((sum, id) => sum + medalTier(state, id), 0);
@@ -148,14 +184,21 @@ export function createGoalsPanel({ onOpen, onMission, onMedal, onNews }) {
     /** Mostra o próximo aviso, um de cada vez: a missão cumprida e, depois, as medalhas. */
     tellNews(state) {
       if (!news.hidden) return;
-      const [mission] = missionNews(state), medals = medalNews(state);
-      if (!mission && !medals.length) return;
+      const [mission] = missionNews(state), [store] = storageNews(state), medals = medalNews(state);
+      if (!mission && !store && !medals.length) return;
+      newsStore = mission ? null : store || null;
       if (mission) {
         mission.told = true;
         newsTab = "missions";
         const { text } = describe(mission);
         setCoinText(news.querySelector("small"), text);
         news.querySelector("b").textContent = "Missão cumprida!";
+        news.querySelector("span").textContent = "🎯";
+      } else if (store) {
+        state.storageTasks[store].told = true;
+        newsTab = "missions";
+        news.querySelector("small").textContent = `${storeName(store)}: já dá para aumentar`;
+        news.querySelector("b").textContent = "Missões cumpridas!";
         news.querySelector("span").textContent = "🎯";
       } else {
         tellMedals(state, medals);

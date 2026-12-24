@@ -1106,6 +1106,15 @@ html.wide body.guiding:not(.mobile-view-farm) .toast{bottom:calc(12px + var(--sa
 .order-foot>.goal-paid{display:flex;align-items:center;min-height:44px;padding:0 6px}
 .order-card.paid{background:#f3f7ef}
 .order-card.paid :is(.order-face,.order-pay,.goal-bar){opacity:.5}
+.storage-title{margin:20px 2px 10px;color:#3e6038;font-size:16px}
+.storage-list>div:first-child{grid-column:auto}
+.storage-list>div:empty{display:none}
+.storage-card .shop-picture{--size:56px}
+.storage-card ul{display:grid;gap:9px;margin:10px 0 12px;padding:0;list-style:none}
+.storage-card li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;color:#54694b;font-size:13px;font-weight:700}
+.storage-card li .goal-bar{grid-column:1/-1;height:8px}
+.storage-card li.done{color:#3f6d2b}
+.storage-card .order-foot button{flex:1}
 .goal-note{margin:12px 2px 0;color:#5d6f55;font-size:13px;line-height:1.45}
 .medal-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin-bottom:10px}
 .medal-top .goal-note{margin:0 2px}
