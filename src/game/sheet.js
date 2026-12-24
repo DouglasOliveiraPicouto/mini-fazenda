@@ -145,14 +145,19 @@ class Sheet {
 }
 
 /**
- * A imagem deste endereço, ainda fechada. onChange(sheet): ela chegou ou falhou, a cada vez que é aberta.
+ * A imagem deste endereço. onChange(sheet): ela chegou ou falhou, a cada vez que é aberta, ou já estava aberta.
  * cell: lado de cada quadro, ou true quando é a altura do arquivo; guarda só o miolo deles, e `draw` só
  * aceita quadros inteiros. full: sem diminuir no celular, para desenhos cortados em fatias.
  */
 export function sheetOf(url, onChange, options = {}) {
   let sheet = sheets.get(url);
   if (!sheet) sheets.set(url, sheet = new Sheet(url, options));
-  if (onChange) sheet.listeners.push(onChange);
+  if (onChange) {
+    sheet.listeners.push(onChange);
+    // Já aberta pela fazenda da pessoa, ela não vai "chegar" de novo para a da visita. O aviso
+    // espera a vez para quem pediu terminar de se montar.
+    if (sheet.ready) queueMicrotask(() => { if (sheet.ready) onChange(sheet); });
+  }
   return sheet;
 }
 
