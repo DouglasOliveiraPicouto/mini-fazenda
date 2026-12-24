@@ -512,6 +512,7 @@ html.wide .level-up{top:12%;padding:12px}
 .shop-picture{--size:96px;flex:none;width:var(--size);height:var(--size);background:url("../assets/loja.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*5) calc(var(--size)*6) no-repeat}
 .shop-emoji{font-size:54px;line-height:1.2}
 .shop-fence{background:url("../assets/loja-cercas.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*4) var(--size) no-repeat}
+.shop-meshgate{background:url("../assets/loja-portao-tela.webp") 0/100% 100% no-repeat}
 .shop-house{background:url("../assets/loja-casas.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*3) var(--size) no-repeat}
 .shop-work{background:url("../assets/loja-obras.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*3) var(--size) no-repeat}
 .shop-gatherer{background:url("../assets/loja-coletores.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*3) var(--size) no-repeat}

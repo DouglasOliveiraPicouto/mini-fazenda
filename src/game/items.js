@@ -207,6 +207,8 @@ export function feedCows(state, milk) {
 
 /* ---------- bordas: cercas e porteiras ---------- */
 export const isGate = fence => fence?.kind === "gate";
+/** Item da Loja de uma porteira: a comum não grava `item`; o portão de tela grava "meshgate". */
+export const gateItem = gate => CONFIG.items[gate?.item]?.gate ? gate.item : "gate";
 /** A mesma borda pode ser descrita pelas duas células vizinhas. */
 export function edgeKey({ col, row, side }) {
   if (side === 2) return `${col}:${row + 1}:0`;

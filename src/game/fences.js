@@ -2,6 +2,7 @@
 //
 // Uma cerca salva é {col, row, side, style}; sem `style` é a de madeira, que já existia. A
 // porteira é {…, kind: "gate", style} e usa o desenho da cerca do mesmo estilo.
+// O portão de tela é uma porteira com item: "meshgate", que não muda de estilo.
 // Nenhuma cerca ocupa a célula, só a borda: o personagem dá a volta ou usa a porteira. As baixas,
 // sem outro caminho, ele pula. As galinhas não passam por elas.
 import { CONFIG } from "../config.js";

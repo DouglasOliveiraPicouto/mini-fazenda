@@ -7,7 +7,7 @@ import { CONFIG } from "../config.js";
 import { isBuilt, stagesDone } from "../game/buildings.js";
 import { styleOf, styleStock } from "../game/fences.js";
 import { houseModel, ownsModel } from "../game/houses.js";
-import { isGate } from "../game/items.js";
+import { gateItem, isGate } from "../game/items.js";
 import { formatTime, landPrice } from "../systems/economy.js";
 import { isUnlocked, requiredLevel } from "../systems/levels.js";
 import { nextTrader, traderHere } from "../systems/trader.js";
@@ -54,7 +54,9 @@ const CATEGORIES = {
   decor: { name: "Enfeites", picture: "flowers", cards: state => [...itemsWhere(item => item.decor && !item.rare && !item.trader).map(key => itemCard(state, key)), bridgeCard(state), ...itemsWhere(item => item.trader || item.rare).map(key => itemCard(state, key))] },
   land: {
     name: "Terreno", picture: "fence",
-    cards: state => [soilCard(state), landCard(state), ...Object.keys(CONFIG.fences).map(style => fenceCard(state, style)), ...itemsWhere(item => item.edge).map(key => itemCard(state, key))]
+    cards: state => [soilCard(state), landCard(state), ...Object.keys(CONFIG.fences).flatMap(style =>
+      // O portão de estilo fixo vem logo depois da cerca dele.
+      [fenceCard(state, style), ...itemsWhere(item => item.gate === style).map(key => itemCard(state, key))]), itemCard(state, "gate")]
   },
   clothes: { name: "Roupas", art: () => clothesPicture("strawhat", "woman"), cards: state => piecesFor(slot).map(key => clothesCard(state, key)) }
 };
@@ -103,7 +105,8 @@ function card({ art, name, text, owned = 0, locked = false, actions }) {
 
 /** A banca e o telheiro têm imagem própria, em assets/banca.webp e assets/telheiro.webp. */
 const itemPicture = key => CONFIG.items[key].stall ? `<span class="shop-picture shop-stall" aria-hidden="true"></span>`
-  : CONFIG.items[key].shelter ? `<span class="shop-picture shop-shed" aria-hidden="true"></span>` : picture(key);
+  : CONFIG.items[key].shelter ? `<span class="shop-picture shop-shed" aria-hidden="true"></span>`
+  : CONFIG.items[key].gate ? `<span class="shop-picture shop-meshgate" aria-hidden="true"></span>` : picture(key);
 
 /* ---------- cartões ---------- */
 function animalCard(state, key) {
@@ -143,7 +146,7 @@ function formulaCard(state) {
 function itemCard(state, key) {
   const item = CONFIG.items[key], locked = !isUnlocked(state, "items", key);
   const owned = item.edge
-    ? (state.fences || []).filter(fence => fence.kind === key).length
+    ? (state.fences || []).filter(fence => isGate(fence) && gateItem(fence) === key).length
     : (state.items || []).filter(({ type }) => type === key).length;
   if (item.rare || item.trader) {
     const stock = state.itemStock?.[key] || 0;

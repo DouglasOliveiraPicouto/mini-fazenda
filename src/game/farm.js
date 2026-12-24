@@ -13,7 +13,7 @@ import { Wildlife, farScale, toScene } from "../systems/wildlife.js";
 import { isDuck } from "./brood.js";
 import { edgeBetween, FenceSprites, flutterLift, hopLift, isLow, jumpEdges, leapLift, nearFence, neighborStyle, separated, styled, styleOf, walls } from "./fences.js";
 import { TRADER_SPOT, TraderSprites } from "./trader.js";
-import { edgeKey, insideKennel, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
+import { edgeKey, gateItem, insideKennel, isGate, itemCenter, itemLight, itemReady, itemSize, ItemSprites, petSpots, siteSign } from "./items.js";
 import { landPrice, plotReady } from "../systems/economy.js";
 import { PlantSprites, plantLook } from "./plants.js";
 import { Drive, machineLight } from "./machines.js";
@@ -2673,8 +2673,9 @@ export class FarmRenderer {
     });
   }
 
-  /** Estilo da porteira nesta borda: o da cerca que está ali ou o das vizinhas. */
-  gateStyleAt(edge, self = null) {
+  /** Estilo da porteira nesta borda: o fixo do item, o da cerca que está ali ou o das vizinhas. */
+  gateStyleAt(edge, self = null, type = gateItem(self)) {
+    if (CONFIG.items[type].gate) return CONFIG.items[type].gate;
     const others = { fences: this.state.fences.filter(fence => fence !== self) };
     const under = others.fences.find(fence => edgeKey(fence) === edgeKey(edge));
     return under ? styleOf(under) : neighborStyle(others, edge) || (self ? styleOf(self) : "wood");
@@ -2697,9 +2698,9 @@ export class FarmRenderer {
     c.fill();
     c.stroke();
     const moving = this.gesture?.type === "fence-armed-drag" ? this.state.fences[this.gesture.fenceIndex] : null;
-    const gate = moving ? isGate(moving) : this.state.fenceKind === "gate";
+    const gate = moving ? isGate(moving) : !!CONFIG.items[this.state.fenceKind]?.edge;
     // A porteira já aparece com o jeito da cerca onde vai ficar.
-    const style = gate ? this.gateStyleAt(fence, moving) : moving ? moving.style : this.state.fenceKind;
+    const style = gate ? this.gateStyleAt(fence, moving, moving ? gateItem(moving) : this.state.fenceKind) : moving ? moving.style : this.state.fenceKind;
     const piece = styled({ ...fence, ...(gate && { kind: "gate" }) }, style || "wood");
     if (isLow(piece)) {
       this.fences.draw(c, a, b, s, piece);
