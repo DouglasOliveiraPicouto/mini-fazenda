@@ -1,7 +1,7 @@
 # Lobo, cachorro e gato respeitam cercas e casas
 
 - **Quem:** Claude
-- **Situação:** pronto
+- **Situação:** pronto (v302)
 - **Objetivo:** o lobo, o cachorro e o gato não atravessam mais casas, objetos e cercas. O lobo pode chegar até a cerca, mas precisa pular por cima dela
 - **Arquivos:** `src/game/paths.js` (novo), `src/game/fences.js`, `src/game/pet.js`, `src/game/farm.js`, `src/systems/dangers.js`
 - **O que mudou:** o lobo, o ratinho e, na perseguição, o cachorro e o gato iam em linha reta, por dentro de tudo. Agora `Paths` acha um caminho em volta de construções, objetos, árvores, animais, resfriador e lago. Cerca e porteira fechada são passadas de frente, com um pulo (`leapLift`), mais alto na cerca de madeira. Dar a volta é preferido quando a volta é curta. No passeio, o cachorro e o gato também pulam a porteira fechada, que antes atravessavam, e desviam do resfriador. Nenhum campo novo em `state`.
