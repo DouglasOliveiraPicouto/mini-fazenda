@@ -3,6 +3,7 @@
 import { CONFIG } from "../config.js";
 import { sheetOf } from "./sheet.js";
 import { GOODS } from "../systems/orders.js";
+import { roomOf } from "../systems/storage.js";
 import { eggSeconds, isCoop, isScared, layingTime, setLayingTime } from "./coop.js";
 import { canDeliver, isBuilding, isBuilt, isUnderWork, stagesDone } from "./buildings.js";
 import { isFactory, isWorking, jobsDone } from "./factory.js";
@@ -29,6 +30,7 @@ const SILO_URL = new URL("../../assets/silo.webp", import.meta.url).href;
 const GREENHOUSE_URL = new URL("../../assets/estufa.webp", import.meta.url).href;
 const FLOUR_URL = new URL("../../assets/massas.webp", import.meta.url).href;
 const STALL_URL = new URL("../../assets/banca.webp", import.meta.url).href;
+const GATHERERS_URL = new URL("../../assets/coletores.webp", import.meta.url).href;
 const TRADER_URL = new URL("../../assets/enfeites-vendedor.webp", import.meta.url).href;
 const COIN_URL = new URL("../../assets/moeda.svg", import.meta.url).href;
 const FISH_URL = new URL("../../assets/peixes.webp", import.meta.url).href;
@@ -41,7 +43,7 @@ const SHEET_ROWS = 3;
 const BOX = 104.5;              // tamanho do quadro na fazenda (uma célula tem 76)
 const FEET = { x: 0.5, y: 0.7706 }; // centro da célula, no chão, dentro do quadro
 const BUBBLE = { y: -74, radius: 15 };
-const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers: 7, hay: 8, bench: 9, lamp: 10, gate: 11, cooler: 13, factory: 15, doghouse: 17, catbed: 18, pinwheel: 20, flowercart: 21, gnome: 22, fountain: 23, house: 25, barn: 30, mill: 35, silo: 40, greenhouse: 45, stall: 51, hammock: 100, flowerarch: 101, lanterns: 102, campfire: 103 };
+const FRAMES = { trough: 0, well: 3, scarecrow: 4, coop: 5, beehive: 6, flowers: 7, hay: 8, bench: 9, lamp: 10, gate: 11, cooler: 13, factory: 15, doghouse: 17, catbed: 18, pinwheel: 20, flowercart: 21, gnome: 22, fountain: 23, house: 25, barn: 30, mill: 35, silo: 40, greenhouse: 45, stall: 51, goatmilker: 52, shearer: 53, mushroomer: 54, hammock: 100, flowerarch: 101, lanterns: 102, campfire: 103 };
 const FLAMES = 4, FLAME_MS = 130; // quadros da fogueira, a partir do de FRAMES
 const GATE_OPEN = 12;
 const FACTORY_ON = 16;          // luzes acesas, enquanto produz
@@ -55,17 +57,18 @@ for (let i = 0; i < 5; i++) OWN_IMAGE[FRAMES.mill + i] = ["mill", i];
 for (let i = 0; i < 4; i++) OWN_IMAGE[FRAMES.silo + i] = ["silo", i];
 for (let i = 0; i < 6; i++) OWN_IMAGE[FRAMES.greenhouse + i] = ["greenhouse", i]; // depois da obra: vazia, plantada e pronta
 OWN_IMAGE[FRAMES.stall] = ["stall", 0];
+for (let i = 0; i < 3; i++) OWN_IMAGE[FRAMES.goatmilker + i] = ["gatherers", i];
 for (let i = 0; i < 3 + FLAMES; i++) OWN_IMAGE[FRAMES.hammock + i] = ["trader", i];
 /** As folhas grandes de quadros quadrados, com muita sobra em volta. */
-const LARGE = new Set(["factory", "house", "barn", "mill", "silo", "greenhouse", "stall", "trader"]);
+const LARGE = new Set(["factory", "house", "barn", "mill", "silo", "greenhouse", "stall", "gatherers", "trader"]);
 const MASK_ROWS = Math.ceil((Math.max(...Object.keys(OWN_IMAGE)) + 1) / SHEET_COLS);
 /** Pás do moinho girando: quadros de um quarto de volta, em uma grade, e o lugar deles no quadro do moinho. */
 const SAILS = { cols: 6, count: 18, width: 392, height: 363, left: 154, top: 190, side: 700, turn: 6000 };
 /** Tamanho da sombra dos itens que ocupam menos chão. */
 const SHADOW = { doghouse: 1.15, lamp: 0.5, scarecrow: 0.6, beehive: 0.85, pinwheel: 0.7, gnome: 0.8, fountain: 1.25, planter: 2, harvester: 2, plazafountain: 2.1, bandstand: 2.2, campfire: 1.15 };
 /** Itens desenhados maiores que o quadro. O resfriador ocupa a célula de ponta a ponta; os prédios, 2 × 2 células. */
-const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, harvester: 2.4, mill: 2.4, greenhouse: 2.4, silo: 1.2, stall: 1.3, plazafountain: 2.1, bandstand: 2.1, shed: 2.1 };
-const BUBBLE_LIFT = { cooler: 22, factory: 74, stall: 34 }; // o balão acompanha a altura do item
+const SIZE = { cooler: 1.5, factory: 2.4, house: 2.4, barn: 2.4, planter: 2.4, harvester: 2.4, mill: 2.4, greenhouse: 2.4, silo: 1.2, stall: 1.3, goatmilker: 1.1, shearer: 1.1, mushroomer: 1.1, plazafountain: 2.1, bandstand: 2.1, shed: 2.1 };
+const BUBBLE_LIFT = { cooler: 22, factory: 74, stall: 34, goatmilker: 6, shearer: 16, mushroomer: 14 }; // o balão acompanha a altura do item
 /** E, nas construções, a de cada etapa. */
 const SITE_LIFT = { house: [-14, -4, 42, 60], barn: [-14, -4, 42, 60], mill: [-14, 6, 62, 90], silo: [-30, -28, 10, 44], greenhouse: [-14, -4, 45, 45] };
 const TREE_LIFT = 50;                            // por cima da copa
@@ -126,11 +129,12 @@ const makesOf = ({ type }) => (CONFIG.items[type] || CONFIG.animals[type])?.make
 /** Segundos para cada produto. O celeiro apressa os animais (paceAnimals). */
 export const makeSeconds = thing => makesOf(thing).seconds * (thing.pace || 1);
 
-/** Quantos produtos estão prontos (galinheiro, colmeia, ovelha, cabra, porco, pato e fábrica) ou, na banca, vendidos. */
+/** Quantos produtos estão prontos (galinheiro, colmeia, ovelha, cabra, porco, pato, fábrica e máquinas de coleta) ou, na banca, vendidos. */
 export function itemReady(item, now = Date.now()) {
   if (isFactory(item)) return jobsDone(item, now).length;
   if (isGreenhouse(item)) return bedsReady(item, now).length;
   if (isStall(item)) return stallSold(item, now);
+  if (CONFIG.items[item.type]?.gathers) return item.kept || 0;
   const makes = makesOf(item);
   if (!makes) return 0;
   if (isCoop(item)) return Math.min(makes.max, Math.floor(layingTime(item, now) / (eggSeconds(item) * 1000)));
@@ -248,7 +252,7 @@ export function drawBadge(c, x, y, scale, { emoji, picture, fruit, fresh, flour 
   else c.fillText(emoji, 0, 1);
   if (amount > 1) {
     c.fillStyle = full ? "#d9772b" : "#5f9140"; c.beginPath(); c.arc(11, -10, 7.5, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#fff"; c.font = "900 9px Nunito, sans-serif"; c.fillText(String(amount), 11, -9.5);
+    c.fillStyle = "#fff"; c.font = `900 ${amount > 99 ? 7 : 9}px Nunito, sans-serif`; c.fillText(String(amount), 11, -9.5);
   }
   c.restore();
 }
@@ -265,7 +269,7 @@ export class ItemSprites {
     this.sheds = new ShedSprites(onReady);
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
-    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["mill", MILL_URL], ["sails", SAILS_URL], ["silo", SILO_URL], ["greenhouse", GREENHOUSE_URL], ["stall", STALL_URL], ["trader", TRADER_URL], ["fish", FISH_URL], ["freshes", FRESH_URL], ["flours", FLOUR_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
+    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["mill", MILL_URL], ["sails", SAILS_URL], ["silo", SILO_URL], ["greenhouse", GREENHOUSE_URL], ["stall", STALL_URL], ["gatherers", GATHERERS_URL], ["trader", TRADER_URL], ["fish", FISH_URL], ["freshes", FRESH_URL], ["flours", FLOUR_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
       this.own[name] = sheetOf(url, () => { if (this.masks) this.buildMasks(name); onReady(); }, { cell: LARGE.has(name) });
     }
     this.own.coin = new Image();
@@ -420,7 +424,11 @@ export class ItemSprites {
       drawBadge(c, x, y + (BUBBLE.y - bubbleLift(item)) * scale, scale, { emoji: "🪙" }, amount, !stallWaiting(item), { whole: this.own.coin });
       return;
     }
-    const { makes, slots } = CONFIG.items[item.type];
+    const { makes, slots, gathers } = CONFIG.items[item.type];
+    if (gathers) {
+      drawBadge(c, x, y + (BUBBLE.y - bubbleLift(item)) * scale, scale, CONFIG.products[CONFIG.animals[gathers].makes.product], amount, amount >= roomOf(item), this.own);
+      return;
+    }
     const product = makes ? makes.product : CONFIG.recipes[jobsDone(item)[0].recipe].makes;
     drawBadge(c, x, y + (BUBBLE.y - bubbleLift(item)) * scale, scale, CONFIG.products[product], amount, amount >= (makes ? makes.max : slots), this.own);
   }

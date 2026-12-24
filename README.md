@@ -19,6 +19,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Casa e celeiro erguidos em três etapas, com moedas e produtos da fazenda (`stages` em `src/config.js`, regras em `src/game/buildings.js`). O celeiro apressa vacas, cabras, ovelhas, porcos e patas; a casa tem uma cozinha com sete receitas.
 - Modelos de casa: quem já tem a casa pode reformar para casa de madeira, sobrado ou casarão, no mesmo lugar e sem perder a cozinha (`houses` em `src/config.js`, regras e desenho em `src/game/houses.js`). Um modelo feito fica para sempre, e trocar é grátis.
 - Moinho que faz farinha e fubá, para receitas da fábrica e da cozinha (`at: "mill"` em `recipes`, em `src/config.js`; fila em `src/game/factory.js`).
+- Máquinas que coletam sozinhas das cabras, das ovelhas e dos porcos (`gathers` em `items`; regras em `src/game/gatherers.js`). O espaço delas e do resfriador cresce por níveis, de 50 a 500 (`storage`, em `src/config.js`; regras em `src/systems/storage.js`).
 - Silo que guarda trigo ou milho como ração: com ela, vacas, cabras, ovelhas, porcos e patas rendem em dobro (`src/game/silo.js`).
 - Estufa com oito canteiros, onde a planta cresce duas vezes mais rápido e não murcha (`src/game/greenhouse.js`, janela em `src/ui/greenhousePanel.js`).
 - Banca de feira: até quatro produtos do Armazém à venda, que saem aos poucos, também com o jogo fechado, por 20% a mais (`stall` em `items`, em `src/config.js`; regras em `src/game/stall.js`).

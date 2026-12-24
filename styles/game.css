@@ -514,6 +514,7 @@ html.wide .level-up{top:12%;padding:12px}
 .shop-fence{background:url("../assets/loja-cercas.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*4) var(--size) no-repeat}
 .shop-house{background:url("../assets/loja-casas.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*3) var(--size) no-repeat}
 .shop-work{background:url("../assets/loja-obras.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*3) var(--size) no-repeat}
+.shop-gatherer{background:url("../assets/loja-coletores.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*3) var(--size) no-repeat}
 .shop-animal{background:url("../assets/loja-animais.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*4) var(--size) no-repeat}
 .shop-ornament{background:url("../assets/loja-enfeites.webp") calc(var(--col)*-1*var(--size)) 0/calc(var(--size)*4) var(--size) no-repeat}
 .shop-clothes{background:url("../assets/roupas.webp") calc(var(--col)*-1*var(--size)) calc(var(--row)*-1*var(--size))/calc(var(--size)*15) calc(var(--size)*2) no-repeat}

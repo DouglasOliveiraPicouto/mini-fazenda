@@ -31,6 +31,8 @@ import { canDeliver, cleanBuilding, finishStages, isBuilding, isBuilt, isUnderWo
 import { canReform, cleanHouse, finishReforms, ownsModel, reforming, startReform, useModel } from "./game/houses.js";
 import { chooseCategory } from "./ui/shop.js";
 import { createBuildPanel } from "./ui/buildPanel.js";
+import { cleanTier, growRoom, nextRoom, roomOf } from "./systems/storage.js";
+import { cleanGatherer, emptyGatherer, gathererFor, gathererFull, isGatherer, nextGathered, retimeAnimals, runGatherers } from "./game/gatherers.js";
 import { cleanStall, clearLot, isStall, stallCoins, stallEmpty, stallWaiting, stockStall, takeSales } from "./game/stall.js";
 import { createStallPanel } from "./ui/stallPanel.js";
 import { buyFromTrader, followTrader, nextTrader, prepareTrader, traderHere, welcomeTrader } from "./systems/trader.js";
@@ -111,12 +113,14 @@ const SHARED_SCENERY={
   buildings:{}
 };
 
-const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,buyBridge,startPaving,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem,buyFormula:buyFormulaInShop,useFormula,openReform,useHouse,buyClothes:buyPiece,wearClothes,setSkin:pickSkin,farmer:()=>renderer};
+const uiHandlers={chooseLand,shopCategoryChanged,plantSeeds,buySeeds,buyLand,buyFences,buyAnimal,buyDairyCooler,growStorage,buyBridge,startPaving,startFences,finishFences,togglePlotMode,sellMilk,sellCrop,sellProduct,buyItem,useStoredItem,buyFormula:buyFormulaInShop,useFormula,openReform,useHouse,buyClothes:buyPiece,wearClothes,setSkin:pickSkin,farmer:()=>renderer};
 
 const initial={
   coins:CONFIG.startingCoins,level:1,xp:0,landExpansions:0,landExpansionsBySide:{left:0,right:0,top:0,bottom:0},
   seeds:{wheat:5,corn:2,carrot:1},
   inventory:{wheat:0,corn:0,carrot:0,milk:0},
+  storedTiers:{}, // nível do espaço das máquinas de coleta guardadas na Loja
+  makeTimes:null, // tempo de produção de cada animal, quando salvo (src/game/gatherers.js)
   dairyCooler:null,bridge:false, // bridge: a ponte do lago
   fenceInventory:0,fenceMode:false,fences:[],animals:[],dog:null,cat:null,plotMode:false,paving:null, // paving: o caminho que está sendo desenhado, no modo de preparar a terra
   items:[],itemStock:{},
@@ -167,6 +171,8 @@ state.items.filter(item=>item.type==="house").forEach(cleanHouse);
 state.items.filter(isGreenhouse).forEach(cleanBeds);
 state.items.filter(isSilo).forEach(cleanSilo);
 state.items.filter(isStall).forEach(item=>cleanStall(item));
+state.items.filter(isGatherer).forEach(cleanGatherer);
+retimeAnimals(state);
 state.itemStock=state.itemStock&&typeof state.itemStock==="object"?state.itemStock:{};
 if(!state.player || !Number.isFinite(Number(state.player.col)) || !Number.isFinite(Number(state.player.row))) state.player={col:0,row:4};
 state.player={col:Number(state.player.col),row:Number(state.player.row)};
@@ -175,7 +181,7 @@ prepareWardrobe(state);
 state.inventory=state.inventory&&typeof state.inventory==="object"?state.inventory:{};
 state.inventory.milk=Math.max(0,Number(state.inventory.milk)||0);
 state.dairyCooler=state.dairyCooler&&typeof state.dairyCooler==="object"?state.dairyCooler:null;
-if(state.dairyCooler){state.dairyCooler.col=Number.isFinite(Number(state.dairyCooler.col))?Number(state.dairyCooler.col):0;state.dairyCooler.row=Number.isFinite(Number(state.dairyCooler.row))?Number(state.dairyCooler.row):5;const savedCoolerMilk=Math.max(0,Number(state.dairyCooler.milk)||0);state.dairyCooler.milk=Math.min(50,savedCoolerMilk);if(savedCoolerMilk>50)state.inventory.milk+=savedCoolerMilk-50;state.dairyCooler.installed=!!state.dairyCooler.installed;}
+if(state.dairyCooler){state.dairyCooler.col=Number.isFinite(Number(state.dairyCooler.col))?Number(state.dairyCooler.col):0;state.dairyCooler.row=Number.isFinite(Number(state.dairyCooler.row))?Number(state.dairyCooler.row):5;const savedCoolerMilk=Math.max(0,Number(state.dairyCooler.milk)||0);cleanTier(state.dairyCooler);const coolerRoom=roomOf(state.dairyCooler);state.dairyCooler.milk=Math.min(coolerRoom,savedCoolerMilk);if(savedCoolerMilk>coolerRoom)state.inventory.milk+=savedCoolerMilk-coolerRoom;state.dairyCooler.installed=!!state.dairyCooler.installed;}
 // Vacas antigas recebem o primeiro ciclo de produção ao atualizar o jogo.
 state.animals.forEach(animal=>{if(animal.type==="cow"&&!Number.isFinite(Number(animal.milkReadyAt)))animal.milkReadyAt=Date.now()+milkTime(state);});
 prepareHerd(state);
@@ -468,8 +474,8 @@ function queueCowMilk(index){
   }
   if(state.dairyCooler?.installed){
     transferReadyMilk();
-    const kept=Math.floor(state.dairyCooler.milk);
-    notify(kept>=50?"O resfriador está cheio, com 50 leites. Toque nele para recolher. 🥛":`O leite vai sozinho para o resfriador, que tem ${kept} de 50. O próximo sai em ${formatTime(Math.max(1,(animal.milkReadyAt-Date.now())/1000))}. 🥛`,3400);
+    const kept=Math.floor(state.dairyCooler.milk),room=roomOf(state.dairyCooler);
+    notify(kept>=room?`O resfriador está cheio, com ${room} leites. Toque nele para recolher. 🥛`:`O leite vai sozinho para o resfriador, que tem ${kept} de ${room}. O próximo sai em ${formatTime(Math.max(1,(animal.milkReadyAt-Date.now())/1000))}. 🥛`,3400);
     return;
   }
   const now=Date.now(),readyAt=Number(animal.milkReadyAt)||now+milkTime(state);
@@ -478,7 +484,13 @@ function queueCowMilk(index){
 }
 /** Lã da ovelha, leite da cabra, cogumelos do porco e ovos da pata, que ficam no ninho. */
 function queueAnimalProducts(index){
-  const animal=state.animals[index],{waiting,makes}=CONFIG.animals[animal.type];
+  const animal=state.animals[index],{waiting,makes}=CONFIG.animals[animal.type],machine=gathererFor(state,animal);
+  if(machine&&!itemReady(animal)){
+    const {name}=CONFIG.items[machine.type],capacity=roomOf(machine),{emoji}=CONFIG.products[makes.product];
+    notify(gathererFull(machine)?`${name}: cheia, com ${capacity} ${emoji}. Toque nela para recolher.`
+      :`A coleta já é automática! ${name}: ${machine.kept} de ${capacity} ${emoji}. O próximo sai em ${formatTime(Math.max(1,makeSeconds(animal)-(Date.now()-animal.since)/1000))}.`,3400);
+    return;
+  }
   if(!itemReady(animal)){
     notify(`${waiting} ${formatTime(makeSeconds(animal)-(Date.now()-animal.since)/1000)}. ${CONFIG.products[makes.product].emoji}`);
     return;
@@ -533,7 +545,7 @@ function buyBridge(){
 }
 function transferReadyMilk(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
-  const now=Date.now(),capacity=50,current=Math.min(capacity,Math.max(0,Number(cooler.milk)||0));
+  const now=Date.now(),capacity=roomOf(cooler),current=Math.min(capacity,Math.max(0,Number(cooler.milk)||0));
   if(current>=capacity){for(const animal of state.animals){if(animal.type==="cow")animal.milkReadyAt=now+milkTime(state);}return;}
   let total=0;
   for(const animal of state.animals){if(animal.type!=="cow")continue;const amount=milkWaiting(animal,milkTime(state),now);total+=amount;animal.milkReadyAt+=amount*milkTime(state);}
@@ -541,6 +553,19 @@ function transferReadyMilk(){
   // Com ração no cocho, cada leite vem em dobro, até encher o resfriador.
   stored+=feedCows(state,Math.min(stored,capacity-current-stored));
   if(stored>0){cooler.milk=current+stored;if(cooler.milk>=capacity){for(const animal of state.animals){if(animal.type==="cow")animal.milkReadyAt=now+milkTime(state);}}saveGame(state);}
+}
+/** As máquinas de coleta trabalham sozinhas, como o resfriador. */
+function followGatherers(){if(runGatherers(state))saveGame(state);}
+function collectGatherer(item){
+  followGatherers();
+  const {product}=CONFIG.animals[CONFIG.items[item.type].gathers].makes,{name,plural,emoji}=CONFIG.products[product],amount=emptyGatherer(state,item);
+  if(!amount)return;
+  // O que não cabia esperava nos animais: já vai entrando.
+  followGatherers();
+  did("collect",product,amount);
+  sound.play("recolher");
+  if(item===selectedItem)document.querySelector("#itemActionsLabel").textContent=describeItem(item);
+  notify(`+${amount} ${amount===1?name.toLowerCase():plural} no Armazém! ${emoji}`);
 }
 function collectCoolerMilk(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
@@ -568,6 +593,7 @@ function cellBeside(object){
 function queueCoolerCollection(){
   const cooler=state.dairyCooler;if(!cooler?.installed)return;
   transferReadyMilk();
+  showCoolerBar();
   if(Math.max(0,Math.floor(Number(cooler.milk)||0))<=0){notify(emptyCoolerNote(),3400);return;}
   const destination=cellBeside(cooler);
   if(!destination){notify("Não foi possível chegar até o resfriador.");return;}
@@ -875,6 +901,8 @@ const actionQueue=[];
       if(action.model)buildHouse(action.item,action.model);else buildStage(action.item);
     }else if(action.type==="collect"&&isStall(action.item)){
       if(state.items.includes(action.item))collectStall(action.item);
+    }else if(action.type==="collect"&&isGatherer(action.item)){
+      if(state.items.includes(action.item))collectGatherer(action.item);
     }else if(action.type==="collect"&&isFactory(action.item)){
       if(state.items.includes(action.item))collectFactory(action.item);
     }else if(action.type==="collect"&&isGreenhouse(action.item)){
@@ -1493,7 +1521,7 @@ function sellAnimal(animal,name,price){
   hideAnimalActions();
   renderer.selectedAnimalIndex=null;
   // O que estava pronto fica para a fazenda.
-  transferReadyMilk();
+  transferReadyMilk();followGatherers();
   let kept="";
   if(animal.type==="cow"){
     if(animalReady(animal,now))kept=` +${takeMilk(animal,now).total} 🥛`;
@@ -1636,7 +1664,9 @@ function confirmItemPlacement(){
     if(isFactory(item))item.jobs=[];
     if(isBuilding(item))item.stage=0;
     if(isStall(item))cleanStall(item);
+    if(isGatherer(item)){item.tier=state.storedTiers?.[type];cleanGatherer(item);}
     state.items.push(item);
+    if(isGatherer(item))followGatherers();
     state.itemStock[type]--;
   }
   // A câmera continua mostrando o terreno inteiro, com o item novo à vista.
@@ -1689,6 +1719,10 @@ function describeItem(item){
     if(ready>=makes.max)return `${name} · cheio, recolha ${product.emoji}`;
     return `${name} · próximo ${product.emoji} em ${formatTime(makes.seconds-((Date.now()-item.since)/1000)%makes.seconds)}`;
   }
+  if(isGatherer(item)){
+    const {gathers}=CONFIG.items[item.type],{emoji}=CONFIG.products[CONFIG.animals[gathers].makes.product],next=nextGathered(state,item);
+    return `${name} · ${item.kept} de ${roomOf(item)} ${emoji}${gathererFull(item)?" · recolha":next===null?` · falta ${CONFIG.animals[gathers].one}`:` · próximo em ${formatTime(next)}`}`;
+  }
   return decor?name:`${name} · ${text}`;
 }
 function showItemActions(item){
@@ -1709,6 +1743,7 @@ function showItemActions(item){
   showHenButton(item);
   showWorkButton(item);
   showSiloButtons(item);
+  showRoomButton(itemRoomBtn,isGatherer(item)?item:null);
   itemActions.hidden=false;
   hint.hidden=true;
   renderer.draw();
@@ -1749,6 +1784,57 @@ siloButtons.forEach(button=>button.addEventListener("click",()=>{
   persist();
   followSilo();
 }));
+/** Com a barra aberta, a contagem da máquina de coleta anda. */
+function followGathererLabel(){
+  if(itemActions.hidden||!selectedItem||!isGatherer(selectedItem))return;
+  document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
+  showRoomButton(itemRoomBtn,selectedItem);
+}
+/* Espaço do resfriador e das máquinas de coleta, por níveis (src/systems/storage.js). */
+const itemRoomBtn=document.querySelector("#itemRoomBtn");
+const coolerBar=document.querySelector("#coolerBar"),coolerLabel=document.querySelector("#coolerLabel"),coolerRoomBtn=document.querySelector("#coolerRoomBtn");
+function showRoomButton(button,store){
+  const next=store&&nextRoom(store);
+  button.hidden=!next;
+  if(!next)return;
+  // O texto só muda quando precisa, para não atrapalhar o toque.
+  const label=`Aumentar para ${next.size} · 🪙 ${next.price}`;
+  if(button.dataset.label!==label){button.dataset.label=label;setCoinText(button,label);}
+  button.disabled=state.coins<next.price;
+  button.setAttribute("aria-label",`Aumentar o espaço para ${next.size} por ${next.price} moedas`);
+}
+function showCoolerBar(){
+  closeSeedPicker();
+  coolerBar.hidden=false;
+  hint.hidden=true;
+  followCoolerBar();
+}
+function followCoolerBar(){
+  const cooler=state.dairyCooler;
+  if(coolerBar.hidden)return;
+  if(!cooler){hideCoolerBar();return;}
+  coolerLabel.textContent=`Resfriador · ${Math.floor(cooler.milk)} de ${roomOf(cooler)} 🥛`;
+  showRoomButton(coolerRoomBtn,cooler);
+}
+function hideCoolerBar(){
+  if(coolerBar.hidden)return;
+  coolerBar.hidden=true;
+  hint.hidden=false;
+}
+/** `key`: "cooler" ou o tipo da máquina de coleta. */
+function growStorage(key){
+  const store=key==="cooler"?state.dairyCooler:state.items.find(item=>item.type===key),size=store&&growRoom(state,store);
+  if(!size)return;
+  sound.play("colocar");
+  persist();
+  followCoolerBar();
+  followGathererLabel();
+  notify(`${key==="cooler"?CONFIG.equipment.cooler.name:CONFIG.items[key].name}: agora cabem ${size}! 🎉`,2600);
+}
+itemRoomBtn.addEventListener("click",()=>{if(selectedItem&&isGatherer(selectedItem))growStorage(selectedItem.type);});
+coolerRoomBtn.addEventListener("click",()=>growStorage("cooler"));
+document.querySelector("#coolerCloseBtn").addEventListener("click",hideCoolerBar);
+document.addEventListener("pointerdown",event=>{if(!event.target.closest?.("dialog,#coolerBar"))hideCoolerBar();});
 /* Plantadeira e colheitadeira: o personagem dirige por todos os canteiros. O caminho e o desenho
    estão em src/game/machines.js. */
 const itemWorkBtn=document.querySelector("#itemWorkBtn");
@@ -1939,6 +2025,7 @@ function storeSelectedItem(){
   if(item.feed>0){notify("Ainda tem ração no cocho. Espere as vacas comerem.");return;}
   state.items.splice(state.items.indexOf(item),1);
   state.itemStock[item.type]=(state.itemStock[item.type]||0)+1;
+  if(item.tier)state.storedTiers={...state.storedTiers,[item.type]:item.tier};
   // As galinhas esperam pelo próximo galinheiro.
   state.spareHens+=hensIn(item);
   hideItemActions();
@@ -3003,7 +3090,7 @@ function followThunder(){
   const far=strike.id%3;
   setTimeout(()=>sound.play("trovao",{volume:1-far*.25}),400+far*700);
 }
-function tick(){followWeather();followThunder();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followDucks();followWithering();offerGift();tellMilkRule();tellStall();tellGoals();followVisitor();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(stallPanel.open)stallPanel.update(state,selectedItem);if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);followMachine();followSilo();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
+function tick(){followWeather();followThunder();sound.ambient({rain:isRaining(),night:isNight(),animals:voices()});transferReadyMilk();followGatherers();refreshOrders(state);followGoals();ordersPanel.update(state);goalsPanel.update(state);giftPanel.update(state);if(!visitView.open){followBuildings();followAnimals();followDucks();followWithering();offerGift();tellMilkRule();tellStall();tellGoals();followVisitor();renderer.setState(state);}if(factoryPanel.open)factoryPanel.update(state,selectedItem);updateBuildPanel();if(stallPanel.open)stallPanel.update(state,selectedItem);if(greenhousePanel.open)greenhousePanel.update(state,selectedItem);followMachine();followSilo();followGathererLabel();followCoolerBar();if(renderer.fishing&&renderer.fishing.phase!=="reel")showFishing(renderer.fishing);}
 function persistAndDraw(){saveGame(state);tick();}
 sound.follow(state); // o ponto de partida, sem som
 followWeather();renderUI(state,uiHandlers);renderer.setState(state);settleFactories();settleCooler();settleAnimals();settlePlayer();showVisitor(false);setInterval(persistAndDraw,1000);
@@ -3024,6 +3111,7 @@ async function resetFarm(){
   localStorage.removeItem("mini-fazenda-save-v1");
   const {step}=state.guide;
   state=structuredClone(initial);
+  retimeAnimals(state);
   prepareWardrobe(state);
   state.trees=structuredClone(SHARED_SCENERY.trees);
   state.pond=structuredClone(SHARED_SCENERY.pond);
