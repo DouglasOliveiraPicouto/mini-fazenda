@@ -1,6 +1,7 @@
 // Itens da loja que ficam na fazenda: regras de cada um e desenho.
 // Os quadros são gravados a partir de modelos 3D, como os da vaca.
 import { CONFIG } from "../config.js";
+import { sheetOf } from "./sheet.js";
 import { GOODS } from "../systems/orders.js";
 import { eggSeconds, isCoop, isScared, layingTime, setLayingTime } from "./coop.js";
 import { canDeliver, isBuilding, isBuilt, isUnderWork, stagesDone } from "./buildings.js";
@@ -55,6 +56,8 @@ for (let i = 0; i < 4; i++) OWN_IMAGE[FRAMES.silo + i] = ["silo", i];
 for (let i = 0; i < 6; i++) OWN_IMAGE[FRAMES.greenhouse + i] = ["greenhouse", i]; // depois da obra: vazia, plantada e pronta
 OWN_IMAGE[FRAMES.stall] = ["stall", 0];
 for (let i = 0; i < 3 + FLAMES; i++) OWN_IMAGE[FRAMES.hammock + i] = ["trader", i];
+/** As folhas grandes de quadros quadrados, com muita sobra em volta. */
+const LARGE = new Set(["factory", "house", "barn", "mill", "silo", "greenhouse", "stall", "trader"]);
 const MASK_ROWS = Math.ceil((Math.max(...Object.keys(OWN_IMAGE)) + 1) / SHEET_COLS);
 /** Pás do moinho girando: quadros de um quarto de volta, em uma grade, e o lugar deles no quadro do moinho. */
 const SAILS = { cols: 6, count: 18, width: 392, height: 363, left: 154, top: 190, side: 700, turn: 6000 };
@@ -239,9 +242,9 @@ export function drawBadge(c, x, y, scale, { emoji, picture, fruit, fresh, flour 
   c.beginPath(); c.arc(0, 0, BUBBLE.radius, 0, Math.PI * 2); c.fill(); c.stroke();
   c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff";
   c.font = "16px serif";
-  const [sheet, at] = flour !== undefined ? [flours, flour] : fresh !== undefined ? [freshes, fresh] : fruit !== undefined ? [fruits, fruit] : [products, picture], frame = sheet?.naturalHeight;
+  const [sheet, at] = flour !== undefined ? [flours, flour] : fresh !== undefined ? [freshes, fresh] : fruit !== undefined ? [fruits, fruit] : [products, picture];
   if (whole?.naturalWidth) c.drawImage(whole, -10, -10, 20, 20);
-  else if (at !== undefined && frame) c.drawImage(sheet, at * frame, 0, frame, frame, -11, -11, 22, 22);
+  else if (at !== undefined && sheet?.want()) sheet.draw(c, at * sheet.height, 0, sheet.height, sheet.height, -11, -11, 22, 22);
   else c.fillText(emoji, 0, 1);
   if (amount > 1) {
     c.fillStyle = full ? "#d9772b" : "#5f9140"; c.beginPath(); c.arc(11, -10, 7.5, 0, Math.PI * 2); c.fill();
@@ -254,10 +257,7 @@ export class ItemSprites {
   constructor(onReady) {
     this.masks = null;
     this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    this.sheet = new Image();
-    this.sheet.onload = () => { this.buildMasks(); onReady(); };
-    this.sheet.onerror = () => console.warn("Não foi possível carregar a imagem dos itens.");
-    this.sheet.src = SHEET_URL;
+    this.sheet = sheetOf(SHEET_URL, () => { this.buildMasks(); onReady(); }, { cell: FRAME });
     this.trees = new TreeSprites(onReady);
     this.machines = new MachineSprites(onReady);
     this.houses = new HouseSprites(onReady);
@@ -265,39 +265,40 @@ export class ItemSprites {
     this.sheds = new ShedSprites(onReady);
     // Até a imagem própria do resfriador chegar vale o quadro da folha.
     this.own = {};
-    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["mill", MILL_URL], ["sails", SAILS_URL], ["silo", SILO_URL], ["greenhouse", GREENHOUSE_URL], ["stall", STALL_URL], ["trader", TRADER_URL], ["coin", COIN_URL], ["fish", FISH_URL], ["freshes", FRESH_URL], ["flours", FLOUR_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
-      const image = this.own[name] = new Image();
-      image.onload = () => { if (this.masks) this.buildMasks(); onReady(); };
-      image.onerror = () => console.warn(`Não foi possível carregar a imagem: ${url}`);
-      image.src = url;
+    for (const [name, url] of [["cooler", COOLER_URL], ["factory", FACTORY_URL], ["coop", COOP_URL], ["pets", PETS_URL], ["rare", RARE_URL], ["house", HOUSE_URL], ["barn", BARN_URL], ["mill", MILL_URL], ["sails", SAILS_URL], ["silo", SILO_URL], ["greenhouse", GREENHOUSE_URL], ["stall", STALL_URL], ["trader", TRADER_URL], ["fish", FISH_URL], ["freshes", FRESH_URL], ["flours", FLOUR_URL], ["products", PRODUCTS_URL], ["fruits", FRUITS_URL]]) {
+      this.own[name] = sheetOf(url, () => { if (this.masks) this.buildMasks(name); onReady(); }, { cell: LARGE.has(name) });
     }
+    this.own.coin = new Image();
+    this.own.coin.onload = onReady;
+    this.own.coin.src = COIN_URL;
   }
 
-  // Silhuetas reduzidas, para o toque valer só em cima do desenho.
-  buildMasks() {
-    const size = 40, canvas = document.createElement("canvas");
-    canvas.width = size * SHEET_COLS; canvas.height = size * MASK_ROWS;
+  /** Silhuetas reduzidas, para o toque valer só em cima do desenho. `only`: a imagem própria que chegou. */
+  buildMasks(only = null) {
+    if (!only && (this.masks || !this.sheet.ready)) return;
+    const size = 40, canvas = this.maskCanvas ??= document.createElement("canvas");
+    if (!only) { canvas.width = size * SHEET_COLS; canvas.height = size * MASK_ROWS; }
     const g = canvas.getContext("2d", { willReadFrequently: true });
-    g.drawImage(this.sheet, 0, 0, canvas.width, size * SHEET_ROWS);
+    if (!only) this.sheet.draw(g, 0, 0, canvas.width, size * SHEET_ROWS);
     // As imagens próprias entram no lugar do quadro da folha, quando ele existe.
     for (const [frame, [name, at]] of Object.entries(OWN_IMAGE)) {
-      const image = this.own[name], side = image.naturalHeight, x = frame % SHEET_COLS * size, y = Math.floor(frame / SHEET_COLS) * size;
-      if (!side) continue;
+      const image = this.own[name], side = image.height, x = frame % SHEET_COLS * size, y = Math.floor(frame / SHEET_COLS) * size;
+      if (only && name !== only || !image.ready) continue;
       g.clearRect(x, y, size, size);
-      g.drawImage(image, at * side, 0, side, side, x, y, size, size);
+      image.draw(g, at * side, 0, side, side, x, y, size, size);
     }
     this.masks = { size, width: canvas.width, alpha: g.getImageData(0, 0, canvas.width, canvas.height).data };
   }
 
   /** x, y: centro da célula (ou da borda, para a porteira), no chão. */
   drawFrame(c, frame, x, y, scale, flip) {
-    if (!this.masks) return;
+    if (!this.masks) { this.sheet.want(); return; }
     c.save();
     c.translate(x, y);
     c.scale(flip ? -scale : scale, scale);
     const [name, at] = OWN_IMAGE[frame] || [], image = this.own[name];
-    if (image?.naturalWidth) c.drawImage(image, at * image.naturalHeight, 0, image.naturalHeight, image.naturalHeight, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
-    else if (frame < SHEET_COLS * SHEET_ROWS) c.drawImage(this.sheet, (frame % SHEET_COLS) * FRAME, Math.floor(frame / SHEET_COLS) * FRAME, FRAME, FRAME, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
+    if (image?.want()) image.draw(c, at * image.height, 0, image.height, image.height, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
+    else if (frame < SHEET_COLS * SHEET_ROWS) this.sheet.draw(c, (frame % SHEET_COLS) * FRAME, Math.floor(frame / SHEET_COLS) * FRAME, FRAME, FRAME, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
     c.restore();
   }
 
@@ -341,12 +342,12 @@ export class ItemSprites {
   /** Pás do moinho, girando enquanto ele mói. */
   drawSails(c, x, y, scale, flip) {
     const image = this.own.sails, { cols, count, width, height, left, top, side, turn } = SAILS;
-    if (!image.naturalWidth) return;
+    if (!image.want()) return;
     const at = this.still ? 0 : Math.floor(performance.now() / turn * 4 * count) % count, unit = BOX / side;
     c.save();
     c.translate(x, y);
     c.scale(flip ? -scale : scale, scale);
-    c.drawImage(image, at % cols * width, Math.floor(at / cols) * height, width, height,
+    image.draw(c, at % cols * width, Math.floor(at / cols) * height, width, height,
       left * unit - BOX * FEET.x, top * unit - BOX * FEET.y, width * unit, height * unit);
     c.restore();
   }
@@ -365,7 +366,7 @@ export class ItemSprites {
 
   /** O que está à venda, nos caixotes da banca: vão se esvaziando conforme os produtos saem. */
   drawGoods(c, x, y, scale, item) {
-    if (!this.own.stall.naturalWidth) return;
+    if (!this.own.stall.ready) return;
     const now = Date.now(), most = CONFIG.items[item.type].stall.lot, size = GOODS_SIZE * scale, side = item.flip ? -1 : 1;
     item.lots.forEach((lot, slot) => {
       const waiting = lot ? lot.amount - lotSold(item, lot, now) : 0;
@@ -380,8 +381,8 @@ export class ItemSprites {
   drawGood(c, key, x, y, size) {
     const { picture, fruit, fish, fresh, flour, emoji } = GOODS[key];
     const [sheet, at] = flour !== undefined ? [this.own.flours, flour] : fresh !== undefined ? [this.own.freshes, fresh] : fruit !== undefined ? [this.own.fruits, fruit] : fish !== undefined ? [this.own.fish, fish] : [this.own.products, picture];
-    const frame = sheet?.naturalHeight;
-    if (at !== undefined && frame) { c.drawImage(sheet, at * frame, 0, frame, frame, x - size / 2, y - size / 2, size, size); return; }
+    const frame = sheet?.height;
+    if (at !== undefined && sheet?.want()) { sheet.draw(c, at * frame, 0, frame, frame, x - size / 2, y - size / 2, size, size); return; }
     c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.font = `${size * 0.86}px serif`;
     c.fillText(emoji, x, y);
   }

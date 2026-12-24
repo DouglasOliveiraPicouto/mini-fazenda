@@ -2,6 +2,7 @@
 // Tudo aqui é em unidades de cenário, as mesmas de src/game/scenery.js.
 import { isStormy, lightning, sinceRain } from "../systems/weather.js";
 import { HORIZON } from "./scenery.js";
+import { sheetOf } from "./sheet.js";
 
 const TAU = Math.PI * 2;
 const MUSHROOMS_URL = new URL("../../assets/cogumelos.webp", import.meta.url).href;
@@ -41,10 +42,7 @@ function paintRainbow() {
 export class AfterRain {
   constructor(onReady) {
     this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    this.sheet = new Image();
-    this.sheet.onload = onReady;
-    this.sheet.onerror = () => console.warn("Não foi possível carregar a imagem dos cogumelos.");
-    this.sheet.src = MUSHROOMS_URL;
+    this.sheet = sheetOf(MUSHROOMS_URL, onReady);
     const dry = sinceRain();
     this.water = clamp(1 - dry / DRY_SECONDS);      // quanto há de água nas poças
     // Só a tempestade enche o terreno de poças grandes. A que caiu com o jogo fechado também conta.
@@ -190,7 +188,7 @@ export class AfterRain {
 
   /** x, y: apoio no chão, na tela. since: há quantos segundos nasceu; ele cresce ao aparecer. */
   drawMushroom(c, x, y, scale, look, since) {
-    if (!this.sheet.naturalWidth) return;
+    if (!this.sheet.want()) return;
     const { frame, box, feet } = MUSHROOM, t = this.still ? 1 : clamp(since / 0.9), size = t < 1 ? 1 - (1 - t) ** 3 * Math.cos(t * 7) : 1;
     c.save();
     c.translate(x, y);
@@ -198,7 +196,7 @@ export class AfterRain {
     c.fillStyle = "rgba(52,78,40,.24)";
     c.beginPath(); c.ellipse(0, 0, 15 * size, 6 * size, 0, 0, TAU); c.fill();
     c.scale(size, size);
-    c.drawImage(this.sheet, look * frame, 0, frame, frame, -box / 2, -box * feet, box, box);
+    this.sheet.draw(c, look * frame, 0, frame, frame, -box / 2, -box * feet, box, box);
     c.restore();
   }
 

@@ -1,6 +1,7 @@
 // O vendedor viajante na fazenda: a carroça na beira do terreno, a chegada e a partida.
 // As regras estão em src/systems/trader.js. Medidas em unidades da fazenda, a partir da carroça no chão.
 import { drawBadge } from "./items.js";
+import { sheetOf } from "./sheet.js";
 
 const CART_URL = new URL("../../assets/vendedor-carroca.webp", import.meta.url).href;
 const PERSON_URL = new URL("../../assets/vendedor.webp", import.meta.url).href;
@@ -27,11 +28,9 @@ export class TraderSprites {
   /** As imagens só são carregadas quando ele aparece pela primeira vez. */
   load() {
     if (this.cart) return;
-    this.cart = new Image(); this.person = new Image();
-    this.cart.onload = () => { this.buildMask(); this.onReady(); };
-    this.person.onload = () => this.onReady();
-    for (const image of [this.cart, this.person]) image.onerror = () => console.warn("Não foi possível carregar o vendedor viajante.");
-    this.cart.src = CART_URL; this.person.src = PERSON_URL;
+    this.cart = sheetOf(CART_URL, sheet => { if (sheet.ready) this.buildMask(); this.onReady(); });
+    this.person = sheetOf(PERSON_URL, this.onReady, { cell: FRAME });
+    this.cart.want();
   }
 
   /** moving: mostra a chegada ou a partida; sem isso, ele já estava ali. */
@@ -51,7 +50,7 @@ export class TraderSprites {
     return this.here ? t : 1 - t;
   }
   get moving() { const t = this.progress(); return t > 0 && t < 1; }
-  get visible() { return !!this.cart?.naturalWidth && this.progress() > 0; }
+  get visible() { return !!this.cart && this.progress() > 0 && this.cart.want(); }
   /** Já parou e atende quem tocar nele. */
   get ready() { return this.here && this.progress() >= 1; }
 
@@ -67,7 +66,7 @@ export class TraderSprites {
     const size = 48, canvas = document.createElement("canvas");
     canvas.width = canvas.height = size;
     const g = canvas.getContext("2d", { willReadFrequently: true });
-    g.drawImage(this.cart, 0, 0, size, size);
+    this.cart.draw(g, 0, 0, size, size);
     this.mask = { size, alpha: g.getImageData(0, 0, size, size).data };
   }
 
@@ -79,15 +78,15 @@ export class TraderSprites {
     c.scale(scale, scale);
     c.fillStyle = "rgba(52,78,40,.22)";
     c.beginPath(); c.ellipse(-4, -2, 50, 19, 0.46, 0, Math.PI * 2); c.fill();
-    c.drawImage(this.cart, -CART_BOX * FEET.x, -CART_BOX * FEET.y - bob, CART_BOX, CART_BOX);
-    if (this.person.naturalWidth) {
+    this.cart.draw(c, -CART_BOX * FEET.x, -CART_BOX * FEET.y - bob, CART_BOX, CART_BOX);
+    if (this.person.want()) {
       const since = now - this.changed - ROLL_MS, turn = (this.changed === -Infinity ? now : Math.max(0, since)) % WAVE_EVERY;
       const leaving = this.goodbye !== null, waving = !this.still && (leaving || t === 1 && turn < WAVE * WAVE_MS);
       const frame = waving ? IDLE + Math.floor((leaving ? now - this.goodbye : turn) / WAVE_MS) % WAVE : this.still ? 0 : Math.floor(now / IDLE_MS) % IDLE;
       const step = this.moving ? Math.abs(Math.sin(now / 170)) * 2.4 : 0;
       c.fillStyle = "rgba(52,78,40,.22)";
       c.beginPath(); c.ellipse(PERSON.x, PERSON.y - 1, 15, 5, 0, 0, Math.PI * 2); c.fill();
-      c.drawImage(this.person, frame % COLS * FRAME, Math.floor(frame / COLS) * FRAME, FRAME, FRAME,
+      this.person.draw(c, frame % COLS * FRAME, Math.floor(frame / COLS) * FRAME, FRAME, FRAME,
         PERSON.x - PERSON_BOX * FEET.x, PERSON.y - PERSON_BOX * FEET.y - step, PERSON_BOX, PERSON_BOX);
     }
     c.restore();

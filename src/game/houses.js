@@ -3,6 +3,7 @@
 //   item.model: modelo em uso (sem ele, a casa caipira)    item.models: os que já foram feitos
 //   item.reform: { model, readyAt }, enquanto a reforma está em andamento
 import { CONFIG } from "../config.js";
+import { sheetOf } from "./sheet.js";
 import { addXp } from "../systems/economy.js";
 import { isUnlocked } from "../systems/levels.js";
 import { isBuilt } from "./buildings.js";
@@ -109,10 +110,8 @@ export class HouseSprites {
   /** Cada imagem só é buscada quando uma casa daquele modelo aparece. */
   sheet({ url }) {
     if (this.sheets[url]) return this.sheets[url];
-    const sheet = this.sheets[url] = { image: new Image(), mask: null, failed: false };
-    sheet.image.onload = () => { sheet.mask = this.buildMask(sheet.image); this.onReady(); };
-    sheet.image.onerror = () => { sheet.failed = true; console.warn(`Não foi possível carregar a imagem: ${url}`); this.onReady(); };
-    sheet.image.src = url;
+    const sheet = this.sheets[url] = { image: null, mask: null };
+    sheet.image = sheetOf(url, image => { if (image.ready) sheet.mask = this.buildMask(image); this.onReady(); }, { cell: true });
     return sheet;
   }
 
@@ -121,21 +120,21 @@ export class HouseSprites {
     const size = 80, canvas = document.createElement("canvas");
     canvas.width = size * FRAMES; canvas.height = size;
     const g = canvas.getContext("2d", { willReadFrequently: true });
-    g.drawImage(source, 0, 0, canvas.width, size);
+    source.draw(g, 0, 0, canvas.width, size);
     return { size, alpha: g.getImageData(0, 0, canvas.width, size).data };
   }
 
   /** A imagem não veio: vale o desenho da casa caipira. */
-  failed(look) { return this.sheet(look).failed; }
+  failed(look) { return this.sheet(look).image.failed; }
 
   /** x, y: centro da casa, no chão. lit: a cozinha está trabalhando. */
   draw(c, x, y, scale, item, look, lit) {
-    const { image, mask } = this.sheet(look), box = BOX * scale, size = image.naturalHeight;
-    if (!mask) return;
+    const { image } = this.sheet(look), box = BOX * scale, size = image.height;
+    if (!image.want()) return;
     c.save();
     c.translate(x, y);
     if (item.flip) c.scale(-1, 1);
-    c.drawImage(image, (look.works ? WORKS : lit ? LIT : DONE) * size, 0, size, size, -box * FEET.x, -box * FEET.y, box, box);
+    image.draw(c, (look.works ? WORKS : lit ? LIT : DONE) * size, 0, size, size, -box * FEET.x, -box * FEET.y, box, box);
     c.restore();
   }
 

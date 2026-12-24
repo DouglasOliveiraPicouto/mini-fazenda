@@ -20,12 +20,14 @@ import { isPath } from "./plaza.js";
 import { isShed, underShed } from "./shed.js";
 import { growthLeft, isTree } from "./trees.js";
 import { Sky } from "./sky.js";
+import { dropSheets, sweepSheets } from "./sheet.js";
 import { FIND_SPOTS } from "../systems/finds.js";
 import { AfterRain, puddleCells } from "./afterRain.js";
 import { CAST, inLake, LAKE, Lake, PIER, pierLift } from "./lake.js";
 
 const COOLER = { type: "cooler" };
 const MIN_ZOOM = 0.65;
+const SPRITE_PIXELS = 4_000_000; // pontos guardados em peças prontas do cenário (drawSprite)
 const MAX_PIXELS = 3_200_000; // pontos do desenho: um pouco mais que uma tela Full HD
 // Abaixo de uns 38 quadros por segundo, em 30 quadros seguidos, o desenho perde um pouco de definição.
 const SLOW_MS = 26, SLOW_FRAMES = 30, MIN_DETAIL = 0.7;
@@ -89,6 +91,7 @@ export class FarmRenderer {
     this.camera = { x: 0, y: 0, zoom: 1 };
     this.landscape = null;
     this.sprites = new Map();
+    this.spritePixels = 0;
     this.plantFades = new WeakMap();
     this.coinImage = new Image();
     this.coinImage.src = new URL("../../assets/moeda.svg", import.meta.url).href;
@@ -1603,6 +1606,7 @@ export class FarmRenderer {
     if (!this.ctx || !this.state) return;
     // Com a fazenda já centralizada, o botão de centralizar não tem o que fazer (no celular ele some).
     if (this.shownFramed !== this.framed) { this.shownFramed = this.framed; this.controls?.classList.toggle("framed", this.framed); }
+    sweepSheets();
     this.updateCritters();
     this.updatePets();
     this.sky.update();
@@ -2749,6 +2753,27 @@ export class FarmRenderer {
     c.restore();
   }
 
+  dropSprites() {
+    // Zerar o tamanho devolve a memória na hora; sem isso o Safari demora.
+    for(const sprite of this.sprites.values())sprite.width=sprite.height=0;
+    this.sprites.clear();
+    this.spritePixels=0;
+  }
+
+  /**
+   * Com pouca memória o iPhone apaga o que estava na memória de vídeo, e o chão e a luz ficam
+   * pretos. Refaz tudo o que estava guardado pronto.
+   */
+  repaintAll() {
+    dropSheets();
+    this.dropSprites();
+    this.landscape=null;
+    this.sky.paintGlows();
+    this.afterRain.rainbow=null;
+    this.plants.forget();
+    this.draw();
+  }
+
   /** Desenha uma peça do cenário a partir de uma cópia pronta, para a tela ficar leve. */
   drawSprite(c,name,x,y,size,box,draw) {
     const s=this.scale*size;
@@ -2758,13 +2783,14 @@ export class FarmRenderer {
     const key=`${name}@${detail.toFixed(3)}`;
     let sprite=this.sprites.get(key);
     if(!sprite){
-      if(this.sprites.size>80)this.sprites.clear();
+      if(this.spritePixels>SPRITE_PIXELS)this.dropSprites();
       sprite=document.createElement("canvas");
       sprite.width=Math.ceil(box.width*detail);sprite.height=Math.ceil(box.height*detail);
       const g=sprite.getContext("2d");
       g.scale(detail,detail);g.translate(box.width/2,box.height-box.below);
       draw(g);
       this.sprites.set(key,sprite);
+      this.spritePixels+=sprite.width*sprite.height;
     }
     c.drawImage(sprite,x-box.width/2*s,y-(box.height-box.below)*s,box.width*s,box.height*s);
   }
@@ -3115,6 +3141,7 @@ export class FarmRenderer {
         // Outra escolha feita durante o carregamento cuida do próprio modelo.
         if(!stillWanted())return;
         this.farmer3D=farmer3D;
+        farmer3D.onLost=()=>this.repaintAll();
         this.farmerFootLine=Farmer3D.footLine;
         // A roupa pode ter mudado durante o carregamento.
         if(this.look!==look)await farmer3D.dress(this.look);

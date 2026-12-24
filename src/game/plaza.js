@@ -3,6 +3,7 @@
 // O caminho é chão (`paving`, em CONFIG.items): é desenhado antes de tudo o que está de pé, e as
 // pedras se encaixam nas do espaço vizinho. A ponte do lago fica em src/game/lake.js.
 import { CONFIG } from "../config.js";
+import { sheetOf } from "./sheet.js";
 
 const TAU = Math.PI * 2;
 const PLAZA_URL = new URL("../../assets/praca.webp", import.meta.url).href;
@@ -31,15 +32,8 @@ export class PlazaSprites {
   constructor(onReady) {
     this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     this.mask = null;
-    const load = (url, ready) => {
-      const image = new Image();
-      image.onload = () => { ready?.(); onReady(); };
-      image.onerror = () => console.warn(`Não foi possível carregar a imagem: ${url}`);
-      image.src = url;
-      return image;
-    };
-    this.sheet = load(PLAZA_URL, () => this.buildMask());
-    this.paths = load(PATH_URL);
+    this.sheet = sheetOf(PLAZA_URL, sheet => { if (sheet.ready) this.buildMask(); onReady(); }, { cell: true });
+    this.paths = sheetOf(PATH_URL, onReady);
   }
 
   // Silhuetas reduzidas, para o toque valer só em cima do desenho.
@@ -47,18 +41,18 @@ export class PlazaSprites {
     const size = 64, canvas = document.createElement("canvas");
     canvas.width = size * FRAMES.length; canvas.height = size;
     const g = canvas.getContext("2d", { willReadFrequently: true });
-    g.drawImage(this.sheet, 0, 0, canvas.width, size);
+    this.sheet.draw(g, 0, 0, canvas.width, size);
     this.mask = { size, width: canvas.width, alpha: g.getImageData(0, 0, canvas.width, size).data };
   }
 
   /** x, y: centro do item, no chão. */
   draw(c, x, y, scale, item) {
-    const { sheet } = this, frame = sheet.naturalHeight;
-    if (!frame) return;
+    const { sheet } = this, frame = sheet.height;
+    if (!sheet.want()) return;
     c.save();
     c.translate(x, y);
     c.scale(item.flip ? -scale : scale, scale);
-    c.drawImage(sheet, FRAMES.indexOf(item.type) * frame, 0, frame, frame, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
+    sheet.draw(c, FRAMES.indexOf(item.type) * frame, 0, frame, frame, -BOX * FEET.x, -BOX * FEET.y, BOX, BOX);
     if (item.type === "plazafountain") this.drawWater(c, this.still ? 0 : performance.now() / 1000);
     c.restore();
   }
@@ -100,10 +94,10 @@ export class PlazaSprites {
 
   /** O tom das pedras muda de um espaço para o outro, sempre igual no mesmo lugar. */
   drawPath(c, x, y, scale, { col, row }) {
-    const { paths } = this, frame = paths.naturalHeight;
-    if (!frame) return;
-    const look = Math.abs(col * 7 + row * 13 + col * row * 3) % PATH.looks, width = paths.naturalWidth / PATH.looks;
-    c.drawImage(paths, look * width, 0, width, frame, x - PATH.width / 2 * scale, y - PATH.feet * scale, PATH.width * scale, PATH.height * scale);
+    const { paths } = this, frame = paths.height;
+    if (!paths.want()) return;
+    const look = Math.abs(col * 7 + row * 13 + col * row * 3) % PATH.looks, width = paths.width / PATH.looks;
+    paths.draw(c, look * width, 0, width, frame, x - PATH.width / 2 * scale, y - PATH.feet * scale, PATH.width * scale, PATH.height * scale);
   }
 
   /** dx, dy: distância do toque até o centro do item, em unidades da fazenda. */

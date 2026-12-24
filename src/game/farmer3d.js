@@ -19,6 +19,7 @@ const linear = hex => [1, 3, 5].map(at => {
   const value = parseInt(hex.slice(at, at + 2), 16) / 255;
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 });
+const TEXTURE = 1024;     // lado da textura no celular
 const BLEND_MS = 140;
 const TURN_MS = 90;
 
@@ -28,7 +29,7 @@ export class Farmer3D {
 
   /** character: um de CONFIG.characters. Todos têm o mesmo esqueleto e os mesmos movimentos. look: veja dress. */
   static async load(character, look) {
-    const farmer = new Farmer3D(await new THREE.GLTFLoader().loadAsync(modelUrl(character.model)), character);
+    const farmer = new Farmer3D(Farmer3D.lighten(await new THREE.GLTFLoader().loadAsync(modelUrl(character.model))), character);
     await farmer.dress(look);
     return farmer;
   }
@@ -45,8 +46,9 @@ export class Farmer3D {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.size = 0;
     this.contextLost = false;
+    this.onLost = null; // o navegador perdeu a memória de vídeo
     const canvas = this.renderer.domElement;
-    canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); this.contextLost = true; });
+    canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); this.contextLost = true; this.onLost?.(); });
     canvas.addEventListener("webglcontextrestored", () => { this.contextLost = false; });
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xb59a78, 2.5));
@@ -65,9 +67,30 @@ export class Farmer3D {
     this.grip = { x: 0.5, y: 0.6 };
   }
 
+  /** O personagem ocupa poucos pontos da tela: no celular, metade da textura basta e ocupa um quarto. */
+  static lighten(gltf) {
+    if (!matchMedia("(pointer: coarse)").matches) return gltf;
+    const done = new Set();
+    gltf.scene.traverse(node => {
+      for (const texture of [node.material?.map, node.material?.normalMap]) {
+        const picture = texture?.image;
+        if (!picture || done.has(texture) || picture.width <= TEXTURE) continue;
+        done.add(texture);
+        const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
+        canvas.width = canvas.height = TEXTURE;
+        c.imageSmoothingQuality = "high";
+        c.drawImage(picture, 0, 0, TEXTURE, TEXTURE);
+        texture.image = canvas;
+        texture.needsUpdate = true;
+        picture.close?.();
+      }
+    });
+    return gltf;
+  }
+
   /** Troca de personagem usando a mesma cena e o mesmo contexto WebGL. */
   async changeModel(character, look, stillWanted) {
-    const gltf = await new THREE.GLTFLoader().loadAsync(modelUrl(character.model));
+    const gltf = Farmer3D.lighten(await new THREE.GLTFLoader().loadAsync(modelUrl(character.model)));
     if (!stillWanted()) return;
     this.setModel(gltf, character);
     await this.dress(look);
@@ -85,7 +108,7 @@ export class Farmer3D {
   async fetchClothes(look) {
     if (Object.keys(PIECES).every(slot => this.meshes[this.pieceName(slot, look)])) return false;
     const { model } = this;
-    this.clothesLoading ??= new THREE.GLTFLoader().loadAsync(modelUrl(this.clothesFile));
+    this.clothesLoading ??= new THREE.GLTFLoader().loadAsync(modelUrl(this.clothesFile)).then(Farmer3D.lighten);
     const loading = this.clothesLoading;
     try {
       const { scene } = await loading;

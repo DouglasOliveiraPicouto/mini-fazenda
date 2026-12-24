@@ -2,6 +2,7 @@
 // Os patos têm os próprios, em src/game/ducks.js.
 // Os quadros são gravados a partir de modelos 3D, então vários animais na tela custam pouco até em celular.
 import { CONFIG } from "../config.js";
+import { sheetOf } from "./sheet.js";
 import { isDuck } from "./brood.js";
 import { drawBadge, itemOnCell, itemReady } from "./items.js";
 import { isShed } from "./shed.js";
@@ -108,11 +109,8 @@ export class AnimalSprites {
     this.masks = {};
     this.walking = {};
     this.onReady = onReady;
-    for (const [type, { file }] of Object.entries(LOOKS)) {
-      const sheet = this.sheets[type] = new Image();
-      sheet.onload = () => { this.buildMask(type); onReady(); };
-      sheet.onerror = () => console.warn(`Não foi possível carregar a imagem ${file}.`);
-      sheet.src = new URL(`../../assets/${file}`, import.meta.url).href;
+    for (const [type, { file, frame }] of Object.entries(LOOKS)) {
+      this.sheets[type] = sheetOf(new URL(`../../assets/${file}`, import.meta.url).href, sheet => { if (sheet.ready) this.buildMask(type); onReady(); }, { cell: frame });
     }
   }
 
@@ -122,27 +120,23 @@ export class AnimalSprites {
     canvas.width = canvas.height = size;
     const g = canvas.getContext("2d", { willReadFrequently: true });
     const { frame } = LOOKS[type];
-    g.drawImage(this.sheets[type], 0, 0, frame, frame, 0, 0, size, size);
+    this.sheets[type].draw(g, 0, 0, frame, frame, 0, 0, size, size);
     this.masks[type] = { size, alpha: g.getImageData(0, 0, size, size).data };
   }
 
   drawFrame(c, type, index, x, y, box) {
-    if (!this.masks[type]) return;
     const { frame, cols } = LOOKS[type];
-    c.drawImage(this.sheets[type], (index % cols) * frame, Math.floor(index / cols) * frame, frame, frame, x, y, box, box);
+    this.sheets[type].draw(c, (index % cols) * frame, Math.floor(index / cols) * frame, frame, frame, x, y, box, box);
   }
 
   /** Folha do animal andando, baixada quando ele anda pela primeira vez; null enquanto não chega. */
   walkSheet(look) {
     let sheet = this.walking[look];
     if (!sheet) {
-      const { file } = WALKS[look];
-      sheet = this.walking[look] = new Image();
-      sheet.onload = this.onReady;
-      sheet.onerror = () => console.warn(`Não foi possível carregar a imagem ${file}.`);
-      sheet.src = new URL(`../../assets/${file}`, import.meta.url).href;
+      const { file, frame } = WALKS[look];
+      sheet = this.walking[look] = sheetOf(new URL(`../../assets/${file}`, import.meta.url).href, this.onReady, { cell: frame });
     }
-    return sheet.naturalWidth ? sheet : null;
+    return sheet.want() ? sheet : null;
   }
 
   /** Andando ou virando. Devolve false se ainda não há desenho para isso. */
@@ -153,7 +147,7 @@ export class AnimalSprites {
     const turned = face > 4 ? 8 - face : face, { frame, steps } = WALKS[look], box = LOOKS[look].box * WALK.scale, feet = walkFeet(ANGLES[turned]);
     const stepping = to && turned % 2 === 1;
     const index = stepping ? (turned === 3 ? WALK.count : 0) + Math.floor(stride * steps) % WALK.count : WALK.turning + turned;
-    c.drawImage(sheet, index % WALK.cols * frame, Math.floor(index / WALK.cols) * frame, frame, frame, -box * feet.x, -box * feet.y, box, box);
+    sheet.draw(c, index % WALK.cols * frame, Math.floor(index / WALK.cols) * frame, frame, frame, -box * feet.x, -box * feet.y, box, box);
     return true;
   }
 

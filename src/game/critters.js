@@ -4,6 +4,7 @@
 import { drawHearts, drawShout, LONG_PET_MS, Pet } from "./pet.js";
 import { hensIn, isCoop, isScared } from "./coop.js";
 import { distance } from "../systems/dangers.js";
+import { sheetOf } from "./sheet.js";
 
 const SHEET_COLS = 16;            // uma linha para cada direção
 /**
@@ -31,17 +32,15 @@ export class CritterSprites {
   constructor(onReady) {
     this.still = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     this.sheets = {};
-    for (const [kind, { file }] of Object.entries(LOOKS)) {
-      const sheet = this.sheets[kind] = new Image();
-      sheet.onload = () => { if (kind === "hen") this.paintBrownHen(); onReady(); };
-      sheet.onerror = () => console.warn(`Não foi possível carregar a imagem ${file}.`);
-      sheet.src = new URL(`../../assets/${file}`, import.meta.url).href;
+    for (const [kind, { file, frame }] of Object.entries(LOOKS)) {
+      this.sheets[kind] = sheetOf(new URL(`../../assets/${file}`, import.meta.url).href, () => { if (kind === "hen") this.brownHen = null; onReady(); }, { cell: frame });
     }
   }
 
+  /** As galinhas caipiras, pintadas quando a primeira aparece. */
   paintBrownHen() {
-    const { hen } = this.sheets, canvas = document.createElement("canvas");
-    canvas.width = hen.naturalWidth; canvas.height = hen.naturalHeight;
+    const hen = this.sheets.hen.picture, canvas = document.createElement("canvas");
+    canvas.width = hen.width; canvas.height = hen.height;
     const g = canvas.getContext("2d");
     g.drawImage(hen, 0, 0);
     g.globalCompositeOperation = "multiply"; g.fillStyle = BROWN; g.fillRect(0, 0, canvas.width, canvas.height);
@@ -52,7 +51,8 @@ export class CritterSprites {
   /** x, y: apoio no chão. z: altura do voo, em espaços. stride: quanto já andou, em espaços. perched: no galho, quieto. */
   draw(c, kind, x, y, scale, { heading, moving, stride = 0, z = 0, fade = 1, brown = false, phase = 0, perched = false }, now = performance.now()) {
     const { frame, box, feet, shadow, step, fly, rest } = LOOKS[kind];
-    const sheet = brown && this.brownHen || this.sheets[kind];
+    const sheet = this.sheets[kind], ready = sheet.want();
+    if (ready && brown && !this.brownHen) this.paintBrownHen();
     const turn = Math.atan2(Math.sin(heading), Math.cos(heading)), direction = Math.round(Math.abs(turn) / (Math.PI / 4));
     const pose = moving
       ? Math.floor(fly ? now / fly + phase : stride * step + phase) % POSES
@@ -65,9 +65,9 @@ export class CritterSprites {
     const near = 1 / (1 + z * 0.5);
     c.fillStyle = `rgba(52,78,40,${0.24 * near})`;
     if (!perched) { c.beginPath(); c.ellipse(0, 0, shadow[0] * near, shadow[1] * near, 0, 0, Math.PI * 2); c.fill(); }
-    if (sheet.width) {
+    if (ready) {
       if (turn > 0) c.scale(-1, 1);
-      c.drawImage(sheet, pose % SHEET_COLS * frame, direction * frame, frame, frame, -box / 2, -box * feet - z * Z, box, box);
+      sheet.drawFrom(brown ? this.brownHen : sheet.picture, c, pose % SHEET_COLS * frame, direction * frame, frame, frame, -box / 2, -box * feet - z * Z, box, box);
     }
     c.restore();
   }

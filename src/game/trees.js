@@ -4,6 +4,7 @@
 // recolher seguem as regras dos itens. `item.since` é a hora em que ela fica adulta e, dali em
 // diante, a hora em que a próxima fruta começou a crescer. Tudo anda com o jogo fechado.
 import { CONFIG } from "../config.js";
+import { sheetOf } from "./sheet.js";
 
 const SHEET_URL = new URL("../../assets/arvores.webp", import.meta.url).href;
 const FRAME = 384;                  // pixels de cada quadro na imagem
@@ -38,10 +39,7 @@ export function treeLook(item, ready, now = Date.now()) {
 export class TreeSprites {
   constructor(onReady) {
     this.mask = null;
-    this.sheet = new Image();
-    this.sheet.onload = () => { this.buildMask(); onReady(); };
-    this.sheet.onerror = () => console.warn("Não foi possível carregar a imagem das árvores.");
-    this.sheet.src = SHEET_URL;
+    this.sheet = sheetOf(SHEET_URL, sheet => { if (sheet.ready) this.buildMask(); onReady(); }, { cell: FRAME });
   }
 
   // Silhuetas reduzidas, para o toque valer só em cima do desenho.
@@ -49,18 +47,18 @@ export class TreeSprites {
     const size = 48, canvas = document.createElement("canvas");
     canvas.width = size * COLS; canvas.height = size * ROWS.length;
     const g = canvas.getContext("2d", { willReadFrequently: true });
-    g.drawImage(this.sheet, 0, 0, canvas.width, canvas.height);
+    this.sheet.draw(g, 0, 0, canvas.width, canvas.height);
     this.mask = { size, width: canvas.width, alpha: g.getImageData(0, 0, canvas.width, canvas.height).data };
   }
 
   /** x, y: pé do tronco. look: de treeLook. */
   draw(c, x, y, scale, item, { stage, size }) {
-    if (!this.mask) return;
+    if (!this.sheet.want()) return;
     const box = BOX * scale * size;
     c.save();
     c.translate(x, y);
     if (item.flip) c.scale(-1, 1);
-    c.drawImage(this.sheet, stage * FRAME, ROWS.indexOf(item.type) * FRAME, FRAME, FRAME, -box * FEET.x, -box * FEET.y, box, box);
+    this.sheet.draw(c, stage * FRAME, ROWS.indexOf(item.type) * FRAME, FRAME, FRAME, -box * FEET.x, -box * FEET.y, box, box);
     c.restore();
   }
 
