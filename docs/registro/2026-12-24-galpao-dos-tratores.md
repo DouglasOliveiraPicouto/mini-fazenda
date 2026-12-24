@@ -17,4 +17,5 @@
   - Na vaga, a máquina fica sempre virada para a saída. Animais, personagem e canteiros não entram no galpão.
   - Com uma máquina trabalhando, o galpão não muda de lugar.
 - **Testado:** em Chromium, simulando iPhone 13: comprar, girar, colocar, tocar no telhado e nas máquinas, plantar e colher com as máquinas saindo e voltando, mover com as máquinas, tirar uma, reabrir o jogo, e plantar e colher à mão. No tamanho de computador, a imagem de dia e de noite. As contas de selecionar área e de visita foram conferidas sem a tela. Não foi testado no Safari nem em um iPhone de verdade.
+- **Publicado:** v309, com os arquivos novos em `APP_SHELL`.
 - **O que falta:** nada. Os modelos em 3D estão na pasta `galpao` dos arquivos do projeto.
