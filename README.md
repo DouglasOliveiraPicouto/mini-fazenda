@@ -37,7 +37,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Venda de vacas, bois, bezerros, ovelhas, cabras, porcos, patos e cavalos, por menos do que custam na Loja (`sell`, em `src/config.js`).
 - Enfeites da praça: fonte com água correndo, coreto que acende à noite, caminho de pedra desenhado com o dedo (`paving` em `items`, em `src/config.js`; desenho em `src/game/plaza.js`) e uma ponte no lago (`equipment.bridge`).
 - Galinhas compradas para o galinheiro: quanto mais galinhas, mais ovos.
-- Corvos (só de dia), ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda; com a mata fora da tela, os pássaros passam por cima da plantação.
+- Corvos (só de dia), ratinho e lobo que aparecem de vez em quando; espantalho, gato e cachorro protegem. O lobo, o cachorro e o gato dão a volta em casas e objetos e pulam as cercas (`src/game/paths.js`). De vez em quando um bicho ou um passarinho passa pela mata atrás da fazenda; com a mata fora da tela, os pássaros passam por cima da plantação.
 - Casinha para o cachorro e cantinho para o gato, onde eles descansam e se abrigam da chuva. O gato também passeia sozinho e ganha carinho ao ser tocado (`src/game/pet.js`).
 - Ao mover ou colocar algo, a tela acompanha o dedo perto da beirada até o terreno escondido, e dá para usar o zoom sem soltar o objeto.
 - Selecionar: o botão na fazenda marca uma área com o dedo e leva tudo o que está nela, como um curral com cercas, porteira, animais, cocho, telheiro e canteiros (`src/game/area.js` e `src/ui/areaBar.js`).

@@ -7,7 +7,6 @@ import { CONFIG } from "../config.js";
 import { clearPlot, plotReady, plotWithered } from "./economy.js";
 import { reaches } from "../game/items.js";
 import { hensIn, isScared, loseHen, scareHens } from "../game/coop.js";
-import { aroundPond } from "./wildlife.js";
 
 export const distance = (a, b) => Math.hypot(a.col - b.col, a.row - b.row);
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -25,10 +24,12 @@ export const KINDS = ["crow", "mouse", "wolf"];
 export class Dangers {
   /**
    * grid(): {cols, rows, left, top} da fazenda.  blocked(col, row): o lugar está ocupado?
+   * paths: por onde os que andam no chão dão a volta em tudo e pulam as cercas (src/game/paths.js).
    * wildlife: os bichos da mata (src/systems/wildlife.js), de onde cada um sai e para onde volta.
    * onEvent(nome, dados): "coming", "eaten", "hens" e "scared". Chega fora do desenho.
    */
-  constructor({ grid, blocked, wildlife, onEvent }) {
+  constructor({ grid, blocked, paths, wildlife, onEvent }) {
+    this.paths = paths;
     this.grid = grid;
     this.wildlife = wildlife;
     this.blocked = blocked;
@@ -164,7 +165,7 @@ export class Dangers {
     actor.time = (actor.time || 0) + seconds;
     if (actor.delay > 0) { actor.delay -= seconds; return; }
     if (actor.mode === "leaving") {
-      const left = this.walk(actor, actor.exit, (actor.carrying ? CARRYING : FLEE[actor.kind]) * seconds);
+      const left = this.walk(actor, actor.exit, actor.carrying ? CARRYING : FLEE[actor.kind], seconds);
       if (actor.kind === "crow") this.fly(actor, actor.exit.z + left * 0.6, seconds);
       if (left >= 0.05) return;
       // Se a câmera mudou e ele ainda aparece, continua até sair da tela.
@@ -186,9 +187,11 @@ export class Dangers {
     if (actor.kind === "wolf" && near(dog, DOG_REACH)) return this.scare(actor, "dog");
 
     if (actor.mode === "coming") {
-      const left = this.walk(actor, actor.spot, SPEED[actor.kind] * seconds);
+      const left = this.walk(actor, actor.spot, SPEED[actor.kind], seconds);
       if (actor.kind === "crow") this.fly(actor, left * 0.6, seconds);
       if (actor.guarded && left < 2.2) return this.scare(actor, "scarecrow");
+      // Um galinheiro todo fechado por construções: ele desiste.
+      if (actor.coop && actor.short && left < 0.02 && distance(actor, actor.coop) > 2.5) return this.leave(actor);
       if (left < 0.02) { actor.mode = "busy"; actor.z = 0; actor.heading = this.restHeading(actor); }
       return;
     }
@@ -241,19 +244,23 @@ export class Dangers {
     return col > -left - margin && row > -top - margin && col < cols - left - 1 + margin && row < rows - top - 1 + margin;
   }
 
-  /** Anda até `target` e devolve quanto falta. */
-  walk(actor, goal, step) {
-    let target = goal;
-    if (actor.kind !== "crow") target = this.fromForest(aroundPond(this.toForest(actor), this.toForest(goal), this.wildlife.pond));
-    const left = distance(actor, target);
-    if (left > 0.02) actor.heading = Math.atan2((target.col - actor.col) - (target.row - actor.row), (target.col - actor.col) + (target.row - actor.row));
-    const moved = Math.min(left, step);
+  /** Anda até `goal` e devolve quanto falta. Só os corvos vão em linha reta. */
+  walk(actor, goal, speed, seconds) {
+    if (actor.kind !== "crow") {
+      const { left, moved, heading, short } = this.paths.follow(actor, goal, speed, seconds, { small: actor.kind === "mouse", must: actor.mode === "leaving" });
+      if (heading !== null) actor.heading = heading;
+      actor.stride += moved;
+      actor.short = short;
+      return left;
+    }
+    const left = distance(actor, goal), moved = Math.min(left, speed * seconds);
+    if (left > 0.02) actor.heading = Math.atan2((goal.col - actor.col) - (goal.row - actor.row), (goal.col - actor.col) + (goal.row - actor.row));
     if (left > 0) {
-      actor.col += (target.col - actor.col) * moved / left;
-      actor.row += (target.row - actor.row) * moved / left;
+      actor.col += (goal.col - actor.col) * moved / left;
+      actor.row += (goal.row - actor.row) * moved / left;
     }
     actor.stride += moved;
-    return distance(actor, goal);
+    return left - moved;
   }
   /** Leva o corvo até a altura pedida, sem saltos. */
   fly(actor, height, seconds) {

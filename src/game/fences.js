@@ -15,6 +15,7 @@ const BOX = { width: 104.5, height: 78.375 };   // tamanho do quadro na fazenda 
 const FEET = { x: 0.5, y: 0.6941 };              // meio da borda, no chão, dentro do quadro
 const STRIPS = 3;                                // fatias, cada uma com a própria profundidade
 const HOP = 24, HOP_REACH = 0.34;                // altura do pulo e onde ele começa, em espaços
+const LEAP = 36, LEAP_REACH = 0.5;              // o pulo dos bichos, por cima até da cerca de madeira
 const FLUTTER = 30, FLUTTER_REACH = 0.5;         // o voo baixo dos patos
 const NEAR = 0.26;                               // distância em que ninguém para, para não encostar
 
@@ -70,6 +71,21 @@ export function hopLift(state, point) {
     if (isGate(fence) && gateOpen(fence, state.player)) continue;
     const near = distanceTo(fence, point) / HOP_REACH;
     if (near < 1) lift = Math.max(lift, HOP * (1 - near * near));
+  }
+  return lift;
+}
+
+/**
+ * Altura do pulo de um bicho que vai de `from` a `to`, por cima de qualquer cerca ou porteira
+ * fechada no caminho. lowOnly: as altas ele passa por baixo, como o ratinho.
+ */
+export function leapLift(state, from, to, point, lowOnly = false) {
+  let lift = 0;
+  for (const fence of state.fences || []) {
+    const low = isLow(fence);
+    if (lowOnly && !low || isGate(fence) && gateOpen(fence, state.player) || !separated(state, from, to, [fence])) continue;
+    const near = distanceTo(fence, point) / LEAP_REACH;
+    if (near < 1) lift = Math.max(lift, (low ? HOP : LEAP) * (1 - near * near));
   }
   return lift;
 }
