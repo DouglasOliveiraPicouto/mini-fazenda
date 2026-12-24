@@ -1,4 +1,4 @@
-const CACHE_NAME = "mini-fazenda-shell-v304";
+const CACHE_NAME = "mini-fazenda-shell-v307";
 const APP_SHELL = [
   "./",
   "./manifest.json",
@@ -42,6 +42,7 @@ const APP_SHELL = [
   "./assets/enfeites-raros.webp",
   "./assets/presentes.webp",
   "./assets/loja-cercas.webp",
+  "./assets/loja-portao-tela.webp",
   "./assets/loja-animais.webp",
   "./assets/loja-vaca-bezerro.webp",
   "./assets/cercas.webp",
