@@ -29,8 +29,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | 23/12/2026 | Claude | [Coletar tocando no balde (v286)](registro/2026-12-23-coletar-pelo-balde.md) | `main.js`, `game/farm.js` |
 
 ## O que falta terminar
-- Conferir no iPhone do Douglas se o jogo voltou a abrir com a correção de memória.
-- As novidades foram testadas em Chromium simulando celular. Falta testar no Safari e em um iPhone de verdade.
+- As novidades foram testadas em Chromium simulando celular. O Douglas confirmou em 24/12/2026 que a v299 abre bem no iPhone dele. As outras novidades ainda não foram conferidas uma a uma no Safari.
 
 ## Próximas ideias
 Pedidas pelo Douglas, para depois:
