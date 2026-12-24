@@ -21,6 +21,7 @@ O Douglas faz a Mini Fazenda com dois ajudantes, o **Claude** e o **ChatGPT**, e
 - Prefira pôr uma novidade em um arquivo próprio em `src/game/`, `src/systems/` ou `src/ui/`. Preços, tempos e níveis ficam em `src/config.js`.
 - Não perca a fazenda de quem já joga: não mude a chave `mini-fazenda-save-v1` nem renomeie campos de `state`. Um campo novo precisa funcionar quando ainda não existe no progresso salvo.
 - Se o campo novo aparece na fazenda, inclua-o também em `VISIBLE` (`functions/_lib/friends.js`) e em `src/systems/visit.js`, para a visita de amigos.
+- Imagem nova de quadros entra por `sheetOf` (`src/game/sheet.js`), e não por `new Image()`: imagens demais abertas fecham o jogo no iPhone.
 - O repositório e a pasta `docs/` são públicos: nada de senhas, chaves, e-mails ou dados pessoais.
 
 ## Antes de entregar

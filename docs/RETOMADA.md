@@ -12,6 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
+| 24/12/2026 | Claude | [Máquinas que coletam da ovelha, da cabra e do porco, produção mais lenta e espaço por níveis até 500 (v300)](registro/2026-12-24-coleta-automatica.md) | `game/gatherers.js`, `systems/storage.js`, `game/items.js`, `main.js`, `config.js`, `ui/shop.js` |
 | 23/12/2026 | Claude | [Menos memória, para o jogo abrir no iPhone (v299)](registro/2026-12-23-memoria-no-iphone.md) | `game/sheet.js`, desenhos em `game/`, `game/farm.js` |
 | 23/12/2026 | Claude | [Pássaros, corvos e ratinho de volta à vista (v298)](registro/2026-12-23-bichos-a-vista.md) | `systems/wildlife.js`, `game/farm.js`, `config.js` |
 | 23/12/2026 | Claude | [Entrar no cercado de madeira pela porteira (v297)](registro/2026-12-23-entrar-no-cercado.md) | `game/farm.js`, `game/fences.js`, `main.js` |
@@ -26,11 +27,9 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | 23/12/2026 | Claude | [Chuva da cidade conferida por satélite (v289)](REGISTRO_DE_ALTERACOES.md) | `systems/rainSatellite.js`, `systems/localWeather.js` |
 | 23/12/2026 | Claude | [Cachorro solto pela fazenda (v288)](registro/2026-12-23-cachorro-solto.md) | `game/dog.js`, `game/farmer3d.js` |
 | 23/12/2026 | Claude | [Vendedor se despede quando vende tudo (v287)](registro/2026-12-23-despedida-do-vendedor.md) | `systems/trader.js`, `game/trader.js` |
-| 23/12/2026 | Claude | [Coletar tocando no balde (v286)](registro/2026-12-23-coletar-pelo-balde.md) | `main.js`, `game/farm.js` |
 
 ## O que falta terminar
-- Conferir no iPhone do Douglas se o jogo voltou a abrir com a correção de memória.
-- As novidades foram testadas em Chromium simulando celular. Falta testar no Safari e em um iPhone de verdade.
+- As novidades foram testadas em Chromium simulando celular. O Douglas confirmou em 24/12/2026 que a v299 abre bem no iPhone dele. As outras novidades ainda não foram conferidas uma a uma no Safari.
 
 ## Próximas ideias
 Pedidas pelo Douglas, para depois:
