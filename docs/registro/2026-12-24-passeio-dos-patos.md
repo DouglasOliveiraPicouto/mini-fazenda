@@ -1,7 +1,7 @@
 # Patos andam mais, dando a volta no lago
 
 - **Quem:** Claude
-- **Situação:** pronto
+- **Situação:** pronto, publicado na v301
 - **Objetivo:** o Douglas pediu que os patos variem o caminho: dar a volta no lago, sair para andar um pouco na terra e depois voltar para a água
 - **Arquivos:** `src/game/ducks.js`
 - **O que mudou:**

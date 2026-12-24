@@ -12,7 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
-| 24/12/2026 | Claude | [Patos dão a volta no lago e passeiam em terra](registro/2026-12-24-passeio-dos-patos.md) | `game/ducks.js` |
+| 24/12/2026 | Claude | [Patos dão a volta no lago e passeiam em terra (v301)](registro/2026-12-24-passeio-dos-patos.md) | `game/ducks.js` |
 | 24/12/2026 | Claude | [Máquinas que coletam da ovelha, da cabra e do porco, produção mais lenta e espaço por níveis até 500 (v300)](registro/2026-12-24-coleta-automatica.md) | `game/gatherers.js`, `systems/storage.js`, `game/items.js`, `main.js`, `config.js`, `ui/shop.js` |
 | 23/12/2026 | Claude | [Menos memória, para o jogo abrir no iPhone (v299)](registro/2026-12-23-memoria-no-iphone.md) | `game/sheet.js`, desenhos em `game/`, `game/farm.js` |
 | 23/12/2026 | Claude | [Pássaros, corvos e ratinho de volta à vista (v298)](registro/2026-12-23-bichos-a-vista.md) | `systems/wildlife.js`, `game/farm.js`, `config.js` |
