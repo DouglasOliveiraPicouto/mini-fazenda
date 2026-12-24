@@ -169,6 +169,14 @@ export const CONFIG = {
     bridge: { name: "Ponte do lago", level: 7, price: 1200, text: "Uma pontezinha em arco, no cantinho do lago." }
   },
   /**
+   * Níveis de espaço do resfriador e de cada máquina de coleta (src/systems/storage.js), do que vem
+   * na compra até o maior.   size: quantos produtos cabem   price: para chegar a este nível
+   */
+  storage: [
+    { size: 50 }, { size: 100, price: 200 }, { size: 150, price: 400 }, { size: 200, price: 700 },
+    { size: 300, price: 1000 }, { size: 400, price: 1600 }, { size: 500, price: 2500 }
+  ],
+  /**
    * Pedidos dos vizinhos (src/systems/orders.js). Plantas e produtos novos entram sozinhos.
    *   reward: quanto o vizinho paga em relação à venda no Armazém; xpRate: experiência por moeda
    *   nextAfter/dismissedAfter: segundos até chegar outro pedido no lugar
@@ -245,9 +253,9 @@ export const CONFIG = {
     cow: { name: "Vaca", shopName: "Vaca solteira", one: "uma vaca", emoji: "🐄", price: 80, sell: 60, raisedSell: 300, level: 1, text: "Só dá leite depois de ter um bezerro com o boi." },
     bull: { name: "Boi", one: "um boi", emoji: "🐂", price: 1000, sell: 500, raisedSell: 700, level: 8, text: "Coloque ao lado de uma vaca para nascerem bezerros." },
     calf: { name: "Bezerro", one: "um bezerro", emoji: "🐮", sell: 100, born: true },
-    sheep: { name: "Ovelha", one: "uma ovelha", emoji: "🐑", price: 250, sell: 150, level: 9, text: "Dá lã a cada 3 min, até juntar 3.", waiting: "A lã cresce em", makes: { product: "wool", seconds: 180, max: 3 } },
-    goat: { name: "Cabra", one: "uma cabra", emoji: "🐐", price: 200, sell: 120, level: 7, text: "Dá leite de cabra a cada 5 min, até juntar 3.", waiting: "O leite de cabra fica pronto em", makes: { product: "goatmilk", seconds: 300, max: 3 } },
-    pig: { name: "Porco", one: "um porco", emoji: "🐖", price: 400, sell: 240, level: 11, text: "Acha um cogumelo a cada 4 min, até juntar 3.", waiting: "O porco acha um cogumelo em", makes: { product: "mushroom", seconds: 240, max: 3 } },
+    sheep: { name: "Ovelha", one: "uma ovelha", emoji: "🐑", price: 250, sell: 150, level: 9, text: "Dá lã a cada 10 min, até juntar 3.", waiting: "A lã cresce em", makes: { product: "wool", seconds: 10 * 60, max: 3 } },
+    goat: { name: "Cabra", one: "uma cabra", emoji: "🐐", price: 200, sell: 120, level: 7, text: "Dá leite de cabra a cada 15 min, até juntar 3.", waiting: "O leite de cabra fica pronto em", makes: { product: "goatmilk", seconds: 15 * 60, max: 3 } },
+    pig: { name: "Porco", one: "um porco", emoji: "🐖", price: 400, sell: 240, level: 11, text: "Acha um cogumelo a cada 12 min, até juntar 3.", waiting: "O porco acha um cogumelo em", makes: { product: "mushroom", seconds: 12 * 60, max: 3 } },
     hen: { name: "Galinha", one: "uma galinha", emoji: "🐔", price: 50, level: 3, text: "Bota ovos no galinheiro. Quanto mais galinhas, mais ovos." },
     duck: { name: "Pata", one: "uma pata", emoji: "🦆", price: 120, sell: 70, level: 4, text: "Nada no lago e bota um ovo a cada 6 min, até juntar 3.", waiting: "O próximo ovo de pata vem em", makes: { product: "duckegg", seconds: 360, max: 3 } },
     drake: { name: "Pato macho", one: "um pato macho", emoji: "🦆", price: 150, sell: 80, level: 4, text: "Com ele e uma pata, de vez em quando nascem 3 patinhos." },
@@ -373,6 +381,8 @@ export const CONFIG = {
    *   walkable: o personagem passa por cima
    *   shelter: telheiro (src/game/shed.js). Os animais ficam embaixo dele, que não ocupa o chão
    *   paving: é chão, colocado passando o dedo; `price` é o de cada espaço (src/game/plaza.js)
+   *   gathers: máquina que coleta sozinha de todos os animais deste tipo (src/game/gatherers.js); o
+   *     espaço dela segue `storage`
    *   unique: só cabe um na fazenda
    *   stall: banca de feira (src/game/stall.js). `slots`: caixotes, um produto em cada; `lot`: quantos
    *     cabem em cada um; `reward`: quanto paga em relação ao Armazém (os pedidos pagam mais);
@@ -445,6 +455,9 @@ export const CONFIG = {
     scarecrow: { name: "Espantalho", level: 5, price: 150, text: "Afasta os corvos a até 3 espaços, e 1 em cada 4 colheitas vem em dobro.", bonusHarvest: 0.25, reach: 3 },
     coop: { name: "Galinheiro", level: 3, price: 150, text: "Vem vazio e abriga até 6 galinhas. Guarda até 10 ovos.", hens: 6, makes: { product: "egg", seconds: 240, max: 10 } },
     beehive: { name: "Colmeia", level: 7, price: 300, text: "Um pote de mel a cada 5 min. Guarda até 6.", makes: { product: "honey", seconds: 300, max: 6 } },
+    goatmilker: { name: "Ordenhadeira de cabras", emoji: "🐐", level: 8, price: 900, unique: true, gathers: "goat", text: "Tira sozinha o leite de todas as cabras e guarda tudo. Começa com espaço para 50." },
+    shearer: { name: "Casa de tosquia", emoji: "🐑", level: 10, price: 1200, unique: true, gathers: "sheep", text: "Tosquia sozinha todas as ovelhas e guarda a lã. Começa com espaço para 50." },
+    mushroomer: { name: "Coletor de cogumelos", emoji: "🍄", level: 12, price: 1500, unique: true, gathers: "pig", text: "Junta sozinho os cogumelos que os porcos acham e guarda tudo. Começa com espaço para 50." },
     planter: { name: "Plantadeira", emoji: "🚜", level: 10, price: 3000, size: 2, unique: true, machine: "plant", text: "Planta o terreno todo ou só as partes que você marcar, 3 fileiras por vez. Ocupa 2 × 2 espaços." },
     harvester: { name: "Colheitadeira", emoji: "🚜", level: 12, price: 5000, size: 2, unique: true, machine: "harvest", text: "Colhe tudo o que está pronto, 3 fileiras por vez. Ocupa 2 × 2 espaços." },
     appletree: { name: "Pé de maçã", emoji: "🍎", level: 2, price: 120, tree: { growth: 24 * 60 * 60 }, makes: { product: "apple", seconds: 3 * 60, max: 5, xp: 3 } },
