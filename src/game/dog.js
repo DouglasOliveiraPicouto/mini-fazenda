@@ -31,7 +31,7 @@ export class Dog extends Pet {
     const turn = Math.atan2(Math.sin(this.heading), Math.cos(this.heading));
     const direction = Math.round(Math.abs(turn) / (Math.PI / 4));
     const pose = this.moving
-      ? Math.floor(this.stride) % POSE_FRAMES
+      ? POSE_FRAMES - 1 - Math.floor(this.stride) % POSE_FRAMES // na imagem, o andar está gravado de trás para a frente
       : POSE_FRAMES + (this.still ? 0 : Math.floor(now / SIT_MS) % POSE_FRAMES);
     const frame = direction * POSE_FRAMES * 2 + pose;
     const petted = this.petted(now), happy = petted < 1, held = this.petMs === LONG_PET_MS;

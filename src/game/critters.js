@@ -55,7 +55,8 @@ export class CritterSprites {
     if (ready && brown && !this.brownHen) this.paintBrownHen();
     const turn = Math.atan2(Math.sin(heading), Math.cos(heading)), direction = Math.round(Math.abs(turn) / (Math.PI / 4));
     const pose = moving
-      ? Math.floor(fly ? now / fly + phase : stride * step + phase) % POSES
+      ? (fly ? Math.floor(now / fly + phase) % POSES
+        : POSES - 1 - Math.floor(stride * step + phase) % POSES) // na imagem, o andar está gravado de trás para a frente
       : POSES + (this.still || perched ? 0 : Math.floor(now / rest + phase) % POSES);
     c.save();
     c.translate(x, y);
