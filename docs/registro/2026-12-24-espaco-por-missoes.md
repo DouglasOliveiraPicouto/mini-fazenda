@@ -1,7 +1,7 @@
 # Espaço das máquinas por missões
 
 - **Quem:** Claude
-- **Situação:** pronto
+- **Situação:** publicado (v303)
 - **Objetivo:** o Douglas pediu que o espaço do resfriador e das máquinas de coleta aumente cumprindo missões, e não pagando moedas.
 - **Arquivos:** `src/config.js`, `src/systems/storage.js`, `src/ui/goalsPanel.js`, `src/ui/shop.js`, `src/main.js`, `index.html`, `styles/game.css`
 - **O que mudou:**
