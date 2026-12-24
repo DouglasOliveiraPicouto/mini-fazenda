@@ -12,6 +12,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
+| 24/12/2026 | Claude | [Itens que não apareciam na visita a um amigo](registro/2026-12-24-desenhos-na-visita.md) | `game/sheet.js` |
 | 24/12/2026 | Claude | [Portão de tela para as galinhas (v305)](registro/2026-12-24-portao-de-tela.md) | `config.js`, `game/items.js`, `game/farm.js`, `main.js`, `ui/shop.js` |
 | 24/12/2026 | Claude | [Pernas do cachorro e dos bichos pequenos ao andar (v304)](registro/2026-12-24-pernas-do-cachorro.md) | `game/dog.js`, `game/critters.js` |
 | 24/12/2026 | Claude | [Espaço do resfriador e das máquinas aumenta com missões, sem moedas (v303)](registro/2026-12-24-espaco-por-missoes.md) | `systems/storage.js`, `config.js`, `ui/goalsPanel.js`, `ui/shop.js`, `main.js` |
@@ -26,7 +27,6 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | 23/12/2026 | Claude | [Selecionar uma área e mover tudo junto (v294)](registro/2026-12-23-selecionar-e-mover-area.md) | `game/area.js`, `ui/areaBar.js`, `game/farm.js`, `main.js` |
 | 23/12/2026 | Claude | [Plantadeira: terreno todo ou por partes (v293)](registro/2026-12-23-plantadeira-por-partes.md) | `main.js`, `systems/sowPlan.js`, `ui/seedPicker.js`, `game/farm.js` |
 | 23/12/2026 | Claude | [Casinha maior, com o cachorro dentro (v292)](registro/2026-12-23-cachorro-dentro-da-casinha.md) | `game/dog.js`, `game/items.js`, `assets/casinhas.webp` |
-| 23/12/2026 | Claude | [Organização do trabalho entre Claude e ChatGPT](registro/2026-12-23-organizacao-claude-chatgpt.md) | só documentos |
 
 ## O que falta terminar
 - As novidades foram testadas em Chromium simulando celular. O Douglas confirmou em 24/12/2026 que a v299 abre bem no iPhone dele. As outras novidades ainda não foram conferidas uma a uma no Safari.
