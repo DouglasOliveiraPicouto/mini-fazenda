@@ -108,6 +108,12 @@ const itemPicture = key => CONFIG.items[key].stall ? `<span class="shop-picture 
   : CONFIG.items[key].shelter ? `<span class="shop-picture shop-shed" aria-hidden="true"></span>`
   : CONFIG.items[key].garage ? `<span class="shop-picture shop-garage" aria-hidden="true"></span>`
   : CONFIG.items[key].gate ? `<span class="shop-picture shop-meshgate" aria-hidden="true"></span>` : picture(key);
+const treePicture = key => `<span class="shop-tree" style="--row:${itemsWhere(item => item.tree).indexOf(key)}" aria-hidden="true"></span>`;
+/** O desenho de qualquer item da fazenda ou do resfriador ("cooler"), para a tarjetinha dele. */
+export function thingPicture(key) {
+  const item = CONFIG.items[key];
+  return !item ? picture(key) : item.tree ? treePicture(key) : item.rare ? giftPicture(key) : item.trader ? decorPicture(key) : itemPicture(key);
+}
 
 /* ---------- cartões ---------- */
 function animalCard(state, key) {
@@ -210,7 +216,7 @@ function treeCard(state, key) {
   const { name, price, tree, makes } = CONFIG.items[key], fruit = CONFIG.products[makes.product];
   const locked = !isUnlocked(state, "items", key), stock = state.itemStock?.[key] || 0;
   return card({
-    art: `<span class="shop-tree" style="--row:${itemsWhere(item => item.tree).indexOf(key)}" aria-hidden="true"></span>`, name, locked,
+    art: treePicture(key), name, locked,
     text: `Cresce em ${formatTime(tree.growth)}<br>Depois, 1 ${fruit.name.toLowerCase()} a cada ${formatTime(makes.seconds)}, até juntar ${makes.max}`,
     owned: (state.items || []).filter(({ type }) => type === key).length,
     actions: placeButton("useStoredItem", key, stock, name) +

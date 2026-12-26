@@ -30,6 +30,7 @@ import { renderUI } from "./ui/interface.js";
 import { canDeliver, cleanBuilding, finishStages, isBuilding, isBuilt, isUnderWork, milkTime, nextStage, paceAnimals, startStage } from "./game/buildings.js";
 import { canReform, cleanHouse, finishReforms, ownsModel, reforming, startReform, useModel } from "./game/houses.js";
 import { chooseCategory } from "./ui/shop.js";
+import { fillItemCard, fillRoomButton } from "./ui/itemCard.js";
 import { createBuildPanel } from "./ui/buildPanel.js";
 import { cleanTier, countStorage, growingStores, growRoom, nextRoom, prepareStorage, roomOf, storageReady, tasksDone } from "./systems/storage.js";
 import { cleanGatherer, emptyGatherer, gathererFor, gathererFull, isGatherer, nextGathered, retimeAnimals, runGatherers } from "./game/gatherers.js";
@@ -567,7 +568,7 @@ function collectGatherer(item){
   followGatherers();
   did("collect",product,amount);
   sound.play("recolher");
-  if(item===selectedItem)document.querySelector("#itemActionsLabel").textContent=describeItem(item);
+  if(item===selectedItem)showItemLabel(item);
   notify(`+${amount} ${amount===1?name.toLowerCase():plural} no Armazém! ${emoji}`);
 }
 function collectCoolerMilk(){
@@ -919,7 +920,7 @@ const actionQueue=[];
         const {makes}=catalog(action.item),product=CONFIG.products[makes.product],xp=amount*(makes.xp||0);
         if(xp)addXp(state,xp);
         sound.play(isTree(action.item)?"colher":"recolher");
-        if(action.item===selectedItem)document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
+        if(action.item===selectedItem)showItemLabel(selectedItem);
         notify(`+${amount} ${amount===1?product.name.toLowerCase():product.plural} no Armazém! ${product.emoji}${xp?` +${xp} XP`:""}`);
       }
     }else if(action.type==="milk"){
@@ -1756,6 +1757,14 @@ function describeItem(item){
   }
   return decor?name:`${name} · ${text}`;
 }
+/** O que está na tarjetinha do item, menos os botões. */
+function showItemLabel(item){
+  const {name,feed,capacity,gathers}=CONFIG.items[item.type];
+  const fill=gathers?{count:item.kept||0,room:roomOf(item)}:feed?{count:item.feed||0,room:capacity}:null;
+  fillItemCard(itemActions,{key:item.type,name,text:describeItem(item),fill});
+}
+/** A tarjetinha é alta: sobe a fazenda se ela for ficar por cima do que foi tocado. */
+function revealAbove(item,card){renderer.revealItem(item,card.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-8);}
 function showItemActions(item){
   if(isMachine(item)&&queuedFarmKeys.has(driveKey(item))){notify(`${CONFIG.items[item.type].name}: já está a caminho.`);return;}
   if(isCoop(item)&&hensIn(item))sound.animal("hen");
@@ -1766,7 +1775,7 @@ function showItemActions(item){
   if(isFactory(item)){openFactory(item);return;}
   if(isGreenhouse(item)){openGreenhouse(item);return;}
   if(isStall(item)){openStall(item);return;}
-  document.querySelector("#itemActionsLabel").textContent=describeItem(item);
+  showItemLabel(item);
   document.querySelector("#itemFillBtn").hidden=item.type!=="trough";
   const storeBtn=document.querySelector("#itemStoreBtn");
   storeBtn.hidden=isBuilding(item);
@@ -1777,18 +1786,19 @@ function showItemActions(item){
   showRoomButton(itemRoomBtn,isGatherer(item)?item:null);
   itemActions.hidden=false;
   hint.hidden=true;
+  revealAbove(item,itemActions);
   renderer.draw();
 }
 const itemHenBtn=document.querySelector("#itemHenBtn");
 function showHenButton(item){
   itemHenBtn.hidden=!isCoop(item)||!freePerches(item);
-  setCoinText(itemHenBtn,`+ 🐔 🪙 ${CONFIG.animals.hen.price}`);
+  setCoinText(itemHenBtn,`Comprar galinha · 🪙 ${CONFIG.animals.hen.price}`);
   itemHenBtn.setAttribute("aria-label",`Comprar uma galinha por ${CONFIG.animals.hen.price} moedas`);
 }
 itemHenBtn.addEventListener("click",()=>{
   if(!selectedItem)return;
   buyHen(selectedItem);
-  document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
+  showItemLabel(selectedItem);
   showHenButton(selectedItem);
 });
 /* Silo: cada toque guarda um punhado de trigo ou de milho como ração. */
@@ -1806,7 +1816,7 @@ function showSiloButtons(item){
 /** Os animais comem com a barra aberta. */
 function followSilo(){
   if(itemActions.hidden||!selectedItem||!isSilo(selectedItem))return;
-  document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
+  showItemLabel(selectedItem);
   showSiloButtons(selectedItem);
 }
 siloButtons.forEach(button=>button.addEventListener("click",()=>{
@@ -1818,32 +1828,31 @@ siloButtons.forEach(button=>button.addEventListener("click",()=>{
 /** Com a barra aberta, a contagem da máquina de coleta anda. */
 function followGathererLabel(){
   if(itemActions.hidden||!selectedItem||!isGatherer(selectedItem))return;
-  document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
+  showItemLabel(selectedItem);
   showRoomButton(itemRoomBtn,selectedItem);
 }
 /* Espaço do resfriador e das máquinas de coleta, por níveis (src/systems/storage.js). */
 const itemRoomBtn=document.querySelector("#itemRoomBtn");
-const coolerBar=document.querySelector("#coolerBar"),coolerLabel=document.querySelector("#coolerLabel"),coolerRoomBtn=document.querySelector("#coolerRoomBtn");
+const coolerBar=document.querySelector("#coolerBar"),coolerRoomBtn=document.querySelector("#coolerRoomBtn");
 function showRoomButton(button,store){
   button.hidden=!store||!nextRoom(store);
   if(button.hidden)return;
   const key=store===state.dairyCooler?"cooler":store.type,ready=storageReady(state,key);
-  // O texto só muda quando precisa, para não atrapalhar o toque.
-  const label=ready?`🎯 Aumentar para ${nextRoom(store)}!`:`🎯 Mais espaço ${tasksDone(state,key)}/${CONFIG.storageTasks[key].length}`;
-  if(button.textContent!==label)button.textContent=label;
-  button.setAttribute("aria-label",ready?`Aumentar o espaço para ${nextRoom(store)}`:`Ver as missões para caber ${nextRoom(store)}`);
+  fillRoomButton(button,{next:nextRoom(store),ready,done:tasksDone(state,key),total:CONFIG.storageTasks[key].length});
 }
 function showCoolerBar(){
   closeSeedPicker();
   coolerBar.hidden=false;
   hint.hidden=true;
   followCoolerBar();
+  revealAbove(state.dairyCooler,coolerBar);
 }
 function followCoolerBar(){
   const cooler=state.dairyCooler;
   if(coolerBar.hidden)return;
   if(!cooler){hideCoolerBar();return;}
-  coolerLabel.textContent=`Resfriador · ${Math.floor(cooler.milk)} de ${roomOf(cooler)} 🥛`;
+  const milk=Math.floor(cooler.milk),room=roomOf(cooler);
+  fillItemCard(coolerBar,{key:"cooler",name:CONFIG.equipment.cooler.name,text:`${milk} de ${room} 🥛${milk>=room?" · cheio, recolha":""}`,fill:{count:milk,room}});
   showRoomButton(coolerRoomBtn,cooler);
 }
 function hideCoolerBar(){
@@ -1892,7 +1901,7 @@ function showWorkButton(item){
 /** As plantas ficam prontas com a barra aberta. */
 function followMachine(){
   if(itemActions.hidden||!selectedItem||!isMachine(selectedItem))return;
-  document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
+  showItemLabel(selectedItem);
   showWorkButton(selectedItem);
 }
 itemWorkBtn.addEventListener("click",()=>{
@@ -2054,7 +2063,7 @@ document.querySelector("#itemFillBtn").addEventListener("click",()=>{
   const used=Object.entries(fillTrough(state,selectedItem)).map(([key,amount])=>`${amount} ${CONFIG.crops[key].emoji}`);
   if(used.length){persist();notify(`Cocho abastecido com ${used.join(" e ")}.`);}
   else notify(capacity-selectedItem.feed<Math.min(...Object.values(feed))?"O cocho já está cheio.":"Colha trigo 🌾 ou milho 🌽 para encher o cocho.");
-  document.querySelector("#itemActionsLabel").textContent=describeItem(selectedItem);
+  showItemLabel(selectedItem);
 });
 async function removeTree(tree){
   if(!await ask(`Remover: ${CONFIG.items[tree.type].name}? A árvore sai da fazenda e não volta para a Loja.`,"Remover"))return;
