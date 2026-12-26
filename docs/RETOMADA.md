@@ -13,7 +13,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
 | 26/12/2026 | Claude | [Tarjetinha dos itens e do resfriador, com desenho, barra e botões organizados](registro/2026-12-26-tarjetinha-das-maquinas.md) | `ui/itemCard.js`, `ui/shop.js`, `main.js`, `index.html`, `game.css` |
-| 26/12/2026 | Claude | [Botão Mover no resfriador](registro/2026-12-26-mover-resfriador.md) | `main.js`, `game/farm.js`, `game/garage.js`, `index.html` |
+| 26/12/2026 | Claude | [Botão Mover no resfriador (v314)](registro/2026-12-26-mover-resfriador.md) | `main.js`, `game/farm.js`, `game/garage.js`, `index.html` |
 | 26/12/2026 | Claude | [Armazém separado por tipo (v313)](registro/2026-12-26-armazem-organizado.md) | `ui/warehouse.js`, `ui/interface.js`, `main.js`, `index.html`, `game.css` |
 | 24/12/2026 | Claude | [Barriga da vaca prenhe cresce aos poucos (v312)](registro/2026-12-24-barriga-crescendo.md) | `game/animals.js`, `assets/vaca-prenhe-*.webp` |
 | 24/12/2026 | Claude | [Balde de leite de volta ao balão da vaca (v311)](registro/2026-12-24-balde-da-vaca.md) | `assets/vaca-sprites.webp` |

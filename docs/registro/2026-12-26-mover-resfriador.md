@@ -15,4 +15,5 @@
   - Não tem Girar, porque ele é redondo e não guarda o lado.
   - O jeito antigo, tocar e depois arrastar, continua valendo.
 - **Testado:** em Chromium, simulando iPhone 13 (de dia e de noite) e no tamanho de computador: abrir a barra, mover tocando e arrastando, recusar espaço ocupado, cancelar, colocar onde o personagem está, o jeito antigo, deslizar a tela e reabrir o jogo. Também plantar, colher, abrir a Loja e mover o poço. Não foi testado no Safari nem em um iPhone de verdade.
+- **Publicado:** v314.
 - **O que falta:** nada.
