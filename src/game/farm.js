@@ -955,7 +955,6 @@ export class FarmRenderer {
         this.gesture?.type !== "tree-drag" &&
         this.gesture?.type !== "pond-drag" &&
         this.gesture?.type !== "building-drag" &&
-        this.gesture?.type !== "cooler-select-pending" &&
         this.gesture?.type !== "cooler-drag" &&
         this.gesture?.type !== "land-sign") {
       if (this.gesture?.holdTimer) clearTimeout(this.gesture.holdTimer);
@@ -1453,7 +1452,7 @@ export class FarmRenderer {
 
   /** Canteiros que o poço ou o espantalho alcança. */
   drawReach(c, { type, col, row }) {
-    const { reach } = CONFIG.items[type];
+    const reach = CONFIG.items[type]?.reach;
     if (!reach) return;
     const { cols, rows, left, top } = this.gridSize();
     const from = { col: Math.max(0, col + left - reach), row: Math.max(0, row + top - reach) };
@@ -1713,7 +1712,7 @@ export class FarmRenderer {
       else addLayer(p.y,()=>this.animals.draw(c,p.x,p.y,this.scale,this.state.animals[index],index,this.strolls.resting(this.state.animals[index],index),{selected:true,preview:true}),"animal-preview",this.animalMovePreview);
     }
 
-    if(this.state.dairyCooler){
+    if(this.state.dairyCooler&&this.state.dairyCooler!==this.itemGhost?.item){
       const p=this.coolerMovePreview?this.tileGround(this.coolerMovePreview.col+left,this.coolerMovePreview.row+top):this.coolerScreenPosition();
       addLayer(p.y,()=>this.items.draw(c,p.x,p.y,this.scale,COOLER,{selected:this.selectedCooler||!!this.coolerMovePreview,preview:!!this.coolerMovePreview}),"milk-cooler");
     }
@@ -1898,7 +1897,7 @@ export class FarmRenderer {
       else this.animals.drawProducts(c,p.x,p.y,this.scale,animal,index,place,this.items.own);
     });
 
-    if(this.coolerMilk()&&!this.coolerMovePreview&&!this.visiting){
+    if(this.coolerMilk()&&!this.coolerMovePreview&&this.state.dairyCooler!==this.itemGhost?.item&&!this.visiting){
       const p=this.coolerScreenPosition(),milk=this.coolerMilk();
       this.items.drawCoolerBubble(c,p.x,p.y,this.scale,milk,milk>=roomOf(this.state.dairyCooler));
     }

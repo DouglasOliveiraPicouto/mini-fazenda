@@ -27,7 +27,7 @@ const sameSpot = (a, b) => a.col === b.col && a.row === b.row;
 /** O galpão que tem uma vaga com o canto neste espaço, ou nada. */
 export const garageAt = (state, spot) => (state.items || []).find(item => isGarage(item) && stallsOf(item).some(stall => sameSpot(stall, spot)));
 /** O galpão em que a máquina está guardada, ou nada. */
-export const garageOf = (state, item) => CONFIG.items[item.type].machine ? garageAt(state, item) : undefined;
+export const garageOf = (state, item) => CONFIG.items[item.type]?.machine ? garageAt(state, item) : undefined;
 /** Quem está em cada vaga: [máquina ou null, máquina ou null]. */
 export const parkedIn = (state, garage) => stallsOf(garage).map(stall =>
   state.items.find(item => CONFIG.items[item.type].machine && sameSpot(item, stall)) || null);

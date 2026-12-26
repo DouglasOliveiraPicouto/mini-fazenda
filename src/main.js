@@ -401,7 +401,7 @@ function plotCellBlocker(col,row,self=null,moving=null,roof=false,skip=[]){
   const animal=!roof&&animalAt(col,row);
   if(animal)return `Tem ${CONFIG.animals[animal.type].one} nesse espaço. Mude de lugar primeiro.`;
   const cooler=state.dairyCooler;
-  if(cooler&&Math.round(cooler.col)===col&&Math.round(cooler.row)===row)return "O resfriador está nesse espaço.";
+  if(cooler&&cooler!==self&&Math.round(cooler.col)===col&&Math.round(cooler.row)===row)return "O resfriador está nesse espaço.";
   const item=itemOnCell(skip.length?{items:state.items.filter(item=>!skip.includes(item))}:state,col,row,self);
   if(item)return `${CONFIG.items[item.type].name} já está nesse espaço.`;
   return null;
@@ -514,7 +514,7 @@ function buyDairyCooler(){
   makeRoomForPlayer([state.dairyCooler]);
   renderer.selectCooler(false);
   sound.play("colocar");
-  notify("Resfriador na fazenda! O leite das vacas já vai sozinho para ele. Para mudar de lugar, toque nele e arraste. 🥛",3400);
+  notify("Resfriador na fazenda! O leite das vacas já vai sozinho para ele. Para mudar de lugar, toque nele e em Mover. 🥛",3400);
   persist();
   setMobileView("farm");
 }
@@ -1623,6 +1623,7 @@ function freeItemCell(type,guests){
   }
   return best;
 }
+const placedName=type=>(CONFIG.items[type]||CONFIG.equipment[type]).name;
 /**
  * `item` é o item já instalado que está mudando de lugar; sem ele, sai um do estoque.
  * `stay`: a tela fica na parte do terreno que já está à mostra.
@@ -1637,11 +1638,13 @@ function startItemPlacement({type,flip,item=null,stay=false}){
   closeSeedPicker();
   hideAnimalActions();
   hideItemActions();
+  hideCoolerBar();
   finishFences();
   setMobileView("farm");
   itemPlaceBar.hidden=false;
+  document.querySelector("#itemFlipBtn").hidden=type==="cooler"; // redondo: girar não muda nada
   hint.hidden=true;
-  document.querySelector("#itemPlaceLabel").textContent=`${CONFIG.items[type].name}: toque no lugar`;
+  document.querySelector("#itemPlaceLabel").textContent=`${placedName(type)}: toque no lugar`;
   renderer.resize();
   const limit=itemPlaceBar.getBoundingClientRect().top-renderer.canvas.getBoundingClientRect().top-6;
   if(!stay)renderer.frameLand(limit);
@@ -1677,7 +1680,8 @@ function confirmItemPlacement(){
   const blocker=itemSpotBlocker(type,col,row,ghost);
   if(blocker){notify(blocker);return;}
   ghost.guests.forEach((machine,at)=>{if(machine)Object.assign(machine,stallsOf(ghost)[at],{flip});});
-  if(ghost.item)Object.assign(ghost.item,{col,row,flip});
+  if(type==="cooler")Object.assign(ghost.item,{col,row});
+  else if(ghost.item)Object.assign(ghost.item,{col,row,flip});
   else{
     const item={type,col,row,flip};
     if(CONFIG.items[type].feed)item.feed=0;
@@ -1696,6 +1700,8 @@ function confirmItemPlacement(){
   endItemPlacement();
   sound.play(isTree({type})?"plantar":"colocar");
   stepOutOf({type,col,row,flip});
+  // O personagem passa pelo resfriador, mas não fica parado dentro dele.
+  if(type==="cooler"&&!renderer.playerMove&&Math.round(state.player.col)===col&&Math.round(state.player.row)===row)state.player=cellBeside(ghost.item)||state.player;
   persist();
   if(isBuilding({type})&&!ghost.item){
     notify(`Lugar da obra marcado! Veja o que falta para o ${nextStage(state.items.at(-1)).name.toLowerCase()}. 🧱`,2600);
@@ -1719,7 +1725,7 @@ function confirmItemPlacement(){
     return;
   }
   const emptyCoop=type==="coop"&&!ghost.item&&!hensIn(state.items.at(-1));
-  notify(emptyCoop?"Galinheiro no lugar! Toque nele para comprar galinhas. 🐔":`${CONFIG.items[type].name} no lugar!`,emptyCoop?3200:undefined);
+  notify(emptyCoop?"Galinheiro no lugar! Toque nele para comprar galinhas. 🐔":`${placedName(type)} no lugar!`,emptyCoop?3200:undefined);
   // Com mais do mesmo guardado, segue colocando.
   if(!ghost.item&&state.itemStock[type]>0)startItemPlacement({type,flip,stay:true});
 }
@@ -1873,6 +1879,8 @@ function openStorage(key){
 function useRoomButton(key){if(storageReady(state,key))growStorage(key);else openStorage(key);}
 itemRoomBtn.addEventListener("click",()=>{if(selectedItem&&isGatherer(selectedItem))useRoomButton(selectedItem.type);});
 coolerRoomBtn.addEventListener("click",()=>{if(state.dairyCooler)useRoomButton("cooler");});
+// O resfriador fica fora de state.items, mas muda de lugar como os outros itens.
+document.querySelector("#coolerMoveBtn").addEventListener("click",()=>{if(state.dairyCooler){renderer.selectCooler(false);startItemPlacement({type:"cooler",flip:false,item:state.dairyCooler});}});
 document.querySelector("#coolerCloseBtn").addEventListener("click",hideCoolerBar);
 document.addEventListener("pointerdown",event=>{if(!event.target.closest?.("dialog,#coolerBar"))hideCoolerBar();});
 /* Plantadeira e colheitadeira: o personagem dirige por todos os canteiros. O caminho e o desenho
