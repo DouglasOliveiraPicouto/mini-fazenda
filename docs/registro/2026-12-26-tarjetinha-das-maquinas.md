@@ -14,5 +14,5 @@
 - **Decisões:**
   - Vale para todos os itens que usam essa tarjetinha (galinheiro, árvores, poço, enfeites), e não só para as máquinas de coleta. As dos animais e as janelas da fábrica, da estufa, da obra e da banca não mudaram.
   - `showItemLabel` separa o texto de `describeItem` em nome e situação. Um texto novo ali deve continuar começando pelo nome do item.
-- **Testado:** TESTADO
+- **Testado:** em Chromium, simulando iPhone 13 em pé e deitado, com toques de verdade: recolher a lã, aumentar o espaço com as missões cumpridas, abrir as missões, Mover, Guardar, comprar galinha, encher o cocho, mover o resfriador, colher, plantar e abrir a Loja. O visual também em tela de 320 px e de computador. **Não testado:** Safari e iPhone de verdade, e o silo com o visual novo.
 - **O que falta:** nada.
