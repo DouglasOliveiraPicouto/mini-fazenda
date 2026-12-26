@@ -22,6 +22,7 @@ Depois acesse http://localhost:8000. O modo de instalação e o Service Worker e
 - Máquinas que coletam sozinhas das cabras, das ovelhas e dos porcos (`gathers` em `items`; regras em `src/game/gatherers.js`). O espaço delas e do resfriador cresce por níveis, de 50 a 500, com missões (`storage` e `storageTasks`, em `src/config.js`; regras em `src/systems/storage.js`).
 - Silo que guarda trigo ou milho como ração: com ela, vacas, cabras, ovelhas, porcos e patas rendem em dobro (`src/game/silo.js`).
 - Estufa com oito canteiros, onde a planta cresce duas vezes mais rápido e não murcha (`src/game/greenhouse.js`, janela em `src/ui/greenhousePanel.js`).
+- Armazém separado por tipo (Plantas, Frutas, Animais, Cozinha e Peixes), só com o que a pessoa tem (`src/ui/warehouse.js`).
 - Banca de feira: até quatro produtos do Armazém à venda, que saem aos poucos, também com o jogo fechado, por 20% a mais (`stall` em `items`, em `src/config.js`; regras em `src/game/stall.js`).
 - Vendedor viajante: chega às quartas e aos sábados, das 18h às 20h, e, às vezes, depois da chuva, com sementes e enfeites que não há na Loja, sempre por moedas do jogo (`visitors.trader`, em `src/config.js`; regras em `src/systems/trader.js`).
 - Fábrica que transforma trigo em pão, leite em queijo, farinha e fubá em macarrão e broa, e frutas em sucos, geleias e bananada (receitas em `src/config.js`).
