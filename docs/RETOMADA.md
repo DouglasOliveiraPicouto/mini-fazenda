@@ -13,6 +13,7 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | Data | Quem | O que mudou | Onde mexeu |
 |---|---|---|---|
 | 26/12/2026 | Claude | [Botão Mover no resfriador](registro/2026-12-26-mover-resfriador.md) | `main.js`, `game/farm.js`, `game/garage.js`, `index.html` |
+| 26/12/2026 | Claude | [Armazém separado por tipo (v313)](registro/2026-12-26-armazem-organizado.md) | `ui/warehouse.js`, `ui/interface.js`, `main.js`, `index.html`, `game.css` |
 | 24/12/2026 | Claude | [Barriga da vaca prenhe cresce aos poucos (v312)](registro/2026-12-24-barriga-crescendo.md) | `game/animals.js`, `assets/vaca-prenhe-*.webp` |
 | 24/12/2026 | Claude | [Balde de leite de volta ao balão da vaca (v311)](registro/2026-12-24-balde-da-vaca.md) | `assets/vaca-sprites.webp` |
 | 24/12/2026 | Claude | [Cachorro e gato saem da frente da plantadeira e da colheitadeira (v310)](registro/2026-12-24-sair-da-frente-das-maquinas.md) | `game/dodge.js`, `game/pet.js`, `game/machines.js`, `game/farm.js` |
@@ -26,7 +27,6 @@ A mais nova em cima, uma linha por trabalho, até 15. Os detalhes ficam em [`reg
 | 24/12/2026 | Claude | [Lobo, cachorro e gato desviam de casas e pulam as cercas (v302)](registro/2026-12-24-bichos-respeitam-cercas.md) | `game/paths.js`, `game/fences.js`, `game/pet.js`, `game/farm.js`, `systems/dangers.js` |
 | 24/12/2026 | Claude | [Patos dão a volta no lago e passeiam em terra (v301)](registro/2026-12-24-passeio-dos-patos.md) | `game/ducks.js` |
 | 24/12/2026 | Claude | [Máquinas que coletam da ovelha, da cabra e do porco, produção mais lenta e espaço por níveis até 500 (v300)](registro/2026-12-24-coleta-automatica.md) | `game/gatherers.js`, `systems/storage.js`, `game/items.js`, `main.js`, `config.js`, `ui/shop.js` |
-| 23/12/2026 | Claude | [Menos memória, para o jogo abrir no iPhone (v299)](registro/2026-12-23-memoria-no-iphone.md) | `game/sheet.js`, desenhos em `game/`, `game/farm.js` |
 
 ## O que falta terminar
 - As novidades foram testadas em Chromium simulando celular. O Douglas confirmou em 24/12/2026 que a v299 abre bem no iPhone dele. As outras novidades ainda não foram conferidas uma a uma no Safari.

@@ -27,6 +27,7 @@ import { cleanSilo, eatFromSilo, fillSilo, isSilo, siloRoom } from "./game/silo.
 import { addHens, freePerches, hensIn, isCoop, isScared, eggSeconds, layingTime, prepareCoops } from "./game/coop.js";
 import { cloudiness, forcedWeather, forceWeather, isForced, isNaturalNight, isNight, isRaining, isStormy, isWatering, lightning, setRealWeather, waterPlots } from "./systems/weather.js";
 import { renderUI } from "./ui/interface.js";
+import { resetWarehouse } from "./ui/warehouse.js";
 import { canDeliver, cleanBuilding, finishStages, isBuilding, isBuilt, isUnderWork, milkTime, nextStage, paceAnimals, startStage } from "./game/buildings.js";
 import { canReform, cleanHouse, finishReforms, ownsModel, reforming, startReform, useModel } from "./game/houses.js";
 import { chooseCategory } from "./ui/shop.js";
@@ -2987,6 +2988,7 @@ function setMobileView(view){
   });
   moreMenu.close();
   if(view==="orders"){goalsPanel.hideNews();goalsPanel.show("orders");}
+  if(view==="warehouse")resetWarehouse();
   // Atualiza a loja sempre que ela for aberta, refletindo o estoque e a cultura ativa.
   if(view!=="farm") renderUI(state,uiHandlers);
   window.scrollTo({top:0,behavior:"smooth"});
