@@ -15,4 +15,5 @@
   - O Armazém sempre abre em Tudo, porque o guia de quem começa aponta o botão de vender a planta.
   - Os nomes das ações (`sell-crop-wheat`, `sell-milk`, `sell-product-egg`) continuam, porque `src/ui/guide.js` procura por eles.
 - **Testado:** em Chromium, simulando iPhone 13 em pé e deitado, tela de 320 px e computador: abas, vender planta, dourada, leite, peixe e pizza, grupo vazio, reabrir o jogo com as moedas certas, e o guia inteiro (plantar, colher, vender) e comprar semente na Loja. Não foi testado no Safari nem em um iPhone de verdade.
+- **Publicado:** v313, com o arquivo novo em `APP_SHELL`.
 - **O que falta:** nada.
