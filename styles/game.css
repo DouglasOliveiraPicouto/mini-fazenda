@@ -248,6 +248,47 @@ button:focus-visible{outline:3px solid #9bc978;outline-offset:3px}
 html.wide .item-bar{flex-wrap:nowrap}
 html.wide .item-bar strong{flex:0 1 auto}
 
+/* Tarjetinha do item e do resfriador (src/ui/itemCard.js): desenho e nome em cima, o principal no meio, mover e guardar embaixo */
+.item-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 11px;width:min(372px,calc(100% - 20px));padding:12px;border-radius:22px;background:#fffffff7}
+.item-card button[hidden],.item-card [data-card][hidden]{display:none}
+.item-card-art{display:grid;place-items:center;width:60px;height:60px;border-radius:17px;background:linear-gradient(#eef7e5,#d9ebca);overflow:hidden}
+.item-card-art .shop-picture{--size:56px}
+.item-card-art .shop-tree{width:76px;height:76px;margin:-8px}
+.item-card-art :is(.gift-picture,.decor-picture){width:54px}
+.item-card-info{display:grid;align-content:center;gap:3px;min-width:0}
+.item-card-info strong{font-size:16px;font-weight:900;line-height:1.2}
+.item-card-info small{color:#66785d;font-size:13px;font-weight:700;line-height:1.3}
+.item-card-info .goal-bar{height:9px;margin-top:3px}
+.item-card-info .goal-bar.full i{background:#e0a52c}
+.item-card>button{align-self:start;width:44px;margin:-3px -3px 0 0;padding:0;border-color:transparent;border-radius:50%}
+.item-card-main,.item-card-foot{grid-column:1/-1;display:flex;gap:8px}
+.item-card-main:not(:has(button:not([hidden]))),.item-card-foot:not(:has(button:not([hidden]))){display:none}
+.item-card :is(.item-card-main,.item-card-foot) button{flex:1 1 0;font-size:14px;white-space:nowrap}
+.item-card-main button{min-height:48px}
+.item-card .item-card-room{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;padding-inline:14px}
+.item-card .item-card-room.primary{justify-content:center}
+.item-card .item-card-room:not(.primary){border-color:#ecd48a;background:#fff8e1;color:#6d5310}
+.item-card-room small{font-size:12px;font-weight:800;white-space:nowrap}
+@media(max-width:350px){.item-card .item-card-room{gap:6px;padding-inline:10px;font-size:13px}.item-card-room small{font-size:11px}}
+/* Deitado, tudo em uma linha */
+html.wide .item-card{grid-template-columns:auto minmax(120px,1fr) auto auto auto;align-items:center;gap:8px;width:max-content}
+html.wide body.mobile-view-farm .item-card{padding:5px 6px}
+html.wide .item-card-art{width:44px;height:44px;border-radius:13px}
+html.wide .item-card-art .shop-picture{--size:42px}
+html.wide .item-card-art .shop-tree{width:58px;height:58px}
+html.wide .item-card-art :is(.gift-picture,.decor-picture){width:40px}
+html.wide .item-card-info{gap:1px}
+html.wide .item-card-info strong{font-size:14px}
+html.wide .item-card-info small{font-size:12px;white-space:nowrap}
+html.wide .item-card :is(.item-card-main,.item-card-foot) button{padding-inline:10px;font-size:13px}
+html.wide .item-card-info .goal-bar{height:6px;margin-top:2px}
+html.wide :is(.item-card-main,.item-card-foot){grid-column:auto}
+html.wide .item-card>button{order:1;align-self:center;margin:0}
+html.wide .item-card-main button{min-height:44px}
+html.wide .item-card .item-card-room{display:grid;justify-items:center;gap:0;padding-block:3px}
+html.wide .item-card .item-card-room[hidden]{display:none}
+html.wide .item-card-room small{font-size:11px}
+
 .hint[hidden]{display:none}
 
 /* A fazenda é a tela inteira (no computador, veja o fim deste arquivo); moedas, nível e navegação flutuam por cima */
